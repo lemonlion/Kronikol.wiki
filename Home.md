@@ -8,18 +8,18 @@ For an overview of the project, see the [README](https://github.com/lemonlion/Te
 
 ## Contents
 
-- [[Quick Start (xUnit)]]
-- [[Framework Integration Guides]]
-- [[HTTP Tracking Setup]]
-- [[Generated Reports]]
-- [[Report Configuration]]
-- [[Diagram Customisation]]
-- [[Content Formatting]]
-- [[Tags and Attributes]]
-- [[Excluding Requests]]
-- [[Excluded Headers]]
-- [[Event Annotations]]
-- [[Large Response and Diagram Handling]]
-- [[PlantUML Server Configuration]]
-- [[Example Project]]
-- [[API Reference]]
+- [Quick Start (xUnit)](Quick-Start-(xUnit))
+- [Framework Integration Guides](Framework-Integration-Guides)
+- [HTTP Tracking Setup](HTTP-Tracking-Setup)
+- [Generated Reports](Generated-Reports)
+- [Report Configuration](Report-Configuration)
+- [Diagram Customisation](Diagram-Customisation)
+- [Content Formatting](Content-Formatting)
+- [Tags and Attributes](Tags-and-Attributes)
+- [Excluding Requests](Excluding-Requests)
+- [Excluded Headers](Excluded-Headers)
+- [Event Annotations](Event-Annotations)
+- [Large Response and Diagram Handling](Large-Response-and-Diagram-Handling)
+- [PlantUML Server Configuration](PlantUML-Server-Configuration)
+- [Example Project](Example-Project)
+- [API Reference](API-Reference)
