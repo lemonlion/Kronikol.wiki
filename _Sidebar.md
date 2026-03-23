@@ -32,6 +32,7 @@
 * [[Excluding Requests]]
 * [[Excluded Headers]]
 * [[Event Annotations]]
+  * [MessageTracker](Event-Annotations#messagetracker)
 * [[Large Response and Diagram Handling]]
 
 **Reference**
