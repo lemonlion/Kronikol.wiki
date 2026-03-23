@@ -31,7 +31,7 @@
 * [[Tags and Attributes]]
 * [[Excluding Requests]]
 * [[Excluded Headers]]
-* [[Event Annotations]]
+* [[Event & Message Tracking|Event-Annotations]]
   * [MessageTracker](Event-Annotations#messagetracker)
 * [[Large Response and Diagram Handling]]
 

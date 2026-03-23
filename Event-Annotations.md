@@ -1,4 +1,4 @@
-# Event Annotations
+# Event & Message Tracking
 
 Requests can be marked with `RequestResponseMetaType.Event` to give them special styling in diagrams. Event-annotated notes are rendered with:
 
