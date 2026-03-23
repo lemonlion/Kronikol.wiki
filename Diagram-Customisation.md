@@ -72,7 +72,7 @@ new ReportConfigurationOptions
 | `SeparateSetup = true, HighlightSetup = true` | Setup calls wrapped in a coloured partition |
 | `SeparateSetup = true, HighlightSetup = false` | Setup calls wrapped in a plain partition (no background colour) |
 
-<img width="789" height="903" alt="Example diagram with SeparateSetup enabled" src="https://github.com/user-attachments/assets/8861c0da-d492-4ff3-b1b8-f167113b9873" />
+<img width="798" height="1055" alt="Example diagram with SeparateSetup enabled" src="https://github.com/user-attachments/assets/b9981bd2-14cd-4728-a53d-4643edbf0bbf" />
 
 The boundary between setup and action is determined by:
 
