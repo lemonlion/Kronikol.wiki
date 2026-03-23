@@ -20,6 +20,7 @@
 | `Feature` | Record: `DisplayName`, `Endpoint?`, `Scenarios[]`. |
 | `Scenario` | Record: `Id`, `DisplayName`, `IsHappyPath`, `Result`, `ErrorMessage?`, `ErrorStackTrace?`. |
 | `ScenarioResult` | Enum: `Passed`, `Failed`, `Skipped`. |
+| `RequestResponseMetaType` | Enum: `Default`, `Event`. Logs with `Event` meta type receive special styling in diagrams (light-blue background, rounded corners). |
 | `TestTrackingHttpHeaders` | Constants for tracking HTTP headers (`test-tracking-ignore`, `test-tracking-current-test-name`, etc.). |
 
 ## Integration Libraries
