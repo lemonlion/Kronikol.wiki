@@ -1,0 +1,58 @@
+# HTTP Tracking Setup
+
+HTTP tracking is the core mechanism that captures all HTTP traffic for diagram generation. There are two sides to track:
+
+1. **Outgoing calls from the SUT** — Calls your API makes to its downstream dependencies
+2. **Incoming calls to the SUT** — Calls your test makes to the API under test
+
+## Registering Tracking in DI
+
+Inside your `WebApplicationFactory` configuration, register tracking for **outgoing** calls from the SUT:
+
+```csharp
+builder.ConfigureServices(services =>
+{
+    services.TrackDependenciesForDiagrams(
+        new XUnitTestTrackingMessageHandlerOptions
+        {
+            CallingServiceName = "My API",
+            PortsToServiceNames =
+            {
+                { 80, "My API" },
+                { 5001, "Auth Service" },
+                { 5002, "Payment Service" }
+            }
+        });
+});
+```
+
+This registers:
+- `TestTrackingMessageHandlerOptions` as a singleton
+- `IHttpContextAccessor` for extracting tracking headers from incoming requests
+- `IHttpClientFactory` as `TestTrackingHttpClientFactory` (returns `HttpClient` instances with the tracking `DelegatingHandler`)
+
+## TestTrackingMessageHandlerOptions
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `PortsToServiceNames` | `Dictionary<int, string>` | `{}` | Maps port numbers to human-readable service names for the diagram. When the SUT makes an HTTP call to `localhost:5001`, the diagram will show the target as the mapped name. Unmapped ports will appear as `localhost_80`, `localhost_5001`, etc. |
+| `FixedNameForReceivingService` | `string?` | `null` | If set, all requests handled by this handler are labelled with this fixed name (useful for the test-to-SUT client). |
+| `CallingServiceName` | `string` | `"Caller"` | The name shown in the diagram for the service making the call. |
+| `HeadersToForward` | `IEnumerable<string>` | `[]` | Additional HTTP headers to forward from incoming requests to outgoing requests (propagated through the call chain). |
+| `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Delegate that returns the current test's name and unique ID. Each framework-specific options class sets this automatically. |
+
+> **Framework-specific options classes** (`XUnitTestTrackingMessageHandlerOptions`, `NUnitTestTrackingMessageHandlerOptions`, `BDDfyTestTrackingMessageHandlerOptions`, `LightBddTestTrackingMessageHandlerOptions`, `ReqNRollTestTrackingMessageHandlerOptions`) extend `TestTrackingMessageHandlerOptions` and auto-populate `CurrentTestInfoFetcher` from the framework's test context.
+
+## Creating a Tracking Client
+
+To track **incoming** calls from the test to the SUT, create the test's `HttpClient` via the `CreateTestTrackingClient()` extension method:
+
+```csharp
+HttpClient client = factory.CreateTestTrackingClient(
+    new XUnitTestTrackingMessageHandlerOptions
+    {
+        FixedNameForReceivingService = "My API"
+    });
+```
+
+This wraps the `WebApplicationFactory`'s `HttpClient` in a `TestTrackingMessageHandler` so that all calls from the test to the SUT appear in the diagrams.

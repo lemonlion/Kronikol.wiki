@@ -1,0 +1,61 @@
+# API Reference
+
+## Core Library (`TestTrackingDiagrams`)
+
+| Class / Record | Description |
+|---|---|
+| `ReportConfigurationOptions` | Configuration for report file names, titles, PlantUML server, excluded headers, setup separation, and custom stylesheets. |
+| `DiagramsFetcherOptions` | Configuration for diagram content formatting processors, header exclusions, and setup separation. |
+| `DefaultDiagramsFetcher` | Static class; `GetDiagramsFetcher(options?)` returns a `Func<DiagramAsCode[]>` that fetches all generated diagrams. |
+| `DefaultDiagramsFetcher.DiagramAsCode` | Record containing `TestRuntimeId`, `ImgSrc` (rendered PNG URL), and `CodeBehind` (raw PlantUML). |
+| `DefaultTrackingDiagramOverride` | Static class for manual diagram control: `StartOverride`, `EndOverride`, `InsertPlantUml`, `InsertTestDelimiter`, `StartAction`. |
+| `TestTrackingMessageHandlerOptions` | Base configuration for the HTTP tracking handler (service names, port mappings, headers to forward). |
+| `TestTrackingMessageHandler` | `DelegatingHandler` that intercepts and logs HTTP requests/responses with tracking headers. |
+| `TestTrackingHttpClientFactory` | `IHttpClientFactory` implementation that creates `HttpClient` instances with the tracking handler. |
+| `RequestResponseLogger` | Static log collector; `Log(entry)` to add, `RequestAndResponseLogs` to retrieve all entries. |
+| `RequestResponseLog` | Record capturing a single HTTP request or response with all metadata. |
+| `PlantUmlCreator` | Converts `RequestResponseLog` entries into PlantUML sequence diagram code. |
+| `PlantUmlTextEncoder` | Encodes PlantUML text to URL-safe format for server rendering. |
+| `ReportGenerator` | Generates HTML and YAML report files from features, scenarios, and diagrams. |
+| `Feature` | Record: `DisplayName`, `Endpoint?`, `Scenarios[]`. |
+| `Scenario` | Record: `Id`, `DisplayName`, `IsHappyPath`, `Result`, `ErrorMessage?`, `ErrorStackTrace?`. |
+| `ScenarioResult` | Enum: `Passed`, `Failed`, `Skipped`. |
+| `TestTrackingHttpHeaders` | Constants for tracking HTTP headers (`test-tracking-ignore`, `test-tracking-current-test-name`, etc.). |
+
+## Integration Libraries
+
+Each integration package provides the same set of framework-specific types:
+
+| Type | Purpose |
+|---|---|
+| `[Framework]TestTrackingMessageHandlerOptions` | Extends `TestTrackingMessageHandlerOptions` with auto-populated `CurrentTestInfoFetcher`. |
+| `ServiceCollectionExtensions.TrackDependenciesForDiagrams()` | Registers tracking services in DI. |
+| `WebApplicationFactoryExtensions.CreateTestTrackingClient()` | Creates an `HttpClient` with the tracking handler attached. |
+| `TrackingDiagramOverride` | Framework-specific wrapper that auto-resolves the test ID from the current test context. |
+| `[Framework]ReportGenerator` | Generates reports using framework-specific test metadata (xUnit `ITestContext`, NUnit `TestContext`, BDDfy scenarios, ReqNRoll scenarios). |
+
+**BDDfy-specific:**
+
+| Type | Purpose |
+|---|---|
+| `BDDfyDiagramsConfigurator` | `Configure()` registers BDDfy processors and the step-tracking executor for diagram capture and implicit setup detection. |
+| `BDDfyStepTrackingExecutor` | Custom `IStepExecutor` that tracks the current BDD step type (GIVEN/WHEN/THEN) via `AsyncLocal` for implicit setup separation. |
+| `BDDfyScenarioCollector` | Thread-safe collector for BDDfy scenario metadata. |
+| `BDDfyScenarioInfo` / `BDDfyStepInfo` | Records for BDD scenario and step metadata. |
+
+**ReqNRoll-specific:**
+
+| Type | Purpose |
+|---|---|
+| `ReqNRollTrackingHooks` | Auto-registered `[Binding]` class with `[BeforeScenario]`/`[AfterStep]`/`[AfterScenario]` hooks. |
+| `ReqNRollScenarioCollector` | Thread-safe collector for ReqNRoll scenario metadata. |
+| `ReqNRollScenarioInfo` / `ReqNRollStepInfo` | Records for Gherkin scenario and step metadata. |
+| `ReqNRollConstants` | Constants for context keys and tag conventions. |
+| `ReqNRollReportEnhancer` | Post-processes ReqNRoll's native HTML report to inject sequence diagram attachments linked to each scenario's last step. Registered automatically by `ReqNRollReportGenerator`. |
+
+**LightBDD-specific:**
+
+| Type | Purpose |
+|---|---|
+| `ReportWritersConfigurationExtensions` | `CreateStandardReportsWithDiagrams()` extension for LightBDD's report writer pipeline. |
+| `LightBddDiagramsFetcher` | Wraps diagrams for LightBDD's `DiagramAsCode` type. |

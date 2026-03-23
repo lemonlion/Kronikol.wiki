@@ -1,0 +1,36 @@
+# Report Configuration
+
+## ReportConfigurationOptions
+
+Pass a `ReportConfigurationOptions` record when generating reports to customise their output:
+
+```csharp
+new ReportConfigurationOptions
+{
+    SpecificationsTitle = "My API Specifications",
+    PlantUmlServerBaseUrl = "https://plantuml.com/plantuml",
+    HtmlSpecificationsFileName = "ComponentSpecificationsWithExamples",
+    HtmlTestRunReportFileName = "FeaturesReport",
+    YamlSpecificationsFileName = "ComponentSpecifications",
+    ReportsFolderPath = "Reports",
+    ExcludedHeaders = ["Authorization", "X-Api-Key"],
+    HtmlSpecificationsCustomStyleSheet = "body { font-family: sans-serif; }",
+    RequestResponsePostProcessor = content => content.Replace("secret", "***"),
+    SeparateSetup = true,
+    HighlightSetup = true
+}
+```
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `PlantUmlServerBaseUrl` | `string` | `"https://plantuml.com/plantuml"` | Base URL of the PlantUML server used to render diagrams. |
+| `SpecificationsTitle` | `string` | `"Service Specifications"` | Title shown at the top of HTML specification reports. |
+| `HtmlSpecificationsFileName` | `string` | `"ComponentSpecificationsWithExamples"` | File name (without extension) for the HTML specifications file. |
+| `HtmlTestRunReportFileName` | `string` | `"FeaturesReport"` | File name (without extension) for the HTML test run report. |
+| `YamlSpecificationsFileName` | `string` | `"ComponentSpecifications"` | File name (without extension) for the YAML specifications file. |
+| `HtmlSpecificationsCustomStyleSheet` | `string?` | `null` | Custom CSS injected into the HTML specifications file. When set, replaces the default stylesheet. |
+| `ReportsFolderPath` | `string` | `"Reports"` | Folder path (relative to `AppDomain.CurrentDomain.BaseDirectory`) where reports are written. |
+| `ExcludedHeaders` | `string[]` | `[]` | HTTP headers to exclude from diagram notes. Combined with `PlantUmlCreator.DefaultExcludedHeaders` (`Cache-Control`, `Pragma`). |
+| `RequestResponsePostProcessor` | `Func<string, string>?` | `null` | Post-processing function applied to both request and response content before rendering in diagrams. Useful for redacting sensitive data. |
+| `SeparateSetup` | `bool` | `false` | When `true`, HTTP calls made before `StartAction()` (or before the first non-GIVEN BDD step) are wrapped in a visual "Setup" partition in the diagram. See [[Diagram Customisation]]. |
+| `HighlightSetup` | `bool` | `true` | When `true` (and `SeparateSetup` is enabled), the setup partition is rendered with a background colour. When `false`, the partition has no background colour. Has no effect when `SeparateSetup` is `false`. |

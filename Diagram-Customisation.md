@@ -1,0 +1,97 @@
+# Diagram Customisation
+
+The `TrackingDiagramOverride` static class (available in every integration package) lets you manually control what appears in the generated diagrams.
+
+## TrackingDiagramOverride API
+
+Each integration package provides a `TrackingDiagramOverride` class that wraps the core `DefaultTrackingDiagramOverride` and automatically resolves the current test ID from the framework's test context. The API is identical across all integrations:
+
+```csharp
+TrackingDiagramOverride.StartOverride(plantUml?);
+TrackingDiagramOverride.EndOverride(plantUml?);
+TrackingDiagramOverride.InsertPlantUml(plantUml);
+TrackingDiagramOverride.InsertTestDelimiter(testIdentifier);
+TrackingDiagramOverride.StartAction();
+```
+
+## StartOverride / EndOverride
+
+Suppress automatic diagram generation for a section of your test. Any HTTP calls made between `StartOverride()` and `EndOverride()` will **not** appear in the diagram. Optionally inject custom PlantUML at the start/end boundaries:
+
+```csharp
+TrackingDiagramOverride.StartOverride("note across: Starting setup phase");
+
+// These HTTP calls will NOT appear in the diagram
+await client.PostAsync("/api/seed-data", content);
+
+TrackingDiagramOverride.EndOverride("note across: Setup complete");
+```
+
+## InsertPlantUml
+
+Insert arbitrary PlantUML code into the diagram at the current position:
+
+```csharp
+TrackingDiagramOverride.InsertPlantUml("note across: User is now authenticated");
+TrackingDiagramOverride.InsertPlantUml("== Phase 2: Order Processing ==");
+```
+
+Any valid PlantUML syntax can be injected — notes, dividers, delays, groups, etc.
+
+## InsertTestDelimiter
+
+Insert a visual test boundary marker in the diagram. Useful when a single test logically contains multiple phases:
+
+```csharp
+TrackingDiagramOverride.InsertTestDelimiter("Verify Initial State");
+// ... test code ...
+TrackingDiagramOverride.InsertTestDelimiter("Verify After Update");
+```
+
+This renders as a black horizontal note across all participants with white text showing `Test {identifier}`.
+
+> **LightBDD tip:** This is particularly useful when using LightBDD's [Tabular Parameters](https://github.com/LightBDD/LightBDD/wiki/Advanced-Step-Parameters#tabular-parameters) or [TabularAttributes](https://github.com/lemonlion/LightBdd.TabularAttributes), where a single scenario runs multiple iterations. Insert a delimiter between each iteration to clearly separate them in the diagram.
+
+## Setup Separation
+
+Setup separation visually distinguishes the "arrange" phase of a test from the "act" phase in the generated sequence diagrams by wrapping setup HTTP calls in a PlantUML partition block.
+
+To enable it, set `SeparateSetup = true` on `ReportConfigurationOptions`:
+
+```csharp
+new ReportConfigurationOptions
+{
+    SeparateSetup = true,
+    HighlightSetup = true // default — adds a background colour to the partition
+}
+```
+
+| Property | Effect |
+|---|---|
+| `SeparateSetup = false` | No partition — all calls rendered sequentially (default) |
+| `SeparateSetup = true, HighlightSetup = true` | Setup calls wrapped in a coloured partition |
+| `SeparateSetup = true, HighlightSetup = false` | Setup calls wrapped in a plain partition (no background colour) |
+
+<img width="789" height="903" alt="Example diagram with SeparateSetup enabled" src="https://github.com/user-attachments/assets/8861c0da-d492-4ff3-b1b8-f167113b9873" />
+
+The boundary between setup and action is determined by:
+
+1. **Explicit** — Call `TrackingDiagramOverride.StartAction()` in your test code (see StartAction below)
+2. **Implicit (BDD frameworks)** — Automatically detected when the test transitions from a GIVEN step to a WHEN or THEN step (supported in BDDfy, LightBDD, and ReqNRoll)
+
+### StartAction
+
+For non-BDD frameworks (or to override automatic detection), explicitly mark the boundary by calling `TrackingDiagramOverride.StartAction()`:
+
+```csharp
+// Setup phase — these calls appear inside the partition
+await client.PostAsync("/api/seed-data", content);
+await client.PostAsync("/api/configure", settings);
+
+TrackingDiagramOverride.StartAction();
+
+// Action phase — these calls appear after the partition
+var response = await client.GetAsync("/api/cake");
+```
+
+> **BDD frameworks (BDDfy, LightBDD, ReqNRoll):** `StartAction()` is called automatically when the test transitions from a GIVEN step to a WHEN or THEN step. You only need to call it explicitly if you want to override the automatic detection.
