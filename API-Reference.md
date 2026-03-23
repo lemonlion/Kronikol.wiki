@@ -14,7 +14,8 @@
 | `TestTrackingHttpClientFactory` | `IHttpClientFactory` implementation that creates `HttpClient` instances with the tracking handler. |
 | `RequestResponseLogger` | Static log collector; `Log(entry)` to add, `RequestAndResponseLogs` to retrieve all entries. |
 | `RequestResponseLog` | Record capturing a single HTTP request or response with all metadata. |
-| `MessageTracker` | Logs non-HTTP interactions (events, messages, commands) so they appear in diagrams. See [Event Annotations](Event-Annotations#messagetracker). |
+| `MessageTracker` | Logs non-HTTP interactions (events, messages, commands) so they appear in diagrams. See [Event & Message Tracking](Event-Annotations#messagetracker). |
+| `ServiceCollectionHelper.TrackMessagesForDiagrams()` | Extension method that registers `MessageTracker` in DI for non-HTTP interaction tracking. |
 | `PlantUmlCreator` | Converts `RequestResponseLog` entries into PlantUML sequence diagram code. |
 | `PlantUmlTextEncoder` | Encodes PlantUML text to URL-safe format for server rendering. |
 | `ReportGenerator` | Generates HTML and YAML report files from features, scenarios, and diagrams. |

@@ -17,17 +17,14 @@ The `MessageTracker` class makes it easy to log non-HTTP interactions — such a
 Register `MessageTracker` in your `WebApplicationFactory` startup, alongside your existing tracking setup:
 
 ```csharp
-builder.ConfigureServices(services =>
+builder.ConfigureTestServices(services =>
 {
-    services.AddHttpContextAccessor();
-
-    services.AddSingleton(sp => new MessageTracker(
-        sp.GetRequiredService<IHttpContextAccessor>(),
-        callingServiceName: "My API"));
+    services.TrackDependenciesForDiagrams(new XUnitTestTrackingMessageHandlerOptions { ... });
+    services.TrackMessagesForDiagrams(callingServiceName: "My API");
 });
 ```
 
-> **Note:** `AddHttpContextAccessor()` is required so the tracker can read the test-tracking headers from the current request context.
+This registers `MessageTracker` as a singleton in DI, along with `IHttpContextAccessor` (needed to read test-tracking headers from the current request context).
 
 ### Usage
 
@@ -75,11 +72,10 @@ public class FakeEventPublisher : IEventPublisher
 
 ### Custom JSON Serialisation
 
-If your payloads require specific serialisation settings, pass `JsonSerializerOptions` to the constructor:
+If your payloads require specific serialisation settings, pass `JsonSerializerOptions` to the registration:
 
 ```csharp
-services.AddSingleton(sp => new MessageTracker(
-    sp.GetRequiredService<IHttpContextAccessor>(),
+services.TrackMessagesForDiagrams(
     callingServiceName: "My API",
-    serializerOptions: new JsonSerializerOptions { WriteIndented = true }));
+    serializerOptions: new JsonSerializerOptions { WriteIndented = true });
 ```
