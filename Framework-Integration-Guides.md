@@ -4,7 +4,7 @@ Each framework has a complete, step-by-step integration guide. The sections belo
 
 ## xUnit
 
-**Full guide:** [docs/integration-xunit.md](https://github.com/lemonlion/TestTrackingDiagrams/blob/main/docs/integration-xunit.md)
+**Full guide:** [[Integration xUnit]]
 
 The simplest integration path. Uses xUnit v3 collection fixtures to manage the test lifecycle.
 
@@ -18,7 +18,7 @@ The simplest integration path. Uses xUnit v3 collection fixtures to manage the t
 
 ## NUnit
 
-**Full guide:** [docs/integration-nunit4.md](https://github.com/lemonlion/TestTrackingDiagrams/blob/main/docs/integration-nunit4.md)
+**Full guide:** [[Integration NUnit]]
 
 Uses NUnit 4's `[SetUpFixture]` for test lifecycle management.
 
@@ -34,7 +34,7 @@ Uses NUnit 4's `[SetUpFixture]` for test lifecycle management.
 
 ## BDDfy + xUnit v3
 
-**Full guide:** [docs/integration-bddfy-xunit3.md](https://github.com/lemonlion/TestTrackingDiagrams/blob/main/docs/integration-bddfy-xunit3.md)
+**Full guide:** [[Integration BDDfy xUnit3]]
 
 BDD with BDDfy's fluent API (`this.Given(...).When(...).Then(...).BDDfy()`). Diagrams are injected into both the BDDfy native HTML report and the TestTrackingDiagrams reports.
 
@@ -50,7 +50,7 @@ BDD with BDDfy's fluent API (`this.Given(...).When(...).Then(...).BDDfy()`). Dia
 
 ## LightBDD + xUnit v2
 
-**Full guide:** [docs/integration-lightbdd-xunit2.md](https://github.com/lemonlion/TestTrackingDiagrams/blob/main/docs/integration-lightbdd-xunit2.md)
+**Full guide:** [[Integration LightBDD xUnit2]]
 
 BDD with LightBDD's C# scenario runner (`Runner.RunScenarioAsync(given => ..., when => ..., then => ...)`). Uses xUnit v2.
 
@@ -65,7 +65,7 @@ BDD with LightBDD's C# scenario runner (`Runner.RunScenarioAsync(given => ..., w
 
 ## ReqNRoll + xUnit v2
 
-**Full guide:** [docs/integration-reqnroll-xunit2.md](https://github.com/lemonlion/TestTrackingDiagrams/blob/main/docs/integration-reqnroll-xunit2.md)
+**Full guide:** [[Integration ReqNRoll xUnit2]]
 
 Gherkin-based BDD with `.feature` files and `[Binding]` step definitions.
 
@@ -91,7 +91,7 @@ Gherkin-based BDD with `.feature` files and `[Binding]` step definitions.
 
 ## ReqNRoll + xUnit v3
 
-**Full guide:** [docs/integration-reqnroll-xunit3.md](https://github.com/lemonlion/TestTrackingDiagrams/blob/main/docs/integration-reqnroll-xunit3.md)
+**Full guide:** [[Integration ReqNRoll xUnit3]]
 
 Identical to the xUnit v2 variant, but targets the xUnit v3 out-of-process runner.
 
@@ -100,4 +100,4 @@ Identical to the xUnit v2 variant, but targets the xUnit v3 out-of-process runne
 - Requires `<OutputType>Exe</OutputType>` in the test project's csproj
 - `reqnroll.json` references `TestTrackingDiagrams.ReqNRoll.xUnit3`
 
-> **ReqNRoll HTML report:** Both ReqNRoll packages additionally enhance ReqNRoll's native HTML report with sequence diagrams when the `html` formatter is enabled in `reqnroll.json`. This is in addition to the standard custom reports that are always generated in the Reports directory. See the [ReqNRoll xUnit2 integration guide](https://github.com/lemonlion/TestTrackingDiagrams/blob/main/docs/integration-reqnroll-xunit2.md) for details.
+> **ReqNRoll HTML report:** Both ReqNRoll packages additionally enhance ReqNRoll's native HTML report with sequence diagrams when the `html` formatter is enabled in `reqnroll.json`. This is in addition to the standard custom reports that are always generated in the Reports directory. See the [[Integration ReqNRoll xUnit2]] guide for details.

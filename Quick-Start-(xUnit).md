@@ -2,6 +2,8 @@
 
 This is the simplest integration path. For other frameworks see the [[Framework Integration Guides]] page.
 
+> For the full xUnit integration guide including architecture summary, customisation options, and troubleshooting, see [[Integration xUnit]].
+
 ## 1. Install Packages
 
 ```bash
