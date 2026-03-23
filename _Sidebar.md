@@ -18,6 +18,7 @@
 * [[HTTP Tracking Setup]]
 * [[Report Configuration]]
 * [[Diagram Customisation]]
+  * [Setup Separation](Diagram-Customisation#setup-separation)
 * [[Content Formatting]]
 * [[PlantUML Server Configuration]]
 
