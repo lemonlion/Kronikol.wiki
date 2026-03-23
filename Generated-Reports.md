@@ -26,3 +26,57 @@ Both HTML reports include:
 - **Happy path filter** — A toggle to show only scenarios marked as happy path.
 - **Click-to-reveal PlantUML** — Click any diagram image to reveal the raw PlantUML code behind it.
 - **Feature grouping** — Tests are grouped by feature (test class / story title / feature file).
+
+---
+
+## Integration-Specific Report Details
+
+Each integration framework adds its own enhancements to the reports. The sections below describe what each integration contributes beyond the core report structure.
+
+### xUnit
+
+The xUnit integration uses the core report generator directly. Features are derived from test class names and scenarios from test display names. Reports are generated when the test run fixture is disposed.
+
+No additional report content is added beyond the core features.
+
+### NUnit 4
+
+The NUnit integration uses the core report generator directly. Features are derived from NUnit's `TestContext`, with scenario names from test method names. Reports are generated in the `GlobalTeardown` method after all tests complete.
+
+No additional report content is added beyond the core features.
+
+### BDDfy (xUnit v3)
+
+The BDDfy integration provides a custom report generator that enhances both HTML reports with:
+
+- **BDD steps** — Each scenario displays its Given/When/Then steps in a styled list with colour-coded keywords.
+- **Story descriptions** — If a BDDfy story has a description, it is shown below the feature heading in italics.
+
+The YAML specifications also include the BDD steps for each scenario.
+
+Scenario data is collected automatically via `BDDfyScenarioCollector` during test execution. Reports are typically triggered from an `[AssemblyFixture]`.
+
+### ReqNRoll (xUnit v2 & v3)
+
+The ReqNRoll integration provides a custom report generator that enhances both HTML reports with:
+
+- **Gherkin steps** — Each scenario displays its Given/When/Then steps in a styled list with colour-coded keywords.
+- **Feature descriptions** — If a Gherkin feature file has a description, it is shown below the feature heading in italics.
+
+The YAML specifications also include the Gherkin steps for each scenario.
+
+Additionally, the ReqNRoll integration automatically enhances ReqNRoll's native **Cucumber HTML report** by injecting sequence diagram image attachments and raw PlantUML code into the Cucumber Messages JSON. This means diagrams appear inside the standard Cucumber report alongside the existing Gherkin steps and results, with no extra configuration needed.
+
+Scenario data is collected via `ReqNRollScenarioCollector` during test execution. Reports are triggered from a `[AfterTestRun]` hook.
+
+### LightBDD (xUnit 2)
+
+The LightBDD integration takes a different approach — rather than generating its own HTML, it plugs into LightBDD's native report pipeline. Report generation is configured via an extension method on `ReportWritersConfiguration`:
+
+```csharp
+configuration.CreateStandardReportsWithDiagrams(typeof(MyTest).Assembly, options);
+```
+
+This registers LightBDD's built-in formatters (`CustomisableHtmlReportFormatter` and `YamlReportFormatter`) with diagram data injected via the `ExampleDiagramsAsCode` option. LightBDD handles the HTML rendering, BDD step display, and report lifecycle automatically.
+
+The same three output files are produced, but LightBDD controls the HTML layout and styling natively.
