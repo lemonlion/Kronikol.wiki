@@ -1,5 +1,3 @@
-# Report Configuration
-
 ## ReportConfigurationOptions
 
 Pass a `ReportConfigurationOptions` record when generating reports to customise their output:

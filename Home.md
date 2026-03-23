@@ -1,5 +1,3 @@
-# Test Tracking Diagrams — Wiki
-
 Welcome to the **TestTrackingDiagrams** wiki. This wiki contains the full documentation for configuring, customising, and extending TestTrackingDiagrams.
 
 For an overview of the project, see the [README](https://github.com/lemonlion/TestTrackingDiagrams#readme).

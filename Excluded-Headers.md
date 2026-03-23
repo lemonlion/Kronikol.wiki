@@ -1,5 +1,3 @@
-# Excluded Headers
-
 HTTP headers can be excluded from appearing in diagram notes. There are two levels:
 
 1. **Default exclusions** — `PlantUmlCreator.DefaultExcludedHeaders` always excludes `Cache-Control` and `Pragma`.

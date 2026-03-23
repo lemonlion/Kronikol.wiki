@@ -1,5 +1,3 @@
-# Excluding Requests
-
 To exclude a specific HTTP request from appearing in the diagram, add the `test-tracking-ignore` header:
 
 ```csharp

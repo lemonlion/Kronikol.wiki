@@ -1,5 +1,3 @@
-# Integration Guide: BDDfy with xUnit v3
-
 > **Example project:** A complete working example is available at [`Example.Api/tests/Example.Api.Tests.Component.BDDfy.xUnit3/`](https://github.com/lemonlion/TestTrackingDiagrams/tree/main/Example.Api/tests/Example.Api.Tests.Component.BDDfy.xUnit3/).
 
 ---

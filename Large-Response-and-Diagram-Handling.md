@@ -1,5 +1,3 @@
-# Large Response and Diagram Handling
-
 The library automatically handles large content:
 
 - **Response bodies over 15 KB** are split across multiple diagram segments with "Continued From Previous Diagram" / "Continued On Next Diagram" markers.

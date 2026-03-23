@@ -1,5 +1,3 @@
-# Integration Guide: xUnit (without BDD framework)
-
 > **Example project:** A complete working example is available at [`Example.Api/tests/Example.Api.Tests.Component.XUnit/`](https://github.com/lemonlion/TestTrackingDiagrams/tree/main/Example.Api/tests/Example.Api.Tests.Component.XUnit/).
 
 ---

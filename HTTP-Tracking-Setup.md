@@ -1,5 +1,3 @@
-# HTTP Tracking Setup
-
 HTTP tracking is the core mechanism that captures all HTTP traffic for diagram generation. There are two sides to track:
 
 1. **Outgoing calls from the SUT** — Calls your API makes to its downstream dependencies

@@ -1,5 +1,3 @@
-# Content Formatting
-
 ## DiagramsFetcherOptions
 
 For fine-grained control over how request/response bodies and headers are formatted in diagram notes, use `DiagramsFetcherOptions`:

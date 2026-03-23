@@ -1,5 +1,3 @@
-# Tags and Attributes
-
 Tags control how scenarios are categorised and filtered in the generated reports.
 
 ## Happy Path

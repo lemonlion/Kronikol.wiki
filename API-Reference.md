@@ -1,5 +1,3 @@
-# API Reference
-
 ## Core Library (`TestTrackingDiagrams`)
 
 | Class / Record | Description |

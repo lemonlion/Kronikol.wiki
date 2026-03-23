@@ -1,5 +1,3 @@
-# Framework Integration Guides
-
 Each framework has a complete, step-by-step integration guide. The sections below summarise the key concepts for each; follow the links for the full walkthrough.
 
 ## xUnit

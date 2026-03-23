@@ -1,5 +1,3 @@
-# Integration Guide: NUnit 4
-
 > **Example project:** A complete working example is available at [`Example.Api/tests/Example.Api.Tests.Component.NUnit4/`](https://github.com/lemonlion/TestTrackingDiagrams/tree/main/Example.Api/tests/Example.Api.Tests.Component.NUnit4/).
 
 ---

@@ -1,5 +1,3 @@
-# Integration Guide: LightBDD with xUnit 2
-
 > **Example project:** A complete working example is available at [`Example.Api/tests/Example.Api.Tests.Component.LightBDD.xUnit2/`](https://github.com/lemonlion/TestTrackingDiagrams/tree/main/Example.Api/tests/Example.Api.Tests.Component.LightBDD.xUnit2/).
 
 ---

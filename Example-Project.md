@@ -1,5 +1,3 @@
-# Example Project
-
 The [`Example.Api`](https://github.com/lemonlion/TestTrackingDiagrams/tree/main/Example.Api) folder contains a complete working example:
 
 - **`src/Example.Api`** — A simple dessert provider API with `CakeController`, `EggsController`, `FlourController`, `MilkController`
