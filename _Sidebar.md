@@ -18,6 +18,10 @@
 * [[HTTP Tracking Setup]]
 * [[Report Configuration]]
 * [[Diagram Customisation]]
+  * [TrackingDiagramOverride API](Diagram-Customisation#trackingdiagramoverride-api)
+  * [StartOverride / EndOverride](Diagram-Customisation#startoverride--endoverride)
+  * [InsertPlantUml](Diagram-Customisation#insertplantuml)
+  * [InsertTestDelimiter](Diagram-Customisation#inserttestdelimiter)
   * [Setup Separation](Diagram-Customisation#setup-separation)
 * [[Content Formatting]]
 * [[PlantUML Server Configuration]]
