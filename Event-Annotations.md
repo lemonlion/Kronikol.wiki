@@ -31,7 +31,7 @@ builder.ConfigureServices(services =>
 
 ### Usage
 
-Inject `MessageTracker` into any fake or stub that simulates publishing or sending messages. Call `LogRequest` when the message is sent, and `LogResponse` when the publish completes:
+Inject `MessageTracker` into any fake or stub that simulates publishing or sending messages. Call `TrackMessageRequest` when the message is sent, and `TrackMessageResponse` when the publish completes:
 
 ```csharp
 public class FakeEventPublisher : IEventPublisher
@@ -45,13 +45,13 @@ public class FakeEventPublisher : IEventPublisher
 
     public Task PublishAsync(OrderCreatedEvent @event)
     {
-        var correlationId = _tracker.LogRequest(
+        var correlationId = _tracker.TrackMessageRequest(
             protocol: "Kafka",
             destinationName: "Order Service",
             destinationUri: new Uri("kafka://order-events"),
             payload: @event);
 
-        _tracker.LogResponse(
+        _tracker.TrackMessageResponse(
             protocol: "Kafka",
             destinationName: "Order Service",
             destinationUri: new Uri("kafka://order-events"),
@@ -70,8 +70,8 @@ public class FakeEventPublisher : IEventPublisher
 | `destinationName` | The name of the destination service or topic shown in the diagram. |
 | `destinationUri` | A URI representing the destination (e.g. `new Uri("kafka://order-events")`). |
 | `payload` | The message payload — serialised to JSON and shown in the diagram note. |
-| `requestResponseId` | The correlation ID returned by `LogRequest`, used to pair the request and response. |
-| `responsePayload` | Optional response payload for `LogResponse` (e.g. an acknowledgement). |
+| `requestResponseId` | The correlation ID returned by `TrackMessageRequest`, used to pair the request and response. |
+| `responsePayload` | Optional response payload for `TrackMessageResponse` (e.g. an acknowledgement). |
 
 ### Custom JSON Serialisation
 
