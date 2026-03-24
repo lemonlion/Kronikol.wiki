@@ -1,4 +1,4 @@
-After tests complete, three files are written to the `Reports` folder inside `bin\Debug\net8.0\` (configurable via `ReportsFolderPath`).
+After tests complete, three files are written to the `Reports` folder inside `bin\Debug\net10.0\` (configurable via `ReportsFolderPath`).
 
 ## ComponentSpecifications.yml
 

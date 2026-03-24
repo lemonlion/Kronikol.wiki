@@ -4,7 +4,8 @@ The [`Example.Api`](https://github.com/lemonlion/TestTrackingDiagrams/tree/main/
 - **`fakes/`** — In-memory HTTP fakes for downstream dependencies (Cow Service) and a `FakeEventPublisher` that uses `MessageTracker` to log event-publish calls so they appear in sequence diagrams.
 - **`tests/`** — Test projects demonstrating every supported framework:
   - `Example.Api.Tests.Component.Shared` — Shared test setup, fakes, and helpers used by all framework-specific test projects
-  - `Example.Api.Tests.Component.XUnit` — Plain xUnit
+  - `Example.Api.Tests.Component.xUnit3` — Plain xUnit v3
+  - `Example.Api.Tests.Component.xUnit2` — Plain xUnit v2
   - `Example.Api.Tests.Component.BDDfy.xUnit3` — BDDfy + xUnit v3
   - `Example.Api.Tests.Component.ReqNRoll.xUnit2` — ReqNRoll + xUnit v2
   - `Example.Api.Tests.Component.ReqNRoll.xUnit3` — ReqNRoll + xUnit v3

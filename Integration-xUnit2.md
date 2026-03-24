@@ -1,30 +1,30 @@
-> **Example project:** A complete working example is available at [`Example.Api/tests/Example.Api.Tests.Component.XUnit/`](https://github.com/lemonlion/TestTrackingDiagrams/tree/main/Example.Api/tests/Example.Api.Tests.Component.XUnit/).
+> **Example project:** A complete working example is available at [`Example.Api/tests/Example.Api.Tests.Component.xUnit2/`](https://github.com/lemonlion/TestTrackingDiagrams/tree/main/Example.Api/tests/Example.Api.Tests.Component.xUnit2/).
 
 ---
 
 ## Overview
 
-This guide walks you through integrating **TestTrackingDiagrams** with plain **xUnit** (no BDD framework). After completing this guide, your xUnit tests will automatically generate:
+This guide walks you through integrating **TestTrackingDiagrams** with **xUnit v2** (no BDD framework). After completing this guide, your xUnit v2 tests will automatically generate:
 
 - **PlantUML sequence diagrams** from HTTP traffic between your service and its dependencies
 - **HTML reports** with embedded diagrams
 - **YAML specification files**
 
-This is the simplest integration path if you are already writing xUnit tests and just want to add automatic diagram generation.
+xUnit v2 does not have `TestContext.Current` (introduced in xUnit v3), so this integration uses `AsyncLocal<T>` and a `BeforeAfterTestAttribute` to track the current test identity. A custom `XunitTestFramework` is used to capture test results and generate reports after all tests complete.
 
 ---
 
 ## Prerequisites
 
-- .NET 8.0 SDK or later
+- .NET 10.0 SDK or later
 - An ASP.NET Core API project to test (your "Service Under Test")
-- Basic familiarity with xUnit
+- Basic familiarity with xUnit v2
 
 ---
 
 ## Step 1: Create the Test Project
 
-Create a new xUnit test project:
+Create a new xUnit v2 test project:
 
 ```bash
 dotnet new xunit -n MyApi.Tests.Component
@@ -35,10 +35,10 @@ dotnet new xunit -n MyApi.Tests.Component
 ## Step 2: Install NuGet Packages
 
 ```bash
-dotnet add package TestTrackingDiagrams.XUnit
+dotnet add package TestTrackingDiagrams.xUnit2
 dotnet add package Microsoft.AspNetCore.Mvc.Testing
 dotnet add package Microsoft.NET.Test.Sdk
-dotnet add package xunit.v3
+dotnet add package xunit
 dotnet add package xunit.runner.visualstudio
 ```
 
@@ -46,11 +46,11 @@ Your `<ItemGroup>` should look like this:
 
 ```xml
 <ItemGroup>
-    <PackageReference Include="TestTrackingDiagrams.XUnit" Version="1.20.0" />
+    <PackageReference Include="TestTrackingDiagrams.xUnit2" Version="1.23.5" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="8.0.12" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
-    <PackageReference Include="xunit.v3" Version="1.0.1" />
-    <PackageReference Include="xunit.runner.visualstudio" Version="3.0.1">
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2">
         <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
         <PrivateAssets>all</PrivateAssets>
     </PackageReference>
@@ -59,15 +59,35 @@ Your `<ItemGroup>` should look like this:
 
 ---
 
-## Step 3: Create the Test Run Collection Fixture
+## Step 3: Register the Custom Test Framework
 
-xUnit uses "collection fixtures" to share state across tests. TestTrackingDiagrams provides `DiagrammedTestRun` as a base class for your collection fixture. This is where reports are generated.
+xUnit v2's testhost calls `Environment.Exit` when tests finish, giving `ProcessExit` only ~2 seconds — not enough time for report generation. The library provides a custom `XunitTestFramework` that generates reports **before** the testhost exits.
+
+### `GlobalUsings.cs`:
+
+```csharp
+global using Xunit;
+
+[assembly: TestFramework(
+    "TestTrackingDiagrams.xUnit2.ReportingTestFramework",
+    "TestTrackingDiagrams.xUnit2")]
+```
+
+This also captures test results (pass/fail/skip) automatically via a message sink wrapper.
+
+---
+
+## Step 4: Create the Test Run Collection Fixture
+
+Even though the custom framework handles report generation, a collection fixture is still useful for:
+- Starting/stopping HTTP fakes
+- Configuring `ReportConfigurationOptions`
 
 ### `Infrastructure/TestRun.cs`:
 
 ```csharp
 using TestTrackingDiagrams;
-using TestTrackingDiagrams.XUnit;
+using TestTrackingDiagrams.xUnit2;
 
 namespace MyApi.Tests.Component.Infrastructure;
 
@@ -75,38 +95,36 @@ public class TestRun : DiagrammedTestRun, IDisposable
 {
     public TestRun()
     {
+        // Configure report options for the ReportingTestFramework
+        ReportLifecycle.Options = new ReportConfigurationOptions
+        {
+            SpecificationsTitle = "My API Specifications",
+            SeparateSetup = true,
+        };
+
         // Optional: start any HTTP fakes here
     }
 
     public void Dispose()
     {
         EndRunTime = DateTime.UtcNow;
-
-        // Generate reports when the test run ends
-        XUnitReportGenerator.CreateStandardReportsWithDiagrams(
-            TestContexts,
-            StartRunTime,
-            EndRunTime,
-            new ReportConfigurationOptions
-            {
-                SpecificationsTitle = "My API Specifications"
-            });
-
         // Optional: dispose HTTP fakes here
     }
 }
 ```
 
+> **Note:** Reports are generated automatically by `ReportingTestFramework` after all tests complete — you do **not** need to call `XUnit2ReportGenerator.CreateStandardReportsWithDiagrams` in `Dispose()`. If you prefer manual control, see the [Alternative: Collection Fixture Approach](#alternative-collection-fixture-approach) section below.
+
 ---
 
-## Step 4: Create the Test Collection Definition
+## Step 5: Create the Test Collection Definition
 
 Create a collection definition that ties all your diagrammed tests to the `TestRun` fixture:
 
 ### `DiagrammedTestCollection.cs`:
 
 ```csharp
-using TestTrackingDiagrams.XUnit;
+using TestTrackingDiagrams.xUnit2;
 
 namespace MyApi.Tests.Component;
 
@@ -114,18 +132,16 @@ namespace MyApi.Tests.Component;
 public class DiagrammedTestCollection : ICollectionFixture<Infrastructure.TestRun> { }
 ```
 
-This class is never instantiated directly — it just tells xUnit to create a single `TestRun` instance shared across all tests in the collection.
-
 ---
 
-## Step 5: Create the Base Fixture
+## Step 6: Create the Base Fixture
 
 Create `Infrastructure/BaseFixture.cs`. All your test classes will inherit from this:
 
 ```csharp
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
-using TestTrackingDiagrams.XUnit;
+using TestTrackingDiagrams.xUnit2;
 
 namespace MyApi.Tests.Component.Infrastructure;
 
@@ -142,7 +158,7 @@ public abstract class BaseFixture : DiagrammedComponentTest
         {
             builder.ConfigureTestServices(services =>
             {
-                services.TrackDependenciesForDiagrams(new XUnitTestTrackingMessageHandlerOptions
+                services.TrackDependenciesForDiagrams(new XUnit2TestTrackingMessageHandlerOptions
                 {
                     CallingServiceName = ServiceUnderTestName,
                     PortsToServiceNames =
@@ -158,30 +174,35 @@ public abstract class BaseFixture : DiagrammedComponentTest
     protected BaseFixture()
     {
         Client = SFactory!.CreateTestTrackingClient(
-            new XUnitTestTrackingMessageHandlerOptions
+            new XUnit2TestTrackingMessageHandlerOptions
             {
                 FixedNameForReceivingService = ServiceUnderTestName
             });
     }
 
-    public void Dispose(bool disposing) => Client?.Dispose();
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing) Client?.Dispose();
+        base.Dispose(disposing);
+    }
 }
 ```
 
 **Key points:**
-- `DiagrammedComponentTest` is the library's base class. It applies `[Collection("Diagrammed Test Collection")]` automatically and enqueues the `TestContext` on `Dispose()` for report collection.
-- `XUnitTestTrackingMessageHandlerOptions` uses xUnit's built-in `TestContext.Current` to resolve the current test's identity.
+- `DiagrammedComponentTest` applies `[Collection("Diagrammed Test Collection")]` and `[TestTracking]` automatically.
+- `[TestTracking]` is a `BeforeAfterTestAttribute` that sets the current test identity in `AsyncLocal` before each test, and collects scenario metadata.
+- `XUnit2TestTrackingMessageHandlerOptions` reads the current test identity from the `AsyncLocal` context.
 
 ---
 
-## Step 6: Write Test Scenarios
+## Step 7: Write Test Scenarios
 
 Tests are written as regular xUnit `[Fact]` or `[Theory]` methods. Use the `[Endpoint]` and `[HappyPath]` attributes to add metadata for the report.
 
 ### `Scenarios/Cake_Feature.cs`:
 
 ```csharp
-using TestTrackingDiagrams.XUnit;
+using TestTrackingDiagrams.xUnit2;
 
 namespace MyApi.Tests.Component.Scenarios;
 
@@ -248,21 +269,15 @@ public partial class Cake_Feature : BaseFixture
 }
 ```
 
-**Key points:**
-- `[Endpoint("/cake")]` — Sets the endpoint label for this feature group in the report.
-- `[HappyPath]` — Marks a scenario as a happy path (filterable in the HTML report).
-- Class names are converted to feature names: underscores become spaces (e.g. `Cake_Feature` → "Cake Feature").
-- Method names are converted to scenario names in the same way.
-
 ---
 
-## Step 7: Run the Tests
+## Step 8: Run the Tests
 
 ```bash
 dotnet test
 ```
 
-After the tests complete, check the `bin/Debug/net8.0/Reports/` folder:
+After the tests complete, check the `bin/Debug/net10.0/Reports/` folder:
 
 | File | Description |
 |------|-------------|
@@ -277,7 +292,7 @@ After the tests complete, check the `bin/Debug/net8.0/Reports/` folder:
 You can customise diagrams within a test using `TrackingDiagramOverride`:
 
 ```csharp
-using TestTrackingDiagrams.XUnit;
+using TestTrackingDiagrams.xUnit2;
 
 // Insert a delimiter between multiple requests in the diagram
 TrackingDiagramOverride.InsertTestDelimiter("Step 1");
@@ -307,21 +322,69 @@ TrackingDiagramOverride.StartAction();
               │ creates once
               ▼
 ┌─────────────────────────────────┐
-│           TestRun               │  ← Generates reports in Dispose()
+│           TestRun               │  ← Sets ReportLifecycle.Options, starts fakes
 │     : DiagrammedTestRun         │
 └─────────────────────────────────┘
               │ shared across
               ▼
 ┌─────────────────────────────────┐
 │          BaseFixture            │  ← Creates tracked HttpClient
-│   : DiagrammedComponentTest     │     Enqueues TestContext on Dispose
+│   : DiagrammedComponentTest     │     [TestTracking] sets AsyncLocal identity
 └─────────────┬───────────────────┘
               │ inherited by
               ▼
 ┌─────────────────────────────────┐
-│       Cake_Feature : BaseFixture│  ← Your test class with [Fact] methods
+│  Cake_Feature : BaseFixture     │  ← Your test class with [Fact] methods
+└─────────────────────────────────┘
+              │ after all tests
+              ▼
+┌─────────────────────────────────┐
+│    ReportingTestFramework       │  ← Custom xUnit framework (via assembly attr)
+│  → ReportingTestFrameworkExecutor│     Captures results via message sink
+│  → ReportLifecycle.GenerateReports│    Generates HTML/YAML/PlantUML reports
 └─────────────────────────────────┘
 ```
+
+---
+
+## How xUnit v2 Integration Differs from xUnit v3
+
+| Aspect | xUnit v3 | xUnit v2 |
+|--------|----------|----------|
+| Test identity | `TestContext.Current` (built-in) | `AsyncLocal<T>` via `[TestTracking]` attribute |
+| Report generation trigger | `DiagrammedTestRun.Dispose()` | `ReportingTestFramework` (custom `XunitTestFramework`) |
+| Result capture | `TestContext.Current.TestState.Result` | `TestResultCapturingSink` (wraps `IMessageSink`) |
+| Trait attributes | `ITraitAttribute.GetTraits()` | `ITraitAttribute` + `ITraitDiscoverer` |
+| TestContext collection | `ConcurrentQueue<ITestContext>` in `DiagrammedComponentTest.Dispose()` | `ConcurrentDictionary<string, ScenarioInfo>` in `[TestTracking].Before()` |
+| Package reference | `xunit.v3` | `xunit` (v2) |
+
+---
+
+## Alternative: Collection Fixture Approach
+
+If you prefer not to use the custom test framework, you can generate reports in `TestRun.Dispose()` instead. Note that with this approach:
+- Test results will not be captured automatically (all will show as "Passed")
+- Report generation may be truncated if the testhost exits too quickly
+
+```csharp
+public class TestRun : DiagrammedTestRun, IDisposable
+{
+    public void Dispose()
+    {
+        EndRunTime = DateTime.UtcNow;
+
+        XUnit2ReportGenerator.CreateStandardReportsWithDiagrams(
+            StartRunTime,
+            EndRunTime,
+            new ReportConfigurationOptions
+            {
+                SpecificationsTitle = "My API Specifications"
+            });
+    }
+}
+```
+
+For this approach, do **not** add the `[assembly: TestFramework(...)]` attribute.
 
 ---
 
@@ -341,7 +404,7 @@ TrackingDiagramOverride.StartAction();
 | `SeparateSetup` | `false` | When `true`, HTTP calls made before `StartAction()` are wrapped in a visual "Setup" partition in the diagram |
 | `HighlightSetup` | `true` | When `true` (and `SeparateSetup` is enabled), the setup partition is rendered with a background colour |
 
-### XUnitTestTrackingMessageHandlerOptions
+### XUnit2TestTrackingMessageHandlerOptions
 
 | Property | Description |
 |----------|-------------|
@@ -354,12 +417,19 @@ TrackingDiagramOverride.StartAction();
 ## Troubleshooting
 
 ### Reports folder is empty
-- Ensure `TestRun.Dispose()` calls `XUnitReportGenerator.CreateStandardReportsWithDiagrams`.
-- Ensure your test classes inherit from `BaseFixture` (which inherits from `DiagrammedComponentTest`).
-- Ensure you have the `DiagrammedTestCollection` collection definition class.
+- Ensure you have `[assembly: TestFramework("TestTrackingDiagrams.xUnit2.ReportingTestFramework", "TestTrackingDiagrams.xUnit2")]` in your project.
+- Ensure `ReportLifecycle.Options` is set (e.g. in `TestRun` constructor).
+- Alternatively, if using the collection fixture approach, ensure `TestRun.Dispose()` calls `XUnit2ReportGenerator.CreateStandardReportsWithDiagrams`.
 
 ### Tests are not showing in the report
-- Make sure each test class inherits from `DiagrammedComponentTest` (directly or via `BaseFixture`). The base class calls `DiagrammedTestRun.TestContexts.Enqueue(TestContext.Current)` on `Dispose()`.
+- Make sure each test class inherits from `DiagrammedComponentTest` (which applies `[TestTracking]`), or manually apply `[TestTracking]` to your test classes or assembly.
+- The `[TestTracking]` attribute collects scenario metadata in `Before()`. Without it, no scenarios are tracked.
+
+### AsyncLocal not flowing correctly
+- `AsyncLocal` flows through `await` calls and through `WebApplicationFactory`'s `TestServer`. If you spawn new threads manually, the value may not propagate — use `async`/`await` instead.
+
+### All test results show as "Passed"
+- This happens when not using the `ReportingTestFramework`. The custom framework wraps the execution message sink to capture `ITestFailed` and `ITestSkipped` messages. Without it, results default to "Passed".
 
 ### Empty specifications HTML / YAML
 If any test has failed, the specifications files will be blank by design. The `FeaturesReport.html` will still be generated.

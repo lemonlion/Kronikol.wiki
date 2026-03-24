@@ -1,8 +1,8 @@
 Each framework has a complete, step-by-step integration guide. The sections below summarise the key concepts for each; follow the links for the full walkthrough.
 
-## xUnit
+## xUnit v3
 
-**Full guide:** [[Integration xUnit]]
+**Full guide:** [[Integration xUnit3]]
 
 The simplest integration path. Uses xUnit v3 collection fixtures to manage the test lifecycle.
 
@@ -11,6 +11,21 @@ The simplest integration path. Uses xUnit v3 collection fixtures to manage the t
 - `DiagrammedComponentTest` — Base class for test classes; automatically enqueues `TestContext.Current` on dispose
 - `XUnitReportGenerator.CreateStandardReportsWithDiagrams()` — Generates all three report files
 - `[HappyPath]` and `[Endpoint("/path")]` attributes for test metadata
+
+---
+
+## xUnit v2
+
+**Full guide:** [[Integration xUnit2]]
+
+Same pattern as xUnit v3 but adapted for xUnit v2, which lacks `TestContext.Current`. Uses `AsyncLocal<T>` and a custom `XunitTestFramework` for test identity tracking and report generation.
+
+**Key components:**
+- `ReportingTestFramework` — Custom `XunitTestFramework` that generates reports after all tests complete and captures test results via a message sink wrapper
+- `DiagrammedTestRun` — Base class for collection fixture; tracks timing and configures `ReportLifecycle.Options`
+- `DiagrammedComponentTest` — Base class for test classes; applies `[TestTracking]` (a `BeforeAfterTestAttribute` that sets `AsyncLocal` identity)
+- `XUnit2ReportGenerator.CreateStandardReportsWithDiagrams()` — Generates all three report files
+- `[HappyPath]` and `[Endpoint("/path")]` attributes (using `ITraitAttribute` + `ITraitDiscoverer`)
 
 ---
 

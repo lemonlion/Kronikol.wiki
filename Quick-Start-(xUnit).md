@@ -1,11 +1,11 @@
 This is the simplest integration path. For other frameworks see the [[Framework Integration Guides]] page.
 
-> For the full xUnit integration guide including architecture summary, customisation options, and troubleshooting, see [[Integration xUnit]].
+> For the full xUnit v3 integration guide including architecture summary, customisation options, and troubleshooting, see [[Integration xUnit3]]. For xUnit v2, see [[Integration xUnit2]].
 
 ## 1. Install Packages
 
 ```bash
-dotnet add package TestTrackingDiagrams.XUnit
+dotnet add package TestTrackingDiagrams.xUnit3
 dotnet add package Microsoft.AspNetCore.Mvc.Testing
 ```
 
@@ -15,7 +15,7 @@ The test run fixture is a collection fixture that lives for the entire test run.
 
 ```csharp
 using TestTrackingDiagrams;
-using TestTrackingDiagrams.XUnit;
+using TestTrackingDiagrams.xUnit3;
 
 public class TestRun : DiagrammedTestRun, IDisposable
 {
@@ -44,7 +44,7 @@ public class DiagrammedTestCollection : ICollectionFixture<TestRun>;
 The base fixture creates a `WebApplicationFactory` with HTTP tracking wired in, and provides each test with its own `HttpClient`.
 
 ```csharp
-using TestTrackingDiagrams.XUnit;
+using TestTrackingDiagrams.xUnit3;
 
 public class BaseFixture : DiagrammedComponentTest
 {
@@ -104,7 +104,7 @@ public class CakeFeature : BaseFixture
 dotnet test
 ```
 
-After the tests complete, open the three generated files in `bin\Debug\net8.0\Reports\`:
+After the tests complete, open the three generated files in `bin/Debug/net10.0/Reports/`:
 
 | File | Description |
 |---|---|

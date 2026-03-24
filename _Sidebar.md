@@ -7,7 +7,8 @@
 * [[Framework Integration Guides]]
 
 **Integration Guides**
-* [[Integration xUnit]]
+* [[Integration xUnit3]]
+* [[Integration xUnit2]]
 * [[Integration NUnit]]
 * [[Integration BDDfy xUnit3]]
 * [[Integration LightBDD xUnit2]]
