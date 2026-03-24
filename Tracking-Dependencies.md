@@ -42,7 +42,7 @@ Every integration test has two categories of HTTP traffic to track:
 └─────────┘          └─────────────┘          └────────────────────┘
 ```
 
-1. **Incoming: Test → SUT** — Use `CreateTestTrackingClient()` on the `WebApplicationFactory`. This wraps the test's `HttpClient` in a `TestTrackingMessageHandler` so the call from the test to the SUT appears in diagrams.
+1. **Incoming: Test → SUT** — Use `CreateTestTrackingClient()` on the `WebApplicationFactory` (see [[HTTP Tracking Setup#Creating a Tracking Client]]). This wraps the test's `HttpClient` in a `TestTrackingMessageHandler` so the call from the test to the SUT appears in diagrams.
 
 2. **Outgoing: SUT → Dependencies** — Override the SUT's `IHttpClientFactory` (or individual `HttpClient` registrations) in `ConfigureTestServices` so that all outgoing calls go through a `TestTrackingMessageHandler`. **This is the part that varies depending on how your project uses `HttpClient`.**
 
@@ -111,12 +111,9 @@ var factory = new WebApplicationFactory<Program>()
 >
 > See [[Framework Integration Guides]] for the full list.
 
-`TrackDependenciesForDiagrams()` does three things:
-1. Registers `TestTrackingMessageHandlerOptions` as a singleton
-2. Registers `IHttpContextAccessor` (needed to read/forward tracking headers)
-3. **Replaces `IHttpClientFactory`** with `TestTrackingHttpClientFactory`
+`TrackDependenciesForDiagrams()` replaces the entire `IHttpClientFactory` with `TestTrackingHttpClientFactory`, which returns `HttpClient` instances that use `TestTrackingMessageHandler` as their handler — so every outgoing call is automatically tracked.
 
-`TestTrackingHttpClientFactory` returns `HttpClient` instances that use `TestTrackingMessageHandler` as their handler, so every outgoing call is automatically tracked.
+For a full description of all the options (`PortsToServiceNames`, `FixedNameForReceivingService`, `CallingServiceName`, `HeadersToForward`, etc.), see the [[HTTP Tracking Setup]] reference.
 
 > **This is the approach used in the [Example.Api](Example-Project) project.** It's the recommended starting point.
 

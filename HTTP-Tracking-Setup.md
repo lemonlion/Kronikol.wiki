@@ -3,6 +3,8 @@ HTTP tracking is the core mechanism that captures all HTTP traffic for diagram g
 1. **Outgoing calls from the SUT** — Calls your API makes to its downstream dependencies
 2. **Incoming calls to the SUT** — Calls your test makes to the API under test
 
+> This page covers the basic setup using `TrackDependenciesForDiagrams()` and the options reference. If your project uses named clients, typed clients, existing DelegatingHandler chains, or other advanced `HttpClient` patterns, see [[Tracking Dependencies]] for a step-by-step guide covering every common pattern.
+
 ## Registering Tracking in DI
 
 Inside your `WebApplicationFactory` configuration, register tracking for **outgoing** calls from the SUT:
