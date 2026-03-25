@@ -63,12 +63,187 @@ The formatting pipeline for each request/response is:
 Raw body → PreFormattingProcessor → Library formatting (JSON pretty-print, header layout) → PostFormattingProcessor → Diagram note
 ```
 
-- **Pre-processor** — Runs on the raw body text **before** the library formats it (JSON pretty-printing, header extraction, etc.). Use this to deserialise, decrypt, decompress, or restructure the raw content.
+- **Pre-processor** — Runs on the raw body text **before** the library formats it (JSON pretty-printing, header extraction, etc.). Use this to deserialise, decrypt, decompress, or restructure the raw content so the library's formatter can process it correctly.
 - **Post-processor** — Runs on the fully formatted note text **after** the library has laid it out. Use this to redact sensitive values, shorten long strings, strip noise, or wrap long lines. **This is the one you'll use most often.**
+
+The distinction matters because the library's built-in formatting does several things automatically:
+- Pretty-prints JSON bodies with indentation
+- Lays out headers in `[Key=Value]` format
+- Handles content-type detection
+
+If the raw body isn't in a format the library recognises (e.g. it's compressed, encrypted, or non-JSON), the formatter can't do its job. That's where pre-processors come in.
 
 ---
 
-## Common Use Cases
+## Pre-Processor Use Cases
+
+Pre-processors operate on the **raw body string** before the library formats it. They're essential when the raw content needs to be transformed into something the library's JSON pretty-printer can work with, or when the raw format isn't useful in its original form.
+
+> **Note:** Pre-processors are set via `DiagramsFetcherOptions` (separate `RequestPreFormattingProcessor` and `ResponsePreFormattingProcessor`), not via `ReportConfigurationOptions`. If you only need post-processing, use `ReportConfigurationOptions.RequestResponsePostProcessor` instead.
+
+### Pretty-Printing XML
+
+If your SUT communicates with SOAP or XML-based services, the raw body is typically a single long line of XML. The library's formatter won't pretty-print it (it only handles JSON). Use a pre-processor to format it:
+
+```csharp
+RequestPreFormattingProcessor = body =>
+{
+    try { return XDocument.Parse(body).ToString(); }
+    catch { return body; } // Not XML, leave as-is
+}
+```
+
+**Before (raw):**
+```
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><GetCustomerResponse><Id>123</Id><Name>John Doe</Name></GetCustomerResponse></soap:Body></soap:Envelope>
+```
+
+**After (pre-processed, then shown in diagram):**
+```xml
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+  <soap:Body>
+    <GetCustomerResponse>
+      <Id>123</Id>
+      <Name>John Doe</Name>
+    </GetCustomerResponse>
+  </soap:Body>
+</soap:Envelope>
+```
+
+### Decompressing Gzip/Deflate Bodies
+
+Some APIs return compressed bodies. If the `HttpClient` pipeline hasn't decompressed them before tracking captures the content, the raw body will be binary gibberish:
+
+```csharp
+ResponsePreFormattingProcessor = body =>
+{
+    try
+    {
+        var bytes = Convert.FromBase64String(body);
+        using var input = new MemoryStream(bytes);
+        using var gzip = new GZipStream(input, CompressionMode.Decompress);
+        using var reader = new StreamReader(gzip);
+        return reader.ReadToEnd();
+    }
+    catch { return body; }
+}
+```
+
+### Decrypting Encrypted Payloads
+
+If a downstream service returns encrypted payloads (e.g. JWE tokens or encrypted JSON fields), the raw body is opaque. A pre-processor can decrypt it so the diagram shows the actual content:
+
+```csharp
+RequestPreFormattingProcessor = body =>
+{
+    try
+    {
+        var decrypted = encryptionService.Decrypt(body);
+        return decrypted;
+    }
+    catch { return body; }
+}
+```
+
+### Decoding Form-Encoded Bodies
+
+POST requests with `application/x-www-form-urlencoded` content appear as a single line of `key=value&key=value` pairs. Transform them into a more readable layout:
+
+```csharp
+RequestPreFormattingProcessor = body =>
+{
+    if (!body.Contains('=') || body.TrimStart().StartsWith('{'))
+        return body; // Not form-encoded, or is JSON
+
+    try
+    {
+        var pairs = body.Split('&')
+            .Select(p => p.Split('=', 2))
+            .Where(p => p.Length == 2)
+            .Select(p => $"{Uri.UnescapeDataString(p[0])}: {Uri.UnescapeDataString(p[1])}");
+        return string.Join("\n", pairs);
+    }
+    catch { return body; }
+}
+```
+
+**Before:**
+```
+grant_type=authorization_code&code=abc123&redirect_uri=https%3A%2F%2Fapp.example.com%2Fcallback&client_id=my-app
+```
+
+**After:**
+```
+grant_type: authorization_code
+code: abc123
+redirect_uri: https://app.example.com/callback
+client_id: my-app
+```
+
+### Extracting Embedded JSON
+
+Some APIs wrap JSON inside another format (e.g. an envelope or a Base64-encoded field). A pre-processor can extract the inner JSON so the library can pretty-print it:
+
+```csharp
+ResponsePreFormattingProcessor = body =>
+{
+    try
+    {
+        var envelope = JsonSerializer.Deserialize<JsonElement>(body);
+        if (envelope.TryGetProperty("data", out var data) && data.ValueKind == JsonValueKind.String)
+        {
+            // "data" contains a JSON string — extract and return it so the library pretty-prints it
+            var inner = data.GetString()!;
+            return JsonSerializer.Serialize(
+                JsonSerializer.Deserialize<JsonElement>(inner),
+                new JsonSerializerOptions { WriteIndented = true });
+        }
+        return body;
+    }
+    catch { return body; }
+}
+```
+
+### Combining Pre- and Post-Processors
+
+You can use both simultaneously. A common pattern is pre-processing to make the body parseable, then post-processing to redact sensitive values from the formatted output:
+
+```csharp
+var options = new DiagramsFetcherOptions
+{
+    // First: decode form-encoded token requests so the library can format them
+    RequestPreFormattingProcessor = body =>
+    {
+        if (!body.Contains('=') || body.TrimStart().StartsWith('{')) return body;
+        try
+        {
+            var pairs = body.Split('&')
+                .Select(p => p.Split('=', 2))
+                .Where(p => p.Length == 2)
+                .Select(p => $"{Uri.UnescapeDataString(p[0])}: {Uri.UnescapeDataString(p[1])}");
+            return string.Join("\n", pairs);
+        }
+        catch { return body; }
+    },
+
+    // Then: redact tokens from the final formatted output
+    RequestPostFormattingProcessor = content => content
+        .RedactMiddle(new Regex(@"(?<=code: )\S+"))
+        .RedactMiddle(new Regex(@"(?<=client_secret: )\S+")),
+
+    ResponsePostFormattingProcessor = content => content
+        .RedactMiddle(new Regex("(?<=\"access_token\": \")[^\"]+(?=\")"))
+        .RedactMiddle(new Regex("(?<=\"refresh_token\": \")[^\"]+(?=\")"))
+};
+```
+
+> **Tip:** Always wrap pre-processors in try-catch blocks. The raw body may not be in the format you expect (e.g. a different content type, an error response, or empty). If the pre-processor throws, the diagram generation for that test will fail. Return the original `body` in the catch block to fall through gracefully.
+
+---
+
+## Post-Processor Use Cases
+
+Post-processors are the most commonly used. They operate on the **fully formatted note text** — the final string that will appear in the PlantUML diagram note, including headers and body content already laid out by the library.
 
 ### Redacting Bearer Tokens
 
@@ -246,18 +421,6 @@ private static string ExposeAuthLevelsOfAccessTokens(this string value)
 ```
 
 This gives you the security-relevant metadata at a glance without the raw token noise.
-
-### Pretty-Printing XML
-
-If your SUT communicates with SOAP or XML-based services, the raw body may be a single line of XML. Use a pre-processor to format it before the library processes it:
-
-```csharp
-RequestPreFormattingProcessor = body =>
-{
-    try { return XDocument.Parse(body).ToString(); }
-    catch { return body; }
-}
-```
 
 ---
 
