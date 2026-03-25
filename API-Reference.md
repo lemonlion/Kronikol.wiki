@@ -2,11 +2,15 @@
 
 | Class / Record | Description |
 |---|---|
-| `ReportConfigurationOptions` | Configuration for report file names, titles, PlantUML server, excluded headers, setup separation, and custom stylesheets. |
-| `DiagramsFetcherOptions` | Configuration for diagram content formatting processors, header exclusions, and setup separation. |
+| `ReportConfigurationOptions` | Configuration for report file names, titles, PlantUML server, excluded headers, setup separation, focus styling, and custom stylesheets. |
+| `DiagramsFetcherOptions` | Configuration for diagram content formatting processors, header exclusions, setup separation, and focus styling. |
 | `DefaultDiagramsFetcher` | Static class; `GetDiagramsFetcher(options?)` returns a `Func<DiagramAsCode[]>` that fetches all generated diagrams. |
 | `DefaultDiagramsFetcher.DiagramAsCode` | Record containing `TestRuntimeId`, `ImgSrc` (rendered PNG URL), and `CodeBehind` (raw PlantUML). |
 | `DefaultTrackingDiagramOverride` | Static class for manual diagram control: `StartOverride`, `EndOverride`, `InsertPlantUml`, `InsertTestDelimiter`, `StartAction`. |
+| `DiagramFocus` | Static class for declarative field highlighting. `Request<T>(params Expression<Func<T, object?>>[] fields)` and `Response<T>(...)` set focus fields for the next HTTP call. See [[Content Formatting#DiagramFocus (Field Highlighting)]]. |
+| `FocusEmphasis` | `[Flags]` enum: `None`, `Bold`, `Colored`. Controls styling of focused fields in diagram notes. |
+| `FocusDeEmphasis` | `[Flags]` enum: `None`, `LightGray`, `SmallerText`, `Hidden`. Controls styling of non-focused fields in diagram notes. |
+| `JsonFocusFormatter` | Applies per-line PlantUML markup to pretty-printed JSON based on focus fields and emphasis/de-emphasis settings. Used internally by `PlantUmlCreator`. |
 | `TestTrackingMessageHandlerOptions` | Base configuration for the HTTP tracking handler (service names, port mappings, headers to forward). |
 | `TestTrackingMessageHandler` | `DelegatingHandler` that intercepts and logs HTTP requests/responses with tracking headers. |
 | `TestTrackingHttpClientFactory` | `IHttpClientFactory` implementation that creates `HttpClient` instances with the tracking handler. |

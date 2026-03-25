@@ -15,6 +15,7 @@ For an overview of the project, see the [README](https://github.com/lemonlion/Te
 - [Report Configuration](Report-Configuration)
 - [Diagram Customisation](Diagram-Customisation)
 - [Content Formatting](Content-Formatting)
+  - [DiagramFocus (Field Highlighting)](Content-Formatting#diagramfocus-field-highlighting)
 - [Tags and Attributes](Tags-and-Attributes)
 - [Excluding Requests](Excluding-Requests)
 - [Excluded Headers](Excluded-Headers)

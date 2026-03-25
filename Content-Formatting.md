@@ -1,9 +1,225 @@
 Diagram notes can contain a lot of raw HTTP data — headers, JSON bodies, tokens, cookies, HTML responses. Without processing, this often results in diagrams that are noisy, unreadable, or too large to render. The content formatting system lets you transform, redact, and reshape this content before it appears in diagrams.
 
-There are two levels of control:
+There are three levels of control:
 
-1. **`ReportConfigurationOptions.RequestResponsePostProcessor`** — A single `Func<string, string>` applied to both requests and responses after formatting. This is the simplest approach and sufficient for most projects.
-2. **`DiagramsFetcherOptions`** — Fine-grained control with separate pre- and post-processors for requests and responses independently. For advanced scenarios.
+1. **`DiagramFocus`** — Declarative per-request field highlighting. Specify which JSON fields matter and the library automatically emphasises them and de-emphasises everything else. No string manipulation required.
+2. **`ReportConfigurationOptions.RequestResponsePostProcessor`** — A single `Func<string, string>` applied to both requests and responses after formatting. The simplest approach for global redaction and cleanup.
+3. **`DiagramsFetcherOptions`** — Fine-grained control with separate pre- and post-processors for requests and responses independently. For advanced scenarios.
+
+---
+
+## DiagramFocus (Field Highlighting)
+
+When a JSON body has many fields but only a few are relevant to a particular test, the diagram can feel noisy. `DiagramFocus` lets you declaratively highlight the fields that matter — the library automatically emphasises them and de-emphasises (or hides) the rest. No string manipulation or regex required.
+
+### Basic Usage
+
+Call `DiagramFocus.Request<T>()` or `DiagramFocus.Response<T>()` **before** the HTTP call you want to annotate. Pass lambda expressions pointing to the properties you care about:
+
+```csharp
+// Highlight the "Flour" and "Eggs" fields in the request body
+DiagramFocus.Request<CreateCakeRequest>(x => x.Flour, x => x.Eggs);
+
+var response = await client.PostAsJsonAsync("/api/cake",
+    new CreateCakeRequest { Milk = "whole", Eggs = "free-range", Flour = "plain" });
+```
+
+The resulting diagram note will render `Flour` and `Eggs` in **bold** (the default emphasis), while `Milk` appears in light gray (the default de-emphasis). The structural braces `{` and `}` are left unstyled.
+
+You can focus both request and response fields for the same call:
+
+```csharp
+DiagramFocus.Request<CreateCakeRequest>(x => x.Flour);
+DiagramFocus.Response<CreateCakeResponse>(x => x.Id, x => x.Status);
+
+var response = await client.PostAsJsonAsync("/api/cake", requestBody);
+```
+
+### How It Works
+
+1. **Before the HTTP call** — `DiagramFocus.Request<T>()` / `DiagramFocus.Response<T>()` store the property names in an `AsyncLocal` context scoped to the current test.
+2. **During the HTTP call** — `TestTrackingMessageHandler` consumes the pending focus fields and attaches them to the `RequestResponseLog` entries alongside the captured body.
+3. **At diagram generation** — `PlantUmlCreator` detects the focus fields on each log entry and passes them to `JsonFocusFormatter`, which annotates each line of the pretty-printed JSON with PlantUML markup.
+
+Focus fields are consumed on use — each `DiagramFocus.Request<T>()` call applies only to the **next** HTTP request. If you make two HTTP calls and want focus on both, call `DiagramFocus.Request<T>()` before each one:
+
+```csharp
+DiagramFocus.Request<CreateCakeRequest>(x => x.Flour);
+await client.PostAsJsonAsync("/api/cake", cakeRequest);
+
+DiagramFocus.Request<UpdateCakeRequest>(x => x.Topping);
+await client.PutAsJsonAsync("/api/cake/1", updateRequest);
+```
+
+### Emphasis and De-Emphasis Modes
+
+The library applies two kinds of styling to lines in the JSON body:
+
+- **Emphasis** — Applied to lines belonging to focused fields
+- **De-emphasis** — Applied to lines belonging to non-focused fields
+
+Both are configurable via `[Flags]` enums, meaning you can combine multiple modes:
+
+#### FocusEmphasis (focused fields)
+
+| Value | Effect | PlantUML markup |
+|---|---|---|
+| `FocusEmphasis.None` | No styling | _(none)_ |
+| `FocusEmphasis.Bold` | Bold text **(default)** | `<b>...</b>` |
+| `FocusEmphasis.Colored` | Blue text | `<color:blue>...</color>` |
+| `FocusEmphasis.Bold \| FocusEmphasis.Colored` | Bold + blue | `<b><color:blue>...</color></b>` |
+
+#### FocusDeEmphasis (non-focused fields)
+
+| Value | Effect | PlantUML markup |
+|---|---|---|
+| `FocusDeEmphasis.None` | No styling | _(none)_ |
+| `FocusDeEmphasis.LightGray` | Gray text **(default)** | `<color:lightgray>...</color>` |
+| `FocusDeEmphasis.SmallerText` | Smaller font | `<size:9>...</size>` |
+| `FocusDeEmphasis.Hidden` | Collapsed to `...` | Non-focused fields replaced with `...` |
+| `FocusDeEmphasis.LightGray \| FocusDeEmphasis.SmallerText` | Gray + small | `<color:lightgray><size:9>...</size></color>` |
+
+### Configuring Globally
+
+Set the emphasis and de-emphasis modes on `ReportConfigurationOptions` (or `DiagramsFetcherOptions` for advanced use). These apply to all diagrams in the test run:
+
+```csharp
+new ReportConfigurationOptions
+{
+    SpecificationsTitle = "My API Specifications",
+    FocusEmphasis = FocusEmphasis.Bold | FocusEmphasis.Colored,
+    FocusDeEmphasis = FocusDeEmphasis.SmallerText
+}
+```
+
+Or via `DiagramsFetcherOptions`:
+
+```csharp
+new DiagramsFetcherOptions
+{
+    FocusEmphasis = FocusEmphasis.Bold,
+    FocusDeEmphasis = FocusDeEmphasis.Hidden
+}
+```
+
+### Examples
+
+#### Default (Bold + LightGray)
+
+```csharp
+DiagramFocus.Request<CreateCakeRequest>(x => x.Flour, x => x.Eggs);
+```
+
+Given this JSON body:
+```json
+{
+  "milk": "whole",
+  "eggs": "free-range",
+  "flour": "plain"
+}
+```
+
+The diagram note renders as:
+```
+{
+  <color:lightgray>"milk": "whole",</color>
+  <b>"eggs": "free-range",</b>
+  <b>"flour": "plain"</b>
+}
+```
+
+`milk` is grayed out. `eggs` and `flour` are bold. The braces are unstyled.
+
+#### Bold + Colored Emphasis
+
+```csharp
+// Global config
+new ReportConfigurationOptions
+{
+    FocusEmphasis = FocusEmphasis.Bold | FocusEmphasis.Colored,
+    FocusDeEmphasis = FocusDeEmphasis.LightGray
+}
+```
+
+```
+{
+  <color:lightgray>"milk": "whole",</color>
+  <b><color:blue>"eggs": "free-range",</color></b>
+  <b><color:blue>"flour": "plain"</color></b>
+}
+```
+
+#### Hidden De-Emphasis
+
+When `FocusDeEmphasis.Hidden` is set, non-focused fields are completely removed from the diagram and replaced with a single `...` line. Consecutive hidden fields are collapsed into one `...`:
+
+```csharp
+new ReportConfigurationOptions
+{
+    FocusEmphasis = FocusEmphasis.Bold,
+    FocusDeEmphasis = FocusDeEmphasis.Hidden
+}
+```
+
+```csharp
+DiagramFocus.Response<OrderResponse>(x => x.Total);
+```
+
+Given:
+```json
+{
+  "orderId": "abc-123",
+  "customerId": "cust-456",
+  "items": [ ... ],
+  "total": 42.99,
+  "currency": "GBP",
+  "status": "confirmed"
+}
+```
+
+The diagram note renders as:
+```
+{
+  ...
+  <b>"total": 42.99</b>
+  ...
+}
+```
+
+The three non-focused fields before `total` collapse into a single `...`, and the two after collapse into another. Trailing commas are automatically removed from the last visible focused field before a hidden section.
+
+#### Nested Objects and Arrays
+
+Focus matching operates on **top-level property names only**. If a focused field's value is an object or array, the entire nested structure is included and emphasised:
+
+```csharp
+DiagramFocus.Response<OrderResponse>(x => x.Items);
+```
+
+```json
+{
+  "orderId": "abc-123",
+  "items": [
+    { "name": "Cake", "qty": 1 },
+    { "name": "Pie", "qty": 2 }
+  ],
+  "total": 42.99
+}
+```
+
+All lines from `"items"` through the closing `]` are emphasised; `orderId` and `total` are de-emphasised or hidden.
+
+#### Case-Insensitive Matching
+
+Property matching is case-insensitive. `DiagramFocus.Request<T>(x => x.UserName)` will match `"userName"`, `"UserName"`, or `"username"` in the JSON body.
+
+### Tips
+
+- **Use focus for readability, not security** — Focus is a visual aid, not a redaction tool. Non-focused fields are still present in the diagram (unless you use `Hidden` mode). Use post-processors for sensitive data redaction.
+- **One call per HTTP request** — Each `DiagramFocus.Request<T>()` applies to only the next HTTP call. If you forget to call it before a request, that request's body renders without focus styling.
+- **Combine with post-processors** — Focus and post-processors work independently and stack. Focus is applied during diagram generation (PlantUML markup), while post-processors run on the final formatted text. You can use both: focus to highlight key fields, and a post-processor to redact tokens.
+- **Works with any JSON body** — Focus works on any request/response that contains a JSON body. Non-JSON content (XML, form-encoded, etc.) is unaffected.
+- **Expression safety** — The lambda expressions are checked at compile time. If you rename a property, the focus call will produce a compile error, keeping your tests in sync with your DTOs.
 
 ---
 
@@ -52,6 +268,8 @@ var options = new DiagramsFetcherOptions
 | `ExcludedHeaders` | `IEnumerable<string>` | `[]` | HTTP headers to exclude from diagram notes. |
 | `SeparateSetup` | `bool` | `false` | When `true`, HTTP calls made before `StartAction()` are wrapped in a visual "Setup" partition in the diagram. See [[Diagram Customisation]]. |
 | `HighlightSetup` | `bool` | `true` | When `true` (and `SeparateSetup` is enabled), the setup partition is rendered with a background colour. When `false`, the partition has no background colour. |
+| `FocusEmphasis` | `FocusEmphasis` | `Bold` | How focused fields are styled in diagram notes. Flags enum — combine with `\|`. See [[Content Formatting#DiagramFocus (Field Highlighting)]]. |
+| `FocusDeEmphasis` | `FocusDeEmphasis` | `LightGray` | How non-focused fields are styled in diagram notes. Flags enum — combine with `\|`. See [[Content Formatting#DiagramFocus (Field Highlighting)]]. |
 
 ---
 
@@ -60,11 +278,12 @@ var options = new DiagramsFetcherOptions
 The formatting pipeline for each request/response is:
 
 ```
-Raw body → PreFormattingProcessor → Library formatting (JSON pretty-print, header layout) → PostFormattingProcessor → Diagram note
+Raw body → PreFormattingProcessor → Library formatting (JSON pretty-print, header layout) → DiagramFocus styling → PostFormattingProcessor → Diagram note
 ```
 
 - **Pre-processor** — Runs on the raw body text **before** the library formats it (JSON pretty-printing, header extraction, etc.). Use this to deserialise, decrypt, decompress, or restructure the raw content so the library's formatter can process it correctly.
-- **Post-processor** — Runs on the fully formatted note text **after** the library has laid it out. Use this to redact sensitive values, shorten long strings, strip noise, or wrap long lines. **This is the one you'll use most often.**
+- **DiagramFocus** — Applied automatically during diagram generation. Annotates lines of the pretty-printed JSON with PlantUML emphasis/de-emphasis markup based on the focus fields set by the test. Runs before post-processors.
+- **Post-processor** — Runs on the fully formatted note text **after** the library has laid it out (including any DiagramFocus markup). Use this to redact sensitive values, shorten long strings, strip noise, or wrap long lines. **This is the one you'll use most often.**
 
 The distinction matters because the library's built-in formatting does several things automatically:
 - Pretty-prints JSON bodies with indentation

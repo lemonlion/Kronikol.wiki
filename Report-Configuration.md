@@ -15,7 +15,9 @@ new ReportConfigurationOptions
     HtmlSpecificationsCustomStyleSheet = "body { font-family: sans-serif; }",
     RequestResponsePostProcessor = content => content.Replace("secret", "***"),
     SeparateSetup = true,
-    HighlightSetup = true
+    HighlightSetup = true,
+    FocusEmphasis = FocusEmphasis.Bold | FocusEmphasis.Colored,
+    FocusDeEmphasis = FocusDeEmphasis.LightGray
 }
 ```
 
@@ -32,3 +34,5 @@ new ReportConfigurationOptions
 | `RequestResponsePostProcessor` | `Func<string, string>?` | `null` | Post-processing function applied to both request and response content before rendering in diagrams. Useful for redacting sensitive data. |
 | `SeparateSetup` | `bool` | `false` | When `true`, HTTP calls made before `StartAction()` (or before the first non-GIVEN BDD step) are wrapped in a visual "Setup" partition in the diagram. See [[Diagram Customisation]]. |
 | `HighlightSetup` | `bool` | `true` | When `true` (and `SeparateSetup` is enabled), the setup partition is rendered with a background colour. When `false`, the partition has no background colour. Has no effect when `SeparateSetup` is `false`. |
+| `FocusEmphasis` | `FocusEmphasis` | `Bold` | How focused fields are styled in diagram JSON notes. Flags enum — combine with `\|`. See [[Content Formatting#DiagramFocus (Field Highlighting)]]. |
+| `FocusDeEmphasis` | `FocusDeEmphasis` | `LightGray` | How non-focused fields are styled in diagram JSON notes. Flags enum — combine with `\|`. See [[Content Formatting#DiagramFocus (Field Highlighting)]]. |

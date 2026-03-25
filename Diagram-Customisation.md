@@ -93,3 +93,7 @@ var response = await client.GetAsync("/api/cake");
 ```
 
 > **BDD frameworks (BDDfy, LightBDD, ReqNRoll):** `StartAction()` is called automatically when the test transitions from a GIVEN step to a WHEN or THEN step. You only need to call it explicitly if you want to override the automatic detection.
+
+## Field Highlighting with DiagramFocus
+
+For controlling which JSON fields are visually emphasised or de-emphasised within diagram notes, see [[Content Formatting#DiagramFocus (Field Highlighting)]]. `DiagramFocus` lets you declaratively highlight specific fields per HTTP call — focused fields are rendered in bold (or coloured), while non-focused fields are grayed out or hidden. Configure the styling globally via the `FocusEmphasis` and `FocusDeEmphasis` properties on `ReportConfigurationOptions`.

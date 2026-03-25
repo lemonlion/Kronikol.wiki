@@ -27,6 +27,7 @@
   * [InsertTestDelimiter](Diagram-Customisation#inserttestdelimiter)
   * [Setup Separation](Diagram-Customisation#setup-separation)
 * [[Content Formatting]]
+  * [DiagramFocus (Field Highlighting)](Content-Formatting#diagramfocus-field-highlighting)
 * [[PlantUML Server Configuration]]
 
 **Features**
