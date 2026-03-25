@@ -17,6 +17,7 @@
 
 **Configuration**
 * [[Tracking Dependencies]]
+  * [Faking Dependencies (HTTP Tracking)](Tracking-Dependencies#faking-dependencies-getting-proper-http-tracking)
 * [[HTTP Tracking Setup]]
 * [[Report Configuration]]
 * [[Diagram Customisation]]
@@ -35,6 +36,7 @@
 * [[Excluded Headers]]
 * [[Event & Message Tracking|Event-Annotations]]
   * [MessageTracker](Event-Annotations#messagetracker)
+  * [When to Use MessageTracker vs TestTrackingMessageHandler](Event-Annotations#when-to-use-messagetracker-vs-testtrackingemessagehandler)
 * [[Large Response and Diagram Handling]]
 
 **Reference**

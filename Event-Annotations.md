@@ -4,7 +4,9 @@ Requests can be marked with `RequestResponseMetaType.Event` to give them special
 - **Smaller font size** (11px)
 - **Rounded corners**
 
-This is useful for distinguishing asynchronous events, webhooks, or message bus interactions from standard HTTP request/response flows.
+This is useful for distinguishing **genuinely asynchronous or non-HTTP interactions** — such as Kafka events, EventGrid notifications, RabbitMQ messages, SNS/SQS, or webhooks — from standard HTTP request/response flows.
+
+> **⚠️ Important: Do NOT use `MessageTracker` for HTTP-based dependencies.** If the real production interaction between your SUT and a dependency is HTTP, you must route it through `TestTrackingMessageHandler` instead. Using `MessageTracker` for HTTP calls produces event-style diagram arrows (blue notes, no HTTP method, no status code, no headers) that are misleading and inconsistent with the rest of the diagram. See [[Tracking Dependencies#faking-dependencies-getting-proper-http-tracking]] for the correct approaches to faking HTTP dependencies (WireMock, JustEat HttpClient Interception, in-memory fake APIs, etc.).
 
 ## MessageTracker
 
@@ -77,3 +79,94 @@ services.TrackMessagesForDiagrams(
     callingServiceName: "My API",
     serializerOptions: new JsonSerializerOptions { WriteIndented = true });
 ```
+
+---
+
+## When to Use MessageTracker vs TestTrackingMessageHandler
+
+This is one of the most common sources of confusion. The two mechanisms produce **visually different** outputs in your diagrams, and using the wrong one leads to misleading documentation.
+
+### Visual Comparison
+
+**HTTP tracking (via `TestTrackingMessageHandler`) produces:**
+
+```
+caller -> scvApi: GET: /v2/identifiers?ssoId=sub
+note left                          ← white background, standard note
+[Accept=application/json]
+
+end note
+scvApi --> caller: 200 OK
+note right                         ← white background, status code visible
+[Content-Type=application/json]
+
+{ "customerId": "custNbr123" }
+end note
+```
+
+- Arrow label shows the **HTTP method** (`GET:`, `POST:`, etc.)
+- Response shows the **HTTP status code** (`200 OK`, `404 Not Found`, etc.)
+- **Request and response headers** are captured
+- **Request and response bodies** are captured
+- Notes have a **white background** (standard styling)
+
+**Event tracking (via `MessageTracker`) produces:**
+
+```
+caller -> scvApi: HTTP: /v2/identifiers?ssoId=sub
+note<<eventNote>> left             ← BLUE background, rounded corners
+"sub"
+end note
+scvApi --> caller: Responded       ← no status code
+```
+
+- Arrow label shows the **protocol string** you passed (e.g. `"HTTP"`, `"Kafka"`, `"SNS"`)
+- Response always shows **`"Responded"`** — no HTTP status code
+- **No headers** are captured
+- Only the **payload you explicitly pass** appears in the note
+- Notes have a **light blue background with rounded corners** (event styling)
+
+### Decision Guide
+
+| The real production interaction is... | Use | Why |
+|---|---|---|
+| HTTP (REST API, GraphQL over HTTP, gRPC-web) | `TestTrackingMessageHandler` | Captures full HTTP semantics (method, status, headers, body) |
+| Kafka event / message | `MessageTracker` | No HTTP involved; protocol is Kafka |
+| RabbitMQ / SNS / SQS message | `MessageTracker` | No HTTP involved; protocol is the message broker |
+| EventGrid / Azure Service Bus notification | `MessageTracker` | Asynchronous messaging, not request/response HTTP |
+| Webhook (your SUT sends an HTTP call to a callback URL) | `TestTrackingMessageHandler` | It's still HTTP — track it properly through the pipeline |
+| gRPC (over HTTP/2) | `TestTrackingMessageHandler` | gRPC uses HTTP/2 transport — track the HTTP layer |
+
+### Common Mistake: Wrapping Mocks with MessageTracker
+
+A common pattern that leads to incorrect diagrams is mocking a service client interface and then wrapping the mock to manually log calls via `MessageTracker`:
+
+```csharp
+// ❌ WRONG — produces event-style (blue) arrows for what is actually an HTTP call
+public class TrackingScvProvider : IScvProvider
+{
+    private readonly IScvProvider _mock;       // NSubstitute mock
+    private readonly MessageTracker _tracker;
+
+    public async Task<ScvResponse> GetIdentifiersAsync(string ssoId)
+    {
+        var id = _tracker.TrackMessageRequest(
+            protocol: "HTTP",
+            destinationName: "SCV API",
+            destinationUri: new Uri($"http://scv/v2/identifiers?ssoId={ssoId}"),
+            payload: ssoId);
+
+        var result = await _mock.GetIdentifiersAsync(ssoId);
+
+        _tracker.TrackMessageResponse(
+            protocol: "HTTP",
+            destinationName: "SCV API",
+            destinationUri: new Uri("http://scv/v2/identifiers"),
+            requestResponseId: id);
+
+        return result;
+    }
+}
+```
+
+**The fix:** Replace the mock with a real HTTP fake (WireMock, JustEat HttpClient Interception, or an in-memory API) and let `TestTrackingMessageHandler` capture the call automatically. See [[Tracking Dependencies#faking-dependencies-getting-proper-http-tracking]] for detailed examples of each approach.

@@ -620,6 +620,291 @@ In this chain:
 | Library-owned clients (Backchannel, etc.) | `PostConfigure<TOptions>` to replace the `HttpClient`/`HttpMessageHandler` |
 | Mixed patterns | Custom `IHttpClientFactory` for full control |
 
+---
+
+## Faking Dependencies: Getting Proper HTTP Tracking
+
+One of the most common mistakes when integrating TestTrackingDiagrams is **faking downstream HTTP dependencies using mocks or stubs that bypass the HTTP pipeline**, and then using `MessageTracker` to manually log those interactions. This produces event-style arrows (blue notes) instead of proper HTTP-style arrows — even though the underlying interactions are HTTP calls.
+
+> **Rule of thumb:** If the real production interaction is HTTP, keep it as HTTP in your tests. Route the traffic through `TestTrackingMessageHandler` so diagrams show proper HTTP method labels (GET, POST, etc.), status codes, headers, and response bodies. Reserve `MessageTracker` for genuinely non-HTTP interactions like Kafka events, RabbitMQ messages, or EventGrid notifications.
+
+### The Anti-Pattern: Using MessageTracker for HTTP Calls
+
+When you mock or stub a service client interface (e.g. with NSubstitute or Moq) and then manually call `MessageTracker.TrackMessageRequest()` to make the interaction appear in diagrams, the result is misleading:
+
+```csharp
+// ❌ ANTI-PATTERN — Do NOT do this for HTTP-based dependencies
+public class TrackingScvProvider : IScvProvider
+{
+    private readonly IScvProvider _inner;
+    private readonly MessageTracker _tracker;
+
+    public async Task<ScvResponse> GetIdentifiersAsync(string ssoId)
+    {
+        // This manually logs as an event, not an HTTP call
+        var correlationId = _tracker.TrackMessageRequest(
+            protocol: "HTTP",                                    // misleading!
+            destinationName: "Single Customer View API",
+            destinationUri: new Uri("http://scv/v2/identifiers?ssoId=" + ssoId),
+            payload: ssoId);
+
+        var result = await _inner.GetIdentifiersAsync(ssoId);   // calls a mock, no real HTTP
+
+        _tracker.TrackMessageResponse(
+            protocol: "HTTP",
+            destinationName: "Single Customer View API",
+            destinationUri: new Uri("http://scv/v2/identifiers"),
+            requestResponseId: correlationId);
+
+        return result;
+    }
+}
+```
+
+This produces diagram output like:
+
+```
+customerDomainAPI -> singleCustomerViewAPI: HTTP: /v2/identifiers?ssoId=sub
+note<<eventNote>> left    ← blue event-style note, NOT an HTTP arrow
+"sub"
+end note
+singleCustomerViewAPI --> customerDomainAPI: Responded    ← no status code, no headers
+```
+
+**What's wrong with this:**
+- The arrow label says `HTTP:` as a text prefix rather than showing the actual HTTP method (`GET:`, `POST:`, etc.)
+- The note has a **blue background with rounded corners** (event styling), not the standard white HTTP note
+- The response shows `"Responded"` instead of a real HTTP status code (`200 OK`, `404 Not Found`, etc.)
+- **No response headers or response body** are captured
+- **No request headers** are captured
+- The diagram is visually inconsistent — some calls look like HTTP, others look like events, even though they're all HTTP in production
+
+The correct approach is to ensure the SUT's outgoing HTTP calls pass through a `TestTrackingMessageHandler` and hit a fake that responds over HTTP. There are several ways to do this.
+
+### Approach 1: In-Memory Fake APIs (WebApplicationFactory)
+
+Spin up lightweight in-memory APIs that serve canned responses. This is the approach used in the [Example.Api](Example-Project) project.
+
+```csharp
+// Create an in-memory fake for the downstream service
+var fakeSingleCustomerView = new WebApplicationFactory<FakeScvProgram>()
+    .WithWebHostBuilder(builder =>
+    {
+        builder.ConfigureTestServices(services =>
+        {
+            // Configure fake responses
+        });
+    });
+
+// Start on a specific port so PortsToServiceNames can map it
+var fakeScvClient = fakeSingleCustomerView.CreateClient();
+```
+
+Then configure the SUT to route its HttpClient through the tracking handler to the fake:
+
+```csharp
+builder.ConfigureTestServices(services =>
+{
+    services.TrackDependenciesForDiagrams(new XUnitTestTrackingMessageHandlerOptions
+    {
+        CallingServiceName = "Customer Domain API",
+        PortsToServiceNames =
+        {
+            { 80, "Customer Domain API" },
+            { 5001, "Single Customer View API" },
+            { 5002, "FiServ Gateway" }
+        }
+    });
+});
+```
+
+**Result:** All outgoing calls from the SUT pass through `TestTrackingMessageHandler`, producing proper HTTP arrows with methods, status codes, headers, and bodies.
+
+### Approach 2: JustEat HttpClient Interception
+
+[JustEat.HttpClientInterception](https://github.com/justeattakeaway/httpclient-interception) intercepts HTTP requests at the `HttpMessageHandler` level — no network server needed. It's lightweight and explicitly designed for testing.
+
+```csharp
+using JustEat.HttpClientInterception;
+
+// Set up intercepted responses
+var options = new HttpClientInterceptionOptions();
+
+new HttpRequestInterceptionBuilder()
+    .Requests()
+    .ForGet()
+    .ForHttps()
+    .ForHost("scv.example.com")
+    .ForPath("v2/identifiers")
+    .ForQuery("ssoId=sub")
+    .Responds()
+    .WithJsonContent(new { customerId = "custNbr123" })
+    .WithStatus(HttpStatusCode.OK)
+    .RegisterWith(options);
+
+// Create a handler that intercepts matching requests
+var interceptingHandler = options.CreateHttpMessageHandler();
+```
+
+The key is to **chain `TestTrackingMessageHandler` with the interception handler** so tracking still captures everything:
+
+```csharp
+builder.ConfigureTestServices(services =>
+{
+    services.AddHttpContextAccessor();
+
+    // Replace the SUT's HttpClient with one that chains tracking + interception
+    services.ConfigureHttpClientDefaults(httpClientBuilder =>
+        httpClientBuilder.ConfigurePrimaryHttpMessageHandler(sp =>
+        {
+            var trackingHandler = new TestTrackingMessageHandler(
+                new XUnitTestTrackingMessageHandlerOptions
+                {
+                    CallingServiceName = "Customer Domain API",
+                    PortsToServiceNames =
+                    {
+                        { 443, "Single Customer View API" }
+                    }
+                },
+                sp.GetRequiredService<IHttpContextAccessor>())
+            {
+                // The interception handler sits below the tracking handler
+                InnerHandler = interceptingHandler
+            };
+            return trackingHandler;
+        }));
+});
+```
+
+> **How it works:** The SUT makes an HTTP call → `TestTrackingMessageHandler` logs the request → passes it down to `HttpClientInterceptionHandler` → the interceptor short-circuits the request and returns a canned response → `TestTrackingMessageHandler` logs the response. The diagram shows a proper HTTP interaction with method, URL, status code, headers, and body — even though no network call was made.
+
+You can also use `IHttpClientFactory` filtering for more fine-grained control:
+
+```csharp
+// Register a filter that injects tracking + interception into all HttpClients
+services.AddSingleton<IHttpMessageHandlerBuilderFilter>(sp =>
+    new TrackingInterceptionFilter(
+        sp.GetRequiredService<IHttpContextAccessor>(),
+        options,
+        trackingOptions));
+```
+
+Where the filter implementation would be:
+
+```csharp
+public class TrackingInterceptionFilter(
+    IHttpContextAccessor httpContextAccessor,
+    HttpClientInterceptionOptions interceptionOptions,
+    TestTrackingMessageHandlerOptions trackingOptions) : IHttpMessageHandlerBuilderFilter
+{
+    public Action<HttpMessageHandlerBuilder> Configure(Action<HttpMessageHandlerBuilder> next)
+    {
+        return builder =>
+        {
+            next(builder);
+
+            // Wrap the existing pipeline with tracking, then interception at the bottom
+            builder.PrimaryHandler = new TestTrackingMessageHandler(
+                trackingOptions, httpContextAccessor)
+            {
+                InnerHandler = interceptionOptions.CreateHttpMessageHandler()
+            };
+        };
+    }
+}
+```
+
+### Approach 3: WireMock.Net
+
+[WireMock.Net](https://github.com/WireMock-Net/WireMock.Net) runs an actual HTTP server that listens on a port and responds to requests based on matching rules. It's heavier than HttpClient Interception but gives you a real HTTP endpoint.
+
+```csharp
+using WireMock.Server;
+using WireMock.RequestBuilders;
+using WireMock.ResponseBuilders;
+
+// Start a WireMock server on a random port
+var scvServer = WireMockServer.Start();
+
+scvServer
+    .Given(Request.Create()
+        .WithPath("/v2/identifiers")
+        .WithParam("ssoId", "sub")
+        .UsingGet())
+    .RespondWith(Response.Create()
+        .WithStatusCode(200)
+        .WithHeader("Content-Type", "application/json")
+        .WithBody("""{ "customerId": "custNbr123" }"""));
+```
+
+Configure the SUT to point at the WireMock server, with tracking enabled:
+
+```csharp
+builder.ConfigureTestServices(services =>
+{
+    services.TrackDependenciesForDiagrams(new XUnitTestTrackingMessageHandlerOptions
+    {
+        CallingServiceName = "Customer Domain API",
+        PortsToServiceNames =
+        {
+            { 80, "Customer Domain API" },
+            { scvServer.Port, "Single Customer View API" },
+        }
+    });
+
+    // Point the SUT's SCV client at the WireMock server
+    services.Configure<ScvOptions>(o => o.BaseAddress = scvServer.Url);
+});
+```
+
+> **Advantage:** Because WireMock is a real HTTP server, the SUT makes actual HTTP calls through its normal `HttpClient` pipeline. `TestTrackingMessageHandler` intercepts these automatically — no special chaining required. Just map the WireMock server's port in `PortsToServiceNames`.
+
+**Remember to stop the server in teardown:**
+
+```csharp
+scvServer.Stop();
+scvServer.Dispose();
+```
+
+### Approach 4: Replacing the DI-Registered Service Client
+
+If your SUT uses an interface like `IScvClient` backed by an `HttpClient` from the DI container, you can replace the `HttpClient` configuration in tests while keeping the service client itself:
+
+```csharp
+builder.ConfigureTestServices(services =>
+{
+    // Override the SCV client's base address to point at a fake
+    services.AddHttpClient<IScvClient, ScvClient>(client =>
+    {
+        client.BaseAddress = new Uri("http://localhost:5001");
+    })
+    .ConfigurePrimaryHttpMessageHandler(sp =>
+        new TestTrackingMessageHandler(
+            new XUnitTestTrackingMessageHandlerOptions
+            {
+                CallingServiceName = "Customer Domain API",
+                FixedNameForReceivingService = "Single Customer View API"
+            },
+            sp.GetRequiredService<IHttpContextAccessor>()));
+});
+```
+
+This keeps the SUT's own service client code in the loop (serialisation, error handling, etc.) while ensuring the HTTP call is tracked.
+
+### Comparison: Dependency Faking Approaches
+
+| Approach | Real HTTP? | Tracking Setup | Complexity | Best For |
+|----------|-----------|----------------|------------|----------|
+| **In-memory fake API** (`WebApplicationFactory`) | Yes (in-process) | `PortsToServiceNames` | Medium | Full contract testing with a real server |
+| **JustEat HttpClient Interception** | No (handler-level) | Chain `TestTrackingMessageHandler` as outer handler | Low | Fast, lightweight, no server process |
+| **WireMock.Net** | Yes (real HTTP) | `PortsToServiceNames` (auto) | Medium | Contract testing, recording/playback, complex matching |
+| **Replace typed client config** | Yes (in-process) | `ConfigurePrimaryHttpMessageHandler` | Low | When SUT uses typed `HttpClient` registrations |
+| ~~Mock + MessageTracker~~ | ~~No~~ | ~~Manual~~ | ~~N/A~~ | **Do not use for HTTP — produces event-style arrows** |
+
+> **Key takeaway:** All four recommended approaches ensure the SUT's outgoing HTTP calls flow through `TestTrackingMessageHandler`. This produces diagrams with proper HTTP method labels, status codes, request/response headers, and bodies. Using `MessageTracker` for HTTP-based dependencies produces visually inconsistent, informationally incomplete diagrams — reserve it for genuinely non-HTTP interactions.
+
+---
+
 ## Further Reading
 
 - [Microsoft: IHttpClientFactory patterns](https://learn.microsoft.com/en-us/dotnet/core/extensions/httpclient-factory) — all the `HttpClient` DI patterns
