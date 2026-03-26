@@ -1,10 +1,11 @@
 Diagram notes can contain a lot of raw HTTP data — headers, JSON bodies, tokens, cookies, HTML responses. Without processing, this often results in diagrams that are noisy, unreadable, or too large to render. The content formatting system lets you transform, redact, and reshape this content before it appears in diagrams.
 
-There are three levels of control:
+There are four levels of control:
 
 1. **`DiagramFocus`** — Declarative per-request field highlighting. Specify which JSON fields matter and the library automatically emphasises them and de-emphasises everything else. No string manipulation required.
 2. **`ReportConfigurationOptions.RequestResponsePostProcessor`** — A single `Func<string, string>` applied to both requests and responses after formatting. The simplest approach for global redaction and cleanup.
-3. **`DiagramsFetcherOptions`** — Fine-grained control with separate pre- and post-processors for requests and responses independently. For advanced scenarios.
+3. **`ReportConfigurationOptions.RequestResponseMidProcessor`** — A single `Func<string, string>` applied after library formatting (JSON pretty-print) but **before** DiagramFocus styling and header wrapping. Ideal for redacting values from clean, readable text without needing to account for PlantUML markup.
+4. **`DiagramsFetcherOptions`** — Fine-grained control with separate pre-, mid-, and post-processors for requests and responses independently. For advanced scenarios.
 
 ---
 
@@ -225,7 +226,7 @@ Property matching is case-insensitive. `DiagramFocus.Request<T>(x => x.UserName)
 
 ## Quick Start: Using ReportConfigurationOptions
 
-The simplest way to process diagram content is via `RequestResponsePostProcessor` on `ReportConfigurationOptions`. This single function is applied to both request and response content after the library has formatted it (JSON pretty-printed, headers laid out):
+The simplest way to process diagram content is via `RequestResponsePostProcessor` on `ReportConfigurationOptions`. This single function is applied to both request and response content after the library has formatted it (JSON pretty-printed, headers laid out, DiagramFocus markup applied):
 
 ```csharp
 new ReportConfigurationOptions
@@ -240,6 +241,26 @@ new ReportConfigurationOptions
 
 This is what most integration guides show. Internally, the library maps this to both `RequestPostFormattingProcessor` and `ResponsePostFormattingProcessor` on `DiagramsFetcherOptions`.
 
+### Mid-Processor
+
+If you need to transform content **after** JSON pretty-printing but **before** DiagramFocus styling and header wrapping, use `RequestResponseMidProcessor`. The mid-processor receives clean, human-readable text with no PlantUML markup — making simple regex-based redaction straightforward:
+
+```csharp
+new ReportConfigurationOptions
+{
+    SpecificationsTitle = "My API Specifications",
+    RequestResponseMidProcessor = content => content
+        .RedactBearerTokens()
+        .RedactAccessTokens(),
+    RequestResponsePostProcessor = content => content
+        .SplitLongWords()
+};
+```
+
+Internally, the library maps `RequestResponseMidProcessor` to both `RequestMidFormattingProcessor` and `ResponseMidFormattingProcessor` on `DiagramsFetcherOptions`.
+
+> **When to choose mid vs post:** Use mid-processors when your regex targets raw values (tokens, secrets, PII) and you don't want to account for PlantUML markup like `$color(gray)`, `<b>`, or `<color:blue>`. Use post-processors when you need to manipulate the final rendered text (e.g. splitting long words that may already contain markup).
+
 ---
 
 ## DiagramsFetcherOptions (Advanced)
@@ -251,8 +272,10 @@ var options = new DiagramsFetcherOptions
 {
     PlantUmlServerBaseUrl = "https://plantuml.com/plantuml",
     RequestPreFormattingProcessor = content => content,
+    RequestMidFormattingProcessor = content => content,
     RequestPostFormattingProcessor = content => content,
     ResponsePreFormattingProcessor = content => content,
+    ResponseMidFormattingProcessor = content => content,
     ResponsePostFormattingProcessor = content => content,
     ExcludedHeaders = ["Authorization", "X-Api-Key"]
 };
@@ -262,8 +285,10 @@ var options = new DiagramsFetcherOptions
 |---|---|---|---|
 | `PlantUmlServerBaseUrl` | `string` | `"https://plantuml.com/plantuml"` | Base URL of the PlantUML server. |
 | `RequestPreFormattingProcessor` | `Func<string, string>?` | `null` | Transform raw request body **before** the library formats it into the PlantUML note. |
+| `RequestMidFormattingProcessor` | `Func<string, string>?` | `null` | Transform request content **after** JSON pretty-printing but **before** DiagramFocus styling and header wrapping. Receives clean text with no PlantUML markup. |
 | `RequestPostFormattingProcessor` | `Func<string, string>?` | `null` | Transform the formatted request note **after** the library has formatted it. |
 | `ResponsePreFormattingProcessor` | `Func<string, string>?` | `null` | Transform raw response body **before** the library formats it into the PlantUML note. |
+| `ResponseMidFormattingProcessor` | `Func<string, string>?` | `null` | Transform response content **after** JSON pretty-printing but **before** DiagramFocus styling and header wrapping. Receives clean text with no PlantUML markup. |
 | `ResponsePostFormattingProcessor` | `Func<string, string>?` | `null` | Transform the formatted response note **after** the library has formatted it. |
 | `ExcludedHeaders` | `IEnumerable<string>` | `[]` | HTTP headers to exclude from diagram notes. |
 | `SeparateSetup` | `bool` | `false` | When `true`, HTTP calls made before `StartAction()` are wrapped in a visual "Setup" partition in the diagram. See [[Diagram Customisation]]. |
@@ -278,12 +303,13 @@ var options = new DiagramsFetcherOptions
 The formatting pipeline for each request/response is:
 
 ```
-Raw body → PreFormattingProcessor → Library formatting (JSON pretty-print, header layout) → DiagramFocus styling → PostFormattingProcessor → Diagram note
+Raw body → PreFormattingProcessor → Library formatting (JSON pretty-print) → MidFormattingProcessor → DiagramFocus styling → Header layout → PostFormattingProcessor → Diagram note
 ```
 
 - **Pre-processor** — Runs on the raw body text **before** the library formats it (JSON pretty-printing, header extraction, etc.). Use this to deserialise, decrypt, decompress, or restructure the raw content so the library's formatter can process it correctly.
+- **Mid-processor** — Runs **after** JSON pretty-printing (or form-encoded formatting) but **before** DiagramFocus styling and header wrapping. The content at this stage is clean, human-readable text with no PlantUML markup. Ideal for redacting tokens and secrets with simple regex patterns. See [[Content Formatting#Mid-Processor Use Cases]].
 - **DiagramFocus** — Applied automatically during diagram generation. Annotates lines of the pretty-printed JSON with PlantUML emphasis/de-emphasis markup based on the focus fields set by the test. Runs before post-processors.
-- **Post-processor** — Runs on the fully formatted note text **after** the library has laid it out (including any DiagramFocus markup). Use this to redact sensitive values, shorten long strings, strip noise, or wrap long lines. **This is the one you'll use most often.**
+- **Post-processor** — Runs on the fully formatted note text **after** the library has laid it out (including any DiagramFocus markup and headers with `$color(gray)` wrapping). Use this to redact sensitive values, shorten long strings, strip noise, or wrap long lines. **This is the one you'll use most often.**
 
 The distinction matters because the library's built-in formatting does several things automatically:
 - Pretty-prints JSON bodies with indentation
@@ -460,6 +486,67 @@ var options = new DiagramsFetcherOptions
 
 ---
 
+## Mid-Processor Use Cases
+
+Mid-processors run **after** JSON pretty-printing (or form-encoded formatting) but **before** DiagramFocus styling and header wrapping. At this stage, the content is clean, human-readable text with no PlantUML markup — making simple regex patterns reliable.
+
+### Redacting Tokens Without Markup Interference
+
+The most common use case. Post-processors receive content that may contain PlantUML markup (`$color(gray)` on wrapped lines, `<b>` from DiagramFocus), which breaks simple regex. A mid-processor avoids this entirely:
+
+```csharp
+RequestResponseMidProcessor = content =>
+    Regex.Replace(content, @"Bearer [A-Za-z0-9\-._~+/]+=*", "Bearer ***")
+```
+
+Or with `DiagramsFetcherOptions` for separate control:
+
+```csharp
+new DiagramsFetcherOptions
+{
+    RequestMidFormattingProcessor = content =>
+        Regex.Replace(content, @"Bearer [A-Za-z0-9\-._~+/]+=*", "Bearer ***"),
+    ResponseMidFormattingProcessor = content =>
+        Regex.Replace(content, "(?<=\"access_token\": \")[^\"]+(?=\")", "***")
+}
+```
+
+### Redacting PII From JSON Bodies
+
+Because the mid-processor runs on pretty-printed JSON (one property per line, standard indentation), matching property values is straightforward:
+
+```csharp
+private static readonly Regex EmailRegex = new("(?<=\"email\": \")[^\"]+(?=\")");
+private static readonly Regex PhoneRegex = new("(?<=\"phone\": \")[^\"]+(?=\")");
+
+RequestResponseMidProcessor = content => content
+    .RegexReplace(EmailRegex, "***@***.***")
+    .RegexReplace(PhoneRegex, "***-***-****")
+```
+
+### Combining Mid- and Post-Processors
+
+Use mid-processors for value-level redaction (tokens, PII) and post-processors for layout-level adjustments (splitting long words, wrapping lines). They compose naturally:
+
+```csharp
+new ReportConfigurationOptions
+{
+    // Redact on clean text — simple regex, no markup concerns
+    RequestResponseMidProcessor = content => content
+        .RedactBearerTokens()
+        .RedactAccessTokens()
+        .RedactPii(),
+
+    // Layout adjustments on final text — may include PlantUML markup
+    RequestResponsePostProcessor = content => content
+        .SplitLongWords()
+}
+```
+
+> **Note:** Mid-processors are set via `ReportConfigurationOptions.RequestResponseMidProcessor` (single function for both), or via `DiagramsFetcherOptions` (`RequestMidFormattingProcessor` and `ResponseMidFormattingProcessor` separately). If you only need simple redaction, `ReportConfigurationOptions.RequestResponseMidProcessor` is the easiest option.
+
+---
+
 ## Post-Processor Use Cases
 
 Post-processors are the most commonly used. They operate on the **fully formatted note text** — the final string that will appear in the PlantUML diagram note, including headers and body content already laid out by the library.
@@ -473,7 +560,14 @@ RequestResponsePostProcessor = content =>
     Regex.Replace(content, @"Bearer [A-Za-z0-9\-._~+/]+=*", "Bearer ***")
 ```
 
-> **PlantUML line wrapping:** When tokens are very long, PlantUML may split them across multiple lines with `$color(gray)` markup on continuation lines. If you see partially redacted tokens in rendered diagrams, use a regex that accounts for the wrapped format:
+> **Simpler alternative — use a mid-processor:** Post-processors receive content that may already contain PlantUML markup (`$color(gray)` on wrapped header lines, `<b>` / `<color:blue>` from DiagramFocus). This can break simple regex patterns for bearer tokens. A mid-processor runs on clean text **before** any markup is applied, so a simple regex works without special handling:
+>
+> ```csharp
+> RequestResponseMidProcessor = content =>
+>     Regex.Replace(content, @"Bearer [A-Za-z0-9\-._~+/]+=*", "Bearer ***")
+> ```
+>
+> If you must use a post-processor (e.g. because you also need to transform markup), account for the wrapped format:
 >
 > ```csharp
 > private static readonly Regex BearerTokenRegex = new(
@@ -779,4 +873,4 @@ If you redact tokens before extracting claims, the JWT will already be truncated
 - **Use `RedactMiddle`** for tokens — keeping the start and end visible makes it possible to correlate which token is which across diagram notes.
 - **Use `RedactEnding`** for cookies and session data where only the name/start matters.
 - **Set a size threshold** for HTML redaction (e.g. 3,000 characters) so small HTML fragments still appear but full pages are collapsed.
-- **Pre-processors vs post-processors:** Use pre-processors only when you need to transform the raw body before the library's JSON pretty-printer runs (e.g. decrypting, decompressing, parsing XML). For everything else, use post-processors — they operate on the final formatted text which is more predictable to regex against.
+- **Pre-processors vs mid-processors vs post-processors:** Use pre-processors only when you need to transform the raw body before the library's JSON pretty-printer runs (e.g. decrypting, decompressing, parsing XML). Use mid-processors for clean regex-based redaction of values (tokens, PII) on pretty-printed text with no PlantUML markup. Use post-processors for everything else — they operate on the final formatted text which includes DiagramFocus markup and header wrapping.
