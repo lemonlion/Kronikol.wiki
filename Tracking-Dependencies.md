@@ -12,6 +12,36 @@ TestTrackingDiagrams works by intercepting HTTP traffic at the `HttpClient` leve
 
 This captured data is then used to generate PlantUML sequence diagrams showing exactly what happened during each test.
 
+### `InnerHandler` Default Behaviour
+
+`TestTrackingMessageHandler` sets `InnerHandler ??= new HttpClientHandler()` in its constructor. This means a newly constructed instance always has an `InnerHandler` set. This is convenient when using it as a primary handler or in a manually constructed chain, but it has an important consequence:
+
+- It is **incompatible with `AddHttpMessageHandler<T>()`** when registered as a delegating handler, because the `IHttpClientFactory` pipeline builder expects `InnerHandler` to be `null` so it can wire the chain automatically.
+
+If you need to use `TestTrackingMessageHandler` with `AddHttpMessageHandler`, override `InnerHandler` after construction:
+
+```csharp
+httpClientBuilder.AddHttpMessageHandler(sp =>
+{
+    var handler = new TestTrackingMessageHandler(options, sp.GetRequiredService<IHttpContextAccessor>());
+    handler.InnerHandler = null!; // Let the pipeline builder set InnerHandler
+    return handler;
+});
+```
+
+Alternatively, use `ConfigurePrimaryHttpMessageHandler` (where having `InnerHandler` already set is fine), or use the `IHttpMessageHandlerBuilderFilter` approach shown in [[#Pattern 8|Pattern 8]] below.
+
+### `TrackDependenciesForDiagrams` vs `TrackMessagesForDiagrams`
+
+These two registration methods serve **different purposes** and are typically used together:
+
+| Method | What it registers | Purpose |
+|---|---|---|
+| `TrackDependenciesForDiagrams()` | Replaces `IHttpClientFactory` with `TestTrackingHttpClientFactory`, registers `TestTrackingMessageHandlerOptions`, `IHttpContextAccessor` | Track **HTTP** traffic between SUT and dependencies |
+| `TrackMessagesForDiagrams()` | Registers `MessageTracker` and `IHttpContextAccessor` | Track **non-HTTP** interactions (Kafka, Service Bus, EventGrid, etc.) |
+
+They are **not** alternatives to each other. If your SUT has both HTTP dependencies and messaging, register both. If you need HTTP tracking **without** replacing `IHttpClientFactory` (e.g. because you have existing handler pipelines), don't use either — instead, register `IHttpContextAccessor` and `TestTrackingMessageHandlerOptions` yourself, then use one of the patterns on this page (Pattern 2 Option B, Pattern 5, Pattern 8) to inject the tracking handler.
+
 ### The Key Requirement: Same-Process Execution
 
 > **TestTrackingDiagrams requires that the SUT runs in the same process as the tests.** This is the standard setup when using `WebApplicationFactory<T>` from `Microsoft.AspNetCore.Mvc.Testing` — it hosts your API in-memory within the test process.
@@ -607,6 +637,105 @@ In this chain:
 
 ---
 
+## Pattern 8: `IHttpMessageHandlerBuilderFilter` (Dynamic Per-Client Configuration)
+
+When your project has many named clients and you need to dynamically map each client to a different service name — or when you need to coexist with other handler filters (e.g. JustEat's `HttpClientInterceptionFilter`) — implementing `IHttpMessageHandlerBuilderFilter` gives you the most control.
+
+**When to use this:**
+- You need to inspect `HttpMessageHandlerBuilder.Name` to decide the service name dynamically
+- You have an existing `IHttpMessageHandlerBuilderFilter` (like JustEat's `HttpClientInterceptionFilter`) and need tracking alongside it
+- You want to set the primary handler per named client without a custom `IHttpClientFactory`
+
+### Example: Per-Client Service Name Mapping
+
+```csharp
+public class TestTrackingBuilderFilter(
+    IHttpContextAccessor httpContextAccessor,
+    TestTrackingMessageHandlerOptions baseOptions) : IHttpMessageHandlerBuilderFilter
+{
+    private static readonly Dictionary<string, string> ClientNameToServiceName = new()
+    {
+        { "PaymentServiceClient", "Payment Service" },
+        { "AuthServiceClient", "Auth Service" },
+        { "NotificationClient", "Notification Service" },
+    };
+
+    public Action<HttpMessageHandlerBuilder> Configure(Action<HttpMessageHandlerBuilder> next) =>
+        builder =>
+        {
+            next(builder); // preserve existing configuration
+
+            var serviceName = ClientNameToServiceName
+                .FirstOrDefault(kvp => builder.Name.Contains(kvp.Key))
+                .Value;
+
+            if (serviceName is null)
+                return; // don't track unknown clients
+
+            builder.PrimaryHandler = new TestTrackingMessageHandler(
+                new TestTrackingMessageHandlerOptions
+                {
+                    CallingServiceName = baseOptions.CallingServiceName,
+                    FixedNameForReceivingService = serviceName,
+                    CurrentTestInfoFetcher = baseOptions.CurrentTestInfoFetcher,
+                },
+                httpContextAccessor);
+        };
+}
+```
+
+Register it:
+
+```csharp
+builder.ConfigureTestServices(services =>
+{
+    services.AddHttpContextAccessor();
+    services.AddSingleton<IHttpMessageHandlerBuilderFilter>(sp =>
+        new TestTrackingBuilderFilter(
+            sp.GetRequiredService<IHttpContextAccessor>(),
+            new XUnitTestTrackingMessageHandlerOptions
+            {
+                CallingServiceName = "My API"
+            }));
+});
+```
+
+### Combining with JustEat Interception Filter
+
+If your project already uses JustEat's `HttpClientInterceptionFilter` (or a similar `IHttpMessageHandlerBuilderFilter`), you can chain tracking with interception by setting the interception handler as `InnerHandler`:
+
+```csharp
+builder.PrimaryHandler = new TestTrackingMessageHandler(
+    trackingOptions, httpContextAccessor)
+{
+    InnerHandler = new MockHttpMessageHandler(interceptionOptions)
+};
+```
+
+> **Note:** Setting `builder.PrimaryHandler` replaces whatever primary handler was previously configured. This is expected — in tests, you typically want the tracking + interception chain to replace the production handler (which may use mTLS or other infrastructure you don't need in tests).
+
+### DI Pitfall: Resolving the Wrong Filter
+
+When multiple `IHttpMessageHandlerBuilderFilter` implementations are registered, `GetRequiredService<IHttpMessageHandlerBuilderFilter>()` returns the **last registered** implementation. If your test fixture resolves the JustEat filter from DI (e.g. to access the `HttpClientInterceptorOptions`), registering a second filter for tracking will change which filter is returned.
+
+**Fix:** Store the JustEat filter in a dedicated field rather than resolving it from DI:
+
+```csharp
+private HttpClientInterceptionFilter? _interceptionFilter;
+
+// In ConfigureWebHost:
+_interceptionFilter = new HttpClientInterceptionFilter(interceptorOptions);
+services.AddSingleton<IHttpMessageHandlerBuilderFilter>(_ => _interceptionFilter);
+
+// TTD filter registered separately
+services.AddSingleton<IHttpMessageHandlerBuilderFilter, TestTrackingBuilderFilter>(...);
+
+// Access via field, not DI
+public HttpClientInterceptionFilter InterceptionFilter => _interceptionFilter!;
+```
+
+---
+
 ## Quick Reference: Choosing the Right Approach
 
 | Your SUT's HttpClient Pattern | Recommended Approach |
@@ -619,6 +748,7 @@ In this chain:
 | `new HttpClient()` (manual construction) | Refactor to use `IHttpClientFactory`, or replace the service in DI |
 | Library-owned clients (Backchannel, etc.) | `PostConfigure<TOptions>` to replace the `HttpClient`/`HttpMessageHandler` |
 | Mixed patterns | Custom `IHttpClientFactory` for full control |
+| Many named clients with dynamic service names | `IHttpMessageHandlerBuilderFilter` (Pattern 8) |
 
 ---
 

@@ -364,6 +364,86 @@ See [[Tracking Dependencies#faking-dependencies-getting-proper-http-tracking]] f
 
 ---
 
+## Alternative: Assembly Fixture
+
+If your project has **multiple xUnit collections**, a collection fixture will only capture tests in the `"Diagrammed Test Collection"` — tests in other collections are silently excluded from reports. xUnit v3's `[assembly: AssemblyFixture]` solves this by running the fixture once per assembly regardless of collections:
+
+### `Global.cs`:
+
+```csharp
+[assembly: AssemblyFixture(typeof(MyApi.Tests.Component.Infrastructure.TestRun))]
+```
+
+### `Infrastructure/TestRun.cs`:
+
+```csharp
+using TestTrackingDiagrams;
+using TestTrackingDiagrams.xUnit3;
+
+namespace MyApi.Tests.Component.Infrastructure;
+
+public class TestRun : DiagrammedTestRun, IDisposable
+{
+    public void Dispose()
+    {
+        EndRunTime = DateTime.UtcNow;
+
+        XUnitReportGenerator.CreateStandardReportsWithDiagrams(
+            TestContexts,
+            StartRunTime,
+            EndRunTime,
+            new ReportConfigurationOptions
+            {
+                SpecificationsTitle = "My API Specifications"
+            });
+    }
+}
+```
+
+With an assembly fixture, you still need test classes to enqueue their `TestContext` (either by inheriting from `DiagrammedComponentTest` or manually — see below), but you no longer need the `DiagrammedTestCollection` collection definition class or the `[Collection]` attribute.
+
+> **When to use:** Prefer assembly fixtures over collection fixtures when your project has multiple xUnit collections and you want all tests to contribute to the report.
+
+---
+
+## Alternative: Manual `TestContexts.Enqueue` (No Base Class)
+
+`DiagrammedComponentTest` does exactly one thing: call `DiagrammedTestRun.TestContexts.Enqueue(TestContext.Current)` on `Dispose()`. If your test classes already inherit from a shared fixture (e.g. a domain-specific base class or `IClassFixture<T>`) and you can't change the inheritance hierarchy, add the enqueue call directly to your existing fixture's teardown:
+
+```csharp
+public class MyExistingBaseFixture : IDisposable
+{
+    // ... existing setup and test infrastructure ...
+
+    public void Dispose()
+    {
+        // ... existing cleanup ...
+
+        // This is the only line needed for TestTrackingDiagrams report collection
+        DiagrammedTestRun.TestContexts.Enqueue(TestContext.Current);
+    }
+}
+```
+
+Or with `IAsyncLifetime`:
+
+```csharp
+public class MyExistingBaseFixture : IAsyncLifetime
+{
+    public ValueTask InitializeAsync() => ValueTask.CompletedTask;
+
+    public ValueTask DisposeAsync()
+    {
+        DiagrammedTestRun.TestContexts.Enqueue(TestContext.Current);
+        return ValueTask.CompletedTask;
+    }
+}
+```
+
+> **Tip:** Combine this with an assembly fixture (above) and you don't need `[Collection("Diagrammed Test Collection")]` on your test classes at all.
+
+---
+
 ## Troubleshooting
 
 ### Reports folder is empty
@@ -373,6 +453,11 @@ See [[Tracking Dependencies#faking-dependencies-getting-proper-http-tracking]] f
 
 ### Tests are not showing in the report
 - Make sure each test class inherits from `DiagrammedComponentTest` (directly or via `BaseFixture`). The base class calls `DiagrammedTestRun.TestContexts.Enqueue(TestContext.Current)` on `Dispose()`.
+
+### Most diagrams are missing / only a few scenarios appear in the report
+If your SUT makes HTTP calls during startup (hosted services, health probes, warm-up requests), `XUnitTestTrackingMessageHandlerOptions` will throw `NullReferenceException` because `TestContext.Current.Test` is `null` outside of test execution. The exception is caught internally — tests still pass, but the tracking handler stops working for the affected request pipeline, causing most or all diagrams to be silently missing.
+
+**Fix:** Use the base `TestTrackingMessageHandlerOptions` with a null-safe `CurrentTestInfoFetcher` delegate instead. See [[HTTP Tracking Setup]] for the pattern.
 
 ### Empty specifications HTML / YAML
 If any test has failed, the specifications files will be blank by design. The `FeaturesReport.html` will still be generated.

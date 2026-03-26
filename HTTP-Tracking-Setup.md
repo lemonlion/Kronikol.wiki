@@ -43,6 +43,26 @@ This registers:
 
 > **Framework-specific options classes** (`XUnitTestTrackingMessageHandlerOptions`, `NUnitTestTrackingMessageHandlerOptions`, `BDDfyTestTrackingMessageHandlerOptions`, `LightBddTestTrackingMessageHandlerOptions`, `ReqNRollTestTrackingMessageHandlerOptions`) extend `TestTrackingMessageHandlerOptions` and auto-populate `CurrentTestInfoFetcher` from the framework's test context.
 
+> **⚠️ Startup HTTP calls:** `XUnitTestTrackingMessageHandlerOptions` (and `XUnit2TestTrackingMessageHandlerOptions`) set `CurrentTestInfoFetcher` to read from the test context. If your SUT makes HTTP calls **during startup** — e.g. hosted services fetching configuration, health checks, warm-up requests — the fetcher will execute when no test is active, causing a `NullReferenceException` (because `TestContext.Current.Test` is `null` outside of test execution). The exception is caught internally by the tracking handler, so **tests still pass** but the affected tests produce **no diagrams**.
+>
+> If this affects you, use the base `TestTrackingMessageHandlerOptions` with a null-safe delegate instead:
+>
+> ```csharp
+> services.TrackDependenciesForDiagrams(new TestTrackingMessageHandlerOptions
+> {
+>     CallingServiceName = "My API",
+>     PortsToServiceNames = { { 80, "My API" }, { 5001, "Auth Service" } },
+>     CurrentTestInfoFetcher = () =>
+>     {
+>         var testContext = TestContext.Current;
+>         var test = testContext?.Test;
+>         if (test is null)
+>             return ("Unknown", "Unknown");
+>         return (test.TestDisplayName, test.UniqueID);
+>     },
+> });
+> ```
+
 ## Creating a Tracking Client
 
 To track **incoming** calls from the test to the SUT, create the test's `HttpClient` via the `CreateTestTrackingClient()` extension method:

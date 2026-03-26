@@ -473,6 +473,19 @@ RequestResponsePostProcessor = content =>
     Regex.Replace(content, @"Bearer [A-Za-z0-9\-._~+/]+=*", "Bearer ***")
 ```
 
+> **PlantUML line wrapping:** When tokens are very long, PlantUML may split them across multiple lines with `$color(gray)` markup on continuation lines. If you see partially redacted tokens in rendered diagrams, use a regex that accounts for the wrapped format:
+>
+> ```csharp
+> private static readonly Regex BearerTokenRegex = new(
+>     @"(Bearer )[A-Za-z0-9\-._~+/_]+=*(?:\r?\n\$color\(gray\)[A-Za-z0-9\-._~+/_]+=*)*",
+>     RegexOptions.Compiled);
+>
+> RequestResponsePostProcessor = content =>
+>     BearerTokenRegex.Replace(content, "$1***")
+> ```
+>
+> Alternatively, ensure your `RedactBearerTokens()` call runs **before** `SplitLongWords()` in the pipeline so the token is redacted before it gets split.
+
 **Before:**
 ```
 [Authorization=Bearer eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJ...]

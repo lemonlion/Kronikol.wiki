@@ -80,6 +80,36 @@ services.TrackMessagesForDiagrams(
     serializerOptions: new JsonSerializerOptions { WriteIndented = true });
 ```
 
+### HttpContext Null Guard
+
+`MessageTracker` reads test-tracking headers from `IHttpContextAccessor.HttpContext`. If a message is published **outside of an HTTP request context** — e.g. during hosted service startup, background task processing, or test fixture setup — `HttpContext` will be `null` and `MessageTracker` will throw a `NullReferenceException`.
+
+If your messaging infrastructure can fire outside of request processing, guard the tracking calls:
+
+```csharp
+public Task PublishAsync(OrderCreatedEvent @event)
+{
+    if (_httpContextAccessor.HttpContext is not null)
+    {
+        var correlationId = _tracker.TrackMessageRequest(
+            protocol: "Send (Event Protocol)",
+            destinationName: "Order Service",
+            destinationUri: new Uri("event://order-service/order_events"),
+            payload: @event);
+
+        _tracker.TrackMessageResponse(
+            protocol: "Send (Event Protocol)",
+            destinationName: "Order Service",
+            destinationUri: new Uri("event://order-service/order_events"),
+            requestResponseId: correlationId);
+    }
+
+    return Task.CompletedTask;
+}
+```
+
+This also applies when subscribing to messaging framework events (e.g. `sender.MessagePublished += ...`). Messages published during background processing or startup would be tracked but attributed to no test, producing corrupt diagram data.
+
 ---
 
 ## When to Use MessageTracker vs TestTrackingMessageHandler
