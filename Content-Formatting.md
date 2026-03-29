@@ -15,14 +15,14 @@ When a JSON body has many fields but only a few are relevant to a particular tes
 
 ### Basic Usage
 
-Call `DiagramFocus.Request<T>()` or `DiagramFocus.Response<T>()` **before** the HTTP call you want to annotate. Pass lambda expressions pointing to the properties you care about:
+The recommended approach is the **fluent `WithDiagramFocus()` extension method** on `HttpClient`. This makes it immediately visible which fields are being focused and that the focus applies to _that specific HTTP call_:
 
 ```csharp
-// Highlight the "Flour" and "Eggs" fields in the request body
-DiagramFocus.Request<CreateCakeRequest>(x => x.Flour, x => x.Eggs);
-
-var response = await client.PostAsJsonAsync("/api/cake",
-    new CreateCakeRequest { Milk = "whole", Eggs = "free-range", Flour = "plain" });
+// Highlight "Flour" and "Eggs" in the request body for this call
+var response = await client.WithDiagramFocus()
+    .OnRequest<CreateCakeRequest>(x => x.Flour, x => x.Eggs)
+    .PostAsJsonAsync("/api/cake",
+        new CreateCakeRequest { Milk = "whole", Eggs = "free-range", Flour = "plain" });
 ```
 
 The resulting diagram note will render `Flour` and `Eggs` in **bold** (the default emphasis), while `Milk` appears in light gray (the default de-emphasis). The structural braces `{` and `}` are left unstyled.
@@ -30,26 +30,52 @@ The resulting diagram note will render `Flour` and `Eggs` in **bold** (the defau
 You can focus both request and response fields for the same call:
 
 ```csharp
-DiagramFocus.Request<CreateCakeRequest>(x => x.Flour);
-DiagramFocus.Response<CreateCakeResponse>(x => x.Id, x => x.Status);
+var response = await client.WithDiagramFocus()
+    .OnRequest<CreateCakeRequest>(x => x.Flour)
+    .OnResponse<CreateCakeResponse>(x => x.Id, x => x.Status)
+    .PostAsJsonAsync("/api/cake", requestBody);
+```
 
+The `.OnRequest()` and `.OnResponse()` calls can appear in any order. The `FocusedHttpClient` builder exposes all standard `HttpClient` methods — `GetAsync`, `PostAsync`, `PutAsync`, `PatchAsync`, `DeleteAsync`, `SendAsync`, and their `*AsJsonAsync`/`GetFromJsonAsync` variants — so you never need to break the chain.
+
+#### String overloads
+
+If you don't have a strongly-typed DTO or prefer raw field names, string overloads are available:
+
+```csharp
+var response = await client.WithDiagramFocus()
+    .OnRequest("flour", "eggs")
+    .OnResponse("id", "status")
+    .PostAsJsonAsync("/api/cake", requestBody);
+```
+
+### Static API (alternative)
+
+The static `DiagramFocus.Request<T>()` / `DiagramFocus.Response<T>()` methods are still available and work identically. These are useful in BDD step definitions or other contexts where the HTTP call is made in a separate method:
+
+```csharp
+DiagramFocus.Request<CreateCakeRequest>(x => x.Flour, x => x.Eggs);
 var response = await client.PostAsJsonAsync("/api/cake", requestBody);
 ```
 
+> **Prefer `WithDiagramFocus()`** over the static API when the focus call and the HTTP call are in the same method. The fluent chain makes the association between focus and HTTP call explicit and harder to misread.
+
 ### How It Works
 
-1. **Before the HTTP call** — `DiagramFocus.Request<T>()` / `DiagramFocus.Response<T>()` store the property names in an `AsyncLocal` context scoped to the current test.
+1. **Before the HTTP call** — `WithDiagramFocus().OnRequest<T>()` / `.OnResponse<T>()` (or the static `DiagramFocus` API) store the property names in an `AsyncLocal` context scoped to the current test.
 2. **During the HTTP call** — `TestTrackingMessageHandler` consumes the pending focus fields and attaches them to the `RequestResponseLog` entries alongside the captured body.
 3. **At diagram generation** — `PlantUmlCreator` detects the focus fields on each log entry and passes them to `JsonFocusFormatter`, which annotates each line of the pretty-printed JSON with PlantUML markup.
 
-Focus fields are consumed on use — each `DiagramFocus.Request<T>()` call applies only to the **next** HTTP request. If you make two HTTP calls and want focus on both, call `DiagramFocus.Request<T>()` before each one:
+Focus fields are consumed on use — each focus call applies only to the **next** HTTP request. If you make two HTTP calls and want focus on both, specify focus for each one:
 
 ```csharp
-DiagramFocus.Request<CreateCakeRequest>(x => x.Flour);
-await client.PostAsJsonAsync("/api/cake", cakeRequest);
+await client.WithDiagramFocus()
+    .OnRequest<CreateCakeRequest>(x => x.Flour)
+    .PostAsJsonAsync("/api/cake", cakeRequest);
 
-DiagramFocus.Request<UpdateCakeRequest>(x => x.Topping);
-await client.PutAsJsonAsync("/api/cake/1", updateRequest);
+await client.WithDiagramFocus()
+    .OnRequest<UpdateCakeRequest>(x => x.Topping)
+    .PutAsJsonAsync("/api/cake/1", updateRequest);
 ```
 
 ### Emphasis and De-Emphasis Modes
@@ -108,7 +134,9 @@ new DiagramsFetcherOptions
 #### Default (Bold + LightGray)
 
 ```csharp
-DiagramFocus.Request<CreateCakeRequest>(x => x.Flour, x => x.Eggs);
+var response = await client.WithDiagramFocus()
+    .OnRequest<CreateCakeRequest>(x => x.Flour, x => x.Eggs)
+    .PostAsJsonAsync("/api/cake", requestBody);
 ```
 
 Given this JSON body:
@@ -163,7 +191,9 @@ new ReportConfigurationOptions
 ```
 
 ```csharp
-DiagramFocus.Response<OrderResponse>(x => x.Total);
+var response = await client.WithDiagramFocus()
+    .OnResponse<OrderResponse>(x => x.Total)
+    .PostAsJsonAsync("/api/orders", orderRequest);
 ```
 
 Given:
@@ -194,7 +224,9 @@ The three non-focused fields before `total` collapse into a single `...`, and th
 Focus matching operates on **top-level property names only**. If a focused field's value is an object or array, the entire nested structure is included and emphasised:
 
 ```csharp
-DiagramFocus.Response<OrderResponse>(x => x.Items);
+var response = await client.WithDiagramFocus()
+    .OnResponse<OrderResponse>(x => x.Items)
+    .GetAsync("/api/orders/abc-123");
 ```
 
 ```json
@@ -212,15 +244,17 @@ All lines from `"items"` through the closing `]` are emphasised; `orderId` and `
 
 #### Case-Insensitive Matching
 
-Property matching is case-insensitive. `DiagramFocus.Request<T>(x => x.UserName)` will match `"userName"`, `"UserName"`, or `"username"` in the JSON body.
+Property matching is case-insensitive. `.OnRequest<T>(x => x.UserName)` will match `"userName"`, `"UserName"`, or `"username"` in the JSON body.
 
 ### Tips
 
+- **Use `WithDiagramFocus()` for clarity** — The fluent API makes it immediately visible that focus applies to _this_ HTTP call. It reads naturally and avoids accidental misassociation between a focus call and the wrong HTTP request.
 - **Use focus for readability, not security** — Focus is a visual aid, not a redaction tool. Non-focused fields are still present in the diagram (unless you use `Hidden` mode). Use post-processors for sensitive data redaction.
-- **One call per HTTP request** — Each `DiagramFocus.Request<T>()` applies to only the next HTTP call. If you forget to call it before a request, that request's body renders without focus styling.
+- **One focus per HTTP request** — Each focus applies to only the next HTTP call. The `WithDiagramFocus()` chain enforces this naturally since the terminal method (e.g. `PostAsJsonAsync`) is the HTTP call itself.
 - **Combine with post-processors** — Focus and post-processors work independently and stack. Focus is applied during diagram generation (PlantUML markup), while post-processors run on the final formatted text. You can use both: focus to highlight key fields, and a post-processor to redact tokens.
-- **Works with any JSON body** — Focus works on any request/response that contains a JSON body. Non-JSON content (XML, form-encoded, etc.) is unaffected.
+- **Works with any JSON body** — Focus works on any request/response that contains a JSON body, including envelope responses where focused fields are nested inside wrapper objects or arrays. Non-JSON content (XML, form-encoded, etc.) is unaffected.
 - **Expression safety** — The lambda expressions are checked at compile time. If you rename a property, the focus call will produce a compile error, keeping your tests in sync with your DTOs.
+- **Static API for BDD steps** — In BDD frameworks where the HTTP call is in a separate step definition method, use the static `DiagramFocus.Request<T>()` / `DiagramFocus.Response<T>()` API instead.
 
 ---
 

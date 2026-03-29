@@ -96,4 +96,13 @@ var response = await client.GetAsync("/api/cake");
 
 ## Field Highlighting with DiagramFocus
 
-For controlling which JSON fields are visually emphasised or de-emphasised within diagram notes, see [[Content Formatting#DiagramFocus (Field Highlighting)]]. `DiagramFocus` lets you declaratively highlight specific fields per HTTP call — focused fields are rendered in bold (or coloured), while non-focused fields are grayed out or hidden. Configure the styling globally via the `FocusEmphasis` and `FocusDeEmphasis` properties on `ReportConfigurationOptions`.
+For controlling which JSON fields are visually emphasised or de-emphasised within diagram notes, see [[Content Formatting#DiagramFocus (Field Highlighting)]]. The preferred approach is the fluent `WithDiagramFocus()` extension method on `HttpClient`, which makes the association between focus and HTTP call explicit:
+
+```csharp
+var response = await client.WithDiagramFocus()
+    .OnRequest<CreateCakeRequest>(x => x.Flour, x => x.Eggs)
+    .OnResponse<CreateCakeResponse>(x => x.BatchId)
+    .PostAsJsonAsync("/api/cake", requestBody);
+```
+
+Focused fields are rendered in bold (or coloured), while non-focused fields are grayed out or hidden. Configure the styling globally via the `FocusEmphasis` and `FocusDeEmphasis` properties on `ReportConfigurationOptions`.
