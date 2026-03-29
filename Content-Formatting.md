@@ -13,6 +13,10 @@ There are four levels of control:
 
 When a JSON body has many fields but only a few are relevant to a particular test, the diagram can feel noisy. `DiagramFocus` lets you declaratively highlight the fields that matter — the library automatically emphasises them and de-emphasises (or hides) the rest. No string manipulation or regex required.
 
+Example emphasising eggs:
+
+<img width="170" height="52" alt="image" src="https://github.com/user-attachments/assets/d3b0c215-d472-4751-af1e-44cc7aee66cb" />
+
 ### Basic Usage
 
 The recommended approach is the **fluent `WithDiagramFocus()` extension method** on `HttpClient`. This makes it immediately visible which fields are being focused and that the focus applies to _that specific HTTP call_:
