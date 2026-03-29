@@ -100,9 +100,9 @@ For controlling which JSON fields are visually emphasised or de-emphasised withi
 
 ```csharp
 var response = await client.WithDiagramFocus()
-    .OnRequest<CreateCakeRequest>(x => x.Flour, x => x.Eggs)
-    .OnResponse<CreateCakeResponse>(x => x.BatchId)
-    .PostAsJsonAsync("/api/cake", requestBody);
+                           .OnRequest<CreateCakeRequest>(x => x.Flour, x => x.Eggs)
+                           .OnResponse<CreateCakeResponse>(x => x.BatchId)
+                           .PostAsJsonAsync("/api/cake", requestBody);
 ```
 
 Focused fields are rendered in bold (or coloured), while non-focused fields are grayed out or hidden. Configure the styling globally via the `FocusEmphasis` and `FocusDeEmphasis` properties on `ReportConfigurationOptions`.

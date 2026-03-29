@@ -19,10 +19,9 @@ The recommended approach is the **fluent `WithDiagramFocus()` extension method**
 
 ```csharp
 // Highlight "Flour" and "Eggs" in the request body for this call
-var response = await client.WithDiagramFocus()
-    .OnRequest<CreateCakeRequest>(x => x.Flour, x => x.Eggs)
-    .PostAsJsonAsync("/api/cake",
-        new CreateCakeRequest { Milk = "whole", Eggs = "free-range", Flour = "plain" });
+var response = await client.WithDiagramFocus().OnRequest<CreateCakeRequest>(x => x.Flour, x => x.Eggs)
+                                              .PostAsJsonAsync("/api/cake",
+                                                  new CreateCakeRequest { Milk = "whole", Eggs = "free-range", Flour = "plain" });
 ```
 
 The resulting diagram note will render `Flour` and `Eggs` in **bold** (the default emphasis), while `Milk` appears in light gray (the default de-emphasis). The structural braces `{` and `}` are left unstyled.
@@ -31,9 +30,9 @@ You can focus both request and response fields for the same call:
 
 ```csharp
 var response = await client.WithDiagramFocus()
-    .OnRequest<CreateCakeRequest>(x => x.Flour)
-    .OnResponse<CreateCakeResponse>(x => x.Id, x => x.Status)
-    .PostAsJsonAsync("/api/cake", requestBody);
+                           .OnRequest<CreateCakeRequest>(x => x.Flour)
+                           .OnResponse<CreateCakeResponse>(x => x.Id, x => x.Status)
+                           .PostAsJsonAsync("/api/cake", requestBody);
 ```
 
 The `.OnRequest()` and `.OnResponse()` calls can appear in any order. The `FocusedHttpClient` builder exposes all standard `HttpClient` methods — `GetAsync`, `PostAsync`, `PutAsync`, `PatchAsync`, `DeleteAsync`, `SendAsync`, and their `*AsJsonAsync`/`GetFromJsonAsync` variants — so you never need to break the chain.
@@ -44,9 +43,9 @@ If you don't have a strongly-typed DTO or prefer raw field names, string overloa
 
 ```csharp
 var response = await client.WithDiagramFocus()
-    .OnRequest("flour", "eggs")
-    .OnResponse("id", "status")
-    .PostAsJsonAsync("/api/cake", requestBody);
+                           .OnRequest("flour", "eggs")
+                           .OnResponse("id", "status")
+                           .PostAsJsonAsync("/api/cake", requestBody);
 ```
 
 ### Static API (alternative)
@@ -69,13 +68,11 @@ var response = await client.PostAsJsonAsync("/api/cake", requestBody);
 Focus fields are consumed on use — each focus call applies only to the **next** HTTP request. If you make two HTTP calls and want focus on both, specify focus for each one:
 
 ```csharp
-await client.WithDiagramFocus()
-    .OnRequest<CreateCakeRequest>(x => x.Flour)
-    .PostAsJsonAsync("/api/cake", cakeRequest);
+await client.WithDiagramFocus().OnRequest<CreateCakeRequest>(x => x.Flour)
+                              .PostAsJsonAsync("/api/cake", cakeRequest);
 
-await client.WithDiagramFocus()
-    .OnRequest<UpdateCakeRequest>(x => x.Topping)
-    .PutAsJsonAsync("/api/cake/1", updateRequest);
+await client.WithDiagramFocus().OnRequest<UpdateCakeRequest>(x => x.Topping)
+                              .PutAsJsonAsync("/api/cake/1", updateRequest);
 ```
 
 ### Emphasis and De-Emphasis Modes
@@ -134,9 +131,8 @@ new DiagramsFetcherOptions
 #### Default (Bold + LightGray)
 
 ```csharp
-var response = await client.WithDiagramFocus()
-    .OnRequest<CreateCakeRequest>(x => x.Flour, x => x.Eggs)
-    .PostAsJsonAsync("/api/cake", requestBody);
+var response = await client.WithDiagramFocus().OnRequest<CreateCakeRequest>(x => x.Flour, x => x.Eggs)
+                                              .PostAsJsonAsync("/api/cake", requestBody);
 ```
 
 Given this JSON body:
@@ -191,9 +187,8 @@ new ReportConfigurationOptions
 ```
 
 ```csharp
-var response = await client.WithDiagramFocus()
-    .OnResponse<OrderResponse>(x => x.Total)
-    .PostAsJsonAsync("/api/orders", orderRequest);
+var response = await client.WithDiagramFocus().OnResponse<OrderResponse>(x => x.Total)
+                                              .PostAsJsonAsync("/api/orders", orderRequest);
 ```
 
 Given:
@@ -224,9 +219,8 @@ The three non-focused fields before `total` collapse into a single `...`, and th
 Focus matching operates on **top-level property names only**. If a focused field's value is an object or array, the entire nested structure is included and emphasised:
 
 ```csharp
-var response = await client.WithDiagramFocus()
-    .OnResponse<OrderResponse>(x => x.Items)
-    .GetAsync("/api/orders/abc-123");
+var response = await client.WithDiagramFocus().OnResponse<OrderResponse>(x => x.Items)
+                                              .GetAsync("/api/orders/abc-123");
 ```
 
 ```json
