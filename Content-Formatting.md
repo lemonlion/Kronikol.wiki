@@ -37,6 +37,28 @@ var response = await client.WithDiagramFocus()
 
 The `.OnRequest()` and `.OnResponse()` calls can appear in any order. The `FocusedHttpClient` builder exposes all standard `HttpClient` methods — `GetAsync`, `PostAsync`, `PutAsync`, `PatchAsync`, `DeleteAsync`, `SendAsync`, and their `*AsJsonAsync`/`GetFromJsonAsync` variants — so you never need to break the chain.
 
+#### ApplyFocus (custom HttpClient extensions)
+
+If your project defines custom extension methods on `HttpClient` (e.g. custom serialization, header injection, sandbox headers), those won't resolve on `FocusedHttpClient` since it's a different type. Use `.ApplyFocus()` to set the focus state and get back the underlying `HttpClient`:
+
+```csharp
+// Custom PostAsync<T> extension on HttpClient — use .ApplyFocus() to bridge
+var response = await client.WithDiagramFocus().OnResponse<AppResponse>(x => x.Id, x => x.CustomerRef)
+                                              .ApplyFocus()
+                                              .PostAsync(route, request);
+```
+
+```csharp
+// Works with any custom extension, including those with extra parameters
+var response = await client.WithDiagramFocus()
+                           .OnRequest<AppRequest>(x => x.ProductId)
+                           .OnResponse<AppResponse>(x => x.Id)
+                           .ApplyFocus()
+                           .PatchAsync<PatchRequest>(route, body, headers);
+```
+
+`.ApplyFocus()` is only needed when the terminal method is a custom extension on `HttpClient`. For standard methods like `PostAsJsonAsync` or `GetAsync`, the built-in terminal methods on `FocusedHttpClient` work directly without it.
+
 #### String overloads
 
 If you don't have a strongly-typed DTO or prefer raw field names, string overloads are available:
@@ -248,6 +270,7 @@ Property matching is case-insensitive. `.OnRequest<T>(x => x.UserName)` will mat
 - **Combine with post-processors** — Focus and post-processors work independently and stack. Focus is applied during diagram generation (PlantUML markup), while post-processors run on the final formatted text. You can use both: focus to highlight key fields, and a post-processor to redact tokens.
 - **Works with any JSON body** — Focus works on any request/response that contains a JSON body, including envelope responses where focused fields are nested inside wrapper objects or arrays. Non-JSON content (XML, form-encoded, etc.) is unaffected.
 - **Expression safety** — The lambda expressions are checked at compile time. If you rename a property, the focus call will produce a compile error, keeping your tests in sync with your DTOs.
+- **Custom HttpClient extensions** — If your project has custom extension methods on `HttpClient`, use `.ApplyFocus()` before calling them. This returns the real `HttpClient` so extension methods resolve correctly. See [ApplyFocus](#applyfocus-custom-httpclient-extensions).
 - **Static API for BDD steps** — In BDD frameworks where the HTTP call is in a separate step definition method, use the static `DiagramFocus.Request<T>()` / `DiagramFocus.Response<T>()` API instead.
 
 ---

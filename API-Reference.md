@@ -9,7 +9,7 @@
 | `DefaultTrackingDiagramOverride` | Static class for manual diagram control: `StartOverride`, `EndOverride`, `InsertPlantUml`, `InsertTestDelimiter`, `StartAction`. |
 | `DiagramFocus` | Static class for declarative field highlighting. `Request<T>(...)` and `Response<T>(...)` set focus fields for the next HTTP call. Prefer the fluent `WithDiagramFocus()` API when the focus and HTTP call are in the same method. See [[Content Formatting#DiagramFocus (Field Highlighting)]]. |
 | `HttpClientDiagramFocusExtensions` | Extension method `WithDiagramFocus()` on `HttpClient`. Returns a `FocusedHttpClient` for fluent focus configuration. |
-| `FocusedHttpClient` | Fluent builder returned by `WithDiagramFocus()`. Chain `.OnRequest<T>(...)` / `.OnResponse<T>(...)` then a terminal HTTP method (`PostAsJsonAsync`, `GetAsync`, etc.). Sets `DiagramFocus` state immediately before the HTTP call. |
+| `FocusedHttpClient` | Fluent builder returned by `WithDiagramFocus()`. Chain `.OnRequest<T>(...)` / `.OnResponse<T>(...)` then a terminal HTTP method (`PostAsJsonAsync`, `GetAsync`, etc.) or `.ApplyFocus()` to get back the underlying `HttpClient` for use with custom extension methods. |
 | `FocusEmphasis` | `[Flags]` enum: `None`, `Bold`, `Colored`. Controls styling of focused fields in diagram notes. |
 | `FocusDeEmphasis` | `[Flags]` enum: `None`, `LightGray`, `SmallerText`, `Hidden`. Controls styling of non-focused fields in diagram notes. |
 | `JsonFocusFormatter` | Applies per-line PlantUML markup to pretty-printed JSON based on focus fields and emphasis/de-emphasis settings. Used internally by `PlantUmlCreator`. |
