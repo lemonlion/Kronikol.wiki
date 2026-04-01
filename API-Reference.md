@@ -2,8 +2,8 @@
 
 | Class / Record | Description |
 |---|---|
-| `ReportConfigurationOptions` | Configuration for report file names, titles, PlantUML server, excluded headers, setup separation, focus styling, and custom stylesheets. |
-| `DiagramsFetcherOptions` | Configuration for diagram content formatting processors, header exclusions, setup separation, and focus styling. |
+| `ReportConfigurationOptions` | Configuration for report file names, titles, PlantUML server, excluded headers, setup separation, focus styling, PlantUML theme, and custom stylesheets. |
+| `DiagramsFetcherOptions` | Configuration for diagram content formatting processors, header exclusions, setup separation, focus styling, and PlantUML theme. |
 | `DefaultDiagramsFetcher` | Static class; `GetDiagramsFetcher(options?)` returns a `Func<DiagramAsCode[]>` that fetches all generated diagrams. |
 | `DefaultDiagramsFetcher.DiagramAsCode` | Record containing `TestRuntimeId`, `ImgSrc` (rendered PNG URL), and `CodeBehind` (raw PlantUML). |
 | `DefaultTrackingDiagramOverride` | Static class for manual diagram control: `StartOverride`, `EndOverride`, `InsertPlantUml`, `InsertTestDelimiter`, `StartAction`. |

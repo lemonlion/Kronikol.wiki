@@ -17,7 +17,8 @@ new ReportConfigurationOptions
     SeparateSetup = true,
     HighlightSetup = true,
     FocusEmphasis = FocusEmphasis.Bold | FocusEmphasis.Colored,
-    FocusDeEmphasis = FocusDeEmphasis.LightGray
+    FocusDeEmphasis = FocusDeEmphasis.LightGray,
+    PlantUmlTheme = "spacelab"
 }
 ```
 
@@ -36,3 +37,4 @@ new ReportConfigurationOptions
 | `HighlightSetup` | `bool` | `true` | When `true` (and `SeparateSetup` is enabled), the setup partition is rendered with a background colour. When `false`, the partition has no background colour. Has no effect when `SeparateSetup` is `false`. |
 | `FocusEmphasis` | `FocusEmphasis` | `Bold` | How focused fields are styled in diagram JSON notes. Flags enum — combine with `\|`. See [[Content Formatting#DiagramFocus (Field Highlighting)]]. |
 | `FocusDeEmphasis` | `FocusDeEmphasis` | `LightGray` | How non-focused fields are styled in diagram JSON notes. Flags enum — combine with `\|`. See [[Content Formatting#DiagramFocus (Field Highlighting)]]. |
+| `PlantUmlTheme` | `string?` | `null` | Name of a [PlantUML theme](https://plantuml.com/theme) to apply to all generated diagrams. When set, a `!theme <name>` directive is injected after `@startuml`. Browse available themes at the [PlantUML Theme Gallery](https://the-lum.github.io/puml-themes-gallery/). See [[Diagram Customisation#PlantUML Themes]]. |

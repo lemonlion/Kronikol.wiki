@@ -106,3 +106,24 @@ var response = await client.WithDiagramFocus()
 ```
 
 Focused fields are rendered in bold (or coloured), while non-focused fields are grayed out or hidden. Configure the styling globally via the `FocusEmphasis` and `FocusDeEmphasis` properties on `ReportConfigurationOptions`.
+
+## PlantUML Themes
+
+You can apply a [PlantUML theme](https://plantuml.com/theme) to all generated diagrams by setting the `PlantUmlTheme` property on `ReportConfigurationOptions`:
+
+```csharp
+new ReportConfigurationOptions
+{
+    PlantUmlTheme = "spacelab"
+}
+```
+
+This injects a `!theme spacelab` directive into every generated diagram, changing colours, fonts, and styling to match the chosen theme.
+
+Browse available themes:
+- [PlantUML Theme Gallery](https://the-lum.github.io/puml-themes-gallery/) — visual gallery of all built-in themes
+- [PlantUML Theme Documentation](https://plantuml.com/theme) — theme syntax, local themes, and remote themes
+
+When `PlantUmlTheme` is `null` (the default), no theme directive is emitted and diagrams use PlantUML's default styling.
+
+> **Tip:** You can also use themes hosted on remote URLs by specifying the full `!theme` directive value, e.g. `"amiga from https://raw.githubusercontent.com/plantuml/plantuml/master/themes"`.
