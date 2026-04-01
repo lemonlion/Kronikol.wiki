@@ -60,6 +60,20 @@ Each integration package provides the same set of framework-specific types:
 | `ReqNRollConstants` | Constants for context keys and tag conventions. |
 | `ReqNRollReportEnhancer` | Post-processes ReqNRoll's native HTML report to inject sequence diagram attachments linked to each scenario's last step. Registered automatically by `ReqNRollReportGenerator`. |
 
+## CosmosDB Extension (`TestTrackingDiagrams.Extensions.CosmosDB`)
+
+| Class / Record / Enum | Description |
+|---|---|
+| `CosmosTrackingMessageHandler` | `DelegatingHandler` that intercepts Cosmos SDK HTTP traffic, classifies each request into a Cosmos operation, and logs it to `RequestResponseLogger`. |
+| `CosmosTrackingMessageHandlerOptions` | Configuration for the Cosmos tracking handler: service names, verbosity level, test info fetcher, excluded headers. |
+| `CosmosTrackingVerbosity` | Enum: `Raw`, `Detailed`, `Summarised`. Controls how much detail appears in diagram labels and notes. |
+| `CosmosOperation` | Enum: `Create`, `Read`, `Replace`, `Patch`, `Delete`, `Upsert`, `Query`, `List`, `ExecStoredProc`, `Batch`, `Other`. |
+| `CosmosOperationInfo` | Record: `Operation`, `DatabaseName`, `CollectionName`, `DocumentId`, `QueryText`. Returned by the classifier. |
+| `CosmosOperationClassifier` | Static class that classifies an `HttpRequestMessage` into a `CosmosOperationInfo` using HTTP method, URL path, and headers. Also provides `GetDiagramLabel()` for verbosity-aware label generation. |
+| `CosmosClientOptionsExtensions` | Extension methods `WithTestTracking()` and `WithTestTrackingAndCustomSslValidation()` on `CosmosClientOptions`. |
+
+See [[Integration CosmosDB Extension]] for setup and configuration.
+
 **LightBDD-specific:**
 
 | Type | Purpose |

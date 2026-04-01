@@ -8,6 +8,7 @@ For an overview of the project, see the [README](https://github.com/lemonlion/Te
 
 - [Quick Start (xUnit)](Quick-Start-(xUnit))
 - [Framework Integration Guides](Framework-Integration-Guides)
+- [CosmosDB Extension](Integration-CosmosDB-Extension)
 - [Tracking Dependencies](Tracking-Dependencies)
   - [Faking Dependencies (HTTP Tracking)](Tracking-Dependencies#faking-dependencies-getting-proper-http-tracking)
 - [HTTP Tracking Setup](HTTP-Tracking-Setup)

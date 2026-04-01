@@ -114,3 +114,20 @@ Identical to the xUnit v2 variant, but targets the xUnit v3 out-of-process runne
 - `reqnroll.json` references `TestTrackingDiagrams.ReqNRoll.xUnit3`
 
 > **ReqNRoll HTML report:** Both ReqNRoll packages additionally enhance ReqNRoll's native HTML report with sequence diagrams when the `html` formatter is enabled in `reqnroll.json`. This is in addition to the standard custom reports that are always generated in the Reports directory. See the [[Integration ReqNRoll xUnit2]] guide for details.
+
+---
+
+## Extensions
+
+### CosmosDB Extension
+
+**Full guide:** [[Integration CosmosDB Extension]]
+
+The `TestTrackingDiagrams.Extensions.CosmosDB` package adds Cosmos DB SDK operation tracking. Instead of raw HTTP methods and `_rid`-encoded URLs, your diagrams show classified operations like `Create Document [orders]`, `Query [orders]: SELECT * FROM c WHERE ...`, etc.
+
+**Key components:**
+- `CosmosTrackingMessageHandler` — `DelegatingHandler` that classifies Cosmos SDK HTTP traffic and logs to `RequestResponseLogger`
+- `CosmosTrackingMessageHandlerOptions` — Service names, verbosity level (`Raw`/`Detailed`/`Summarised`), test info fetcher
+- `CosmosClientOptionsExtensions.WithTestTracking()` — Extension method on `CosmosClientOptions` for easy wiring
+
+Works with any test framework and integrates with [CosmosDB.InMemoryEmulator](https://github.com/lemonlion/CosmosDB.InMemoryEmulator) via `WithHttpMessageHandlerWrapper`.

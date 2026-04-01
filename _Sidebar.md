@@ -15,6 +15,9 @@
 * [[Integration ReqNRoll xUnit2]]
 * [[Integration ReqNRoll xUnit3]]
 
+**Extensions**
+* [[Integration CosmosDB Extension]]
+
 **Configuration**
 * [[Tracking Dependencies]]
   * [Faking Dependencies (HTTP Tracking)](Tracking-Dependencies#faking-dependencies-getting-proper-http-tracking)

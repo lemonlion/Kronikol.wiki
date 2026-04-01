@@ -63,6 +63,13 @@ This registers:
 > });
 > ```
 
+## Non-HttpClient Dependencies
+
+Not all dependencies use `IHttpClientFactory`. For dependencies with their own HTTP internals:
+
+- **Azure Cosmos DB SDK** — Uses its own `HttpClient` internally. Use `TestTrackingDiagrams.Extensions.CosmosDB` which provides `CosmosTrackingMessageHandler`. See [[Integration CosmosDB Extension]].
+- **Non-HTTP interactions** (Kafka, Service Bus, etc.) — Use `MessageTracker`. See [[Event & Message Tracking|Event-Annotations]].
+
 ## Creating a Tracking Client
 
 To track **incoming** calls from the test to the SUT, create the test's `HttpClient` via the `CreateTestTrackingClient()` extension method:

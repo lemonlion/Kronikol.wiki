@@ -78,6 +78,8 @@ Every integration test has two categories of HTTP traffic to track:
 
 The rest of this page focuses on **(2)** — how to intercept the SUT's outgoing calls for each `HttpClient` pattern.
 
+> **Azure Cosmos DB:** The Cosmos DB SDK uses its own internal `HttpClient`, not `IHttpClientFactory`. It cannot be tracked with `TestTrackingMessageHandler` or `TrackDependenciesForDiagrams`. Instead, use the `TestTrackingDiagrams.Extensions.CosmosDB` package, which provides `CosmosTrackingMessageHandler` — a specialised `DelegatingHandler` that classifies Cosmos operations and shows them as `Create Document [orders]`, `Query [orders]: SELECT ...`, etc. See [[Integration CosmosDB Extension]] for the full setup guide.
+
 ---
 
 ## Pattern 1: Basic `IHttpClientFactory` (The Simplest Case)
