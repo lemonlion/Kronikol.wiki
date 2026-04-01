@@ -78,6 +78,8 @@ In **Summarised** mode, `Other` operations (SDK metadata) are silently skipped.
 
 If you use [CosmosDB.InMemoryEmulator](https://github.com/lemonlion/CosmosDB.InMemoryEmulator) with the `UseInMemoryCosmosDB()` DI extension, use `WithHttpMessageHandlerWrapper` to insert the tracking handler:
 
+> **Requires** CosmosDB.InMemoryEmulator **2.0.5** or later (the version that added `WithHttpMessageHandlerWrapper`).
+
 ```csharp
 builder.ConfigureTestServices(services =>
 {
@@ -93,8 +95,10 @@ builder.ConfigureTestServices(services =>
                     Verbosity = CosmosTrackingVerbosity.Detailed,
                     CurrentTestInfoFetcher = () =>
                     {
-                        var ctx = TestContext.Current;
-                        return (ctx.Test.TestDisplayName, ctx.Test.UniqueID);
+                        var test = TestContext.Current.Test;
+                        return test is not null
+                            ? (test.TestDisplayName, test.UniqueID)
+                            : ("Unknown", "unknown");
                     }
                 },
                 fakeHandler)));
@@ -109,9 +113,9 @@ CosmosClient → CosmosTrackingMessageHandler → FakeCosmosHandler → InMemory
 
 The tracking handler intercepts and logs every operation, then forwards the request to `FakeCosmosHandler` which serves in-memory responses.
 
-### Option B: With CosmosDB.InMemoryEmulator — Manual Wiring
+### Option B: With CosmosDB.InMemoryEmulator — Single Container (Manual)
 
-If you use `FakeCosmosHandler` directly (Pattern 6 / manual wiring):
+If you use `FakeCosmosHandler` directly with a single container:
 
 ```csharp
 var inMemoryContainer = new InMemoryContainer("orders", "/customerId");
@@ -124,8 +128,10 @@ var trackingOptions = new CosmosTrackingMessageHandlerOptions
     Verbosity = CosmosTrackingVerbosity.Detailed,
     CurrentTestInfoFetcher = () =>
     {
-        var ctx = TestContext.Current;
-        return (ctx.Test.TestDisplayName, ctx.Test.UniqueID);
+        var test = TestContext.Current.Test;
+        return test is not null
+            ? (test.TestDisplayName, test.UniqueID)
+            : ("Unknown", "unknown");
     }
 };
 
@@ -139,7 +145,67 @@ var client = new CosmosClient(
     });
 ```
 
-### Option C: With CosmosClientOptions Extension (Real Cosmos or Emulator)
+### Option C: With CosmosDB.InMemoryEmulator — Multi-Container Router (Manual)
+
+For enterprise codebases with multiple Cosmos containers, use `FakeCosmosHandler.CreateRouter()` to route requests by container name. Wrap the **router** (not each individual handler) with the tracking handler:
+
+```csharp
+var partitionKeys = new Dictionary<string, string>
+{
+    ["orders"] = "/customerId",
+    ["customers"] = "/id",
+    ["products"] = "/categoryId",
+    // ... add all your containers
+};
+
+var handlers = new Dictionary<string, FakeCosmosHandler>();
+var containers = new Dictionary<string, InMemoryContainer>();
+
+foreach (var (name, partitionKeyPath) in partitionKeys)
+{
+    var container = new InMemoryContainer(name, partitionKeyPath);
+    containers[name] = container;
+    handlers[name] = new FakeCosmosHandler(container);
+}
+
+var router = FakeCosmosHandler.CreateRouter(handlers);
+
+var trackingOptions = new CosmosTrackingMessageHandlerOptions
+{
+    ServiceName = "CosmosDB",
+    CallingServiceName = "My API",
+    Verbosity = CosmosTrackingVerbosity.Detailed,
+    CurrentTestInfoFetcher = () =>
+    {
+        var test = TestContext.Current.Test;
+        return test is not null
+            ? (test.TestDisplayName, test.UniqueID)
+            : ("Unknown", "unknown");
+    }
+};
+
+var trackingHandler = new CosmosTrackingMessageHandler(trackingOptions, router);
+
+var client = new CosmosClient(
+    "AccountEndpoint=https://localhost:9999/;AccountKey=dGVzdGtleQ==;",
+    new CosmosClientOptions
+    {
+        ConnectionMode = ConnectionMode.Gateway,
+        HttpClientFactory = () => new HttpClient(trackingHandler)
+    });
+```
+
+The pipeline becomes:
+
+```
+CosmosClient → CosmosTrackingMessageHandler → CreateRouter → FakeCosmosHandler[orders]    → InMemoryContainer
+                                                            → FakeCosmosHandler[customers] → InMemoryContainer
+                                                            → FakeCosmosHandler[products]  → InMemoryContainer
+```
+
+> **Key point:** The tracking handler wraps the router, not individual `FakeCosmosHandler` instances. This means all container traffic flows through a single tracking handler and appears in the diagrams with the correct container name in the label (e.g. `Create Document [orders]`, `Query [customers]`).
+
+### Option D: With CosmosClientOptions Extension (Real Cosmos or Emulator)
 
 For use against a real Cosmos DB instance or the Microsoft Cosmos DB Emulator:
 
@@ -151,8 +217,10 @@ var trackingOptions = new CosmosTrackingMessageHandlerOptions
     Verbosity = CosmosTrackingVerbosity.Detailed,
     CurrentTestInfoFetcher = () =>
     {
-        var ctx = TestContext.Current;
-        return (ctx.Test.TestDisplayName, ctx.Test.UniqueID);
+        var test = TestContext.Current.Test;
+        return test is not null
+            ? (test.TestDisplayName, test.UniqueID)
+            : ("Unknown", "unknown");
     }
 };
 
@@ -214,10 +282,14 @@ The `CurrentTestInfoFetcher` delegate must return the current test's name and un
 ```csharp
 CurrentTestInfoFetcher = () =>
 {
-    var ctx = TestContext.Current;
-    return (ctx.Test.TestDisplayName, ctx.Test.UniqueID);
+    var test = TestContext.Current.Test;
+    return test is not null
+        ? (test.TestDisplayName, test.UniqueID)
+        : ("Unknown", "unknown");
 }
 ```
+
+> **Why the null guard?** `TestContext.Current.Test` is `null` when the Cosmos SDK makes HTTP calls outside of test execution (e.g. during startup, hosted service warm-up, or `CosmosClient` initialisation). Without the guard, projects with `<TreatWarningsAsErrors>true</TreatWarningsAsErrors>` will get CS8602. The tracking handler already handles a `null` fetcher result gracefully — it forwards the request without logging.
 
 **xUnit v2 (with TestTrackingDiagrams.xUnit2):**
 ```csharp
@@ -275,6 +347,8 @@ Same as `WithTestTracking` but configures `ServerCertificateCustomValidationCall
 
 ## Architecture
 
+### Single Container / Direct Handler
+
 ```
 ┌──────────────┐                ┌───────────────────────────────┐              ┌──────────────────────┐
 │  Cosmos SDK  │ ── HTTP ──►    │ CosmosTrackingMessageHandler  │ ── HTTP ──►  │  Inner Handler       │
@@ -288,6 +362,23 @@ Same as `WithTestTracking` but configures `ServerCertificateCustomValidationCall
                                │  (shared with other   │
                                │   tracking handlers)  │
                                └──────────────────────┘
+```
+
+### Multi-Container with Router
+
+```
+┌──────────────┐              ┌───────────────────────────────┐              ┌──────────────┐
+│  Cosmos SDK  │ ── HTTP ──►  │ CosmosTrackingMessageHandler  │ ── HTTP ──►  │ CreateRouter  │
+│  (real)      │ ◄── HTTP ──  │  • Classifies operation       │ ◄── HTTP ──  │  (routes by   │
+│              │              │  • Logs to RequestResponseLog │              │   container)  │
+└──────────────┘              └───────────────────────────────┘              └──────┬───────┘
+                                       │                                           │
+                                       ▼                                    ┌──────┴───────┐
+                             ┌──────────────────────┐              ┌────────┴────┐  ┌───────┴──────┐
+                             │ RequestResponseLogger │              │FakeHandler  │  │FakeHandler   │
+                             │  (shared with other   │              │ [orders]    │  │ [customers]  │
+                             │   tracking handlers)  │              └─────────────┘  └──────────────┘
+                             └──────────────────────┘
 ```
 
 The `CosmosTrackingMessageHandler` logs to the same `RequestResponseLogger` used by `TestTrackingMessageHandler`. This means Cosmos operations appear alongside your HTTP API calls in the same sequence diagram.
