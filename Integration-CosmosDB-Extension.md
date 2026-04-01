@@ -1,4 +1,4 @@
-The `TestTrackingDiagrams.Extensions.CosmosDB` package adds Azure Cosmos DB SDK operation tracking to your test diagrams. Instead of showing raw HTTP requests like `POST /dbs/abc123/colls/xyz789/docs`, your sequence diagrams show classified operations like `Create Document [orders]` or `Query [orders]: SELECT * FROM c WHERE c.status = 'active'`.
+The `TestTrackingDiagrams.Extensions.CosmosDB` package adds Azure Cosmos DB SDK operation tracking to your test diagrams. Instead of showing raw HTTP requests like `POST /dbs/abc123/colls/xyz789/docs`, your sequence diagrams show classified operations like `Read: /colls/orders/docs/order-1` or `Query: /orders`.
 
 ---
 
@@ -27,26 +27,26 @@ The extension supports three verbosity levels that control how much detail appea
 | Level | Method shown | URI shown | Headers | Request body | Response body |
 |---|---|---|---|---|---|
 | **Raw** | HTTP method (`POST`, `GET`, etc.) | Full SDK URI (with `_rid`-encoded paths) | All except excluded set | Full JSON | Full JSON |
-| **Detailed** | Classified label (`Create Document [orders]`) | Clean path (`/dbs/mydb/colls/orders`) | Filtered (noisy Cosmos headers excluded) | SQL text for queries, full JSON for others | Full JSON |
-| **Summarised** | Classified label (`Create Document [orders]`) | Clean path (`/dbs/mydb/colls/orders`) | None | SQL text for queries only | None |
+| **Detailed** | Classified operation (`Read`) | Clean path without database (`/colls/orders/docs/order-1`) | Filtered (noisy Cosmos headers excluded) | SQL text for queries, full JSON for others | Full JSON |
+| **Summarised** | Classified operation (`Read`) | Collection name only (`/orders`) | None | SQL text for queries only | None |
 
 The default is **Detailed**.
 
 ### Diagram Label Examples
 
-| Operation | Raw | Detailed / Summarised |
-|---|---|---|
-| Create a document | `POST` | `Create Document [orders]` |
-| Read a document | `GET` | `Read Document [orders]` |
-| Query documents | `POST` | `Query [orders]: SELECT * FROM c WHERE c.status = 'active'` |
-| Upsert a document | `POST` | `Upsert Document [orders]` |
-| Delete a document | `DELETE` | `Delete Document [orders]` |
-| Replace a document | `PUT` | `Replace Document [orders]` |
-| Patch a document | `PATCH` | `Patch Document [orders]` |
-| List documents | `GET` | `List Documents [orders]` |
-| Execute stored proc | `POST` | `Exec StoredProc [mysproc]` |
-| Batch operation | `POST` | `Batch [orders]` |
-| SDK metadata | `GET` | *(Detailed: shown as raw)* / *(Summarised: skipped)* |
+| Operation | Raw | Detailed | Summarised |
+|---|---|---|---|
+| Create a document | `POST: /dbs/mydb/colls/orders/docs` | `Create: /colls/orders` | `Create: /orders` |
+| Read a document | `GET: /dbs/mydb/colls/orders/docs/order-1` | `Read: /colls/orders/docs/order-1` | `Read: /orders` |
+| Query documents | `POST: /dbs/mydb/colls/orders/docs` | `Query: /colls/orders` | `Query: /orders` |
+| Upsert a document | `POST: /dbs/mydb/colls/orders/docs` | `Upsert: /colls/orders` | `Upsert: /orders` |
+| Delete a document | `DELETE: /dbs/mydb/colls/orders/docs/order-1` | `Delete: /colls/orders/docs/order-1` | `Delete: /orders` |
+| Replace a document | `PUT: /dbs/mydb/colls/orders/docs/order-1` | `Replace: /colls/orders/docs/order-1` | `Replace: /orders` |
+| Patch a document | `PATCH: /dbs/mydb/colls/orders/docs/order-1` | `Patch: /colls/orders/docs/order-1` | `Patch: /orders` |
+| List documents | `GET: /dbs/mydb/colls/orders/docs` | `List: /colls/orders` | `List: /orders` |
+| Execute stored proc | `POST: /dbs/mydb/colls/orders/sprocs/mysproc` | `ExecStoredProc: /colls/orders/sprocs/mysproc` | `ExecStoredProc: /orders` |
+| Batch operation | `POST: /dbs/mydb/colls/orders/docs` | `Batch: /colls/orders` | `Batch: /orders` |
+| SDK metadata | `GET: /dbs/mydb/colls/orders/pkranges` | `Other: /colls/orders` | *(skipped)* |
 
 ---
 
@@ -203,7 +203,7 @@ CosmosClient → CosmosTrackingMessageHandler → CreateRouter → FakeCosmosHan
                                                             → FakeCosmosHandler[products]  → InMemoryContainer
 ```
 
-> **Key point:** The tracking handler wraps the router, not individual `FakeCosmosHandler` instances. This means all container traffic flows through a single tracking handler and appears in the diagrams with the correct container name in the label (e.g. `Create Document [orders]`, `Query [customers]`).
+> **Key point:** The tracking handler wraps the router, not individual `FakeCosmosHandler` instances. This means all container traffic flows through a single tracking handler and appears in the diagrams with the correct container name in the label (e.g. `Create: /colls/orders`, `Query: /customers`).
 
 ### Option D: With CosmosClientOptions Extension (Real Cosmos or Emulator)
 
@@ -390,8 +390,8 @@ The `CosmosTrackingMessageHandler` logs to the same `RequestResponseLogger` used
 | | `TestTrackingMessageHandler` | `CosmosTrackingMessageHandler` |
 |---|---|---|
 | **Target** | HTTP calls between services | Cosmos DB SDK internal HTTP calls |
-| **Method label** | HTTP method (`GET`, `POST`) | Classified operation (`Create Document [orders]`) |
-| **URI** | Real URL | Clean path (database/collection names extracted) |
+| **Method label** | HTTP method (`GET`, `POST`) | Classified operation (`Read`, `Create`) |
+| **URI** | Real URL | Clean path (database stripped, collection/resource path retained) |
 | **Service name resolution** | Port-based (`PortsToServiceNames`) | Fixed (`ServiceName` property) |
 | **Header forwarding** | Propagates tracking headers downstream | Does not forward headers (SDK manages its own headers) |
 | **DiagramFocus** | Supported | Not supported (SDK-initiated calls aren't from user code) |
