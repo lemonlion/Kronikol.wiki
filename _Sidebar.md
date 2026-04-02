@@ -49,6 +49,7 @@
   * [When to Use MessageTracker vs TestTrackingMessageHandler](Event-Annotations#when-to-use-messagetracker-vs-testtrackingemessagehandler)
 * [[Large Response and Diagram Handling]]
 * [[CI Summary Integration]]
+* [[CI Artifact Upload]]
 
 **Reference**
 * [[Example Project]]

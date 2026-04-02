@@ -100,3 +100,16 @@ The summary is failure-focused: when tests fail, it shows up to `MaxCiSummaryDia
 Generated only when `WriteCiSummaryInteractiveHtml = true`. A self-contained HTML file that renders PlantUML diagrams client-side using the PlantUML JS engine — no server required. Can be downloaded as a build artifact and opened in any browser.
 
 See [[CI Summary Integration]] for full configuration and CI platform setup guides.
+
+---
+
+## CI Artifact Upload (Optional)
+
+When `PublishCiArtifacts = true` is set on `ReportConfigurationOptions`, all report files in the `Reports` directory (`.html`, `.yml`, `.md`) are published as CI build artifacts:
+
+- **Azure DevOps** — Each file is uploaded via `##vso[artifact.upload]` logging commands during test execution. No additional pipeline configuration needed.
+- **GitHub Actions** — The reports directory path and retention days are written to `$GITHUB_OUTPUT`. Add a single `upload-artifact` step to your workflow.
+
+This works alongside the CI summary — the summary appears inline in the build page while the full reports are available as downloadable artifacts.
+
+See [[CI Artifact Upload]] for full configuration and workflow examples.

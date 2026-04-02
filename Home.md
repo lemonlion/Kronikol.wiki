@@ -27,6 +27,7 @@ For an overview of the project, see the [README](https://github.com/lemonlion/Te
 - [Event Annotations](Event-Annotations)
 - [Large Response and Diagram Handling](Large-Response-and-Diagram-Handling)
 - [CI Summary Integration](CI-Summary-Integration)
+- [CI Artifact Upload](CI-Artifact-Upload)
 - [PlantUML Server Configuration](PlantUML-Server-Configuration)
 - [Example Project](Example-Project)
 - [API Reference](API-Reference)

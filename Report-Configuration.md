@@ -25,7 +25,10 @@ new ReportConfigurationOptions
     LocalDiagramImageDirectory = null,    // Set to e.g. "Reports/images" when using local file-based rendering
     WriteCiSummary = false,              // Set to true to write CI summary — see CI Summary Integration wiki page
     MaxCiSummaryDiagrams = 10,           // Max diagrams in CI summary
-    WriteCiSummaryInteractiveHtml = false // Set to true for self-contained HTML with client-side PlantUML rendering
+    WriteCiSummaryInteractiveHtml = false, // Set to true for self-contained HTML with client-side PlantUML rendering
+    PublishCiArtifacts = false,           // Set to true to publish reports as CI artifacts — see CI Artifact Upload wiki page
+    CiArtifactName = "TestReports",       // Artifact name in CI system
+    CiArtifactRetentionDays = 1           // Artifact retention in days (GitHub Actions only)
 }
 ```
 
