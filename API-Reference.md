@@ -24,6 +24,10 @@
 | `PlantUmlCreator` | Converts `RequestResponseLog` entries into PlantUML sequence diagram code. |
 | `PlantUmlTextEncoder` | Encodes PlantUML text to URL-safe format for server rendering. |
 | `ReportGenerator` | Generates HTML and YAML report files from features, scenarios, and diagrams. |
+| `ComponentDiagramGenerator` | Static class; aggregates `RequestResponseLog` entries across all tests to extract unique relationships and generate C4-style PlantUML component diagrams. `ExtractRelationships()` and `GeneratePlantUml()` methods. |
+| `ComponentDiagramReportGenerator` | Static class; `GenerateComponentDiagramReport()` produces `.puml` and `.html` files from tracked logs. Returns `ComponentDiagramResult` with file paths and raw PlantUML. |
+| `ComponentRelationship` | Record: `Caller`, `Service`, `Protocol`, `Methods` (HashSet), `CallCount`, `TestCount`. Represents a unique directional relationship between two participants. |
+| `ComponentDiagramOptions` | Record: `FileName`, `EmbedInFeaturesReport`, `Title`, `PlantUmlTheme`, `ParticipantFilter`, `RelationshipLabelFormatter`. Configuration for component diagram generation. |
 | `Feature` | Record: `DisplayName`, `Endpoint?`, `Scenarios[]`. |
 | `Scenario` | Record: `Id`, `DisplayName`, `IsHappyPath`, `Result`, `ErrorMessage?`, `ErrorStackTrace?`. |
 | `ScenarioResult` | Enum: `Passed`, `Failed`, `Skipped`. |

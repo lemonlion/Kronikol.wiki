@@ -16,6 +16,7 @@ For an overview of the project, see the [README](https://github.com/lemonlion/Te
 - [HTTP Tracking Setup](HTTP-Tracking-Setup)
 - [Generated Reports](Generated-Reports)
 - [Report Configuration](Report-Configuration)
+- [Component Diagrams (C4-style)](Component-Diagrams)
 - [Diagram Customisation](Diagram-Customisation)
 - [Content Formatting](Content-Formatting)
   - [DiagramFocus (Field Highlighting)](Content-Formatting#diagramfocus-field-highlighting)

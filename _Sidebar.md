@@ -39,6 +39,7 @@
 
 **Features**
 * [[Generated Reports]]
+* [[Component Diagrams]]
 * [[Tags and Attributes]]
 * [[Excluding Requests]]
 * [[Excluded Headers]]
