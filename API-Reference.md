@@ -12,7 +12,7 @@
 | `FocusedHttpClient` | Fluent builder returned by `WithDiagramFocus()`. Chain `.OnRequest<T>(...)` / `.OnResponse<T>(...)` then a terminal HTTP method (`PostAsJsonAsync`, `GetAsync`, etc.) or `.ApplyFocus()` to get back the underlying `HttpClient` for use with custom extension methods. |
 | `FocusEmphasis` | `[Flags]` enum: `None`, `Bold`, `Colored`. Controls styling of focused fields in diagram notes. |
 | `FocusDeEmphasis` | `[Flags]` enum: `None`, `LightGray`, `SmallerText`, `Hidden`. Controls styling of non-focused fields in diagram notes. |
-| `PlantUmlImageFormat` | Enum: `Png`, `Svg`. Controls the image format used for rendered diagram URLs. |
+| `PlantUmlImageFormat` | Enum: `Png`, `Svg`, `Base64Png`, `Base64Svg`. Controls the image format used for rendered diagram URLs. `Base64Png`/`Base64Svg` embed images inline as data URIs (requires `LocalDiagramRenderer`). |
 | `JsonFocusFormatter` | Applies per-line PlantUML markup to pretty-printed JSON based on focus fields and emphasis/de-emphasis settings. Used internally by `PlantUmlCreator`. |
 | `TestTrackingMessageHandlerOptions` | Base configuration for the HTTP tracking handler (service names, port mappings, headers to forward). |
 | `TestTrackingMessageHandler` | `DelegatingHandler` that intercepts and logs HTTP requests/responses with tracking headers. |
@@ -74,6 +74,14 @@ Each integration package provides the same set of framework-specific types:
 | `CosmosClientOptionsExtensions` | Extension methods `WithTestTracking()` and `WithTestTrackingAndCustomSslValidation()` on `CosmosClientOptions`. |
 
 See [[Integration CosmosDB Extension]] for setup and configuration.
+
+## PlantUML IKVM Extension (`TestTrackingDiagrams.PlantUml.Ikvm`)
+
+| Class | Description |
+|---|---|
+| `IkvmPlantUmlRenderer` | Static class; `Render(string plantUml, PlantUmlImageFormat format)` renders PlantUML text to PNG or SVG bytes locally via IKVM. No remote server or Java installation required. Use as the `LocalDiagramRenderer` delegate on `DiagramsFetcherOptions` or `ReportConfigurationOptions`. |
+
+See [[Integration PlantUML IKVM]] for setup and configuration.
 
 **LightBDD-specific:**
 

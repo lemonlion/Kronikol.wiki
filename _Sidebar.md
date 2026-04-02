@@ -17,6 +17,7 @@
 
 **Extensions**
 * [[Integration CosmosDB Extension]]
+* [[Integration PlantUML IKVM]]
 
 **Configuration**
 * [[Tracking Dependencies]]

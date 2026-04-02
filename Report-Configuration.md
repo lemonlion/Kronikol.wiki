@@ -19,7 +19,9 @@ new ReportConfigurationOptions
     FocusEmphasis = FocusEmphasis.Bold | FocusEmphasis.Colored,
     FocusDeEmphasis = FocusDeEmphasis.LightGray,
     PlantUmlTheme = "spacelab",
-    PlantUmlImageFormat = PlantUmlImageFormat.Png
+    PlantUmlImageFormat = PlantUmlImageFormat.Png,
+    LocalDiagramRenderer = null,         // Set to IkvmPlantUmlRenderer.Render for local rendering
+    LocalDiagramImageDirectory = null     // Set to e.g. "Reports/images" when using local file-based rendering
 }
 ```
 
@@ -39,4 +41,6 @@ new ReportConfigurationOptions
 | `FocusEmphasis` | `FocusEmphasis` | `Bold` | How focused fields are styled in diagram JSON notes. Flags enum — combine with `\|`. See [[Content Formatting#DiagramFocus (Field Highlighting)]]. |
 | `FocusDeEmphasis` | `FocusDeEmphasis` | `LightGray` | How non-focused fields are styled in diagram JSON notes. Flags enum — combine with `\|`. See [[Content Formatting#DiagramFocus (Field Highlighting)]]. |
 | `PlantUmlTheme` | `string?` | `null` | Name of a [PlantUML theme](https://plantuml.com/theme) to apply to all generated diagrams. When set, a `!theme <name>` directive is injected after `@startuml`. Browse available themes at the [PlantUML Theme Gallery](https://the-lum.github.io/puml-themes-gallery/). See [[Diagram Customisation#PlantUML Themes]]. |
-| `PlantUmlImageFormat` | `PlantUmlImageFormat` | `Png` | Image format for rendered diagrams. `Png` (default) produces raster images; `Svg` produces scalable vector images. Controls the URL path segment (`/png/` or `/svg/`) appended to the PlantUML server base URL. See [[PlantUML Server Configuration]]. |
+| `PlantUmlImageFormat` | `PlantUmlImageFormat` | `Png` | Image format for rendered diagrams. `Png` (default) produces raster images; `Svg` produces scalable vector images. `Base64Png` and `Base64Svg` embed images inline as data URIs (requires `LocalDiagramRenderer`). Controls the URL path segment (`/png/` or `/svg/`) when using a remote server. See [[PlantUML Server Configuration]] and [[Integration PlantUML IKVM]]. |
+| `LocalDiagramRenderer` | `Func<string, PlantUmlImageFormat, byte[]>?` | `null` | Function that renders PlantUML text to image bytes locally. When set, diagrams are rendered in-process instead of via a remote server. Use `IkvmPlantUmlRenderer.Render` from the `TestTrackingDiagrams.PlantUml.Ikvm` package. See [[Integration PlantUML IKVM]]. |
+| `LocalDiagramImageDirectory` | `string?` | `null` | Directory where locally rendered image files are saved. Required when using `LocalDiagramRenderer` with `Png` or `Svg` format. Typically set to a subfolder like `Reports/images`. Not needed for `Base64Png`/`Base64Svg`. |

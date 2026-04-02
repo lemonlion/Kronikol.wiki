@@ -21,3 +21,9 @@ new ReportConfigurationOptions
 ```
 
 This changes the URL path from `/png/{encoded}` to `/svg/{encoded}`. SVG diagrams are resolution-independent and produce sharper output at any zoom level, but may render differently depending on the PlantUML server version.
+
+## Local Rendering (No Server Required)
+
+To render diagrams locally without any remote server dependency, install the `TestTrackingDiagrams.PlantUml.Ikvm` package. This uses IKVM to run the PlantUML Java library directly in .NET.
+
+See [[Integration PlantUML IKVM]] for full setup instructions.
