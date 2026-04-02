@@ -22,7 +22,10 @@ new ReportConfigurationOptions
     PlantUmlImageFormat = PlantUmlImageFormat.Png,
     DiagramFormat = DiagramFormat.PlantUml,   // Or DiagramFormat.Mermaid — see Mermaid Output wiki page
     LocalDiagramRenderer = null,         // Set to IkvmPlantUmlRenderer.Render for local rendering
-    LocalDiagramImageDirectory = null     // Set to e.g. "Reports/images" when using local file-based rendering
+    LocalDiagramImageDirectory = null,    // Set to e.g. "Reports/images" when using local file-based rendering
+    WriteCiSummary = false,              // Set to true to write CI summary — see CI Summary Integration wiki page
+    MaxCiSummaryDiagrams = 10,           // Max diagrams in CI summary
+    WriteCiSummaryInteractiveHtml = false // Set to true for self-contained HTML with client-side PlantUML rendering
 }
 ```
 
@@ -48,3 +51,6 @@ new ReportConfigurationOptions
 | `LocalDiagramImageDirectory` | `string?` | `null` | Directory where locally rendered image files are saved. Required when using `LocalDiagramRenderer` with `Png` or `Svg` format. Typically set to a subfolder like `Reports/images`. Not needed for `Base64Png`/`Base64Svg`. |
 | `GenerateComponentDiagram` | `bool` | `false` | When `true`, generates a C4-style component diagram aggregating all tracked interactions across the test suite. Produces `ComponentDiagram.puml` and `ComponentDiagram.html` files alongside existing reports. See [[Component Diagrams]]. |
 | `ComponentDiagramOptions` | `ComponentDiagramOptions?` | `null` | Configuration for the component diagram: custom title, PlantUML theme, participant filter, relationship label formatter, and output file name. Only used when `GenerateComponentDiagram` is `true`. See [[Component Diagrams]]. |
+| `WriteCiSummary` | `bool` | `false` | When `true`, generates a Markdown CI summary and writes it to the detected CI platform (GitHub Actions or Azure DevOps). The summary is also saved to `Reports/CiSummary.md`. See [[CI Summary Integration]]. |
+| `MaxCiSummaryDiagrams` | `int` | `10` | Maximum number of sequence diagrams to include in the CI summary. When failing: caps the number of failed scenarios shown. When passing: caps the number of showcase diagrams. See [[CI Summary Integration]]. |
+| `WriteCiSummaryInteractiveHtml` | `bool` | `false` | When `true` (and `WriteCiSummary` is `true`), generates `Reports/CiSummaryInteractive.html` — a self-contained HTML file with client-side PlantUML rendering via the PlantUML JS engine. See [[CI Summary Integration]]. |

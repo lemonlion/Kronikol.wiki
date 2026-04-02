@@ -80,3 +80,23 @@ configuration.CreateStandardReportsWithDiagrams(typeof(MyTest).Assembly, options
 This registers LightBDD's built-in formatters (`CustomisableHtmlReportFormatter` and `YamlReportFormatter`) with diagram data injected via the `ExampleDiagramsAsCode` option. LightBDD handles the HTML rendering, BDD step display, and report lifecycle automatically.
 
 The same three output files are produced, but LightBDD controls the HTML layout and styling natively.
+
+---
+
+## CI Summary (Optional)
+
+When `WriteCiSummary = true` is set on `ReportConfigurationOptions`, two additional files may be produced:
+
+### CiSummary.md
+
+A Markdown summary of the test run, written to the `Reports` folder and also to the CI platform:
+- **GitHub Actions** — Appended to `$GITHUB_STEP_SUMMARY` (appears inline in the job summary)
+- **Azure DevOps** — Uploaded via `##vso[task.uploadsummary]` (appears in the Extensions tab)
+
+The summary is failure-focused: when tests fail, it shows up to `MaxCiSummaryDiagrams` failed scenarios with error details and sequence diagram images. When all tests pass, it shows diagrams for the first N scenarios.
+
+### CiSummaryInteractive.html
+
+Generated only when `WriteCiSummaryInteractiveHtml = true`. A self-contained HTML file that renders PlantUML diagrams client-side using the PlantUML JS engine — no server required. Can be downloaded as a build artifact and opened in any browser.
+
+See [[CI Summary Integration]] for full configuration and CI platform setup guides.

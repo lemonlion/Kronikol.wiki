@@ -28,6 +28,11 @@
 | `ComponentDiagramReportGenerator` | Static class; `GenerateComponentDiagramReport()` produces `.puml` and `.html` files from tracked logs. Returns `ComponentDiagramResult` with file paths and raw PlantUML. |
 | `ComponentRelationship` | Record: `Caller`, `Service`, `Protocol`, `Methods` (HashSet), `CallCount`, `TestCount`. Represents a unique directional relationship between two participants. |
 | `ComponentDiagramOptions` | Record: `FileName`, `EmbedInFeaturesReport`, `Title`, `PlantUmlTheme`, `ParticipantFilter`, `RelationshipLabelFormatter`. Configuration for component diagram generation. |
+| `CiEnvironment` | Enum: `None`, `GitHubActions`, `AzureDevOps`. Identifies the CI platform. |
+| `CiEnvironmentDetector` | Static class; `Detect()` returns the current `CiEnvironment` based on environment variables (`GITHUB_ACTIONS`, `TF_BUILD`). |
+| `CiSummaryGenerator` | Static class; `GenerateMarkdown(features, diagrams, startTime, endTime, maxDiagrams)` produces a failure-focused Markdown summary with embedded PlantUML image URLs. See [[CI Summary Integration]]. |
+| `CiSummaryWriter` | Static class; `Write(markdown, environment)` writes the summary to the CI platform (`$GITHUB_STEP_SUMMARY` for GitHub Actions, `##vso[task.uploadsummary]` for Azure DevOps). See [[CI Summary Integration]]. |
+| `CiSummaryInteractiveHtmlGenerator` | Static class; `GenerateHtml(features, diagrams, startTime, endTime, maxDiagrams)` produces a self-contained HTML file with client-side PlantUML JS rendering. See [[CI Summary Integration]]. |
 | `Feature` | Record: `DisplayName`, `Endpoint?`, `Scenarios[]`. |
 | `Scenario` | Record: `Id`, `DisplayName`, `IsHappyPath`, `Result`, `ErrorMessage?`, `ErrorStackTrace?`. |
 | `ScenarioResult` | Enum: `Passed`, `Failed`, `Skipped`. |
