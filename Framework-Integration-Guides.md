@@ -45,6 +45,22 @@ Uses NUnit 4's `[SetUpFixture]` for test lifecycle management.
 
 ---
 
+## MSTest
+
+**Full guide:** [[Integration MSTest]]
+
+Uses MSTest v3's `[AssemblyInitialize]`/`[AssemblyCleanup]` for test lifecycle management.
+
+**Key components:**
+- `DiagrammedTestRun` — Base class for `[TestClass]` with `[AssemblyInitialize]`/`[AssemblyCleanup]`
+- `DiagrammedComponentTest` — Base class for test classes; uses `AsyncLocal<TestContext>` for test identity and enqueues `MSTestScenarioInfo` on `[TestCleanup]`
+- `MSTestReportGenerator.CreateStandardReportsWithDiagrams()` — Generates all three report files
+- `[HappyPath]` and `[Endpoint("/path")]` attributes
+
+> **Note:** MSTest's `TestContext` is instance-based (not static like NUnit/xUnit v3), so the library uses `AsyncLocal` internally to make it available to the HTTP tracking pipeline.
+
+---
+
 ## BDDfy + xUnit v3
 
 **Full guide:** [[Integration BDDfy xUnit3]]

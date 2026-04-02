@@ -10,6 +10,7 @@
 * [[Integration xUnit3]]
 * [[Integration xUnit2]]
 * [[Integration NUnit]]
+* [[Integration MSTest]]
 * [[Integration BDDfy xUnit3]]
 * [[Integration LightBDD xUnit2]]
 * [[Integration ReqNRoll xUnit2]]
