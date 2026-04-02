@@ -40,6 +40,7 @@
 **Features**
 * [[Generated Reports]]
 * [[Component Diagrams]]
+* [[Mermaid Output]]
 * [[Tags and Attributes]]
 * [[Excluding Requests]]
 * [[Excluded Headers]]
