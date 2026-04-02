@@ -7,4 +7,17 @@ new ReportConfigurationOptions
 }
 ```
 
-The library appends `/png/{encoded}` to this base URL to generate image source URLs.
+The library appends `/{format}/{encoded}` to this base URL to generate image source URLs, where `{format}` is determined by `PlantUmlImageFormat` (`png` by default).
+
+## Image Format
+
+By default, diagrams are rendered as PNG images. To use SVG instead, set `PlantUmlImageFormat`:
+
+```csharp
+new ReportConfigurationOptions
+{
+    PlantUmlImageFormat = PlantUmlImageFormat.Svg
+}
+```
+
+This changes the URL path from `/png/{encoded}` to `/svg/{encoded}`. SVG diagrams are resolution-independent and produce sharper output at any zoom level, but may render differently depending on the PlantUML server version.

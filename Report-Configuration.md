@@ -18,7 +18,8 @@ new ReportConfigurationOptions
     HighlightSetup = true,
     FocusEmphasis = FocusEmphasis.Bold | FocusEmphasis.Colored,
     FocusDeEmphasis = FocusDeEmphasis.LightGray,
-    PlantUmlTheme = "spacelab"
+    PlantUmlTheme = "spacelab",
+    PlantUmlImageFormat = PlantUmlImageFormat.Png
 }
 ```
 
@@ -38,3 +39,4 @@ new ReportConfigurationOptions
 | `FocusEmphasis` | `FocusEmphasis` | `Bold` | How focused fields are styled in diagram JSON notes. Flags enum — combine with `\|`. See [[Content Formatting#DiagramFocus (Field Highlighting)]]. |
 | `FocusDeEmphasis` | `FocusDeEmphasis` | `LightGray` | How non-focused fields are styled in diagram JSON notes. Flags enum — combine with `\|`. See [[Content Formatting#DiagramFocus (Field Highlighting)]]. |
 | `PlantUmlTheme` | `string?` | `null` | Name of a [PlantUML theme](https://plantuml.com/theme) to apply to all generated diagrams. When set, a `!theme <name>` directive is injected after `@startuml`. Browse available themes at the [PlantUML Theme Gallery](https://the-lum.github.io/puml-themes-gallery/). See [[Diagram Customisation#PlantUML Themes]]. |
+| `PlantUmlImageFormat` | `PlantUmlImageFormat` | `Png` | Image format for rendered diagrams. `Png` (default) produces raster images; `Svg` produces scalable vector images. Controls the URL path segment (`/png/` or `/svg/`) appended to the PlantUML server base URL. See [[PlantUML Server Configuration]]. |
