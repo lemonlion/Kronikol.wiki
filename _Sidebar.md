@@ -13,6 +13,7 @@
 * [[Integration MSTest]]
 * [[Integration BDDfy xUnit3]]
 * [[Integration LightBDD xUnit2]]
+* [[Integration LightBDD xUnit3]]
 * [[Integration ReqNRoll xUnit2]]
 * [[Integration ReqNRoll xUnit3]]
 

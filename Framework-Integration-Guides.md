@@ -92,6 +92,23 @@ BDD with LightBDD's C# scenario runner (`Runner.RunScenarioAsync(given => ..., w
 
 ---
 
+## LightBDD + xUnit v3
+
+**Full guide:** [[Integration LightBDD xUnit3]]
+
+BDD with LightBDD's C# scenario runner (`Runner.RunScenarioAsync(given => ..., when => ..., then => ...)`). Uses xUnit v3.
+
+**Key components:**
+- `ReportWritersConfiguration.CreateStandardReportsWithDiagrams()` — Fluent extension for LightBDD's report writer pipeline
+- `LightBddTestTrackingMessageHandlerOptions` — Auto-fetches test info from `ScenarioExecutionContext`
+- `LightBddDiagramsFetcher` — Wraps diagrams with LightBDD's `DiagramAsCode` type
+
+> **Note:** Uses `[assembly: TestPipelineStartup(typeof(ConfiguredLightBddScope))]` instead of the xUnit v2 scope attribute. Requires `<OutputType>Exe</OutputType>` in the test project's csproj.
+
+> **Note:** Requires `[assembly: ClassCollectionBehavior(AllowTestParallelization = false)]`.
+
+---
+
 ## ReqNRoll + xUnit v2
 
 **Full guide:** [[Integration ReqNRoll xUnit2]]
