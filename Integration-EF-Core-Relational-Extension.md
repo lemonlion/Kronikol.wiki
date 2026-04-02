@@ -1,0 +1,318 @@
+The `TestTrackingDiagrams.Extensions.EfCore.Relational` package adds EF Core SQL operation tracking to your test diagrams. Instead of seeing nothing (EF Core bypasses `HttpMessageHandler` entirely), your sequence diagrams show classified operations like `Select: /OrdersDb/Users`, `Insert: /OrdersDb/Orders`, or `StoredProc: /OrdersDb/GetCustomerReport`.
+
+---
+
+## Supported Providers
+
+The extension works with **any** EF Core relational provider. SQL classification is provider-agnostic — it handles dialect-specific syntax from all of these:
+
+| Provider | Package | Tested Syntax |
+|---|---|---|
+| **SQL Server** | `Microsoft.EntityFrameworkCore.SqlServer` | `[dbo].[Table]`, `MERGE`, `EXEC` |
+| **PostgreSQL** | `Npgsql.EntityFrameworkCore.PostgreSQL` | `"schema"."table"`, `ON CONFLICT DO UPDATE`, `CALL` |
+| **MySQL** | `Pomelo.EntityFrameworkCore.MySql` | `` `table` ``, `ON DUPLICATE KEY UPDATE`, `CALL` |
+| **SQLite** | `Microsoft.EntityFrameworkCore.Sqlite` | `INSERT OR REPLACE`, `INSERT OR IGNORE` |
+| **Oracle** | `Oracle.EntityFrameworkCore` | `"SCHEMA"."TABLE"`, `BEGIN ... END` |
+| **Google Cloud Spanner** | `Google.Cloud.EntityFrameworkCore.Spanner` | `@{hint}` prefixes, both GoogleSQL and PostgreSQL dialect |
+
+---
+
+## How It Works
+
+EF Core translates all LINQ queries and `SaveChanges` calls into `DbCommand` objects that execute SQL against the database. `SqlTrackingInterceptor` is a `DbCommandInterceptor` that hooks into EF Core's command pipeline. It intercepts every command before and after execution, classifies the SQL text into an operation type (Select, Insert, Update, Delete, etc.) using `SqlOperationClassifier`, and logs it to `RequestResponseLogger` with a human-readable label.
+
+Because it logs to the same `RequestResponseLogger` as the standard `TestTrackingMessageHandler` and `CosmosTrackingMessageHandler`, SQL operations appear alongside your HTTP API calls and Cosmos operations in the same sequence diagram — showing the complete flow from test → API → database.
+
+> **Note:** This interceptor works at the ADO.NET `DbCommand` level. It captures all SQL that EF Core executes, including raw SQL queries (`FromSqlRaw`, `ExecuteSqlRaw`), stored procedure calls, and migration commands — not just LINQ-generated queries.
+
+---
+
+## Install
+
+```bash
+dotnet add package TestTrackingDiagrams.Extensions.EfCore.Relational
+```
+
+---
+
+## Verbosity Levels
+
+The extension supports three verbosity levels that control how much detail appears in the diagrams:
+
+| Level | Method shown | URI shown | Command text | Response |
+|---|---|---|---|---|
+| **Raw** | SQL keyword (`SELECT`, `INSERT`, etc.) | `sql://server/database` | Full SQL text | None |
+| **Detailed** | Classified operation (`Select`) | `sql://server/database/TableName` | Full SQL text | `N rows affected` |
+| **Summarised** | Classified operation (`Select`) | `sql://database/TableName` | None | None |
+
+The default is **Detailed**.
+
+### Diagram Label Examples
+
+| Operation | Raw | Detailed | Summarised |
+|---|---|---|---|
+| Select from Users | `SELECT: sql://localhost/OrdersDb` | `Select: sql://localhost/ordersdb/Users` | `Select: sql://ordersdb/Users` |
+| Insert into Orders | `INSERT: sql://localhost/OrdersDb` | `Insert: sql://localhost/ordersdb/Orders` | `Insert: sql://ordersdb/Orders` |
+| Update Products | `UPDATE: sql://localhost/OrdersDb` | `Update: sql://localhost/ordersdb/Products` | `Update: sql://ordersdb/Products` |
+| Delete from Logs | `DELETE: sql://localhost/OrdersDb` | `Delete: sql://localhost/ordersdb/Logs` | `Delete: sql://ordersdb/Logs` |
+| Upsert (ON CONFLICT) | `INSERT: sql://localhost/OrdersDb` | `Upsert: sql://localhost/ordersdb/Inventory` | `Upsert: sql://ordersdb/Inventory` |
+| MERGE statement | `MERGE: sql://localhost/OrdersDb` | `Merge: sql://localhost/ordersdb/Customers` | `Merge: sql://ordersdb/Customers` |
+| Stored procedure | `EXEC: sql://localhost/OrdersDb` | `StoredProc: sql://localhost/ordersdb/GetReport` | `StoredProc: sql://ordersdb/GetReport` |
+| SDK metadata / other | `TRUNCATE: sql://localhost/OrdersDb` | `Other: sql://localhost/ordersdb` | *(skipped)* |
+
+> **Note:** The `Uri` class lowercases the host/authority portion per RFC 3986, so `OrdersDb` becomes `ordersdb` in the URI.
+
+---
+
+## Classified Operations
+
+The classifier recognises these SQL operations:
+
+| Operation | SQL Pattern |
+|---|---|
+| `Select` | `SELECT ... FROM table` |
+| `Insert` | `INSERT INTO table` (no upsert markers) |
+| `Update` | `UPDATE table SET ...` |
+| `Delete` | `DELETE [FROM] table` |
+| `Merge` | `MERGE [INTO] table` (SQL Server) |
+| `Upsert` | `INSERT ... ON CONFLICT DO UPDATE` (PostgreSQL/SQLite/Spanner), `INSERT ... ON DUPLICATE KEY UPDATE` (MySQL), `INSERT OR UPDATE` / `INSERT OR REPLACE` (SQLite) |
+| `StoredProc` | `EXEC`/`EXECUTE` (SQL Server), `CALL` (PostgreSQL/MySQL/Spanner), or `CommandType.StoredProcedure` |
+| `Other` | DDL, `TRUNCATE`, `COPY`, `LOAD`, `BEGIN`, or unrecognised commands |
+
+In **Summarised** mode, `Other` operations are silently skipped (matching the CosmosDB extension pattern).
+
+### Prefix Stripping
+
+Before classifying, the parser strips these common prefixes:
+
+- **Spanner hints** — `@{PDML_MAX_PARALLELISM=10} INSERT INTO ...` → `INSERT INTO ...`
+- **SET statements** — `SET NOCOUNT ON; SELECT ...` → `SELECT ...`
+- **CTEs** — `WITH cte AS (...) SELECT ...` → `SELECT ...`
+
+### Table Name Extraction
+
+Table names are extracted from the SQL text with support for all common quoting styles:
+
+| Provider | Syntax | Extracted Table |
+|---|---|---|
+| SQL Server | `[dbo].[Users]` | `Users` |
+| PostgreSQL | `"public"."users"` | `users` |
+| MySQL | `` `mydb`.`users` `` | `users` |
+| SQLite | `users` (unquoted) | `users` |
+| Oracle | `"HR"."EMPLOYEES"` | `EMPLOYEES` |
+| Spanner | `Singers` | `Singers` |
+
+Schema/database prefixes (e.g. `dbo.`, `public.`, `mydb.`) are stripped — only the table name is used.
+
+---
+
+## Setup
+
+### Option A: EF Core DI with `DbContextOptions` (Recommended)
+
+If your SUT registers a `DbContext` via DI (the standard EF Core pattern), use `ConfigureTestServices` to add the interceptor:
+
+```csharp
+var factory = new WebApplicationFactory<Program>()
+    .WithWebHostBuilder(builder =>
+    {
+        builder.ConfigureTestServices(services =>
+        {
+            // Remove the existing DbContext registration
+            services.RemoveAll<DbContextOptions<MyDbContext>>();
+
+            // Re-register with the tracking interceptor
+            services.AddDbContext<MyDbContext>((sp, options) =>
+            {
+                options
+                    .UseSqlServer(connectionString)  // or .UseNpgsql(), .UseSqlite(), etc.
+                    .WithSqlTestTracking(new SqlTrackingInterceptorOptions
+                    {
+                        ServiceName = "Database",
+                        CallingServiceName = "My API",
+                        Verbosity = SqlTrackingVerbosity.Detailed,
+                        CurrentTestInfoFetcher = () =>
+                        {
+                            var test = TestContext.Current.Test;
+                            return test is not null
+                                ? (test.TestDisplayName, test.UniqueID)
+                                : ("Unknown", "unknown");
+                        }
+                    });
+            });
+        });
+    });
+```
+
+### Option B: Manual `DbContext` Configuration
+
+If you construct your `DbContext` directly (e.g. in a test helper or factory):
+
+```csharp
+var optionsBuilder = new DbContextOptionsBuilder<MyDbContext>()
+    .UseSqlite("Data Source=:memory:")
+    .WithSqlTestTracking(new SqlTrackingInterceptorOptions
+    {
+        ServiceName = "SQLite DB",
+        CallingServiceName = "My API",
+        Verbosity = SqlTrackingVerbosity.Detailed,
+        CurrentTestInfoFetcher = () =>
+        {
+            var test = TestContext.Current.Test;
+            return test is not null
+                ? (test.TestDisplayName, test.UniqueID)
+                : ("Unknown", "unknown");
+        }
+    });
+
+using var context = new MyDbContext(optionsBuilder.Options);
+```
+
+### Option C: Raw Interceptor (Without Extension Method)
+
+If you need more control, create the interceptor directly and add it to the options:
+
+```csharp
+var interceptor = new SqlTrackingInterceptor(new SqlTrackingInterceptorOptions
+{
+    ServiceName = "Database",
+    CallingServiceName = "My API",
+    Verbosity = SqlTrackingVerbosity.Summarised,
+    CurrentTestInfoFetcher = () =>
+    {
+        var test = TestContext.Current.Test;
+        return test is not null
+            ? (test.TestDisplayName, test.UniqueID)
+            : ("Unknown", "unknown");
+    }
+});
+
+var optionsBuilder = new DbContextOptionsBuilder<MyDbContext>()
+    .UseNpgsql(connectionString)
+    .AddInterceptors(interceptor);
+```
+
+---
+
+## Configuration Reference
+
+### `SqlTrackingInterceptorOptions`
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `ServiceName` | `string` | `"Database"` | The participant name shown in the diagram for the database service |
+| `CallingServiceName` | `string` | `"Caller"` | The participant name shown for the service making database calls |
+| `Verbosity` | `SqlTrackingVerbosity` | `Detailed` | Controls how much detail appears in the diagram (`Raw`, `Detailed`, `Summarised`) |
+| `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Returns the current test's name and ID. **Required** — if `null`, commands are executed but not logged |
+| `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Optional — returns the current BDD step type (Given/When/Then) |
+
+### `CurrentTestInfoFetcher` by Framework
+
+The `CurrentTestInfoFetcher` delegate must return the current test's name and unique ID. How you obtain this depends on your test framework:
+
+**xUnit v3:**
+```csharp
+CurrentTestInfoFetcher = () =>
+{
+    var test = TestContext.Current.Test;
+    return test is not null
+        ? (test.TestDisplayName, test.UniqueID)
+        : ("Unknown", "unknown");
+}
+```
+
+> **Why the null guard?** `TestContext.Current.Test` is `null` when EF Core executes commands outside of test execution (e.g. during startup, migration, or `DbContext` initialisation). Without the guard, projects with `<TreatWarningsAsErrors>true</TreatWarningsAsErrors>` will get CS8602. The tracking interceptor already handles a `null` fetcher result gracefully — it executes the command without logging.
+
+**xUnit v2 (with TestTrackingDiagrams.xUnit2):**
+```csharp
+CurrentTestInfoFetcher = () =>
+{
+    var (name, id) = XUnit2TestAccessor.GetCurrentTest();
+    return (name, id);
+}
+```
+
+**NUnit:**
+```csharp
+CurrentTestInfoFetcher = () =>
+{
+    var test = TestContext.CurrentContext.Test;
+    return (test.FullName, test.ID);
+}
+```
+
+**LightBDD:**
+```csharp
+CurrentTestInfoFetcher = () =>
+{
+    var ctx = ScenarioExecutionContext.CurrentScenario;
+    return (ctx.Info.Name.ToString(), ctx.Info.RuntimeId);
+}
+```
+
+---
+
+## Extension Method
+
+### `DbContextOptionsBuilder.WithSqlTestTracking()`
+
+```csharp
+public static DbContextOptionsBuilder WithSqlTestTracking(
+    this DbContextOptionsBuilder builder,
+    SqlTrackingInterceptorOptions options)
+```
+
+Adds a `SqlTrackingInterceptor` to the `DbContextOptionsBuilder`. This is equivalent to calling `builder.AddInterceptors(new SqlTrackingInterceptor(options))`.
+
+---
+
+## Architecture
+
+```
+┌──────────────┐              ┌───────────────────────────────┐              ┌──────────────┐
+│  EF Core     │ ── SQL ──►   │  SqlTrackingInterceptor       │ ── SQL ──►   │  Database     │
+│  DbContext   │ ◄── Result ─ │   • Classifies SQL operation  │ ◄── Result ─ │  (any provider│
+│              │              │   • Logs to RequestResponseLog│              │   SQL Server, │
+└──────────────┘              └───────────────────────────────┘              │   PostgreSQL, │
+                                       │                                     │   MySQL, etc.)│
+                                       ▼                                     └──────────────┘
+                             ┌──────────────────────┐
+                             │ RequestResponseLogger │
+                             │  (shared with other   │
+                             │   tracking handlers)  │
+                             └──────────────────────┘
+```
+
+The `SqlTrackingInterceptor` logs to the same `RequestResponseLogger` used by `TestTrackingMessageHandler` and `CosmosTrackingMessageHandler`. This means SQL operations appear alongside your HTTP API calls and Cosmos operations in the same sequence diagram.
+
+---
+
+## Differences from CosmosTrackingMessageHandler
+
+| | `CosmosTrackingMessageHandler` | `SqlTrackingInterceptor` |
+|---|---|---|
+| **Target** | Cosmos DB SDK HTTP calls | EF Core / ADO.NET SQL commands |
+| **Mechanism** | `DelegatingHandler` (HTTP pipeline) | `DbCommandInterceptor` (EF Core pipeline) |
+| **Method label** | Classified Cosmos operation (`Read`, `Create`) | Classified SQL operation (`Select`, `Insert`) |
+| **URI** | Clean Cosmos path (`/colls/orders/docs/order-1`) | `sql://` URI with server/database/table |
+| **Provider support** | Azure Cosmos DB only | Any EF Core relational provider |
+| **Requires Gateway mode** | Yes (Direct mode bypasses HTTP) | N/A (works at command level) |
+| **Header filtering** | Cosmos SDK headers excluded | N/A (no HTTP headers) |
+| **Metadata filtering** | `Other` ops skipped in Summarised | `Other` ops skipped in Summarised |
+
+---
+
+## Combining with Other Extensions
+
+You can use `SqlTrackingInterceptor` alongside `CosmosTrackingMessageHandler` and `TestTrackingMessageHandler`. All three log to the same `RequestResponseLogger`, producing a unified sequence diagram:
+
+```
+Test → My API: POST /api/orders
+My API → Database: Insert /ordersdb/Orders          ← SqlTrackingInterceptor
+My API → CosmosDB: Create /colls/audit-log          ← CosmosTrackingMessageHandler
+My API → Payment Service: POST /api/charge          ← TestTrackingMessageHandler
+Payment Service → My API: 200 OK
+CosmosDB → My API: 201 Created
+Database → My API: OK
+My API → Test: 201 Created
+```

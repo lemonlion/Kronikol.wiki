@@ -75,6 +75,20 @@ Each integration package provides the same set of framework-specific types:
 
 See [[Integration CosmosDB Extension]] for setup and configuration.
 
+## EF Core Relational Extension (`TestTrackingDiagrams.Extensions.EfCore.Relational`)
+
+| Class / Record / Enum | Description |
+|---|---|
+| `SqlTrackingInterceptor` | `DbCommandInterceptor` that intercepts EF Core SQL commands, classifies each into a SQL operation, and logs it to `RequestResponseLogger`. |
+| `SqlTrackingInterceptorOptions` | Configuration for the SQL tracking interceptor: service names, verbosity level, test info fetcher, step type fetcher. |
+| `SqlTrackingVerbosity` | Enum: `Raw`, `Detailed`, `Summarised`. Controls how much detail appears in diagram labels and notes. |
+| `SqlOperation` | Enum: `Select`, `Insert`, `Update`, `Delete`, `Merge`, `Upsert`, `StoredProc`, `Other`. |
+| `SqlOperationInfo` | Record: `Operation`, `TableName`, `CommandText`. Returned by the classifier. |
+| `SqlOperationClassifier` | Static class that classifies SQL command text into a `SqlOperationInfo`. Handles all SQL dialects including SQL Server, PostgreSQL, MySQL, SQLite, Oracle, and Spanner. Also provides `GetDiagramLabel()` for verbosity-aware label generation and `GetRawKeyword()` for raw SQL keyword extraction. |
+| `DbContextOptionsBuilderExtensions` | Extension method `WithSqlTestTracking()` on `DbContextOptionsBuilder`. |
+
+See [[Integration EF Core Relational Extension]] for setup and configuration.
+
 ## PlantUML IKVM Extension (`TestTrackingDiagrams.PlantUml.Ikvm`)
 
 | Class | Description |

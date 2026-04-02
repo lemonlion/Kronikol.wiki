@@ -131,3 +131,19 @@ The `TestTrackingDiagrams.Extensions.CosmosDB` package adds Cosmos DB SDK operat
 - `CosmosClientOptionsExtensions.WithTestTracking()` — Extension method on `CosmosClientOptions` for easy wiring
 
 Works with any test framework and integrates with [CosmosDB.InMemoryEmulator](https://github.com/lemonlion/CosmosDB.InMemoryEmulator) via `WithHttpMessageHandlerWrapper`.
+
+---
+
+### EF Core Relational Extension
+
+**Full guide:** [[Integration EF Core Relational Extension]]
+
+The `TestTrackingDiagrams.Extensions.EfCore.Relational` package adds EF Core SQL operation tracking. Instead of seeing nothing (EF Core bypasses `HttpMessageHandler` entirely), your diagrams show classified operations like `Select: /ordersdb/Users`, `Insert: /ordersdb/Orders`, `StoredProc: /ordersdb/GetReport`, etc.
+
+**Key components:**
+- `SqlTrackingInterceptor` — `DbCommandInterceptor` that classifies SQL commands and logs to `RequestResponseLogger`
+- `SqlTrackingInterceptorOptions` — Service names, verbosity level (`Raw`/`Detailed`/`Summarised`), test info fetcher
+- `DbContextOptionsBuilderExtensions.WithSqlTestTracking()` — Extension method on `DbContextOptionsBuilder` for easy wiring
+- `SqlOperationClassifier` — Static classifier that handles all SQL dialects (SQL Server, PostgreSQL, MySQL, SQLite, Oracle, Spanner)
+
+Works with any test framework and any EF Core relational provider.
