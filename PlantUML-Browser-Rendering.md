@@ -8,14 +8,14 @@ Because this runs the **complete** PlantUML engine, all features are supported �
 
 ## Enabling Browser Rendering
 
-Set `DiagramFormat = DiagramFormat.PlantUmlBrowser` on your `ReportConfigurationOptions` or `DiagramsFetcherOptions`:
+Set `PlantUmlRendering = PlantUmlRendering.BrowserJs` on your `ReportConfigurationOptions` or `DiagramsFetcherOptions`:
 
 ### Via ReportConfigurationOptions
 
 ```csharp
 new ReportConfigurationOptions
 {
-    DiagramFormat = DiagramFormat.PlantUmlBrowser,
+    PlantUmlRendering = PlantUmlRendering.BrowserJs,
     // ... other options
 }
 ```
@@ -25,7 +25,7 @@ new ReportConfigurationOptions
 ```csharp
 var fetcher = DefaultDiagramsFetcher.GetDiagramsFetcher(new DiagramsFetcherOptions
 {
-    DiagramFormat = DiagramFormat.PlantUmlBrowser
+    PlantUmlRendering = PlantUmlRendering.BrowserJs
 });
 ```
 
@@ -61,27 +61,26 @@ Without lazy rendering, 1,500 diagrams would block the browser's main thread for
 
 ---
 
-## Comparison with Other DiagramFormat Options
+## Comparison with Other Rendering Options
 
-| Aspect | `PlantUml` (default) | `PlantUmlBrowser` | `Mermaid` |
-|---|---|---|---|
-| **Diagram syntax** | PlantUML | PlantUML | Mermaid |
-| **Rendering** | Server-side (remote URL) or IKVM (in-process .NET) | Client-side (browser JavaScript) | Client-side (browser JavaScript) |
-| **HTML embedding** | `<img src="...">` | `<div data-plantuml="...">` with IntersectionObserver | `<pre class="mermaid">` |
-| **External dependencies** | PlantUML server or IKVM NuGet package | None (JS loaded from CDN on page open) | None (mermaid.js loaded from CDN on page open) |
-| **Teoz support** | Yes | Yes | N/A |
-| **Themes** | Yes | Yes | N/A (Mermaid has own themes) |
-| **All PlantUML features** | Yes | Yes | N/A |
-| **Offline/self-contained** | Only with IKVM + Base64 | Requires internet for CDN scripts | Requires internet for CDN scripts |
-| **Download cost** | 0 (images are pre-rendered) | ~8 MB JS on first page load (cached) | ~1 MB JS on first page load (cached) |
-| **Lazy loading** | `<img loading="lazy">` | `IntersectionObserver` | Mermaid.js renders all `<pre>` tags on `startOnLoad` |
-| **NuGet package needed** | None (server) or `TestTrackingDiagrams.PlantUml.Ikvm` | None | None |
+| Aspect | `PlantUml` + `Server` (default) | `PlantUml` + `Local` | `PlantUml` + `BrowserJs` | `Mermaid` |
+|---|---|---|---|---|
+| **Diagram syntax** | PlantUML | PlantUML | PlantUML | Mermaid |
+| **Rendering** | Server-side (remote URL) | In-process .NET via IKVM | Client-side (browser JavaScript) | Client-side (browser JavaScript) |
+| **HTML embedding** | `<img src="...">` | `<img src="...">` | `<div data-plantuml="...">` with IntersectionObserver | `<pre class="mermaid">` |
+| **External dependencies** | PlantUML server | IKVM NuGet package | None (JS loaded from CDN on page open) | None (mermaid.js loaded from CDN on page open) |
+| **Teoz support** | Yes | Yes | Yes | N/A |
+| **Themes** | Yes | Yes | Yes | N/A (Mermaid has own themes) |
+| **Offline/self-contained** | No (needs server) | Yes with Base64 | Requires internet for CDN scripts | Requires internet for CDN scripts |
+| **Download cost** | 0 (images are pre-rendered) | 0 (images are pre-rendered) | ~8 MB JS on first page load (cached) | ~1 MB JS on first page load (cached) |
+| **Lazy loading** | `<img loading="lazy">` | `<img loading="lazy">` | `IntersectionObserver` | Mermaid.js renders all `<pre>` tags on `startOnLoad` |
+| **NuGet package needed** | None | `TestTrackingDiagrams.PlantUml.Ikvm` | None | None |
 
 ---
 
-## When to Use PlantUmlBrowser
+## When to Use BrowserJs Rendering
 
-Use `DiagramFormat.PlantUmlBrowser` when you want:
+Use `PlantUmlRendering.BrowserJs` when you want:
 
 - **No server dependency** — Reports work without access to a PlantUML server (public or private)
 - **No IKVM overhead** — No 30 MB NuGet package, no in-process Java rendering during test execution
@@ -91,15 +90,17 @@ Use `DiagramFormat.PlantUmlBrowser` when you want:
 
 Consider other options when:
 
-- **No internet at viewing time** — The CDN scripts need to be fetched on first page load. Use IKVM with `Base64Png`/`Base64Svg` for fully offline reports
+- **No internet at viewing time** — The CDN scripts need to be fetched on first page load. Use `PlantUmlRendering.Local` with `Base64Png`/`Base64Svg` for fully offline reports
 - **You prefer Mermaid syntax** — Use `DiagramFormat.Mermaid` for native GitHub/Azure DevOps rendering in Markdown
-- **You need pre-rendered images** — Use `PlantUml` with a server or IKVM for `<img>` tags that don't require JavaScript
+- **You need pre-rendered images** — Use `PlantUmlRendering.Server` or `PlantUmlRendering.Local` for `<img>` tags that don't require JavaScript
+
+> **Note:** `PlantUmlRendering` only applies when `DiagramFormat = DiagramFormat.PlantUml`. When `DiagramFormat = DiagramFormat.Mermaid`, `PlantUmlRendering` is silently ignored — diagrams are always rendered client-side by mermaid.js.
 
 ---
 
 ## PlantUML Options That Still Apply
 
-These configuration options work with `PlantUmlBrowser` because the same PlantUML text generation pipeline is used:
+These configuration options work with `PlantUmlRendering.BrowserJs` because the same PlantUML text generation pipeline is used:
 
 - `PlantUmlTheme` — Themes are embedded in the PlantUML text (`!theme <name>`) and applied by the browser engine
 - `SeparateSetup` / `HighlightSetup` — Setup separation boxes are part of the PlantUML syntax
@@ -109,7 +110,7 @@ These configuration options work with `PlantUmlBrowser` because the same PlantUM
 
 ## PlantUML Options That Do Not Apply
 
-These options are ignored when using `PlantUmlBrowser`:
+These options are ignored when using `PlantUmlRendering.BrowserJs`:
 
 | Option | Reason |
 |---|---|
@@ -118,7 +119,7 @@ These options are ignored when using `PlantUmlBrowser`:
 | `LocalDiagramRenderer` | No local rendering — diagrams are rendered in the browser |
 | `LocalDiagramImageDirectory` | No image files are produced |
 
-> **Note:** `LazyLoadDiagramImages` is also not applicable in the traditional sense — lazy rendering is always enabled via `IntersectionObserver` and cannot be disabled for `PlantUmlBrowser`.
+> **Note:** `LazyLoadDiagramImages` is also not applicable in the traditional sense — lazy rendering is always enabled via `IntersectionObserver` and cannot be disabled for `BrowserJs`.
 
 ---
 
@@ -143,7 +144,7 @@ To use Teoz, include the pragma in your PlantUML text. You can inject it globall
 ```csharp
 new ReportConfigurationOptions
 {
-    DiagramFormat = DiagramFormat.PlantUmlBrowser,
+    PlantUmlRendering = PlantUmlRendering.BrowserJs,
     RequestResponsePostProcessor = content => content  // your post-processing
 }
 ```

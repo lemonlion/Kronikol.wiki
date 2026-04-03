@@ -144,7 +144,8 @@ Mermaid uses `#` and `;` in its entity code syntax. To prevent conflicts, these 
 
 All formatting processors (`RequestPreFormattingProcessor`, `RequestPostFormattingProcessor`, `ResponsePreFormattingProcessor`, `ResponsePostFormattingProcessor`, `RequestMidFormattingProcessor`, `ResponseMidFormattingProcessor`) work identically with Mermaid output. The same `ExcludedHeaders`, `FocusEmphasis`, `FocusDeEmphasis`, `SeparateSetup`, and `HighlightSetup` options apply.
 
-Options that only apply to `DiagramFormat.PlantUml` and have no effect with Mermaid (or `PlantUmlBrowser`):
+Options that only apply when `DiagramFormat` is `PlantUml` and have no effect with Mermaid:
+- `PlantUmlRendering` — silently ignored when `DiagramFormat` is `Mermaid`
 - `PlantUmlServerBaseUrl`
 - `PlantUmlTheme`
 - `PlantUmlImageFormat`

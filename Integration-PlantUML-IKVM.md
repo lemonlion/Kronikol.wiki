@@ -10,7 +10,7 @@ dotnet add package TestTrackingDiagrams.PlantUml.Ikvm
 
 ## Usage
 
-Set the `LocalDiagramRenderer` property on `DiagramsFetcherOptions` or `ReportConfigurationOptions` to `IkvmPlantUmlRenderer.Render`:
+Set `PlantUmlRendering = PlantUmlRendering.Local` and `LocalDiagramRenderer = IkvmPlantUmlRenderer.Render` on `DiagramsFetcherOptions` or `ReportConfigurationOptions`:
 
 ### Inline Base64 Images (self-contained HTML)
 
@@ -19,6 +19,7 @@ Diagrams are embedded directly in the HTML report as base64 data URIs. The repor
 ```csharp
 new ReportConfigurationOptions
 {
+    PlantUmlRendering = PlantUmlRendering.Local,
     PlantUmlImageFormat = PlantUmlImageFormat.Base64Png,
     LocalDiagramRenderer = IkvmPlantUmlRenderer.Render
 }
@@ -29,6 +30,7 @@ Or for SVG:
 ```csharp
 new ReportConfigurationOptions
 {
+    PlantUmlRendering = PlantUmlRendering.Local,
     PlantUmlImageFormat = PlantUmlImageFormat.Base64Svg,
     LocalDiagramRenderer = IkvmPlantUmlRenderer.Render
 }
@@ -42,6 +44,7 @@ Diagrams are saved as individual image files in a subfolder next to the reports.
 var reportsDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Reports");
 new ReportConfigurationOptions
 {
+    PlantUmlRendering = PlantUmlRendering.Local,
     PlantUmlImageFormat = PlantUmlImageFormat.Png,
     LocalDiagramRenderer = IkvmPlantUmlRenderer.Render,
     LocalDiagramImageDirectory = Path.Combine(reportsDir, "images")
@@ -54,6 +57,7 @@ Or for SVG:
 var reportsDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Reports");
 new ReportConfigurationOptions
 {
+    PlantUmlRendering = PlantUmlRendering.Local,
     PlantUmlImageFormat = PlantUmlImageFormat.Svg,
     LocalDiagramRenderer = IkvmPlantUmlRenderer.Render,
     LocalDiagramImageDirectory = Path.Combine(reportsDir, "images")
@@ -73,13 +77,14 @@ new ReportConfigurationOptions
 
 | Property | Type | Required | Description |
 |---|---|---|---|
+| `PlantUmlRendering` | `PlantUmlRendering` | Yes | Must be set to `PlantUmlRendering.Local` for local rendering. |
 | `LocalDiagramRenderer` | `Func<string, PlantUmlImageFormat, byte[]>?` | Yes (for local rendering) | Function that renders PlantUML text to image bytes. Use `IkvmPlantUmlRenderer.Render`. |
 | `LocalDiagramImageDirectory` | `string?` | Only for file-based (`Png`/`Svg`) | Directory where image files are saved. Typically `Reports/images` next to the HTML reports. |
 | `PlantUmlImageFormat` | `PlantUmlImageFormat` | No (defaults to `Png`) | Controls the image format. For local rendering, use `Base64Png`/`Base64Svg` for inline images or `Png`/`Svg` with `LocalDiagramImageDirectory` for file-based images. |
 
 ## How It Works
 
-1. During report generation, `DefaultDiagramsFetcher` detects the `LocalDiagramRenderer` delegate.
+1. During report generation, `DefaultDiagramsFetcher` checks that `PlantUmlRendering` is `Local` and invokes the `LocalDiagramRenderer` delegate.
 2. Instead of generating PlantUML server URLs, it passes the raw PlantUML text to the renderer.
 3. The renderer uses IKVM to run the PlantUML Java library in-process, producing PNG or SVG bytes.
 4. For base64 formats, the bytes are encoded inline as `data:` URIs in the HTML `<img src="...">`.
@@ -87,7 +92,8 @@ new ReportConfigurationOptions
 
 ## Validation
 
-- Using `Base64Png` or `Base64Svg` without setting `LocalDiagramRenderer` throws an `InvalidOperationException`.
+- Using `PlantUmlRendering.Local` without setting `LocalDiagramRenderer` throws an `InvalidOperationException`.
+- Using `Base64Png` or `Base64Svg` with `PlantUmlRendering.Server` throws an `InvalidOperationException` — these formats require `PlantUmlRendering.Local`.
 - Using `Png` or `Svg` with `LocalDiagramRenderer` but without `LocalDiagramImageDirectory` throws an `InvalidOperationException`.
 
 ## Notes

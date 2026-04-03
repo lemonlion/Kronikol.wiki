@@ -103,7 +103,7 @@ Generated only when `WriteCiSummaryInteractiveHtml = true`. A self-contained HTM
 
 ## Browser-Rendered Reports
 
-When using `DiagramFormat.PlantUmlBrowser`, the standard HTML reports (FeaturesReport and Specifications) also render PlantUML diagrams client-side in the browser using the same PlantUML TeaVM JS engine. Diagrams are lazily rendered as the user scrolls, keeping initial page load fast even with thousands of diagrams. See [[PlantUML Browser Rendering]] for details.
+When using `PlantUmlRendering.BrowserJs`, the standard HTML reports (FeaturesReport and Specifications) also render PlantUML diagrams client-side in the browser using the same PlantUML TeaVM JS engine. Diagrams are lazily rendered as the user scrolls, keeping initial page load fast even with thousands of diagrams. See [[PlantUML Browser Rendering]] for details.
 
 See [[CI Summary Integration]] for full configuration and CI platform setup guides.
 

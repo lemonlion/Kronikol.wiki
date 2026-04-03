@@ -13,7 +13,8 @@
 | `FocusEmphasis` | `[Flags]` enum: `None`, `Bold`, `Colored`. Controls styling of focused fields in diagram notes. |
 | `FocusDeEmphasis` | `[Flags]` enum: `None`, `LightGray`, `SmallerText`, `Hidden`. Controls styling of non-focused fields in diagram notes. |
 | `PlantUmlImageFormat` | Enum: `Png`, `Svg`, `Base64Png`, `Base64Svg`. Controls the image format used for rendered diagram URLs. `Base64Png`/`Base64Svg` embed images inline as data URIs (requires `LocalDiagramRenderer`). |
-| `DiagramFormat` | Enum: `PlantUml`, `Mermaid`, `PlantUmlBrowser`. Controls the output format for sequence diagrams. `PlantUml` renders server-side or via IKVM. `Mermaid` renders client-side via mermaid.js. `PlantUmlBrowser` renders PlantUML client-side via the official TeaVM JS engine with lazy `IntersectionObserver` rendering. |
+| `DiagramFormat` | Enum: `PlantUml`, `Mermaid`. Controls the output format for sequence diagrams. `PlantUml` renders diagrams using PlantUML syntax. `Mermaid` renders diagrams using Mermaid syntax client-side via mermaid.js. |
+| `PlantUmlRendering` | Enum: `Server`, `BrowserJs`, `Local`. Controls how PlantUML diagrams are rendered. `Server` uses a remote PlantUML server. `BrowserJs` renders client-side via the official TeaVM JS engine with lazy `IntersectionObserver` rendering. `Local` renders in-process via IKVM (requires `LocalDiagramRenderer`). Ignored when `DiagramFormat` is `Mermaid`. |
 | `JsonFocusFormatter` | Applies per-line PlantUML markup to pretty-printed JSON based on focus fields and emphasis/de-emphasis settings. Used internally by `PlantUmlCreator`. |
 | `TestTrackingMessageHandlerOptions` | Base configuration for the HTTP tracking handler (service names, port mappings, headers to forward). |
 | `TestTrackingMessageHandler` | `DelegatingHandler` that intercepts and logs HTTP requests/responses with tracking headers. |
