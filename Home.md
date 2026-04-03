@@ -10,6 +10,7 @@ For an overview of the project, see the [README](https://github.com/lemonlion/Te
 - [Framework Integration Guides](Framework-Integration-Guides)
 - [CosmosDB Extension](Integration-CosmosDB-Extension)
 - [EF Core Relational Extension](Integration-EF-Core-Relational-Extension)
+- [Redis Extension](Integration-Redis-Extension)
 - [PlantUML IKVM (Local Rendering)](Integration-PlantUML-IKVM)
 - [Tracking Dependencies](Tracking-Dependencies)
   - [Faking Dependencies (HTTP Tracking)](Tracking-Dependencies#faking-dependencies-getting-proper-http-tracking)

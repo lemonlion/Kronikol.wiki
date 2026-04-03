@@ -99,6 +99,22 @@ See [[Integration CosmosDB Extension]] for setup and configuration.
 
 See [[Integration EF Core Relational Extension]] for setup and configuration.
 
+## Redis Extension (`TestTrackingDiagrams.Extensions.Redis`)
+
+| Class / Record / Enum | Description |
+|---|---|
+| `RedisTrackingDatabase` | `DispatchProxy`-based `IDatabase` decorator that intercepts StackExchange.Redis operations, classifies each into a Redis operation with cache hit/miss detection, and logs it to `RequestResponseLogger`. |
+| `RedisTracker` | Core logging engine used by `RedisTrackingDatabase`. Logs Redis request/response pairs with classified labels and URIs. Can be used directly for custom integration scenarios. |
+| `RedisTrackingDatabaseOptions` | Configuration for the Redis tracking proxy: service names, verbosity level, test info fetcher, step type fetcher. |
+| `RedisTrackingVerbosity` | Enum: `Raw`, `Detailed`, `Summarised`. Controls how much detail appears in diagram labels and notes. |
+| `RedisOperation` | Enum: `Get`, `Set`, `Delete`, `KeyExists`, `Expire`, `HashGet`, `HashSet`, `HashDelete`, `HashGetAll`, `ListPush`, `ListRange`, `SetAdd`, `SetMembers`, `Increment`, `Decrement`, `Publish`, `Other`. |
+| `RedisCacheResult` | Enum: `Hit`, `Miss`, `None`. Classifies whether a read operation returned data (hit) or not (miss). Write operations use `None`. |
+| `RedisOperationInfo` | Record: `Operation`, `CacheResult`, `Key`, `DatabaseNumber`. Returned by the classifier. |
+| `RedisOperationClassifier` | Static class that classifies a Redis command name into a `RedisOperationInfo` with hit/miss detection. Also provides `GetDiagramLabel()` for verbosity-aware label generation (e.g. `Get (Hit)`, `Set`, `HashGet (Miss)`). |
+| `DatabaseExtensions` | Extension methods `WithRedisTestTracking()` on `IDatabase` and `GetTrackedDatabase()` on `IConnectionMultiplexer`. |
+
+See [[Integration Redis Extension]] for setup and configuration.
+
 ## PlantUML IKVM Extension (`TestTrackingDiagrams.PlantUml.Ikvm`)
 
 | Class | Description |

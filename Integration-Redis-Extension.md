@@ -1,0 +1,265 @@
+The `TestTrackingDiagrams.Extensions.Redis` package adds Redis cache operation tracking to your test diagrams with **cache hit/miss visualization**. Instead of invisible Redis operations, your sequence diagrams show classified operations like `Get (Hit): redis://db0/user:123` or `Set: redis://db0/session:abc`.
+
+---
+
+## How It Works
+
+`RedisTrackingDatabase` is a `DispatchProxy`-based decorator around StackExchange.Redis's `IDatabase` that intercepts Redis operations, classifies each one (Get, Set, Delete, HashGet, ListPush, etc.), determines **cache hit/miss** for read operations, then logs it to `RequestResponseLogger` with a human-readable label.
+
+Because it logs to the same `RequestResponseLogger` as the standard `TestTrackingMessageHandler`, Redis operations appear alongside your HTTP API calls, Cosmos DB operations, and SQL queries in the same sequence diagram — showing the complete flow from test → API → Redis.
+
+### Cache Hit/Miss Detection
+
+The key differentiator of this extension is automatic **cache hit/miss visualization**:
+
+- **Hit**: A `StringGet`, `HashGet`, or similar read operation returned a non-null value
+- **Miss**: A read operation returned `RedisValue.Null` (key doesn't exist or field doesn't exist)
+- **None**: Write operations (Set, Delete, Expire, etc.) — hit/miss doesn't apply
+
+This information is encoded directly in the diagram labels: `Get (Hit)`, `Get (Miss)`, `HashGet (Hit)`, `HashGet (Miss)`, etc.
+
+> **Note:** The request arrow (before the response is received) shows the operation without hit/miss (e.g. `Get`), since the result is not yet known. The response arrow shows the full label with hit/miss (e.g. `Get (Hit)` or `Get (Miss)`).
+
+---
+
+## Install
+
+```bash
+dotnet add package TestTrackingDiagrams.Extensions.Redis
+```
+
+---
+
+## Verbosity Levels
+
+The extension supports three verbosity levels that control how much detail appears in the diagrams:
+
+| Level | Method shown | URI shown | Request content | Response content |
+|---|---|---|---|---|
+| **Raw** | Redis command name (`GET`, `SET`, etc.) | `redis://host:port/db/key` | Full value | Full value |
+| **Detailed** | Classified label (`Get (Hit)`, `Set`) | `redis://db0/mykey` | Full value | Full value |
+| **Summarised** | Classified label (`Get (Hit)`, `Set`) | `redis://db0/` | None | None |
+
+The default is **Detailed**.
+
+### Diagram Label Examples
+
+| Operation | Result | Raw | Detailed | Summarised |
+|---|---|---|---|---|
+| `StringGet("user:123")` → `"John"` | Hit | `GET` | `Get (Hit)` | `Get (Hit)` |
+| `StringGet("user:999")` → `null` | Miss | `GET` | `Get (Miss)` | `Get (Miss)` |
+| `StringSet("user:123", "John")` | — | `SET` | `Set` | `Set` |
+| `KeyDelete("user:123")` | — | `DEL` | `Delete` | `Delete` |
+| `HashGet("user:123", "name")` → `"John"` | Hit | `HGET` | `HashGet (Hit)` | `HashGet (Hit)` |
+| `HashGet("user:123", "missing")` → `null` | Miss | `HGET` | `HashGet (Miss)` | `HashGet (Miss)` |
+| `HashSet("user:123", entries)` | — | `HSET` | `HashSet` | `HashSet` |
+| `ListLeftPush("queue", "msg")` | — | `LPUSH` | `ListPush` | `ListPush` |
+| `SetAdd("tags", "redis")` | — | `SADD` | `SetAdd` | `SetAdd` |
+| `StringIncrement("counter")` → `42` | — | `INCR` | `Increment` | `Increment` |
+| `KeyExpire("key", 5min)` | — | `EXPIRE` | `Expire` | `Expire` |
+| `Publish("channel", "msg")` | — | `PUBLISH` | `Publish` | `Publish` |
+
+### URI Examples by Verbosity
+
+| Verbosity | Example URI |
+|---|---|
+| **Raw** | `redis://myredis.cache.windows.net:6380/0/user:123` |
+| **Detailed** | `redis://db0/user:123` |
+| **Summarised** | `redis://db0/` |
+
+---
+
+## Classified Operations
+
+The classifier recognises these Redis operations:
+
+| Operation | Redis Commands | Cache Hit/Miss |
+|---|---|---|
+| `Get` | `GET`, `GETDEL`, `GETSET`, `GETEX`, `MGET` | ✅ Yes |
+| `Set` | `SET`, `SETEX`, `SETNX`, `PSETEX`, `MSET`, `APPEND` | ❌ None |
+| `Delete` | `DEL`, `UNLINK` | ❌ None |
+| `KeyExists` | `EXISTS` | ❌ None |
+| `Expire` | `EXPIRE`, `PEXPIRE`, `EXPIREAT`, `PERSIST` | ❌ None |
+| `Increment` | `INCR`, `INCRBY`, `INCRBYFLOAT` | ❌ None |
+| `Decrement` | `DECR`, `DECRBY` | ❌ None |
+| `HashGet` | `HGET`, `HMGET` | ✅ Yes |
+| `HashGetAll` | `HGETALL` | ❌ None |
+| `HashSet` | `HSET`, `HMSET`, `HSETNX` | ❌ None |
+| `HashDelete` | `HDEL` | ❌ None |
+| `ListPush` | `LPUSH`, `RPUSH` | ❌ None |
+| `ListRange` | `LRANGE` | ❌ None |
+| `SetAdd` | `SADD` | ❌ None |
+| `SetMembers` | `SMEMBERS` | ❌ None |
+| `Publish` | `PUBLISH` | ❌ None |
+| `Other` | Any unrecognised command | ❌ None |
+
+In **Summarised** mode, `Other` operations are silently skipped.
+
+---
+
+## Setup
+
+### Option A: IDatabase Decorator (recommended)
+
+The simplest approach — wrap your `IDatabase` with the tracking decorator using the `WithRedisTestTracking()` extension method:
+
+```csharp
+using TestTrackingDiagrams.Extensions.Redis;
+
+var options = new RedisTrackingDatabaseOptions
+{
+    ServiceName = "Redis",
+    CallingServiceName = "My API",
+    Verbosity = RedisTrackingVerbosity.Detailed,
+    CurrentTestInfoFetcher = () =>
+    {
+        var test = TestContext.Current.Test;
+        return test is not null
+            ? (test.TestDisplayName, test.UniqueID)
+            : ("Unknown", "unknown");
+    }
+};
+
+// Wrap any IDatabase instance
+IDatabase db = multiplexer.GetDatabase();
+IDatabase trackedDb = db.WithRedisTestTracking(options);
+
+// Use trackedDb everywhere — all operations are tracked
+var value = trackedDb.StringGet("user:123"); // logs Get (Hit) or Get (Miss)
+trackedDb.StringSet("user:123", "John");     // logs Set
+```
+
+### Option B: Extension Method on IConnectionMultiplexer
+
+Shorthand to get a tracked database directly from a multiplexer:
+
+```csharp
+IDatabase db = multiplexer.GetTrackedDatabase(options);
+```
+
+This calls `multiplexer.GetDatabase(db)` internally and wraps the result.
+
+### Option C: DI Registration in Test Setup
+
+For ASP.NET Core integration tests using `WebApplicationFactory`, replace the `IDatabase` registration:
+
+```csharp
+builder.ConfigureTestServices(services =>
+{
+    services.AddSingleton<IDatabase>(sp =>
+    {
+        var multiplexer = sp.GetRequiredService<IConnectionMultiplexer>();
+        return multiplexer.GetTrackedDatabase(new RedisTrackingDatabaseOptions
+        {
+            ServiceName = "Redis",
+            CallingServiceName = "My API",
+            Verbosity = RedisTrackingVerbosity.Detailed,
+            CurrentTestInfoFetcher = () =>
+            {
+                var test = TestContext.Current.Test;
+                return test is not null
+                    ? (test.TestDisplayName, test.UniqueID)
+                    : ("Unknown", "unknown");
+            }
+        });
+    });
+});
+```
+
+### Option D: With a Fake/In-Memory Redis
+
+If you use a fake Redis implementation for unit tests, wrap the fake's `IDatabase`:
+
+```csharp
+var fakeDb = GetFakeRedisDatabase(); // your in-memory fake
+var trackedDb = fakeDb.WithRedisTestTracking(options);
+```
+
+The tracking decorator wraps any `IDatabase` — it doesn't care whether the underlying implementation is a real Redis connection, an emulator, or a fake.
+
+---
+
+## CurrentTestInfoFetcher by Framework
+
+The `CurrentTestInfoFetcher` delegate tells the tracker which test is currently running. Set it based on your test framework:
+
+| Framework | CurrentTestInfoFetcher |
+|---|---|
+| **xUnit v3** | `() => { var t = TestContext.Current.Test; return t is not null ? (t.TestDisplayName, t.UniqueID) : ("Unknown", "unknown"); }` |
+| **xUnit v2** | `() => (TestContext.Current.TestName, TestContext.Current.TestId)` (via TestTrackingDiagrams.xUnit2) |
+| **NUnit** | `() => (NUnit.Framework.TestContext.CurrentContext.Test.FullName, NUnit.Framework.TestContext.CurrentContext.Test.ID)` |
+| **MSTest** | `() => (TestContext.TestName, TestContext.FullyQualifiedTestClassName + "." + TestContext.TestName)` |
+
+---
+
+## Tracked vs Untracked Methods
+
+The following `IDatabase` method families are tracked (produce diagram entries):
+
+- **String**: `StringGet`, `StringSet`, `StringIncrement`, `StringDecrement`, `StringGetDelete`, `StringGetSet`, `StringAppend`, `StringGetRange`, `StringGetWithExpiry`, `StringGetLease`, `StringSetAndGet`, `StringSetRange`, `StringDelete`
+- **Key**: `KeyDelete`, `KeyExists`, `KeyExpire`, `KeyPersist`
+- **Hash**: `HashGet`, `HashGetAll`, `HashGetLease`, `HashSet`, `HashDelete`, `HashIncrement`, `HashDecrement`, `HashExists`
+- **List**: `ListLeftPush`, `ListRightPush`, `ListLeftPop`, `ListRightPop`, `ListRange`, `ListRightPopLeftPush`, `ListMove`
+- **Set**: `SetAdd`, `SetMembers`, `SetRemove`, `SetPop`, `SetContains`
+- **Pub/Sub**: `Publish`
+
+All other `IDatabase` methods (Geo, HyperLogLog, Sorted Set, Stream, Script, Lock, Vector, metadata queries like `KeyTimeToLive`, `StringLength`, `HashLength`, etc.) pass through to the inner `IDatabase` without any tracking. This keeps diagrams focused on the cache interactions that matter for understanding application behaviour.
+
+Both sync and async variants of all tracked methods are supported (`StringGet`/`StringGetAsync`, `KeyDelete`/`KeyDeleteAsync`, etc.).
+
+---
+
+## Architecture
+
+```
+Test Code
+    │
+    ▼
+IDatabase (RedisTrackingDatabase DispatchProxy)
+    │
+    ├── MapMethodToCommand() → classify operation
+    ├── Log request to RequestResponseLogger (label without hit/miss)
+    │
+    ▼
+IDatabase (real or fake inner implementation)
+    │
+    ├── Execute Redis command
+    │
+    ▼
+RedisTrackingDatabase
+    │
+    ├── DetermineHasResult() → detect hit/miss from return value
+    ├── Log response to RequestResponseLogger (label WITH hit/miss)
+    │
+    ▼
+RequestResponseLogger → PlantUmlCreator → ReportGenerator
+```
+
+### DispatchProxy Design
+
+Unlike the CosmosDB extension (which uses a `DelegatingHandler`) or the EF Core extension (which uses a `DbCommandInterceptor`), the Redis extension uses .NET's `DispatchProxy` because StackExchange.Redis has no built-in interception infrastructure. `DispatchProxy` dynamically implements the `IDatabase` interface at runtime, routing all method calls through a single `Invoke` method. This means:
+
+1. **Every `IDatabase` method** is automatically forwarded — no missing methods, no compilation errors when StackExchange.Redis adds new methods
+2. **Only mapped methods** produce tracking logs — the command mapping table controls what gets tracked
+3. **Zero boilerplate** — no need to implement 192+ interface methods manually
+
+---
+
+## Configuration Reference
+
+### RedisTrackingDatabaseOptions
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `ServiceName` | `string` | `"Redis"` | The name shown as the target participant in sequence diagrams |
+| `CallingServiceName` | `string` | `"Caller"` | The name shown as the source participant |
+| `Verbosity` | `RedisTrackingVerbosity` | `Detailed` | Controls diagram detail level (Raw / Detailed / Summarised) |
+| `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Delegate that returns the current test's name and unique ID |
+| `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Optional delegate for BDD step type detection |
+
+### Extension Methods
+
+| Method | On Type | Description |
+|---|---|---|
+| `WithRedisTestTracking(options)` | `IDatabase` | Wraps the database with a tracking proxy |
+| `GetTrackedDatabase(options, db)` | `IConnectionMultiplexer` | Gets a database from the multiplexer and wraps it |

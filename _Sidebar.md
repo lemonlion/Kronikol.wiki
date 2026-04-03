@@ -20,6 +20,7 @@
 **Extensions**
 * [[Integration CosmosDB Extension]]
 * [[Integration EF Core Relational Extension]]
+* [[Integration Redis Extension]]
 * [[Integration PlantUML IKVM]]
 
 **Configuration**

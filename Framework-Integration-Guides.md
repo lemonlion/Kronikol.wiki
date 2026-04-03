@@ -180,3 +180,20 @@ The `TestTrackingDiagrams.Extensions.EfCore.Relational` package adds EF Core SQL
 - `SqlOperationClassifier` — Static classifier that handles all SQL dialects (SQL Server, PostgreSQL, MySQL, SQLite, Oracle, Spanner)
 
 Works with any test framework and any EF Core relational provider.
+
+---
+
+### Redis Extension
+
+**Full guide:** [[Integration Redis Extension]]
+
+The `TestTrackingDiagrams.Extensions.Redis` package adds StackExchange.Redis operation tracking with **cache hit/miss visualization**. Instead of invisible Redis operations, your diagrams show classified operations like `Get (Hit): redis://db0/user:123`, `Set: redis://db0/session:abc`, `HashGet (Miss): redis://db0/cart:456`, etc.
+
+**Key components:**
+- `RedisTrackingDatabase` — `DispatchProxy`-based `IDatabase` decorator that intercepts Redis operations and logs to `RequestResponseLogger`
+- `RedisTrackingDatabaseOptions` — Service names, verbosity level (`Raw`/`Detailed`/`Summarised`), test info fetcher
+- `DatabaseExtensions.WithRedisTestTracking()` — Extension method on `IDatabase` for easy wiring
+- `DatabaseExtensions.GetTrackedDatabase()` — Extension method on `IConnectionMultiplexer` for easy wiring
+- `RedisOperationClassifier` — Static classifier with cache hit/miss detection for read operations
+
+Works with any test framework. Uses `DispatchProxy` because StackExchange.Redis has no built-in interception infrastructure.
