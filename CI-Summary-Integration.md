@@ -153,9 +153,9 @@ new ReportConfigurationOptions
 ```
 
 This produces `Reports/CiSummaryInteractive.html` which:
-- Loads `plantuml.js` and `viz-global.js` from a CDN
+- Loads `plantuml.js` and `viz-global.js` from the official PlantUML CDN (`plantuml.github.io/plantuml/js-plantuml/`)
 - Embeds raw PlantUML source in `data-source` attributes
-- Calls `plantuml.render()` on page load to render diagrams
+- Lazily renders diagrams via `IntersectionObserver` as they scroll within 200px of the viewport — diagrams outside the viewport are not rendered until needed
 - Requires **no PlantUML server** — works offline once downloaded
 - Can be uploaded as a build artifact and opened in any browser
 

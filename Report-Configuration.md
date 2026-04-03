@@ -14,6 +14,8 @@ new ReportConfigurationOptions
     ExcludedHeaders = ["Authorization", "X-Api-Key"],
     HtmlSpecificationsCustomStyleSheet = "body { font-family: sans-serif; }",
     RequestResponsePostProcessor = content => content.Replace("secret", "***"),
+    RequestResponseMidProcessor = null,  // Mid-processing function applied between pre and post processors
+    LazyLoadDiagramImages = true,        // Adds loading="lazy" to <img> tags (PlantUml format only)
     SeparateSetup = true,
     HighlightSetup = true,
     FocusEmphasis = FocusEmphasis.Bold | FocusEmphasis.Colored,
@@ -43,6 +45,8 @@ new ReportConfigurationOptions
 | `ReportsFolderPath` | `string` | `"Reports"` | Folder path (relative to `AppDomain.CurrentDomain.BaseDirectory`) where reports are written. |
 | `ExcludedHeaders` | `string[]` | `[]` | HTTP headers to exclude from diagram notes. Combined with `PlantUmlCreator.DefaultExcludedHeaders` (`Cache-Control`, `Pragma`). |
 | `RequestResponsePostProcessor` | `Func<string, string>?` | `null` | Post-processing function applied to both request and response content before rendering in diagrams. Useful for redacting sensitive data. |
+| `RequestResponseMidProcessor` | `Func<string, string>?` | `null` | Mid-processing function applied to both request and response content between pre-processing and post-processing. Useful for transformations that should happen after initial formatting but before final redaction. |
+| `LazyLoadDiagramImages` | `bool` | `true` | When `true`, adds `loading="lazy"` to diagram `<img>` tags in HTML reports. Only applies to `DiagramFormat.PlantUml` (server or IKVM rendered images). Has no effect with `Mermaid` (mermaid.js renders all on load) or `PlantUmlBrowser` (uses `IntersectionObserver` lazy rendering instead). |
 | `SeparateSetup` | `bool` | `false` | When `true`, HTTP calls made before `StartAction()` (or before the first non-GIVEN BDD step) are wrapped in a visual "Setup" partition in the diagram. See [[Diagram Customisation]]. |
 | `HighlightSetup` | `bool` | `true` | When `true` (and `SeparateSetup` is enabled), the setup partition is rendered with a background colour. When `false`, the partition has no background colour. Has no effect when `SeparateSetup` is `false`. |
 | `FocusEmphasis` | `FocusEmphasis` | `Bold` | How focused fields are styled in diagram JSON notes. Flags enum — combine with `\|`. See [[Content Formatting#DiagramFocus (Field Highlighting)]]. |
