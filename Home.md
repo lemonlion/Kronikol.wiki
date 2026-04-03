@@ -19,6 +19,7 @@ For an overview of the project, see the [README](https://github.com/lemonlion/Te
 - [Report Configuration](Report-Configuration)
 - [Component Diagrams (C4-style)](Component-Diagrams)
 - [Mermaid Output](Mermaid-Output)
+- [PlantUML Browser Rendering](PlantUML-Browser-Rendering)
 - [Diagram Customisation](Diagram-Customisation)
 - [Content Formatting](Content-Formatting)
   - [DiagramFocus (Field Highlighting)](Content-Formatting#diagramfocus-field-highlighting)

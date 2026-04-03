@@ -42,6 +42,7 @@
 * [[Generated Reports]]
 * [[Component Diagrams]]
 * [[Mermaid Output]]
+* [[PlantUML Browser Rendering]]
 * [[Tags and Attributes]]
 * [[Excluding Requests]]
 * [[Excluded Headers]]

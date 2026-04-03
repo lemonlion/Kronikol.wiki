@@ -97,7 +97,13 @@ The summary is failure-focused: when tests fail, it shows up to `MaxCiSummaryDia
 
 ### CiSummaryInteractive.html
 
-Generated only when `WriteCiSummaryInteractiveHtml = true`. A self-contained HTML file that renders PlantUML diagrams client-side using the PlantUML JS engine — no server required. Can be downloaded as a build artifact and opened in any browser.
+Generated only when `WriteCiSummaryInteractiveHtml = true`. A self-contained HTML file that renders PlantUML diagrams client-side using the official PlantUML TeaVM JS engine — no server required. Diagrams are lazily rendered via `IntersectionObserver` as they scroll into view. Can be downloaded as a build artifact and opened in any browser.
+
+---
+
+## Browser-Rendered Reports
+
+When using `DiagramFormat.PlantUmlBrowser`, the standard HTML reports (FeaturesReport and Specifications) also render PlantUML diagrams client-side in the browser using the same PlantUML TeaVM JS engine. Diagrams are lazily rendered as the user scrolls, keeping initial page load fast even with thousands of diagrams. See [[PlantUML Browser Rendering]] for details.
 
 See [[CI Summary Integration]] for full configuration and CI platform setup guides.
 
