@@ -24,8 +24,12 @@ dotnet add package TestTrackingDiagrams.Extensions.OpenTelemetry
 
 **Dependencies:**
 - `OpenTelemetry` (1.*)
-- `OpenTelemetry.Exporter.InMemory` (1.*)
+- `OpenTelemetry.Exporter.InMemory` (>= 1.15.1)
 - `TestTrackingDiagrams` (core library)
+
+> **Version alignment:** The OpenTelemetry extension package requires a matching (or newer) version of the core `TestTrackingDiagrams` package. If you're using other TTD packages (CosmosDB, Redis, EF Core, etc.) or a framework package (xUnit3, NUnit, etc.), ensure they are all at the same version. Mixing versions (e.g. OpenTelemetry extension at 2.0.2 with xUnit3 at 2.0.1) will cause NuGet restore failures referencing the core `TestTrackingDiagrams` package.
+>
+> If you use central package management (`Directory.Packages.props`), you may also need to bump your `OpenTelemetry.Exporter.InMemory` version to >= 1.15.1 to satisfy the transitive dependency. With `TreatWarningsAsErrors` enabled, a version mismatch will produce a build-breaking NU1605 error.
 
 ---
 
@@ -50,6 +54,36 @@ builder.ConfigureTestServices(services =>
 });
 ```
 
+### Projects with Existing OpenTelemetry Configuration
+
+> ⚠️ **Warning:** If your project already configures OpenTelemetry (e.g. via a shared telemetry library or an existing `TracerProviderBuilder`), **do not** add `.AddTestTrackingExporter()` and the additional activity sources to the existing builder. Adding sources like `Microsoft.AspNetCore`, `System.Net.Http`, etc. to an existing builder causes **all** exporters on that builder to receive the additional activity data — which can break telemetry assertion tests that rely on a specific set of captured activities.
+
+**Recommended approach:** Register a **separate** `AddOpenTelemetry().WithTracing(...)` exclusively for the TTD exporter, keeping the existing builder untouched:
+
+```csharp
+builder.ConfigureTestServices(services =>
+{
+    // ✅ Existing OTel setup — unchanged, feeds your ExportedActivities for telemetry assertions
+    services.AddMyTelemetry(options => { ... }, builder => builder
+        .AddInMemoryExporter(exportedActivities));
+
+    // ✅ Separate registration for TTD Internal Flow Tracking
+    services.AddOpenTelemetry()
+        .WithTracing(tracing => tracing
+            .AddSource("MyApi.Services")
+            .AddSource("Microsoft.AspNetCore")
+            .AddSource("System.Net.Http")
+            .AddSource("Microsoft.Azure.Cosmos")
+            .AddTestTrackingExporter());
+});
+```
+
+Multiple `AddOpenTelemetry().WithTracing(...)` registrations are safe — the OpenTelemetry SDK merges them. The TTD exporter only receives spans from the sources you register on its builder.
+
+**Callback-based TracerProviderBuilder:** Many enterprise projects configure OpenTelemetry through shared libraries that accept an `Action<TracerProviderBuilder>` callback rather than calling `AddOpenTelemetry()` directly. You might be tempted to add `.AddTestTrackingExporter()` to this callback, which works but means the TTD activity sources propagate to all exporters on that builder. The separate registration pattern above avoids this.
+
+---
+
 ### Step 2: Enable Internal Flow Tracking in Report Options
 
 ```csharp
@@ -67,6 +101,8 @@ That's it. The captured spans will automatically appear in the sequence diagram 
 ## What Activity Sources to Add
 
 You must explicitly register each `ActivitySource` you want to capture. Common sources:
+
+> **Important:** Your SUT's own `ActivitySource` is the most valuable one to add. Without it, the internal flow diagrams will only show framework-level spans (HTTP pipeline, ASP.NET Core middleware, database calls) and not your actual application logic. The auto-instrumentation sources below provide useful context, but it's the custom sources that show *your* business logic flow in the internal flow popups.
 
 | Source | Package | What it captures |
 |---|---|---|

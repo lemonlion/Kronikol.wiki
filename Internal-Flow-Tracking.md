@@ -4,6 +4,8 @@ Internal Flow Tracking adds **interactive internal flow visualisation** to your 
 
 This lets you see not just *what* your API called, but *what happened inside* the API while processing each request and response.
 
+> **Setup order:** This page covers the report configuration for Internal Flow Tracking. For the OpenTelemetry exporter setup that captures the spans, see [[Integration OpenTelemetry Extension]] first. Complete that setup, then return here to configure how internal flow data is displayed in your reports.
+
 ---
 
 ## How It Works
@@ -43,6 +45,8 @@ builder.ConfigureTestServices(services =>
             .AddTestTrackingExporter());            // Captures spans for diagram popups
 });
 ```
+
+> ⚠️ If your project already has OpenTelemetry configured (e.g. via a shared telemetry library), register this as a **separate** `AddOpenTelemetry().WithTracing(...)` call rather than adding to the existing builder. See [[Integration OpenTelemetry Extension#Projects with Existing OpenTelemetry Configuration]] for details.
 
 See [[Integration OpenTelemetry Extension]] for full setup details.
 
@@ -191,6 +195,8 @@ This produces files like `Reports/spans/iflow-{guid}.html` that are loaded on de
 
 ```csharp
 // In your test setup (e.g. WebApplicationFactory ConfigureTestServices)
+// If you already have OTel configured, register this as a SEPARATE AddOpenTelemetry() call.
+// See "Projects with Existing OpenTelemetry Configuration" in the OpenTelemetry Extension page.
 builder.ConfigureTestServices(services =>
 {
     services.AddOpenTelemetry()
