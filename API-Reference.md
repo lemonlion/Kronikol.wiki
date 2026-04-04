@@ -20,11 +20,23 @@
 | `TestTrackingMessageHandler` | `DelegatingHandler` that intercepts and logs HTTP requests/responses with tracking headers. |
 | `TestTrackingHttpClientFactory` | `IHttpClientFactory` implementation that creates `HttpClient` instances with the tracking handler. |
 | `RequestResponseLogger` | Static log collector; `Log(entry)` to add, `RequestAndResponseLogs` to retrieve all entries. |
-| `RequestResponseLog` | Record capturing a single HTTP request or response with all metadata. |
+| `RequestResponseLog` | Record capturing a single HTTP request or response with all metadata. Includes `Timestamp`, `ActivitySpanId`, `ActivityTraceId` for OTel correlation. |
 | `MessageTracker` | Logs non-HTTP interactions (events, messages, commands) so they appear in diagrams. See [Event & Message Tracking](Event-Annotations#messagetracker). |
 | `ServiceCollectionHelper.TrackMessagesForDiagrams()` | Extension method that registers `MessageTracker` in DI for non-HTTP interaction tracking. |
 | `PlantUmlCreator` | Converts `RequestResponseLog` entries into PlantUML sequence diagram code. |
 | `PlantUmlTextEncoder` | Encodes PlantUML text to URL-safe format for server rendering. |
+| `InternalFlowSegment` | Record: `RequestResponseId`, `BoundaryType`, `TestId`, `StartTime`, `EndTime`, `Spans`. Represents a segment of internal flow between two consecutive HTTP boundaries. |
+| `InternalFlowSegmentBuilder` | Static class; `BuildSegments(logs, spans)` correlates OTel spans with HTTP boundary timestamps to produce a dictionary of segments keyed by `iflow-{id}`. |
+| `InternalFlowRenderer` | Static class; `RenderActivityDiagram(segment)` produces PlantUML activity diagram with swimlanes. `RenderCallTree(segment)` produces HTML nested list. |
+| `InternalFlowHtmlGenerator` | Static class; `GenerateSegmentDataScript(segments, style)` produces a `<script>` block populating `window.__iflowSegments`. |
+| `InternalFlowSpanCollector` | Static class; `CollectSpans(granularity, sources)` loads spans via reflection from `TestTrackingSpanStore` and filters by granularity. |
+| `InternalFlowDiagramStyle` | Enum: `ActivityDiagram`, `CallTree`, `SequenceDiagram`. Controls the visual style of internal flow popup content. |
+| `InternalFlowDisplay` | Enum: `Popup`, `Inline`. Controls how internal flow content is shown. |
+| `InternalFlowTrigger` | Enum: `Click`, `Hover`. Controls the user interaction that opens the popup. |
+| `InternalFlowSpanGranularity` | Enum: `AutoInstrumentation`, `Manual`, `Full`. Controls which spans are included. |
+| `InternalFlowNoDataBehavior` | Enum: `ShowMessage`, `HideLink`, `VisualDistinction`. Controls behaviour when no spans exist for a segment. |
+| `InternalFlowContentStrategy` | Enum: `Embedded`, `SeparateFragments`. Controls how segment data is stored in the report. |
+| `InternalFlowFlameChartPosition` | Enum: `Underneath`, `BehindWithToggle`. Controls flame chart positioning. |
 | `ReportGenerator` | Generates HTML and YAML report files from features, scenarios, and diagrams. |
 | `ComponentDiagramGenerator` | Static class; aggregates `RequestResponseLog` entries across all tests to extract unique relationships and generate C4-style PlantUML component diagrams. `ExtractRelationships()` and `GeneratePlantUml()` methods. |
 | `ComponentDiagramReportGenerator` | Static class; `GenerateComponentDiagramReport()` produces `.puml` and `.html` files from tracked logs. Returns `ComponentDiagramResult` with file paths and raw PlantUML. |
@@ -124,6 +136,16 @@ See [[Integration Redis Extension]] for setup and configuration.
 | `IkvmPlantUmlRenderer` | Static class; `Render(string plantUml, PlantUmlImageFormat format)` renders PlantUML text to PNG or SVG bytes locally via IKVM. No remote server or Java installation required. Use as the `LocalDiagramRenderer` delegate on `DiagramsFetcherOptions` or `ReportConfigurationOptions`. |
 
 See [[Integration PlantUML IKVM]] for setup and configuration.
+
+## OpenTelemetry Extension (`TestTrackingDiagrams.Extensions.OpenTelemetry`)
+
+| Class | Description |
+|---|---|
+| `OpenTelemetryTrackingExtensions` | Static class; `AddTestTrackingExporter(this TracerProviderBuilder)` registers a `SimpleActivityExportProcessor` with `TestTrackingSpanExporter` to capture spans into `TestTrackingSpanStore`. |
+| `TestTrackingSpanStore` | Static class; thread-safe `ConcurrentQueue<Activity>` store. `GetSpans()` returns all captured spans. `Clear()` resets the store. |
+| `TestTrackingSpanExporter` | Internal `BaseExporter<Activity>` implementation that forwards completed spans to `TestTrackingSpanStore`. |
+
+See [[Integration OpenTelemetry Extension]] for setup and configuration.
 
 **LightBDD-specific:**
 

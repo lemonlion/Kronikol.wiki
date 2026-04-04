@@ -21,6 +21,7 @@
 * [[Integration CosmosDB Extension]]
 * [[Integration EF Core Relational Extension]]
 * [[Integration Redis Extension]]
+* [[Integration OpenTelemetry Extension]]
 * [[Integration PlantUML IKVM]]
 
 **Configuration**
@@ -43,6 +44,8 @@
 * [[Component Diagrams]]
 * [[Mermaid Output]]
 * [[PlantUML Browser Rendering]]
+* [[Inline SVG Rendering]]
+* [[Internal Flow Tracking]]
 * [[Tags and Attributes]]
 * [[Excluding Requests]]
 * [[Excluded Headers]]

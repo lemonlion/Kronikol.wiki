@@ -29,6 +29,19 @@ new ReportConfigurationOptions
     WriteCiSummary = false,              // Set to true to write CI summary — see CI Summary Integration wiki page
     MaxCiSummaryDiagrams = 10,           // Max diagrams in CI summary
     WriteCiSummaryInteractiveHtml = false, // Set to true for self-contained HTML with client-side PlantUML rendering
+    InlineSvgRendering = false,           // Embeds SVG inline instead of <img> tags — see Inline SVG Rendering wiki page
+    InternalFlowTracking = false,         // Enables interactive internal flow popups — see Internal Flow Tracking wiki page
+    InternalFlowDisplay = InternalFlowDisplay.Popup,
+    InternalFlowTrigger = InternalFlowTrigger.Click,
+    InternalFlowDiagramStyle = InternalFlowDiagramStyle.ActivityDiagram,
+    InternalFlowSpanGranularity = InternalFlowSpanGranularity.AutoInstrumentation,
+    InternalFlowActivitySources = null,
+    InternalFlowNoDataBehavior = InternalFlowNoDataBehavior.ShowMessage,
+    InternalFlowShowFlameChart = false,
+    InternalFlowFlameChartPosition = InternalFlowFlameChartPosition.BehindWithToggle,
+    InternalFlowContentStrategy = InternalFlowContentStrategy.Embedded,
+    InternalFlowFragmentsFolderName = "spans",
+    InternalFlowPopupCustomStyleSheet = null,
     PublishCiArtifacts = false,           // Set to true to publish reports as CI artifacts — see CI Artifact Upload wiki page
     CiArtifactName = "TestReports",       // Artifact name in CI system
     CiArtifactRetentionDays = 1           // Artifact retention in days (GitHub Actions only)
@@ -60,6 +73,19 @@ new ReportConfigurationOptions
 | `LocalDiagramImageDirectory` | `string?` | `null` | Directory where locally rendered image files are saved. Required when using `LocalDiagramRenderer` with `Png` or `Svg` format. Typically set to a subfolder like `Reports/images`. Not needed for `Base64Png`/`Base64Svg`. |
 | `GenerateComponentDiagram` | `bool` | `false` | When `true`, generates a C4-style component diagram aggregating all tracked interactions across the test suite. Produces `ComponentDiagram.puml` and `ComponentDiagram.html` files alongside existing reports. See [[Component Diagrams]]. |
 | `ComponentDiagramOptions` | `ComponentDiagramOptions?` | `null` | Configuration for the component diagram: custom title, PlantUML theme, participant filter, relationship label formatter, and output file name. Only used when `GenerateComponentDiagram` is `true`. See [[Component Diagrams]]. |
+| `InlineSvgRendering` | `bool` | `false` | When `true`, embeds PlantUML SVG diagrams inline in the HTML instead of using `<img>` tags. Requires `PlantUmlImageFormat.Svg` for Server/Local rendering. Automatically enabled when `InternalFlowTracking` is `true`. See [[Inline SVG Rendering]]. |
+| `InternalFlowTracking` | `bool` | `false` | Master switch for internal flow popups. When `true`, clicking a sequence diagram arrow shows the internal SUT activity (OTel spans) that occurred during that segment. Forces `InlineSvgRendering = true` and `PlantUmlImageFormat.Svg` for Server/Local. Requires `TestTrackingDiagrams.Extensions.OpenTelemetry` package. See [[Internal Flow Tracking]]. |
+| `InternalFlowDisplay` | `InternalFlowDisplay` | `Popup` | How internal flow content is shown. `Popup` shows it in a modal overlay. `Inline` embeds it below the diagram. |
+| `InternalFlowTrigger` | `InternalFlowTrigger` | `Click` | User interaction that opens the popup. `Click` requires clicking the arrow. `Hover` shows on mouse hover. |
+| `InternalFlowDiagramStyle` | `InternalFlowDiagramStyle` | `ActivityDiagram` | Visual style for internal flow content. `ActivityDiagram` renders a PlantUML activity diagram with swimlanes. `CallTree` renders an HTML nested list. |
+| `InternalFlowSpanGranularity` | `InternalFlowSpanGranularity` | `AutoInstrumentation` | Controls which spans are included. `AutoInstrumentation` filters to well-known sources. `Manual` uses `InternalFlowActivitySources`. `Full` includes everything. |
+| `InternalFlowActivitySources` | `string[]?` | `null` | Activity source names to include when `InternalFlowSpanGranularity` is `Manual`. Ignored for other granularity settings. |
+| `InternalFlowNoDataBehavior` | `InternalFlowNoDataBehavior` | `ShowMessage` | Behaviour when no spans exist for a segment. `ShowMessage` shows a message. `HideLink` removes the link. `VisualDistinction` styles the arrow differently. |
+| `InternalFlowShowFlameChart` | `bool` | `false` | When `true`, adds a flame chart visualisation alongside the main content. |
+| `InternalFlowFlameChartPosition` | `InternalFlowFlameChartPosition` | `BehindWithToggle` | Where the flame chart appears. `Underneath` places it below the main content. `BehindWithToggle` shows a toggle button. |
+| `InternalFlowContentStrategy` | `InternalFlowContentStrategy` | `Embedded` | How segment data is stored. `Embedded` includes all data inline. `SeparateFragments` writes each segment to a separate file. |
+| `InternalFlowFragmentsFolderName` | `string` | `"spans"` | Folder name for fragment files when using `SeparateFragments` strategy. Relative to the reports folder. |
+| `InternalFlowPopupCustomStyleSheet` | `string?` | `null` | Custom CSS injected into the popup. Allows overriding or extending the default popup styles. |
 | `WriteCiSummary` | `bool` | `false` | When `true`, generates a Markdown CI summary and writes it to the detected CI platform (GitHub Actions or Azure DevOps). The summary is also saved to `Reports/CiSummary.md`. See [[CI Summary Integration]]. |
 | `MaxCiSummaryDiagrams` | `int` | `10` | Maximum number of sequence diagrams to include in the CI summary. When failing: caps the number of failed scenarios shown. When passing: caps the number of showcase diagrams. See [[CI Summary Integration]]. |
 | `WriteCiSummaryInteractiveHtml` | `bool` | `false` | When `true` (and `WriteCiSummary` is `true`), generates `Reports/CiSummaryInteractive.html` — a self-contained HTML file with client-side PlantUML rendering via the PlantUML JS engine. See [[CI Summary Integration]]. |
