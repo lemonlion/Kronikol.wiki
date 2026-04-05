@@ -2,7 +2,7 @@
 
 TestTrackingDiagrams can aggregate all tracked interactions across your entire test suite to auto-generate a **C4-style component diagram**. This diagram shows every discovered participant (services, event brokers, databases) and their relationships — giving you a high-level architecture overview derived directly from real test traffic.
 
-This is an **opt-in** feature.
+This feature is **enabled by default** (`GenerateComponentDiagram = true`).
 
 ---
 
@@ -31,12 +31,12 @@ This is an **opt-in** feature.
 
 ## Quick Start
 
-Add `GenerateComponentDiagram = true` to your `ReportConfigurationOptions`:
+Add `GenerateComponentDiagram = true` to your `ReportConfigurationOptions` (this is the default):
 
 ```csharp
 var options = new ReportConfigurationOptions
 {
-    GenerateComponentDiagram = true
+    GenerateComponentDiagram = true  // already the default
 };
 ```
 
@@ -80,12 +80,20 @@ Reports/ directory
 
 ### Enabling Component Diagrams
 
-Set `GenerateComponentDiagram = true` on `ReportConfigurationOptions`:
+`GenerateComponentDiagram` defaults to `true`. To disable:
 
 ```csharp
 var options = new ReportConfigurationOptions
 {
-    GenerateComponentDiagram = true,
+    GenerateComponentDiagram = false  // opt out
+};
+```
+
+To customise the diagram:
+
+```csharp
+var options = new ReportConfigurationOptions
+{
     ComponentDiagramOptions = new ComponentDiagramOptions
     {
         Title = "My Service Architecture"
@@ -93,7 +101,7 @@ var options = new ReportConfigurationOptions
 };
 ```
 
-When `GenerateComponentDiagram` is `false` (the default), no component diagram files are generated and there is zero overhead.
+When `GenerateComponentDiagram` is `false`, no component diagram files are generated and there is zero overhead.
 
 ### ComponentDiagramOptions
 
@@ -105,6 +113,9 @@ When `GenerateComponentDiagram` is `false` (the default), no component diagram f
 | `PlantUmlTheme` | `string?` | `null` | Optional PlantUML theme name (e.g. `"cerulean"`, `"superhero"`) |
 | `ParticipantFilter` | `Func<string, bool>?` | `null` | Predicate to include/exclude participants by name |
 | `RelationshipLabelFormatter` | `Func<ComponentRelationship, string>?` | `null` | Custom function to format relationship labels |
+| `ShowRelationshipFlows` | `bool` | `false` | When `true`, adds a clickable relationship list below the component diagram. Each relationship opens a popup showing the aggregated internal flow (OTel spans) for that caller→service path. Requires `InternalFlowTracking = true`. |
+| `RelationshipFlowStyle` | `InternalFlowDiagramStyle` | `ActivityDiagram` | Visual style for relationship flow popups. `ActivityDiagram` shows a PlantUML diagram. `CallTree` shows an HTML nested list. |
+| `ShowSystemFlameChart` | `bool` | `false` | When `true`, adds a system-level flow section below the component diagram showing all test spans in a sequential flame chart with a Gantt toggle. |
 
 ---
 
@@ -246,6 +257,53 @@ This diagram is derived entirely from actual test HTTP traffic and event trackin
 
 ---
 
+## Relationship Flows
+
+When `ShowRelationshipFlows = true` and `InternalFlowTracking` is enabled, the component diagram HTML page includes:
+
+1. **A clickable relationship list** — Below the component diagram image, each discovered relationship (e.g. "WebApp → OrderService") is listed as a clickable item.
+2. **Flow popups** — Clicking a relationship opens a modal popup showing:
+   - An aggregated flow diagram (activity diagram or call tree) combining all spans from all tests that exercised that relationship.
+   - A summary table showing the top 20 tests sorted by duration, with span count and total duration.
+
+```csharp
+var options = new ReportConfigurationOptions
+{
+    GenerateComponentDiagram = true,
+    ComponentDiagramOptions = new ComponentDiagramOptions
+    {
+        ShowRelationshipFlows = true,
+        RelationshipFlowStyle = InternalFlowDiagramStyle.ActivityDiagram
+    }
+};
+```
+
+For test suites with many tests (1500+), the summary table shows the top 20 tests by duration with a "and N more tests" indicator at the bottom.
+
+---
+
+## System Flow
+
+When `ShowSystemFlameChart = true` and `InternalFlowTracking` is enabled, the component diagram page includes an inline **System Flow** section:
+
+- **Flame Chart** — A sequential test flame chart where each test occupies its own horizontal band with a label divider. Spans are rendered as horizontal bars proportional to their duration within each test's time window.
+- **Gantt** — A PlantUML Gantt chart showing all spans from all tests.
+
+A toggle button lets you switch between the Flame Chart and Gantt views.
+
+```csharp
+var options = new ReportConfigurationOptions
+{
+    GenerateComponentDiagram = true,
+    ComponentDiagramOptions = new ComponentDiagramOptions
+    {
+        ShowSystemFlameChart = true
+    }
+};
+```
+
+---
+
 ## Integration with PlantUML IKVM
 
 The component diagram feature works with the standard PlantUML server rendering. If you're using [PlantUML IKVM](Integration-PlantUML-IKVM) for local rendering, the `.puml` file can still be rendered locally using the IKVM renderer, but the component diagram report itself currently outputs raw PlantUML source in the HTML file rather than a rendered image.
@@ -339,12 +397,15 @@ public record ComponentDiagramOptions
     public string? PlantUmlTheme { get; set; }
     public Func<string, bool>? ParticipantFilter { get; set; }
     public Func<ComponentRelationship, string>? RelationshipLabelFormatter { get; set; }
+    public bool ShowRelationshipFlows { get; set; }
+    public InternalFlowDiagramStyle RelationshipFlowStyle { get; set; } = InternalFlowDiagramStyle.ActivityDiagram;
+    public bool ShowSystemFlameChart { get; set; }
 }
 ```
 
 ### `ReportConfigurationOptions` (new properties)
 
 ```csharp
-public bool GenerateComponentDiagram { get; set; }                    // Default: false
+public bool GenerateComponentDiagram { get; set; } = true;           // Default: true
 public ComponentDiagramOptions? ComponentDiagramOptions { get; set; }  // Default: null
 ```

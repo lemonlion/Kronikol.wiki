@@ -212,6 +212,43 @@ When you open the HTML report and click a sequence diagram arrow, a popup will s
 
 ---
 
+## Whole Test Flow
+
+In addition to per-arrow flow popups, you can visualise the **entire test's internal activity** as a single flame chart or activity diagram. This shows all OTel spans captured during the test, across all HTTP boundaries, with optional boundary markers showing where each HTTP request occurred.
+
+### Configuration
+
+The `WholeTestFlowVisualization` property on `ReportConfigurationOptions` controls this feature:
+
+| Value | Behaviour |
+|---|---|
+| `None` | No whole-test flow section is rendered. |
+| `FlameChart` | Shows a flame chart with vertical dashed boundary markers at HTTP request timestamps. |
+| `ActivityDiagram` | Shows a PlantUML activity diagram with all spans. |
+| `Both` (default) | Shows a toggle between Activity and Flame Chart views. |
+
+```csharp
+var options = new ReportConfigurationOptions
+{
+    WholeTestFlowVisualization = WholeTestFlowVisualization.Both // default
+};
+```
+
+### Output
+
+When enabled, a collapsed `<details>` block titled **"Whole Test Flow (N spans)"** appears after the sequence diagrams for each scenario. Expanding it shows:
+
+- **Activity view** — A full PlantUML activity diagram with swimlanes grouped by `ActivitySource` name.
+- **Flame Chart view** — An HTML flame chart where each span is a horizontal bar proportional to its duration. Vertical dashed markers show when HTTP requests were made.
+
+The toggle buttons let you switch between views without reloading.
+
+### LightBDD Integration
+
+Whole-test flow is automatically integrated into LightBDD HTML reports when `InternalFlowTracking` is enabled. The `WholeTestFlowHtmlProvider` is wired up in both `TestTrackingDiagrams.LightBDD.xUnit2` and `TestTrackingDiagrams.LightBDD.xUnit3` packages.
+
+---
+
 ## Architecture
 
 ```

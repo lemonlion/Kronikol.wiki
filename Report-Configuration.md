@@ -30,7 +30,7 @@ new ReportConfigurationOptions
     MaxCiSummaryDiagrams = 10,           // Max diagrams in CI summary
     WriteCiSummaryInteractiveHtml = false, // Set to true for self-contained HTML with client-side PlantUML rendering
     InlineSvgRendering = false,           // Embeds SVG inline instead of <img> tags — see Inline SVG Rendering wiki page
-    InternalFlowTracking = false,         // Enables interactive internal flow popups — see Internal Flow Tracking wiki page
+    InternalFlowTracking = true,          // Enables interactive internal flow popups — see Internal Flow Tracking wiki page
     InternalFlowDisplay = InternalFlowDisplay.Popup,
     InternalFlowTrigger = InternalFlowTrigger.Click,
     InternalFlowDiagramStyle = InternalFlowDiagramStyle.ActivityDiagram,
@@ -42,6 +42,8 @@ new ReportConfigurationOptions
     InternalFlowContentStrategy = InternalFlowContentStrategy.Embedded,
     InternalFlowFragmentsFolderName = "spans",
     InternalFlowPopupCustomStyleSheet = null,
+    WholeTestFlowVisualization = WholeTestFlowVisualization.Both, // Shows whole-test flow — see Internal Flow Tracking wiki page
+    GenerateComponentDiagram = true,      // Generates C4 component diagram — see Component Diagrams wiki page
     PublishCiArtifacts = false,           // Set to true to publish reports as CI artifacts — see CI Artifact Upload wiki page
     CiArtifactName = "TestReports",       // Artifact name in CI system
     CiArtifactRetentionDays = 1           // Artifact retention in days (GitHub Actions only)
@@ -86,6 +88,9 @@ new ReportConfigurationOptions
 | `InternalFlowContentStrategy` | `InternalFlowContentStrategy` | `Embedded` | How segment data is stored. `Embedded` includes all data inline. `SeparateFragments` writes each segment to a separate file. |
 | `InternalFlowFragmentsFolderName` | `string` | `"spans"` | Folder name for fragment files when using `SeparateFragments` strategy. Relative to the reports folder. |
 | `InternalFlowPopupCustomStyleSheet` | `string?` | `null` | Custom CSS injected into the popup. Allows overriding or extending the default popup styles. |
+| `WholeTestFlowVisualization` | `WholeTestFlowVisualization` | `Both` | Controls whether a whole-test flow section is shown per scenario. `None` disables it. `FlameChart` shows only a flame chart with boundary markers. `ActivityDiagram` shows only a PlantUML activity diagram. `Both` shows a toggle between the two. See [[Internal Flow Tracking#Whole Test Flow]]. |
+| `GenerateComponentDiagram` | `bool` | `true` | When `true`, generates a C4-style component diagram. See [[Component Diagrams]]. |
+| `ComponentDiagramOptions` | `ComponentDiagramOptions?` | `null` | Configuration for the component diagram. See [[Component Diagrams]]. |
 | `WriteCiSummary` | `bool` | `false` | When `true`, generates a Markdown CI summary and writes it to the detected CI platform (GitHub Actions or Azure DevOps). The summary is also saved to `Reports/CiSummary.md`. See [[CI Summary Integration]]. |
 | `MaxCiSummaryDiagrams` | `int` | `10` | Maximum number of sequence diagrams to include in the CI summary. When failing: caps the number of failed scenarios shown. When passing: caps the number of showcase diagrams. See [[CI Summary Integration]]. |
 | `WriteCiSummaryInteractiveHtml` | `bool` | `false` | When `true` (and `WriteCiSummary` is `true`), generates `Reports/CiSummaryInteractive.html` — a self-contained HTML file with client-side PlantUML rendering via the PlantUML JS engine. See [[CI Summary Integration]]. |
