@@ -291,6 +291,8 @@ When `ShowSystemFlameChart = true` and `InternalFlowTracking` is enabled, the co
 
 A toggle button lets you switch between the Flame Chart and Gantt views.
 
+> **Context menu:** When relationship flows or system flame charts are present, the context menu is available on all interactive content in the component diagram HTML. Right-click any activity diagram SVG, flame chart, or call tree for copy/save options. See [[Inline SVG Rendering#context-menu]] for details.
+
 ```csharp
 var options = new ReportConfigurationOptions
 {

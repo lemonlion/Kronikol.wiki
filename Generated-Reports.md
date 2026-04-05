@@ -26,6 +26,7 @@ Both HTML reports include:
 - **Happy path filter** — A toggle to show only scenarios marked as happy path.
 - **Click-to-reveal PlantUML** — Click any diagram image to reveal the raw PlantUML code behind it.
 - **Feature grouping** — Tests are grouped by feature (test class / story title / feature file).
+- **Context menu** — Right-click any diagram (SVG, flame chart, or call tree) for copy/save options including PNG, SVG, and diagram source. See [[Inline SVG Rendering]] for details.
 
 ---
 

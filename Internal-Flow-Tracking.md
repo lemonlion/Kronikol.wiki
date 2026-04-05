@@ -90,6 +90,16 @@ InternalFlowDiagramStyle = InternalFlowDiagramStyle.CallTree
 
 Reserved for future use.
 
+### Context Menu on Internal Flow Content
+
+All internal flow content types support the right-click context menu:
+
+- **Activity diagrams** (SVG) — Full menu with PNG, PNG (no transparency), SVG, and source options
+- **Flame charts** (`data-diagram-type="flamechart"`) — PNG copy/save only
+- **Call trees** (`data-diagram-type="calltree"`) — PNG copy/save only
+
+The context menu renders at `z-index: 20001` to appear above popup overlays. See [[Inline SVG Rendering#context-menu]] for the full menu reference.
+
 ---
 
 ## Span Granularity

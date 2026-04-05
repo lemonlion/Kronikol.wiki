@@ -80,4 +80,45 @@ Instead of the default:
 <img src="https://plantuml.com/plantuml/svg/..." loading="lazy" />
 ```
 
-The `data-diagram-type="plantuml"` attribute is used by `DiagramContextMenu` to locate diagram containers for right-click context menus and other interactive features.
+The `data-diagram-type` attribute is used by `DiagramContextMenu` to locate diagram containers for right-click context menus and other interactive features.
+
+---
+
+## Context Menu
+
+Right-clicking on any diagram container with a `data-diagram-type` attribute opens a custom context menu. The menu adapts its items based on the content type of the container.
+
+### Supported Content Types
+
+| `data-diagram-type` | Content | Menu items |
+|---|---|---|
+| `plantuml` | SVG diagram (inline or browser-rendered) | Full menu — PNG, PNG (no transparency), SVG, source, open in tab |
+| `mermaid` | SVG diagram (Mermaid) | Full menu — PNG, PNG (no transparency), SVG, source, open in tab |
+| `flamechart` | HTML flame chart bars | PNG only — Copy as PNG, Save as PNG |
+| `calltree` | HTML call tree list | PNG only — Copy as PNG, Save as PNG |
+
+### SVG Menu Items
+
+For SVG-based diagrams (`plantuml`, `mermaid`):
+
+- **Copy as PNG** — Renders SVG to a 2× canvas and copies to clipboard (transparent background)
+- **Copy as PNG (no transparency)** — Renders SVG to a 2× canvas with the diagram's background colour filled first. Background is detected from the first `<rect>` element's `fill` attribute.
+- **Copy as SVG** — Copies the serialised SVG markup to clipboard
+- **Copy [PlantUML/Mermaid] source** — Copies the raw diagram source code
+- **Save as PNG** / **Save as PNG (no transparency)** — Downloads the PNG
+- **Save as SVG** — Downloads the SVG file
+- **Open as image in new tab** — Opens the SVG in a new browser tab
+- **Open source in new tab** — Opens the raw source in a new tab
+- **Show default browser menu** — Displays a toast instruction to right-click outside the diagram
+
+### HTML Content Menu Items
+
+For HTML-based content (`flamechart`, `calltree`):
+
+- **Copy as PNG** — Renders the HTML element to a canvas via foreignObject and copies to clipboard
+- **Save as PNG** — Downloads the rendered PNG
+- **Show default browser menu** — Displays a toast instruction
+
+### Z-Index
+
+The context menu renders at `z-index: 20001` to appear above internal flow popup overlays (`z-index: 20000`).
