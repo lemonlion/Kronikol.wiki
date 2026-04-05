@@ -1,32 +1,43 @@
 ## OpenTelemetry Extension
 
-The `TestTrackingDiagrams.Extensions.OpenTelemetry` package and the core `TestTrackingDiagrams` library provide two ways to capture OpenTelemetry spans (`System.Diagnostics.Activity`) during test execution. These spans are used by [[Internal Flow Tracking]] to show what happened *inside* the SUT between HTTP boundaries.
+The `TestTrackingDiagrams` core library automatically captures `System.Diagnostics.Activity` spans during test execution via a non-invasive `ActivityListener`. These spans are used by [[Internal Flow Tracking]] to show what happened *inside* the SUT between HTTP boundaries.
 
 ---
 
-## Quick Setup (Recommended)
+## Zero-Config (Default)
 
-The easiest way to enable span capture is a single line in `ConfigureTestServices`:
+**No setup required.** The `TestTrackingMessageHandler` constructor auto-starts an `InternalFlowActivityListener` that subscribes to all well-known auto-instrumentation sources (ASP.NET Core, HttpClient, EF Core, Redis, Cosmos, etc.). `InternalFlowTracking` defaults to `true` on `ReportConfigurationOptions`.
+
+To also capture custom `ActivitySource`s, add their names to the handler options you're already configuring:
+
+```csharp
+new XUnitTestTrackingMessageHandlerOptions
+{
+    CallingServiceName = "Tests",
+    PortsToServiceNames = { [5001] = "MyApi" },
+    InternalFlowActivitySources = ["MyApi.Services", "MyApi.Workers"]  // optional
+}
+```
+
+---
+
+## Explicit DI Registration (Optional)
+
+If you need the listener started before any handler is constructed, or want to register via DI for container-managed disposal:
 
 ```csharp
 builder.ConfigureTestServices(services =>
 {
     // ... existing tracking setup ...
-    services.AddOpenTelemetryForInternalFlowTracking();
+    services.AddActivityListenerForInternalFlowTracking("MyApi.Services");
 });
 ```
 
 This is:
 - **Non-invasive** — uses a raw `System.Diagnostics.ActivityListener` (BCL), not the OTel SDK
 - **Zero interference** — does not touch the SUT's existing OpenTelemetry sampling, exporters, or telemetry assertions
-- **Automatic** — subscribes to all well-known auto-instrumentation sources (ASP.NET Core, HttpClient, EF Core, Redis, Cosmos, etc.)
+- **Automatic** — subscribes to all well-known auto-instrumentation sources
 - **No extra packages** — lives in the core `TestTrackingDiagrams` package
-
-To also capture your SUT's custom `ActivitySource`s, pass their names:
-
-```csharp
-services.AddOpenTelemetryForInternalFlowTracking("MyApi.Services", "MyApi.Workers");
-```
 
 > **Namespace:** `TestTrackingDiagrams.InternalFlow` — you may need to add a `using` directive.
 
@@ -34,7 +45,7 @@ services.AddOpenTelemetryForInternalFlowTracking("MyApi.Services", "MyApi.Worker
 
 ## How It Works
 
-### Option A: `AddOpenTelemetryForInternalFlowTracking()` (recommended)
+### Option A: `AddActivityListenerForInternalFlowTracking()` (recommended)
 
 Registers an `InternalFlowActivityListener` — a `System.Diagnostics.ActivityListener` that:
 
@@ -67,16 +78,16 @@ This requires the `TestTrackingDiagrams.Extensions.OpenTelemetry` package and gi
 
 | Scenario | Recommendation |
 |---|---|
-| **New project** or no existing OTel | Use `AddOpenTelemetryForInternalFlowTracking()` |
-| **Existing OTel** but no telemetry assertions | Either works; `AddOpenTelemetryForInternalFlowTracking()` is simpler |
-| **Existing OTel with telemetry assertion tests** | Use `AddOpenTelemetryForInternalFlowTracking()` — guaranteed non-invasive |
-| **Need full control over TracerProvider** | Use `AddTestTrackingExporter()` on a **separate** `AddOpenTelemetry()` call |
+| **Standard case** | Do nothing — auto-start covers well-known sources |
+| **Custom ActivitySources** | Add `InternalFlowActivitySources` to handler options |
+| **Need DI-registered listener** | Use `AddActivityListenerForInternalFlowTracking()` |
+| **Full OTel SDK control** | Use `AddTestTrackingExporter()` on a **separate** `AddOpenTelemetry()` call |
 
 ---
 
 ## Install
 
-For the recommended approach, no additional package is needed — `AddOpenTelemetryForInternalFlowTracking()` is in the core `TestTrackingDiagrams` package.
+No additional package is needed for the default auto-start behaviour — span capture is built into the core `TestTrackingDiagrams` package.
 
 For the manual `AddTestTrackingExporter()` approach:
 
@@ -97,21 +108,35 @@ dotnet add package TestTrackingDiagrams.Extensions.OpenTelemetry
 
 ## Setup
 
-### Step 1: Configure Span Capture in Your Test Setup
+### Default: Zero-Config Auto-Start
 
-**Recommended approach** — one line, non-invasive:
+No setup required. The `TestTrackingMessageHandler` constructor auto-starts an `InternalFlowActivityListener` for well-known sources. To capture custom `ActivitySource`s, add them to your handler options:
+
+```csharp
+new XUnitTestTrackingMessageHandlerOptions
+{
+    CallingServiceName = "Tests",
+    PortsToServiceNames = { [5001] = "MyApi" },
+    InternalFlowActivitySources = ["MyApi.Services"]  // optional
+}
+```
+
+### Optional: Explicit DI Registration
+
+If you prefer DI-based lifecycle management or need the listener before any handler is constructed:
 
 ```csharp
 using TestTrackingDiagrams.InternalFlow;
 
 builder.ConfigureTestServices(services =>
 {
-    services.AddOpenTelemetryForInternalFlowTracking("MyApi.Services");
-    // That's it. All well-known sources are automatically included.
+    services.AddActivityListenerForInternalFlowTracking("MyApi.Services");
 });
 ```
 
-**Manual OTel SDK approach** — for full pipeline control:
+### Manual OTel SDK Approach
+
+For full pipeline control (requires `TestTrackingDiagrams.Extensions.OpenTelemetry`):
 
 ```csharp
 using TestTrackingDiagrams.Extensions.OpenTelemetry;
@@ -120,17 +145,19 @@ builder.ConfigureTestServices(services =>
 {
     services.AddOpenTelemetry()
         .WithTracing(tracing => tracing
-            .AddSource("MyApi.Services")               // Your custom ActivitySource names
-            .AddSource("Microsoft.AspNetCore")         // ASP.NET Core auto-instrumentation
-            .AddSource("System.Net.Http")              // HttpClient auto-instrumentation
-            .AddSource("Microsoft.EntityFrameworkCore") // EF Core auto-instrumentation
+            .AddSource("MyApi.Services")
+            .AddSource("Microsoft.AspNetCore")
+            .AddSource("System.Net.Http")
+            .AddSource("Microsoft.EntityFrameworkCore")
             .AddTestTrackingExporter());                // ← Captures spans for diagrams
 });
 ```
 
+> The auto-started listener and the OTel exporter can be active simultaneously — `InternalFlowSpanStore` deduplicates by reference identity.
+
 ### Projects with Existing OpenTelemetry Configuration
 
-> ⚠️ **This section only applies to the manual `AddTestTrackingExporter()` approach.** The recommended `AddOpenTelemetryForInternalFlowTracking()` method is always non-invasive and never interferes with existing OTel configuration.
+> ⚠️ **This section only applies to the manual `AddTestTrackingExporter()` approach.** The auto-started listener and `AddActivityListenerForInternalFlowTracking()` are always non-invasive and never interfere with existing OTel configuration.
 
 If your project already configures OpenTelemetry (e.g. via a shared telemetry library or an existing `TracerProviderBuilder`), **do not** add `.AddTestTrackingExporter()` and the additional activity sources to the existing builder. Adding sources like `Microsoft.AspNetCore`, `System.Net.Http`, etc. to an existing builder causes **all** exporters on that builder to receive the additional activity data — which can break telemetry assertion tests that rely on a specific set of captured activities.
 
@@ -164,23 +191,24 @@ builder.ConfigureTestServices(services =>
         .AddInMemoryExporter(exportedActivities));
 
     // ✅ Non-invasive — doesn't touch the TracerProvider at all
-    services.AddOpenTelemetryForInternalFlowTracking("MyApi.Services");
+    services.AddActivityListenerForInternalFlowTracking("MyApi.Services");
 });
 ```
 
 ---
 
-### Step 2: Enable Internal Flow Tracking in Report Options
+### About `InternalFlowTracking` in Report Options
+
+`InternalFlowTracking` defaults to `true` on `ReportConfigurationOptions`. No explicit setting is needed. To opt out:
 
 ```csharp
 new ReportConfigurationOptions
 {
-    InternalFlowTracking = true,
-    // ... other options
+    InternalFlowTracking = false, // disable internal flow popups
 }
 ```
 
-That's it. The captured spans will automatically appear in the sequence diagram popups at report viewing time.
+The captured spans automatically appear in sequence diagram popups at report viewing time.
 
 ---
 
@@ -246,24 +274,25 @@ TestTrackingSpanStore.Clear();               // Backward-compatible facade (Exte
 
 | Method | Description |
 |---|---|
-| `AddOpenTelemetryForInternalFlowTracking(this IServiceCollection, params string[])` | Registers a non-invasive `InternalFlowActivityListener` that captures spans from well-known auto-instrumentation sources plus any additional custom sources. Uses `AllData` sampling — does not set the `Recorded` flag. |
+| `AddActivityListenerForInternalFlowTracking(this IServiceCollection, params string[])` | Registers a non-invasive `InternalFlowActivityListener` via DI for container-managed disposal. Optional — the `TestTrackingMessageHandler` auto-starts a listener automatically. Use this when you need custom sources via DI or want the listener started before any handler is constructed. |
 
 #### `InternalFlowActivityListener`
 
-`IDisposable` class wrapping `System.Diagnostics.ActivityListener`. Created eagerly by `AddOpenTelemetryForInternalFlowTracking()`.
+`IDisposable` class wrapping `System.Diagnostics.ActivityListener`. Auto-started by `TestTrackingMessageHandler` constructor (process-wide singleton). Can also be created manually or via `AddActivityListenerForInternalFlowTracking()`.
 
 | Member | Description |
 |---|---|
 | Constructor `(params string[] additionalActivitySources)` | Creates and registers an `ActivityListener` for well-known + custom sources. |
+| `EnsureStarted(string[]?)` | Starts the process-wide singleton (first caller wins). Called automatically by `TestTrackingMessageHandler`. |
 | `Dispose()` | Unregisters the listener. Stops capturing new spans. |
 
 #### `InternalFlowSpanStore`
 
-Static thread-safe store (`ConcurrentQueue<Activity>`) in the core package.
+Static thread-safe store (`ConcurrentQueue<Activity>`) in the core package. Deduplicates by reference identity.
 
 | Member | Description |
 |---|---|
-| `Add(Activity)` | Enqueues a span. Called by `InternalFlowActivityListener` and `TestTrackingSpanExporter`. |
+| `Add(Activity)` | Enqueues a span if not already present (reference-equality dedup). Called by `InternalFlowActivityListener` and `TestTrackingSpanExporter`. |
 | `GetSpans()` | Returns a snapshot of all captured `Activity[]` spans. |
 | `Clear()` | Clears all captured spans. |
 
@@ -323,18 +352,18 @@ Option A: ActivityListener (recommended)      Option B: OTel SDK (manual)
       └──────────────────────────────┘
 ```
 
-Both paths feed the same `InternalFlowSpanStore` in the core package. `InternalFlowSpanCollector` reads directly from the store (no reflection).
+Both paths feed the same `InternalFlowSpanStore` in the core package. The store deduplicates by reference identity, so both paths can be active simultaneously without duplicates. `InternalFlowSpanCollector` reads directly from the store (no reflection).
 
-> **No hard dependency:** The recommended `AddOpenTelemetryForInternalFlowTracking()` method lives in the core package and requires zero additional NuGet packages. The `AddTestTrackingExporter()` method requires the `TestTrackingDiagrams.Extensions.OpenTelemetry` package.
+> **No hard dependency:** The auto-started listener and `AddActivityListenerForInternalFlowTracking()` live in the core package and require zero additional NuGet packages. The `AddTestTrackingExporter()` method requires the `TestTrackingDiagrams.Extensions.OpenTelemetry` package.
 
 ---
 
 ## Differences from Standard HTTP Tracking
 
-| | `TestTrackingMessageHandler` | `TestTrackingSpanExporter` |
+| | `TestTrackingMessageHandler` | `InternalFlowActivityListener` / `TestTrackingSpanExporter` |
 |---|---|---|
 | **What it captures** | HTTP request/response pairs between services | All `Activity` spans from registered sources |
 | **Where it appears** | Sequence diagram arrows | Internal flow popups (when clicking an arrow) |
 | **Granularity** | One entry per HTTP call | One entry per activity span (can be many per HTTP call) |
-| **Configuration** | `TestTrackingMessageHandlerOptions` | `TracerProviderBuilder.AddSource()` + `AddTestTrackingExporter()` |
+| **Configuration** | `TestTrackingMessageHandlerOptions` | Auto-started (default) or `InternalFlowActivitySources` option |
 | **Required for diagrams** | Yes — core functionality | No — optional enhancement for internal flow |

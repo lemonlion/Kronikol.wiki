@@ -26,52 +26,33 @@ This lets you see not just *what* your API called, but *what happened inside* th
 
 ## Prerequisites
 
-1. Configure span capture in your test setup. The simplest approach is a single line:
+Internal flow tracking is **enabled by default** — no extra configuration is needed for the standard case.
+
+**Span capture** is auto-started by the `TestTrackingMessageHandler` constructor. All well-known auto-instrumentation sources (ASP.NET Core, HttpClient, EF Core, Redis, Cosmos, etc.) are captured automatically.
+
+To also capture your SUT's custom `ActivitySource`s, add their names to the handler options:
 
 ```csharp
-using TestTrackingDiagrams.InternalFlow;
-
-builder.ConfigureTestServices(services =>
+new XUnitTestTrackingMessageHandlerOptions
 {
-    services.AddOpenTelemetryForInternalFlowTracking("MyApi.Services");
-    // All well-known auto-instrumentation sources are automatic.
-});
+    CallingServiceName = "Tests",
+    PortsToServiceNames = { ... },
+    InternalFlowActivitySources = ["MyApi.Services", "MyApi.Database"]  // optional
+}
 ```
 
-This uses a non-invasive `ActivityListener` that never interferes with existing OpenTelemetry configuration.
-
-Alternatively, if you need full control over the OTel pipeline, install the OpenTelemetry extension package and use the manual approach:
-
-```bash
-dotnet add package TestTrackingDiagrams.Extensions.OpenTelemetry
-```
-
-```csharp
-builder.ConfigureTestServices(services =>
-{
-    services.AddOpenTelemetry()
-        .WithTracing(tracing => tracing
-            .AddSource("MyApi.Services")           // Your SUT's ActivitySource names
-            .AddSource("Microsoft.AspNetCore")     // ASP.NET Core auto-instrumentation
-            .AddSource("System.Net.Http")          // HttpClient auto-instrumentation
-            .AddTestTrackingExporter());            // Captures spans for diagram popups
-});
-```
-
-> ⚠️ If your project already has OpenTelemetry configured (e.g. via a shared telemetry library), use `AddOpenTelemetryForInternalFlowTracking()` instead — it's guaranteed non-invasive. See [[Integration OpenTelemetry Extension]] for details.
-
-See [[Integration OpenTelemetry Extension]] for full setup details.
+Alternatively, you can explicitly start a listener via DI with `AddActivityListenerForInternalFlowTracking()`, or use the manual OTel SDK `AddTestTrackingExporter()` approach. See [[Integration OpenTelemetry Extension]] for details.
 
 ---
 
-## Enabling Internal Flow Tracking
+## Configuration
 
-Set `InternalFlowTracking = true` on your `ReportConfigurationOptions`:
+`InternalFlowTracking` defaults to `true` on `ReportConfigurationOptions`. To disable it, set it to `false`:
 
 ```csharp
 new ReportConfigurationOptions
 {
-    InternalFlowTracking = true,
+    InternalFlowTracking = false, // opt out
     // ... other options
 }
 ```
@@ -157,7 +138,7 @@ new ReportConfigurationOptions
 
 | Property | Type | Default | Description |
 |---|---|---|---|
-| `InternalFlowTracking` | `bool` | `false` | Master switch. When `true`, enables internal flow popups on PlantUML sequence diagram arrows. Forces `InlineSvgRendering = true` and `PlantUmlImageFormat.Svg` for Server/Local. |
+| `InternalFlowTracking` | `bool` | `true` | Master switch. When `true`, enables internal flow popups on PlantUML sequence diagram arrows. Forces `InlineSvgRendering = true` and `PlantUmlImageFormat.Svg` for Server/Local. |
 | `InternalFlowDisplay` | `InternalFlowDisplay` | `Popup` | How the internal flow content is shown. `Popup` shows it in a modal overlay. `Inline` embeds it directly below the diagram. |
 | `InternalFlowTrigger` | `InternalFlowTrigger` | `Click` | User interaction that opens the popup. `Click` requires clicking the arrow. `Hover` shows on mouse hover. |
 | `InternalFlowDiagramStyle` | `InternalFlowDiagramStyle` | `ActivityDiagram` | Visual style for the internal flow content. `ActivityDiagram` renders a PlantUML activity diagram with swimlanes. `CallTree` renders an HTML nested list. |
@@ -206,33 +187,20 @@ This produces files like `Reports/spans/iflow-{guid}.html` that are loaded on de
 ## Full Example
 
 ```csharp
-// In your test setup (e.g. WebApplicationFactory ConfigureTestServices)
-
-// === Recommended: One-liner (no extra NuGet package needed) ===
-builder.ConfigureTestServices(services =>
+// Span capture is automatic — the TestTrackingMessageHandler auto-starts
+// an ActivityListener for well-known instrumentation sources.
+// To capture custom ActivitySources, add them to handler options:
+new XUnitTestTrackingMessageHandlerOptions
 {
-    services.AddOpenTelemetryForInternalFlowTracking(
-        "MyApi.Services",                    // Your SUT's custom ActivitySource(s)
-        "Microsoft.EntityFrameworkCore");    // Additional sources beyond the well-known defaults
-    // Well-known sources (Microsoft.AspNetCore, System.Net.Http, etc.) are captured automatically.
-});
+    CallingServiceName = "Tests",
+    PortsToServiceNames = { [5001] = "MyApi" },
+    InternalFlowActivitySources = ["MyApi.Services", "Microsoft.EntityFrameworkCore"]
+};
 
-// === Alternative: Manual OTel SDK (requires TestTrackingDiagrams.Extensions.OpenTelemetry) ===
-// builder.ConfigureTestServices(services =>
-// {
-//     services.AddOpenTelemetry()
-//         .WithTracing(tracing => tracing
-//             .AddSource("MyApi.Services")
-//             .AddSource("Microsoft.AspNetCore")
-//             .AddSource("System.Net.Http")
-//             .AddSource("Microsoft.EntityFrameworkCore")
-//             .AddTestTrackingExporter());
-// });
-
-// In your report generation
+// In your report generation (InternalFlowTracking defaults to true)
 var options = new ReportConfigurationOptions
 {
-    InternalFlowTracking = true,
+    // InternalFlowTracking = true,  // already the default
     InternalFlowDiagramStyle = InternalFlowDiagramStyle.ActivityDiagram,
     InternalFlowSpanGranularity = InternalFlowSpanGranularity.AutoInstrumentation,
     InternalFlowNoDataBehavior = InternalFlowNoDataBehavior.ShowMessage,
@@ -251,14 +219,14 @@ Test Execution                                    Report Generation
                                                   
 ┌──────────────────────────────┐                  ┌──────────────────────────────┐
 │                              │                  │ InternalFlowSpanCollector    │
-│ Option A (Recommended):      │                  │  └─ Reads spans directly     │
+│ Auto-started (default):      │                  │  └─ Reads spans directly     │
 │ ActivityListener (BCL)       │                  │     from InternalFlowSpanStore│
-│  └─ AddOpenTelemetryFor      │                  │     (no reflection)          │
-│     InternalFlowTracking()   │                  │                              │
+│  └─ Started by                │                  │     (no reflection)          │
+│     TestTrackingMessageHandler│                  │                              │
 │  └─ AllData sampling ────────┼──┐               │ InternalFlowSegmentBuilder   │
 │     (non-invasive)           │  │               │  └─ Correlates spans with    │
 │                              │  │               │     HTTP boundary timestamps │
-│ Option B (Manual):           │  │               │                              │
+│ Optional (manual):           │  │               │                              │
 │ OTel TracerProvider          │  │               │ InternalFlowRenderer         │
 │  └─ AddTestTrackingExporter()│  │               │  └─ ActivityDiagram or       │
 │  └─ TestTrackingSpanExporter ┼──┤               │     CallTree output          │
@@ -266,10 +234,11 @@ Test Execution                                    Report Generation
 │ Both paths write to:         │  ▼               │ InternalFlowHtmlGenerator    │
 │  InternalFlowSpanStore ◄─────┼──┘               │  └─ window.__iflowSegments   │
 │  (core package, static)      │                  │     JSON data block          │
-│                              │                  │                              │
-│ TestTrackingMessageHandler ──┼──────────────►   │ DiagramContextMenu           │
-│  └─ Timestamps + TraceId     │                  │  └─ Popup JS/CSS for         │
-│     on RequestResponseLog    │                  │     interactive arrows       │
+│  (dedup by reference)        │                  │                              │
+│                              │                  │ DiagramContextMenu           │
+│ TestTrackingMessageHandler ──┼──────────────►   │  └─ Popup JS/CSS for         │
+│  └─ Timestamps + TraceId     │                  │     interactive arrows       │
+│     on RequestResponseLog    │                  │                              │
 └──────────────────────────────┘                  └──────────────────────────────┘
 ```
 
@@ -279,5 +248,5 @@ Test Execution                                    Report Generation
 
 - **PlantUML only** — Internal Flow Tracking requires `DiagramFormat.PlantUml`. Mermaid does not support clickable links with the same mechanism.
 - **Inline SVG required** — The feature relies on injecting `[[link]]` anchors into PlantUML arrows and intercepting them in the rendered SVG. This requires inline SVG rendering (automatically enabled).
-- **OpenTelemetry package optional** — The core package includes `InternalFlowSpanStore` and `InternalFlowActivityListener`, so no external package is needed for the recommended one-liner approach. The `TestTrackingDiagrams.Extensions.OpenTelemetry` package is only needed if you want manual OTel SDK exporter control via `AddTestTrackingExporter()`. If no spans are captured, internal flow arrows will show "No internal activity captured" (or behave according to `InternalFlowNoDataBehavior`).
+- **Zero-config by default** — The `TestTrackingMessageHandler` auto-starts an `InternalFlowActivityListener` for well-known sources. `InternalFlowTracking` defaults to `true`. No extra packages, no extension methods needed for the standard case. Use `InternalFlowActivitySources` on `TestTrackingMessageHandlerOptions` for custom sources, or `AddActivityListenerForInternalFlowTracking()` for DI-based registration. The `TestTrackingDiagrams.Extensions.OpenTelemetry` package is only needed for manual OTel SDK exporter control via `AddTestTrackingExporter()`. The store deduplicates by reference, so both paths can be active without duplicates.
 - **Span correlation by timestamp** — Spans are correlated with HTTP boundaries using timestamps, not parent-child span relationships. This means spans are grouped into the segment whose HTTP boundary immediately precedes them.

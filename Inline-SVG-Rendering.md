@@ -17,7 +17,7 @@ new ReportConfigurationOptions
 }
 ```
 
-> **Note:** When `InternalFlowTracking = true`, `InlineSvgRendering` is automatically forced to `true` — you don't need to set it explicitly.
+> **Note:** `InternalFlowTracking` defaults to `true`, which automatically forces `InlineSvgRendering` to `true` for Server/Local rendering — you don't need to set it explicitly.
 
 ---
 
@@ -46,7 +46,7 @@ Browser rendering already produces inline SVG (the PlantUML JS engine renders `<
 
 | Use case | Recommended |
 |---|---|
-| You want [[Internal Flow Tracking]] | Automatic — `InternalFlowTracking = true` forces it |
+| You want [[Internal Flow Tracking]] | Automatic — `InternalFlowTracking` defaults to `true` and forces it |
 | You want SVGs responsive to CSS styling | Yes — inline SVGs inherit page styles |
 | You want to manipulate diagram SVGs with JavaScript | Yes — inline SVGs are part of the DOM |
 | You want pre-rendered `<img>` tags for simplicity | No — use default rendering |

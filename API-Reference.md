@@ -30,9 +30,9 @@
 | `InternalFlowRenderer` | Static class; `RenderActivityDiagram(segment)` produces PlantUML activity diagram with swimlanes. `RenderCallTree(segment)` produces HTML nested list. |
 | `InternalFlowHtmlGenerator` | Static class; `GenerateSegmentDataScript(segments, style)` produces a `<script>` block populating `window.__iflowSegments`. |
 | `InternalFlowSpanCollector` | Static class; `CollectSpans(granularity, sources)` loads spans from `InternalFlowSpanStore` and filters by granularity. |
-| `InternalFlowSpanStore` | Static class; thread-safe `ConcurrentQueue<Activity>` store in core package. `Add(Activity)`, `GetSpans()`, `Clear()`. Both `InternalFlowActivityListener` and `TestTrackingSpanExporter` write here. |
-| `InternalFlowActivityListener` | Sealed class implementing `IDisposable`; wraps `System.Diagnostics.ActivityListener` with `AllData` sampling. Captures well-known auto-instrumentation sources plus custom sources passed at construction. |
-| `InternalFlowServiceCollectionExtensions` | Extension methods; `AddOpenTelemetryForInternalFlowTracking(this IServiceCollection, params string[])` registers an `InternalFlowActivityListener` for DI with eager start and container-managed disposal. |
+| `InternalFlowSpanStore` | Static class; thread-safe `ConcurrentQueue<Activity>` store in core package. `Add(Activity)`, `GetSpans()`, `Clear()`. Deduplicates by reference identity. Both `InternalFlowActivityListener` and `TestTrackingSpanExporter` write here. |
+| `InternalFlowActivityListener` | Sealed class implementing `IDisposable`; wraps `System.Diagnostics.ActivityListener` with `AllData` sampling. Auto-started by `TestTrackingMessageHandler` constructor (process-wide singleton). Captures well-known auto-instrumentation sources plus custom sources. |
+| `InternalFlowServiceCollectionExtensions` | Extension methods; `AddActivityListenerForInternalFlowTracking(this IServiceCollection, params string[])` registers an `InternalFlowActivityListener` for DI. Optional — auto-start covers the default case. |
 | `InternalFlowDiagramStyle` | Enum: `ActivityDiagram`, `CallTree`, `SequenceDiagram`. Controls the visual style of internal flow popup content. |
 | `InternalFlowDisplay` | Enum: `Popup`, `Inline`. Controls how internal flow content is shown. |
 | `InternalFlowTrigger` | Enum: `Click`, `Hover`. Controls the user interaction that opens the popup. |
