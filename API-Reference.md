@@ -29,7 +29,10 @@
 | `InternalFlowSegmentBuilder` | Static class; `BuildSegments(logs, spans)` correlates OTel spans with HTTP boundary timestamps to produce a dictionary of segments keyed by `iflow-{id}`. |
 | `InternalFlowRenderer` | Static class; `RenderActivityDiagram(segment)` produces PlantUML activity diagram with swimlanes. `RenderCallTree(segment)` produces HTML nested list. |
 | `InternalFlowHtmlGenerator` | Static class; `GenerateSegmentDataScript(segments, style)` produces a `<script>` block populating `window.__iflowSegments`. |
-| `InternalFlowSpanCollector` | Static class; `CollectSpans(granularity, sources)` loads spans via reflection from `TestTrackingSpanStore` and filters by granularity. |
+| `InternalFlowSpanCollector` | Static class; `CollectSpans(granularity, sources)` loads spans from `InternalFlowSpanStore` and filters by granularity. |
+| `InternalFlowSpanStore` | Static class; thread-safe `ConcurrentQueue<Activity>` store in core package. `Add(Activity)`, `GetSpans()`, `Clear()`. Both `InternalFlowActivityListener` and `TestTrackingSpanExporter` write here. |
+| `InternalFlowActivityListener` | Sealed class implementing `IDisposable`; wraps `System.Diagnostics.ActivityListener` with `AllData` sampling. Captures well-known auto-instrumentation sources plus custom sources passed at construction. |
+| `InternalFlowServiceCollectionExtensions` | Extension methods; `AddOpenTelemetryForInternalFlowTracking(this IServiceCollection, params string[])` registers an `InternalFlowActivityListener` for DI with eager start and container-managed disposal. |
 | `InternalFlowDiagramStyle` | Enum: `ActivityDiagram`, `CallTree`, `SequenceDiagram`. Controls the visual style of internal flow popup content. |
 | `InternalFlowDisplay` | Enum: `Popup`, `Inline`. Controls how internal flow content is shown. |
 | `InternalFlowTrigger` | Enum: `Click`, `Hover`. Controls the user interaction that opens the popup. |
@@ -141,9 +144,9 @@ See [[Integration PlantUML IKVM]] for setup and configuration.
 
 | Class | Description |
 |---|---|
-| `OpenTelemetryTrackingExtensions` | Static class; `AddTestTrackingExporter(this TracerProviderBuilder)` registers a `SimpleActivityExportProcessor` with `TestTrackingSpanExporter` to capture spans into `TestTrackingSpanStore`. |
-| `TestTrackingSpanStore` | Static class; thread-safe `ConcurrentQueue<Activity>` store. `GetSpans()` returns all captured spans. `Clear()` resets the store. |
-| `TestTrackingSpanExporter` | Internal `BaseExporter<Activity>` implementation that forwards completed spans to `TestTrackingSpanStore`. |
+| `OpenTelemetryTrackingExtensions` | Static class; `AddTestTrackingExporter(this TracerProviderBuilder)` registers a `SimpleActivityExportProcessor` with `TestTrackingSpanExporter` to capture spans into `InternalFlowSpanStore`. |
+| `TestTrackingSpanStore` | Backward-compatible static facade that delegates `Add()`, `GetSpans()`, and `Clear()` to `InternalFlowSpanStore` in the core package. |
+| `TestTrackingSpanExporter` | Internal `BaseExporter<Activity>` implementation that forwards completed spans to `InternalFlowSpanStore`. |
 
 See [[Integration OpenTelemetry Extension]] for setup and configuration.
 
