@@ -113,9 +113,9 @@ When `GenerateComponentDiagram` is `false`, no component diagram files are gener
 | `PlantUmlTheme` | `string?` | `null` | Optional PlantUML theme name (e.g. `"cerulean"`, `"superhero"`) |
 | `ParticipantFilter` | `Func<string, bool>?` | `null` | Predicate to include/exclude participants by name |
 | `RelationshipLabelFormatter` | `Func<ComponentRelationship, string>?` | `null` | Custom function to format relationship labels |
-| `ShowRelationshipFlows` | `bool` | `false` | When `true`, adds a clickable relationship list below the component diagram. Each relationship opens a popup showing the aggregated internal flow (OTel spans) for that caller→service path. Requires `InternalFlowTracking = true`. |
+| `ShowRelationshipFlows` | `bool` | `true` | Adds a clickable relationship list below the component diagram. Each relationship opens a popup showing the aggregated internal flow (OTel spans) for that caller→service path. Requires `InternalFlowTracking = true`. |
 | `RelationshipFlowStyle` | `InternalFlowDiagramStyle` | `ActivityDiagram` | Visual style for relationship flow popups. `ActivityDiagram` shows a PlantUML diagram. `CallTree` shows an HTML nested list. |
-| `ShowSystemFlameChart` | `bool` | `false` | When `true`, adds a system-level flow section below the component diagram showing all test spans in a sequential flame chart with a Gantt toggle. |
+| `ShowSystemFlameChart` | `bool` | `true` | Adds a system-level flow section below the component diagram showing all test spans in a sequential flame chart with a Gantt toggle. |
 
 ---
 
@@ -259,12 +259,14 @@ This diagram is derived entirely from actual test HTTP traffic and event trackin
 
 ## Relationship Flows
 
-When `ShowRelationshipFlows = true` and `InternalFlowTracking` is enabled, the component diagram HTML page includes:
+When `ShowRelationshipFlows` is enabled (the default) and `InternalFlowTracking` is enabled, the component diagram HTML page includes:
 
 1. **A clickable relationship list** — Below the component diagram image, each discovered relationship (e.g. "WebApp → OrderService") is listed as a clickable item.
 2. **Flow popups** — Clicking a relationship opens a modal popup showing:
    - An aggregated flow diagram (activity diagram or call tree) combining all spans from all tests that exercised that relationship.
    - A summary table showing the top 20 tests sorted by duration, with span count and total duration.
+
+To disable relationship flows:
 
 ```csharp
 var options = new ReportConfigurationOptions
@@ -272,8 +274,7 @@ var options = new ReportConfigurationOptions
     GenerateComponentDiagram = true,
     ComponentDiagramOptions = new ComponentDiagramOptions
     {
-        ShowRelationshipFlows = true,
-        RelationshipFlowStyle = InternalFlowDiagramStyle.ActivityDiagram
+        ShowRelationshipFlows = false
     }
 };
 ```
@@ -284,7 +285,7 @@ For test suites with many tests (1500+), the summary table shows the top 20 test
 
 ## System Flow
 
-When `ShowSystemFlameChart = true` and `InternalFlowTracking` is enabled, the component diagram page includes an inline **System Flow** section:
+When `ShowSystemFlameChart` is enabled (the default) and `InternalFlowTracking` is enabled, the component diagram page includes an inline **System Flow** section:
 
 - **Flame Chart** — A sequential test flame chart where each test occupies its own horizontal band with a label divider. Spans are rendered as horizontal bars proportional to their duration within each test's time window.
 - **Gantt** — A PlantUML Gantt chart showing all spans from all tests.
@@ -293,13 +294,15 @@ A toggle button lets you switch between the Flame Chart and Gantt views.
 
 > **Context menu:** When relationship flows or system flame charts are present, the context menu is available on all interactive content in the component diagram HTML. Right-click any activity diagram SVG, flame chart, or call tree for copy/save options. See [[Inline SVG Rendering#context-menu]] for details.
 
+To disable the system flame chart:
+
 ```csharp
 var options = new ReportConfigurationOptions
 {
     GenerateComponentDiagram = true,
     ComponentDiagramOptions = new ComponentDiagramOptions
     {
-        ShowSystemFlameChart = true
+        ShowSystemFlameChart = false
     }
 };
 ```
@@ -399,9 +402,9 @@ public record ComponentDiagramOptions
     public string? PlantUmlTheme { get; set; }
     public Func<string, bool>? ParticipantFilter { get; set; }
     public Func<ComponentRelationship, string>? RelationshipLabelFormatter { get; set; }
-    public bool ShowRelationshipFlows { get; set; }
+    public bool ShowRelationshipFlows { get; set; } = true;
     public InternalFlowDiagramStyle RelationshipFlowStyle { get; set; } = InternalFlowDiagramStyle.ActivityDiagram;
-    public bool ShowSystemFlameChart { get; set; }
+    public bool ShowSystemFlameChart { get; set; } = true;
 }
 ```
 
