@@ -25,6 +25,15 @@ This feature is **enabled by default** (`GenerateComponentDiagram = true`).
   - [Participant Filter](#participant-filter)
   - [Custom Relationship Labels](#custom-relationship-labels)
 - [Performance Summary Table](#performance-summary-table)
+- [Latency Distribution Bar Chart](#latency-distribution-bar-chart)
+- [Latency Variance (CV)](#latency-variance-cv)
+- [Outlier Detection](#outlier-detection)
+- [Latency Contribution](#latency-contribution)
+- [Request Method Distribution](#request-method-distribution)
+- [Status Codes & Payload Sizes](#status-codes--payload-sizes)
+- [Concurrent Call Detection](#concurrent-call-detection)
+- [Error Correlation](#error-correlation)
+- [Call Ordering Patterns](#call-ordering-patterns)
 - [Interactive Focus Mode](#interactive-focus-mode)
 - [Diff Mode](#diff-mode)
 - [Example Output](#example-output)
@@ -121,9 +130,9 @@ When `GenerateComponentDiagram` is `false`, no component diagram files are gener
 | `RelationshipLabelFormatter` | `Func<ComponentRelationship, string>?` | `null` | Custom function to format relationship labels |
 | `ShowRelationshipFlows` | `bool` | `true` | Adds a clickable relationship list below the component diagram. Each relationship opens a popup showing the aggregated internal flow (OTel spans) for that caller→service path. Requires `InternalFlowTracking = true`. |
 | `RelationshipFlowStyle` | `InternalFlowDiagramStyle` | `ActivityDiagram` | Visual style for relationship flow popups. `ActivityDiagram` shows a PlantUML diagram. `CallTree` shows an HTML nested list. |
-| `ShowSystemFlameChart` | `bool` | `true` | Adds a system-level flow section below the component diagram showing a sequential flame chart (capped to top N tests by duration). |
+| `ShowSystemFlameChart` | `bool` | `true` | Adds a system-level flow section below the component diagram showing performance analytics (bar chart, status codes, payload sizes, outliers, etc.). |
 | `LowCoverageThreshold` | `int` | `3` | Relationships with fewer than this many calls are rendered with dashed arrows and labelled as low-coverage. |
-| `MaxFlameChartTests` | `int` | `50` | Maximum number of tests shown in the system flame chart. The slowest tests are shown first. |
+| `MaxFlameChartTests` | `int` | `50` | Legacy option retained for backward compatibility. |
 
 ---
 
@@ -302,59 +311,157 @@ In this example:
 - The **CosmosDB** arrow is **dashed** (only 2 calls, below the low-coverage threshold of 3)
 - All labels are **clickable** and open relationship flow popups
 
+
 ---
 
-## Relationship Flows
+## Performance Summary Table
 
-When `ShowRelationshipFlows` is enabled (the default) and `InternalFlowTracking` is enabled, the component diagram HTML page includes:
+The component diagram HTML page includes a **System Flow** section with a sortable performance summary table showing aggregated statistics for every relationship:
 
-1. **A clickable relationship list** — Below the component diagram image, each discovered relationship (e.g. "WebApp → OrderService") is listed as a clickable item.
-2. **Flow popups** — Clicking a relationship opens a modal popup showing:
-   - An aggregated flow diagram (activity diagram or call tree) combining all spans from all tests that exercised that relationship.
-   - A summary table showing the top 20 tests sorted by duration, with span count and total duration.
+| Column | Description |
+|--------|-------------|
+| **Relationship** | Caller → Service. Click to expand per-endpoint breakdown rows. Includes ⚠ badge for low-coverage relationships and 🔺 badge for outlier detection. |
+| **Calls** | Total number of calls across all tests |
+| **Mean** | Mean latency in milliseconds |
+| **P50** | 50th percentile (median) latency |
+| **P95** | 95th percentile latency |
+| **P99** | 99th percentile latency |
+| **CV** | Coefficient of Variation (stdDev ÷ mean). Colour-coded: green (< 0.3, consistent), orange (0.3–0.7, moderate), red (> 0.7, highly variable) |
+| **Errors** | Error rate percentage (status codes ≥ 400) |
 
-To disable relationship flows:
+**Click any column header** to sort ascending/descending. Sorting preserves the parent-child relationship between main rows and their endpoint breakdown sub-rows.
+
+**Click a relationship row** to expand per-endpoint breakdown rows showing individual stats for each HTTP method + path combination (e.g. `GET /api/orders`, `POST /api/orders`).
+
+---
+
+## Latency Distribution Bar Chart
+
+Below the performance table, a horizontal bar chart visualises latency across all relationships. Toggle buttons let you switch between **Mean**, **P50**, **P95** (default), and **P99** views. Bar width is proportional to the maximum value across all relationships.
+
+---
+
+## Latency Variance (CV)
+
+The **Coefficient of Variation** (CV = stdDev ÷ mean) measures how consistent a relationship's latency is across calls:
+
+| CV Range | Colour | Interpretation |
+|----------|--------|----------------|
+| < 0.3 | Green | Consistent — latency is predictable |
+| 0.3 – 0.7 | Orange | Moderate variability |
+| > 0.7 | Red | Highly variable — investigate potential issues |
+
+A high CV often indicates intermittent performance problems such as cold starts, resource contention, or retry storms. The CV column appears in the performance summary table.
+
+---
+
+## Outlier Detection
+
+For relationships with ≥ 5 calls, the system automatically detects outlier tests where the latency exceeds **mean + 2σ** (two standard deviations above the mean).
+
+When outliers are detected:
+- A **🔺 N** badge appears in the Relationship column of the performance table
+- A dedicated **Outlier Detection** section appears below the main analytics, showing:
+  - The threshold used (mean + 2σ in milliseconds)
+  - Number of outlier tests
+  - Top 5 outlier tests with their duration and deviation from mean (e.g. "3.2σ")
+
+Relationships with fewer than 5 calls skip outlier detection (insufficient data for meaningful statistics).
+
+---
+
+## Latency Contribution
+
+When the test suite exercises multiple dependencies, the **Latency Contribution** section shows a stacked bar chart visualising what percentage of total test time each dependency consumes, averaged across all tests.
+
+For example, if OrderService consistently takes 200ms and PaymentService takes 50ms, the chart shows OrderService at ~80% and PaymentService at ~20%. This helps identify which dependencies dominate your test execution time.
+
+Only shown when there are 2+ relationships with latency data.
+
+---
+
+## Request Method Distribution
+
+When a relationship uses multiple HTTP methods (e.g. GET and POST), the **Request Methods** section shows a colour-coded stacked bar per relationship:
+
+| Method | Colour |
+|--------|--------|
+| GET | Blue |
+| POST | Green |
+| PUT | Orange |
+| DELETE | Red |
+| PATCH | Purple |
+
+Each segment shows the method name and is sized proportionally to its call count. This section is **hidden** when all calls to a relationship use the same method (no useful information to display).
+
+---
+
+## Status Codes & Payload Sizes
+
+The report includes additional insight sections when data is available:
+
+- **Status Codes** — Per-relationship breakdown showing the distribution of HTTP status codes (e.g. `200: 45`, `500: 3`), colour-coded by status class (2xx green, 4xx orange, 5xx red)
+- **Payload Sizes** — Request and response mean/P95 payload sizes per relationship, formatted as B/KB/MB
+
+---
+
+## Concurrent Call Detection
+
+When the system detects overlapping in-flight calls from the same caller within the same test (e.g. parallel HTTP requests), a **Concurrent Calls** section appears showing:
+
+| Column | Description |
+|--------|-------------|
+| Relationship | The relationship where concurrency was detected |
+| Concurrent Tests | Number of tests with overlapping calls |
+| Percentage | % of tests that exhibited concurrency |
+| With | Which other services had overlapping calls |
+
+---
+
+## Error Correlation
+
+The **Error Correlations** section performs pairwise co-occurrence analysis across tests. When relationship A errors, how often does relationship B also error in the same test?
+
+| Column | Description |
+|--------|-------------|
+| When this errors... | The relationship that errors |
+| This also errors | The co-occurring erroring relationship |
+| Co-occurrence | Percentage of the time both error together |
+| Count | `co-occurrences / total error tests` |
+
+Only shown when co-occurrence is ≥ 50% with ≥ 2 error tests. This helps identify cascading failure patterns (e.g. "when the auth service fails, the order service always fails too").
+
+---
+
+## Call Ordering Patterns
+
+The **Call Ordering** section aggregates the sequence of dependency calls across all tests to identify dominant patterns. For each pair of services that appear in the same test, it reports what percentage of tests call one before the other.
+
+For example: "100% of tests call OrderService before PaymentService" or "70% of tests call AuthService before OrderService".
+
+Only patterns with ≥ 3 samples and ≥ 60% dominance are shown, filtering out noise from low-sample or evenly-split orderings.
+
+---
+
+## Interactive Focus Mode
+
+When using `PlantUmlRendering.BrowserJs` (the default), clicking a service node in the component diagram dims all unrelated nodes and relationships, letting you focus on a single service's connections. Click the same node again (or click the background) to restore the full view.
+
+---
+
+## Diff Mode
+
+Compare component diagrams between test runs to detect architectural changes:
 
 ```csharp
-var options = new ReportConfigurationOptions
-{
-    GenerateComponentDiagram = true,
-    ComponentDiagramOptions = new ComponentDiagramOptions
-    {
-        ShowRelationshipFlows = false
-    }
-};
+var diff = ComponentDiagramDiffer.Compare(
+    baselineRelationships, currentRelationships,
+    baselineStats, currentStats);
+
+var diffPuml = ComponentDiagramDiffer.GenerateDiffPlantUml(diff);
 ```
 
-For test suites with many tests (1500+), the summary table shows the top 20 tests by duration with a "and N more tests" indicator at the bottom.
-
----
-
-## System Flow
-
-When `ShowSystemFlameChart` is enabled (the default) and `InternalFlowTracking` is enabled, the component diagram page includes an inline **System Flow** section:
-
-- **Flame Chart** — A sequential test flame chart where each test occupies its own horizontal band with a label divider. Spans are rendered as horizontal bars proportional to their duration within each test's time window.
-- **Gantt** — A PlantUML Gantt chart showing all spans from all tests.
-
-A toggle button lets you switch between the Flame Chart and Gantt views.
-
-> **Context menu:** When relationship flows or system flame charts are present, the context menu is available on all interactive content in the component diagram HTML. Right-click any activity diagram SVG, flame chart, or call tree for copy/save options. See [[Inline SVG Rendering#context-menu]] for details.
-
-To disable the system flame chart:
-
-```csharp
-var options = new ReportConfigurationOptions
-{
-    GenerateComponentDiagram = true,
-    ComponentDiagramOptions = new ComponentDiagramOptions
-    {
-        ShowSystemFlameChart = false
-    }
-};
-```
-
----
+The `DiffResult` includes added/removed relationships, new/removed services, and performance regressions/improvements based on P95 latency changes.
 
 ## Integration with PlantUML IKVM
 
@@ -390,7 +497,7 @@ The component diagram feature has **negligible performance impact**:
 
 5. **Browser SVG rendering** — When `PlantUmlRendering.BrowserJs` is used (the default), the component diagram is rendered as an interactive SVG with clickable links and focus mode. When using `PlantUmlRendering.Server`, the diagram is rendered as a static `<img>` tag.
 
-6. **Deprecated Gantt** — `InternalFlowRenderer.RenderGantt()` and `ComponentFlowSegmentBuilder.BuildSystemSegment()` are marked `[Obsolete]`. They have been replaced by the per-test flame chart and performance summary table.
+6. **Deprecated Gantt** — `InternalFlowRenderer.RenderGantt()` and `ComponentFlowSegmentBuilder.BuildSystemSegment()` are marked `[Obsolete]`. They have been replaced by the latency bar chart and performance analytics sections.
 
 ---
 
