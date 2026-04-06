@@ -16,11 +16,17 @@ This feature is **enabled by default** (`GenerateComponentDiagram = true`).
 - [Output Files](#output-files)
 - [Participant Classification](#participant-classification)
 - [Relationship Labels](#relationship-labels)
+  - [Stats-Driven Labels](#stats-driven-labels)
+  - [Hotspot Colouring](#hotspot-colouring)
+  - [Low-Coverage Warnings](#low-coverage-warnings)
 - [Customisation](#customisation)
   - [Custom Title](#custom-title)
   - [PlantUML Theme](#plantuml-theme)
   - [Participant Filter](#participant-filter)
   - [Custom Relationship Labels](#custom-relationship-labels)
+- [Performance Summary Table](#performance-summary-table)
+- [Interactive Focus Mode](#interactive-focus-mode)
+- [Diff Mode](#diff-mode)
 - [Example Output](#example-output)
 - [Integration with PlantUML IKVM](#integration-with-plantuml-ikvm)
 - [Performance](#performance)
@@ -115,7 +121,9 @@ When `GenerateComponentDiagram` is `false`, no component diagram files are gener
 | `RelationshipLabelFormatter` | `Func<ComponentRelationship, string>?` | `null` | Custom function to format relationship labels |
 | `ShowRelationshipFlows` | `bool` | `true` | Adds a clickable relationship list below the component diagram. Each relationship opens a popup showing the aggregated internal flow (OTel spans) for that caller→service path. Requires `InternalFlowTracking = true`. |
 | `RelationshipFlowStyle` | `InternalFlowDiagramStyle` | `ActivityDiagram` | Visual style for relationship flow popups. `ActivityDiagram` shows a PlantUML diagram. `CallTree` shows an HTML nested list. |
-| `ShowSystemFlameChart` | `bool` | `true` | Adds a system-level flow section below the component diagram showing all test spans in a sequential flame chart with a Gantt toggle. |
+| `ShowSystemFlameChart` | `bool` | `true` | Adds a system-level flow section below the component diagram showing a sequential flame chart (capped to top N tests by duration). |
+| `LowCoverageThreshold` | `int` | `3` | Relationships with fewer than this many calls are rendered with dashed arrows and labelled as low-coverage. |
+| `MaxFlameChartTests` | `int` | `50` | Maximum number of tests shown in the system flame chart. The slowest tests are shown first. |
 
 ---
 
@@ -161,6 +169,40 @@ Examples:
 The protocol is determined automatically:
 - **HTTP** — For standard HTTP requests (`MetaType == Default`). The distinct HTTP method names (GET, POST, PUT, etc.) are listed.
 - **Event/Custom** — For non-HTTP interactions (`MetaType == Event`), the protocol is the string value of the `Method` property on `RequestResponseLog` (e.g. `"Publish"`, `"CosmosDB"`, `"SQL"`).
+
+### Stats-Driven Labels
+
+When request/response timestamp pairs are available, relationship labels automatically include **latency percentiles**:
+
+```
+HTTP: GET, POST
+P50: 45ms | P95: 120ms | P99: 250ms
+14 calls across 8 tests
+```
+
+If a relationship has a non-zero error rate, it is also shown:
+
+```
+P50: 45ms | P95: 120ms | P99: 250ms | 15% errors
+```
+
+Labels are clickable (via `[[#iflow-rel-...]]` PlantUML links) and open the relationship flow popup.
+
+### Hotspot Colouring
+
+Arrows are automatically colour-coded by P95 latency:
+
+| P95 Latency | Colour | Meaning |
+|-------------|--------|---------|
+| < 50ms | Green | Fast |
+| 50ms – 200ms | Orange | Moderate |
+| > 200ms | Red | Slow (hotspot) |
+
+This provides an instant visual indicator of which service dependencies are performance bottlenecks.
+
+### Low-Coverage Warnings
+
+Relationships with fewer calls than `LowCoverageThreshold` (default: 3) are rendered with **dashed arrows** (`..>`) instead of solid arrows. This highlights service paths that may not have sufficient test coverage to produce reliable statistics.
 
 ---
 
@@ -245,15 +287,20 @@ System(paymentService, "PaymentService")
 System(kafka, "Kafka")
 System(cosmosDb, "CosmosDB")
 
-Rel(webApp, orderService, "HTTP: GET, POST — 14 calls across 8 tests")
-Rel(orderService, paymentService, "HTTP: POST — 6 calls across 4 tests")
-Rel(orderService, kafka, "Publish: Publish — 3 calls across 2 tests")
-Rel(orderService, cosmosDb, "CosmosDB: Query, Upsert — 5 calls across 3 tests")
+Rel(webApp, orderService, "[[#iflow-rel-WebApp-OrderService HTTP: GET, POST]]\nP50: 42ms | P95: 120ms | P99: 250ms\n14 calls across 8 tests", $tags="#Orange")
+Rel(orderService, paymentService, "[[#iflow-rel-OrderService-PaymentService HTTP: POST]]\nP50: 150ms | P95: 400ms | P99: 500ms | 2% errors\n6 calls across 4 tests", $tags="#Red")
+Rel(orderService, kafka, "[[#iflow-rel-OrderService-Kafka Publish: Publish]]\nP50: 5ms | P95: 15ms | P99: 25ms\n3 calls across 2 tests", $tags="#Green")
+orderService ..> cosmosDb : "[[#iflow-rel-OrderService-CosmosDB CosmosDB: Query, Upsert]]\nP50: 8ms | P95: 20ms | P99: 40ms\n2 calls across 1 tests"
 
 @enduml
 ```
 
-This diagram is derived entirely from actual test HTTP traffic and event tracking — it cannot drift from reality as long as your tests pass.
+In this example:
+- The **Kafka** arrow is **green** (P95 < 50ms)
+- The **OrderService → WebApp** arrow is **orange** (P95 50–200ms)
+- The **PaymentService** arrow is **red** (P95 > 200ms) with error rate shown
+- The **CosmosDB** arrow is **dashed** (only 2 calls, below the low-coverage threshold of 3)
+- All labels are **clickable** and open relationship flow popups
 
 ---
 
@@ -341,7 +388,9 @@ The component diagram feature has **negligible performance impact**:
 
 4. **Static data** — The component diagram is generated from `RequestResponseLogger.RequestAndResponseLogs`, which is a static concurrent queue. In test runs where the queue is shared across frameworks or assemblies, all interactions are included.
 
-5. **No rendered image** — The current implementation outputs raw PlantUML source. You can paste it into [plantuml.com](https://www.plantuml.com/plantuml/uml/) or use a PlantUML VS Code extension to render it visually.
+5. **Browser SVG rendering** — When `PlantUmlRendering.BrowserJs` is used (the default), the component diagram is rendered as an interactive SVG with clickable links and focus mode. When using `PlantUmlRendering.Server`, the diagram is rendered as a static `<img>` tag.
+
+6. **Deprecated Gantt** — `InternalFlowRenderer.RenderGantt()` and `ComponentFlowSegmentBuilder.BuildSystemSegment()` are marked `[Obsolete]`. They have been replaced by the per-test flame chart and performance summary table.
 
 ---
 
@@ -355,10 +404,11 @@ public static ComponentRelationship[] ExtractRelationships(
     IEnumerable<RequestResponseLog> logs,
     Func<string, bool>? participantFilter = null);
 
-// Generate C4 PlantUML from relationships
+// Generate C4 PlantUML from relationships (with optional stats)
 public static string GeneratePlantUml(
     ComponentRelationship[] relationships,
-    ComponentDiagramOptions? options = null);
+    ComponentDiagramOptions? options = null,
+    Dictionary<string, RelationshipStats>? stats = null);
 ```
 
 ### `ComponentDiagramReportGenerator` (static class)
@@ -367,7 +417,36 @@ public static string GeneratePlantUml(
 // Generate the .puml and .html report files
 public static ComponentDiagramResult GenerateComponentDiagramReport(
     IEnumerable<RequestResponseLog> logs,
-    ComponentDiagramOptions? options = null);
+    ReportConfigurationOptions reportOptions,
+    Dictionary<string, InternalFlowSegment>? perBoundarySegments = null,
+    Dictionary<string, InternalFlowSegment>? wholeTestSegments = null);
+```
+
+### `ComponentDiagramDiffer` (static class)
+
+```csharp
+// Compare two sets of relationships to detect changes
+public static DiffResult Compare(
+    ComponentRelationship[] baseline,
+    ComponentRelationship[] current,
+    Dictionary<string, RelationshipStats>? baselineStats = null,
+    Dictionary<string, RelationshipStats>? currentStats = null);
+
+// Generate a PlantUML diagram highlighting the diff
+public static string GenerateDiffPlantUml(DiffResult diff, string title = "Component Diagram Diff");
+```
+
+### `DiffResult` (record)
+
+```csharp
+public record DiffResult(
+    ComponentRelationship[] Added,
+    ComponentRelationship[] Removed,
+    ComponentRelationship[] Unchanged,
+    string[] NewServices,
+    string[] RemovedServices,
+    StatsChange[] Regressions,
+    StatsChange[] Improvements);
 ```
 
 ### `ComponentDiagramResult` (record)
@@ -405,6 +484,8 @@ public record ComponentDiagramOptions
     public bool ShowRelationshipFlows { get; set; } = true;
     public InternalFlowDiagramStyle RelationshipFlowStyle { get; set; } = InternalFlowDiagramStyle.ActivityDiagram;
     public bool ShowSystemFlameChart { get; set; } = true;
+    public int LowCoverageThreshold { get; set; } = 3;
+    public int MaxFlameChartTests { get; set; } = 50;
 }
 ```
 
