@@ -26,6 +26,8 @@ builder.ConfigureTestServices(services =>
 
 This registers `MessageTracker` as a singleton in DI, along with `IHttpContextAccessor` (needed to read test-tracking headers from the current request context).
 
+> **If your tests trigger behaviour via non-HTTP entry points** (service bus messages, background jobs, etc.), you should also pass the `testInfoFallback` parameter. See [Tracking Outside HTTP Request Context](#tracking-outside-http-request-context-testinfofallback) below.
+
 ### Usage
 
 Inject `MessageTracker` into any fake or stub that simulates publishing or sending messages. Call `TrackMessageRequest` when the message is sent, and `TrackMessageResponse` when the publish completes:
@@ -80,35 +82,41 @@ services.TrackMessagesForDiagrams(
     serializerOptions: new JsonSerializerOptions { WriteIndented = true });
 ```
 
-### HttpContext Null Guard
+### Tracking Outside HTTP Request Context (testInfoFallback)
 
-`MessageTracker` reads test-tracking headers from `IHttpContextAccessor.HttpContext`. If a message is published **outside of an HTTP request context** — e.g. during hosted service startup, background task processing, or test fixture setup — `HttpContext` will be `null` and `MessageTracker` will throw a `NullReferenceException`.
+`MessageTracker` reads test-tracking headers from `IHttpContextAccessor.HttpContext` to determine which test a tracked message belongs to. This works when the message is published **during** HTTP request processing (e.g. your API receives a request and publishes an event as a side-effect).
 
-If your messaging infrastructure can fire outside of request processing, guard the tracking calls:
+However, if a message is published **outside of an HTTP request context** — e.g. triggered by a service bus message, during hosted service startup, background task processing, or test fixture setup — `HttpContext` will be `null` and there are no test-tracking headers to read.
 
+**This is a common scenario in Function-based or event-driven architectures** where tests send service bus messages directly (not via HTTP), and the function handler may publish outbound messages or interact with other services. Without configuration, these interactions will silently fail to be tracked, resulting in **missing diagrams**.
+
+To handle this, pass a `testInfoFallback` delegate when registering `MessageTracker`. This delegate is called whenever `HttpContext` is unavailable:
+
+**xUnit 3:**
 ```csharp
-public Task PublishAsync(OrderCreatedEvent @event)
+builder.ConfigureTestServices(services =>
 {
-    if (_httpContextAccessor.HttpContext is not null)
-    {
-        var correlationId = _tracker.TrackMessageRequest(
-            protocol: "Send (Event Protocol)",
-            destinationName: "Order Service",
-            destinationUri: new Uri("event://order-service/order_events"),
-            payload: @event);
-
-        _tracker.TrackMessageResponse(
-            protocol: "Send (Event Protocol)",
-            destinationName: "Order Service",
-            destinationUri: new Uri("event://order-service/order_events"),
-            requestResponseId: correlationId);
-    }
-
-    return Task.CompletedTask;
-}
+    services.TrackDependenciesForDiagrams(new XUnitTestTrackingMessageHandlerOptions { ... });
+    services.TrackMessagesForDiagrams(
+        callingServiceName: "My API",
+        testInfoFallback: () => (
+            TestContext.Current.Test!.TestDisplayName,
+            TestContext.Current.Test.UniqueID));
+});
 ```
 
-This also applies when subscribing to messaging framework events (e.g. `sender.MessagePublished += ...`). Messages published during background processing or startup would be tracked but attributed to no test, producing corrupt diagram data.
+**xUnit 2:**
+```csharp
+services.TrackMessagesForDiagrams(
+    callingServiceName: "My API",
+    testInfoFallback: () => (
+        XUnitTestTrackingAttribute.CurrentTestName!,
+        XUnitTestTrackingAttribute.CurrentTestId!));
+```
+
+**Resolution order:** `MessageTracker` first attempts to read headers from `HttpContext`. If `HttpContext` is `null` (or the test-tracking headers are missing), it falls back to the `testInfoFallback` delegate. If neither is available, it throws an `InvalidOperationException` with a descriptive message.
+
+> **When is this needed?** If your tests trigger behaviour via non-HTTP entry points (service bus messages, background jobs, timers) and the handler publishes messages or calls downstream services that are tracked via `MessageTracker`, you **must** provide `testInfoFallback` — otherwise those interactions will not appear in the diagrams.
 
 ---
 
