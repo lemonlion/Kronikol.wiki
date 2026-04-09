@@ -23,12 +23,13 @@ new ReportConfigurationOptions
     PlantUmlTheme = "spacelab",
     PlantUmlImageFormat = PlantUmlImageFormat.Png,
     DiagramFormat = DiagramFormat.PlantUml,   // Or DiagramFormat.Mermaid — see wiki
-    PlantUmlRendering = PlantUmlRendering.Server, // Or PlantUmlRendering.BrowserJs or PlantUmlRendering.Local — see wiki. Ignored when DiagramFormat is Mermaid.
+    PlantUmlRendering = PlantUmlRendering.Server, // Or BrowserJs, Local, or NodeJs — see wiki. Ignored when DiagramFormat is Mermaid.
     LocalDiagramRenderer = null,         // Set to IkvmPlantUmlRenderer.Render when using PlantUmlRendering.Local
     LocalDiagramImageDirectory = null,    // Set to e.g. "Reports/images" when using local file-based rendering
     WriteCiSummary = false,              // Set to true to write CI summary — see CI Summary Integration wiki page
     MaxCiSummaryDiagrams = 10,           // Max diagrams in CI summary
     WriteCiSummaryInteractiveHtml = false, // Set to true for self-contained HTML with client-side PlantUML rendering
+    CiSummaryPlantUmlRendering = PlantUmlRendering.BrowserJs, // Or NodeJs for offline inline SVG rendering — see CI Summary Integration wiki page
     InlineSvgRendering = false,           // Embeds SVG inline instead of <img> tags — see Inline SVG Rendering wiki page
     InternalFlowTracking = true,          // Enables interactive internal flow popups — see Internal Flow Tracking wiki page
     InternalFlowDisplay = InternalFlowDisplay.Popup,
@@ -70,7 +71,7 @@ new ReportConfigurationOptions
 | `PlantUmlTheme` | `string?` | `null` | Name of a [PlantUML theme](https://plantuml.com/theme) to apply to all generated diagrams. When set, a `!theme <name>` directive is injected after `@startuml`. Browse available themes at the [PlantUML Theme Gallery](https://the-lum.github.io/puml-themes-gallery/). See [[Diagram Customisation#PlantUML Themes]]. |
 | `PlantUmlImageFormat` | `PlantUmlImageFormat` | `Png` | Image format for rendered diagrams. `Png` (default) produces raster images; `Svg` produces scalable vector images. `Base64Png` and `Base64Svg` embed images inline as data URIs (requires `LocalDiagramRenderer`). Controls the URL path segment (`/png/` or `/svg/`) when using a remote server. See [[PlantUML Server Configuration]] and [[Integration PlantUML IKVM]]. |
 | `DiagramFormat` | `DiagramFormat` | `PlantUml` | Output format for sequence diagrams. `PlantUml` (default) generates PlantUML diagrams. `Mermaid` generates Mermaid diagrams rendered client-side by mermaid.js. See [[Mermaid Output]]. |
-| `PlantUmlRendering` | `PlantUmlRendering` | `Server` | How PlantUML diagrams are rendered. `Server` (default) uses a remote PlantUML server. `BrowserJs` renders client-side in the browser via the PlantUML TeaVM JS engine. `Local` renders in-process via IKVM (requires `LocalDiagramRenderer`). **Ignored when `DiagramFormat` is `Mermaid`.** See [[PlantUML Browser Rendering]] and [[Integration PlantUML IKVM]]. |
+| `PlantUmlRendering` | `PlantUmlRendering` | `Server` | How PlantUML diagrams are rendered. `Server` (default) uses a remote PlantUML server. `BrowserJs` renders client-side in the browser via the PlantUML TeaVM JS engine. `Local` renders in-process via IKVM (requires `LocalDiagramRenderer`). `NodeJs` renders locally via Node.js — see [[CI Summary Integration#nodejs-rendering]]. **Ignored when `DiagramFormat` is `Mermaid`.** See [[PlantUML Browser Rendering]] and [[Integration PlantUML IKVM]]. |
 | `LocalDiagramRenderer` | `Func<string, PlantUmlImageFormat, byte[]>?` | `null` | Function that renders PlantUML text to image bytes locally. Required when `PlantUmlRendering` is `Local`. Use `IkvmPlantUmlRenderer.Render` from the `TestTrackingDiagrams.PlantUml.Ikvm` package. See [[Integration PlantUML IKVM]]. |
 | `LocalDiagramImageDirectory` | `string?` | `null` | Directory where locally rendered image files are saved. Required when using `LocalDiagramRenderer` with `Png` or `Svg` format. Typically set to a subfolder like `Reports/images`. Not needed for `Base64Png`/`Base64Svg`. |
 | `GenerateComponentDiagram` | `bool` | `false` | When `true`, generates a C4-style component diagram aggregating all tracked interactions across the test suite. Produces `ComponentDiagram.puml` and `ComponentDiagram.html` files alongside existing reports. See [[Component Diagrams]]. |
@@ -94,3 +95,4 @@ new ReportConfigurationOptions
 | `WriteCiSummary` | `bool` | `false` | When `true`, generates a Markdown CI summary and writes it to the detected CI platform (GitHub Actions or Azure DevOps). The summary is also saved to `Reports/CiSummary.md`. See [[CI Summary Integration]]. |
 | `MaxCiSummaryDiagrams` | `int` | `10` | Maximum number of sequence diagrams to include in the CI summary. When failing: caps the number of failed scenarios shown. When passing: caps the number of showcase diagrams. See [[CI Summary Integration]]. |
 | `WriteCiSummaryInteractiveHtml` | `bool` | `false` | When `true` (and `WriteCiSummary` is `true`), generates `Reports/CiSummaryInteractive.html` — a self-contained HTML file with client-side PlantUML rendering via the PlantUML JS engine. See [[CI Summary Integration]]. |
+| `CiSummaryPlantUmlRendering` | `PlantUmlRendering` | `BrowserJs` | How diagrams in the CI summary are rendered. `NodeJs` renders locally via Node.js and embeds inline base64 SVGs (recommended for CI). `Local` uses IKVM (requires `LocalDiagramRenderer`). `Server`/`BrowserJs` use PlantUML server URLs. See [[CI Summary Integration#nodejs-rendering]]. |

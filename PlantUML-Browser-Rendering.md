@@ -93,6 +93,7 @@ Consider other options when:
 - **No internet at viewing time** — The CDN scripts need to be fetched on first page load. Use `PlantUmlRendering.Local` with `Base64Png`/`Base64Svg` for fully offline reports
 - **You prefer Mermaid syntax** — Use `DiagramFormat.Mermaid` for native GitHub/Azure DevOps rendering in Markdown
 - **You need pre-rendered images** — Use `PlantUmlRendering.Server` or `PlantUmlRendering.Local` for `<img>` tags that don't require JavaScript
+- **CI summary rendering** — Use `CiSummaryPlantUmlRendering = PlantUmlRendering.NodeJs` to render diagrams as inline base64 SVGs via Node.js, with no server dependency. See [[CI Summary Integration#nodejs-rendering]]
 
 > **Note:** `PlantUmlRendering` only applies when `DiagramFormat = DiagramFormat.PlantUml`. When `DiagramFormat = DiagramFormat.Mermaid`, `PlantUmlRendering` is silently ignored — diagrams are always rendered client-side by mermaid.js.
 
