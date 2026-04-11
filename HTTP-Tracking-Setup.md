@@ -62,6 +62,8 @@ This registers:
 >     },
 > });
 > ```
+>
+> See also: [[Tracking Dependencies — Gotcha: HTTP Calls During HttpClient Construction|Tracking-Dependencies#gotcha-http-calls-triggered-during-httpclient-construction]] for a related pitfall when HTTP calls are made during `HttpClient` construction (not just app startup).
 
 ## Non-HttpClient Dependencies
 

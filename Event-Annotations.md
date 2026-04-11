@@ -118,6 +118,8 @@ services.TrackMessagesForDiagrams(
 
 > **When is this needed?** If your tests trigger behaviour via non-HTTP entry points (service bus messages, background jobs, timers) and the handler publishes messages or calls downstream services that are tracked via `MessageTracker`, you **must** provide `testInfoFallback` — otherwise those interactions will not appear in the diagrams.
 
+> See also: [[Tracking Dependencies — Gotcha: HTTP Calls During HttpClient Construction|Tracking-Dependencies#gotcha-http-calls-triggered-during-httpclient-construction]] for a similar scenario affecting `TestTrackingMessageHandler` when HTTP calls occur during `HttpClient` construction.
+
 ---
 
 ## When to Use MessageTracker vs TestTrackingMessageHandler
