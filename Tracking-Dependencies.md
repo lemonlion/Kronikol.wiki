@@ -740,6 +740,49 @@ services.AddSingleton<IHttpMessageHandlerBuilderFilter, TestTrackingBuilderFilte
 public HttpClientInterceptionFilter InterceptionFilter => _interceptionFilter!;
 ```
 
+### Gotcha: HTTP Calls Triggered During `HttpClient` Construction
+
+Some projects use `IOptionsMonitor<HttpClientFactoryOptions>` (or `IConfigureOptions<HttpClientFactoryOptions>`) to dynamically configure named `HttpClient` instances at construction time — for example, fetching a service's base URL from a configuration API before the client is used.
+
+When your `IHttpMessageHandlerBuilderFilter` sets `builder.PrimaryHandler = new TestTrackingMessageHandler(...)` with an interception handler (e.g. `MockHttpMessageHandler`) as `InnerHandler`, this creates the handler chain:
+
+```
+TestTrackingMessageHandler → MockHttpMessageHandler → (intercepts)
+```
+
+This works during normal test execution. But if the `Configure` method itself makes HTTP calls (e.g. to resolve a base URL from a reference data service), those calls also flow through this same handler chain. The problem:
+
+1. **No `HttpContext` exists** — `IHttpClientFactory` constructs the `HttpClient` when it's first requested from DI, which may happen during test setup, fixture initialisation, or hosted service startup — not during an HTTP request.
+2. **`TestTrackingMessageHandler` reads `IHttpContextAccessor`** to identify the current test. With no `HttpContext`, the tracking handler may fail or silently swallow the error.
+3. **Interception fallback breaks** — If the construction-time HTTP call doesn't match a registered interceptor (e.g. because the URL has a dynamic suffix), the `OnMissingRegistration` handler returns a 404. Normally the app code would retry with a fallback URL. But because the 404 response also passes through `TestTrackingMessageHandler` (which can't identify the test), the fallback flow may not complete correctly.
+
+> **General principle:** When `TestTrackingMessageHandler` is the `PrimaryHandler` and interception is the `InnerHandler`, ensure that all HTTP calls made during `HttpClient` construction are fully handled by the interception layer. Any unmatched request that falls through to `OnMissingRegistration` will produce a response that `TestTrackingMessageHandler` tries to track — and if there's no `HttpContext`, that tracking attempt can interfere with the app's error-handling or retry logic.
+
+**Solution:** Handle the dynamic URL pattern at the interception level, before the response reaches `TestTrackingMessageHandler`. Use `OnMissingRegistration` on the `HttpClientInterceptorOptions` to strip the dynamic suffix and resolve against the base interceptor:
+
+```csharp
+interceptor.ThrowOnMissingRegistration = false;
+interceptor.OnMissingRegistration = async (req) =>
+{
+    var path = req.RequestUri?.AbsolutePath ?? string.Empty;
+
+    // Strip dynamic suffixes (e.g. _{organisationUnitId}) and
+    // retry against the base interceptor registration
+    if (path.StartsWith("/external-configuration/") && path.Contains('_'))
+    {
+        var basePath = path[..path.IndexOf('_')];
+        var baseUri = new UriBuilder(req.RequestUri!) { Path = basePath }.Uri;
+        var baseRequest = new HttpRequestMessage(req.Method, baseUri);
+        var response = await interceptor.GetResponseAsync(baseRequest, default);
+        if (response is not null) return response;
+    }
+
+    return new HttpResponseMessage(System.Net.HttpStatusCode.NotFound);
+};
+```
+
+This ensures the interception layer returns a 200 for the suffixed URL directly, so the response never triggers the tracking handler's test-identification logic with a missing `HttpContext`.
+
 ---
 
 ## Quick Reference: Choosing the Right Approach
