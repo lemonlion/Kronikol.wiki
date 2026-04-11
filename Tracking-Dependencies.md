@@ -758,7 +758,7 @@ This works during normal test execution. But if the `Configure` method itself ma
 
 > **General principle:** When `TestTrackingMessageHandler` is the `PrimaryHandler` and interception is the `InnerHandler`, ensure that all HTTP calls made during `HttpClient` construction are fully handled by the interception layer. Any unmatched request that falls through to `OnMissingRegistration` will produce a response that `TestTrackingMessageHandler` tries to track — and if there's no `HttpContext`, that tracking attempt can interfere with the app's error-handling or retry logic.
 
-**Solution:** Handle the dynamic URL pattern at the interception level, before the response reaches `TestTrackingMessageHandler`. Use `OnMissingRegistration` on the `HttpClientInterceptorOptions` to strip the dynamic suffix and resolve against the base interceptor:
+**Solution:** Handle unmatched URLs at the interception level, before the response reaches `TestTrackingMessageHandler`. Use `OnMissingRegistration` on the `HttpClientInterceptorOptions` to catch requests that don't have an exact interceptor match and resolve them yourself:
 
 ```csharp
 interceptor.ThrowOnMissingRegistration = false;
@@ -766,11 +766,17 @@ interceptor.OnMissingRegistration = async (req) =>
 {
     var path = req.RequestUri?.AbsolutePath ?? string.Empty;
 
-    // Strip dynamic suffixes (e.g. _{organisationUnitId}) and
-    // retry against the base interceptor registration
-    if (path.StartsWith("/external-configuration/") && path.Contains('_'))
+    // ──────────────────────────────────────────────────────────────────
+    // YOUR LOGIC HERE: Match whatever URL pattern your app constructs
+    // at HttpClient build time. The example below is illustrative —
+    // adapt it to whatever your Configure method actually requests.
+    // The goal is to return a valid response so it never falls through
+    // to TestTrackingMessageHandler with no HttpContext.
+    // ──────────────────────────────────────────────────────────────────
+    if (path.StartsWith("/some-config-endpoint/"))
     {
-        var basePath = path[..path.IndexOf('_')];
+        // e.g. normalise a dynamic URL variant back to a registered base URL
+        var basePath = "/some-config-endpoint/default";
         var baseUri = new UriBuilder(req.RequestUri!) { Path = basePath }.Uri;
         var baseRequest = new HttpRequestMessage(req.Method, baseUri);
         var response = await interceptor.GetResponseAsync(baseRequest, default);
