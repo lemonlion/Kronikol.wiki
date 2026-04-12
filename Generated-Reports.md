@@ -27,6 +27,52 @@ Both HTML reports include:
 - **Click-to-reveal PlantUML** — Click any diagram image to reveal the raw PlantUML code behind it.
 - **Feature grouping** — Tests are grouped by feature (test class / story title / feature file).
 - **Context menu** — Right-click any diagram (SVG, flame chart, or call tree) for copy/save options including PNG, SVG, and diagram source. See [[Inline SVG Rendering]] for details.
+- **Status filter** — Toggle buttons for each `ScenarioResult` value to show/hide scenarios by status.
+- **Category filter** — When scenarios have categories, filter by category (LightBDD, ReqNRoll).
+
+### Scenario Result Statuses
+
+Each scenario and step is assigned a `ScenarioResult` status. The report renders each status with a colour-coded circular icon:
+
+| Status | Icon | Colour | Meaning |
+|---|---|---|---|
+| `Passed` | ✓ | Green (`#1daf26`) | Ran and succeeded |
+| `Failed` | ✗ | Red (`#cc0000`) | Assertion or runtime failure |
+| `Skipped` | ? | Grey (`#949494`) | Deliberately excluded (attribute, filter, inconclusive) |
+| `Bypassed` | ~ | Blue (`#2e7bff`) | Step body ran, developer opted out; execution continues (LightBDD only) |
+| `SkippedAfterFailure` | ! | Yellow (`#fbc800`) | Cascading non-execution after a prior step failure |
+
+**Gradient icon:** When a parent step has `Passed` status but contains any `Bypassed` descendant sub-steps, its icon displays a green-to-blue gradient (✓ with `linear-gradient(135deg, #1daf26, #2e7bff)`). This bubbles up recursively through all ancestor levels, indicating that the composite step succeeded overall but contained bypassed sub-steps.
+
+### Framework Status Mappings
+
+Each framework adapter maps its native statuses to `ScenarioResult`:
+
+| Framework | Native Status | → `ScenarioResult` |
+|---|---|---|
+| **xUnit v2/v3** | Passed | `Passed` |
+| | Failed | `Failed` |
+| | Skipped / NotRun | `Skipped` |
+| **NUnit 4** | Passed / Warning | `Passed` |
+| | Failed | `Failed` |
+| | Skipped / Inconclusive | `Skipped` |
+| **MSTest** | Passed | `Passed` |
+| | Failed / Error / Timeout / Aborted | `Failed` |
+| | Inconclusive / InProgress / NotRunnable / Unknown | `Skipped` |
+| **BDDfy** | Passed | `Passed` |
+| | Failed | `Failed` |
+| | Inconclusive / NotImplemented | `Skipped` |
+| | NotExecuted | `SkippedAfterFailure` |
+| **ReqNRoll** | OK | `Passed` |
+| | TestError / BindingError | `Failed` |
+| | UndefinedStep / StepDefinitionPending / Skipped | `Skipped` |
+| **LightBDD** | Passed | `Passed` |
+| | Failed | `Failed` |
+| | Bypassed | `Bypassed` |
+| | Ignored (scenario level) | `Skipped` |
+| | Ignored (step level, after prior failure) | `SkippedAfterFailure` |
+| | Ignored (step level, no prior failure) | `Skipped` |
+| | NotRun | `SkippedAfterFailure` |
 
 ---
 
