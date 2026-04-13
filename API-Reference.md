@@ -53,7 +53,7 @@
 | `CiArtifactPublisher` | Static class; `Publish(reportFilePaths, environment, artifactName, retentionDays)` publishes report files as CI artifacts (`##vso[artifact.upload]` for Azure DevOps, `$GITHUB_OUTPUT` for GitHub Actions). See [[CI Artifact Upload]]. |
 | `Feature` | Record: `DisplayName`, `Endpoint?`, `Scenarios[]`. |
 | `Scenario` | Record: `Id`, `DisplayName`, `IsHappyPath`, `Result`, `ErrorMessage?`, `ErrorStackTrace?`. |
-| `ScenarioResult` | Enum: `Passed`, `Failed`, `Skipped`, `Bypassed`, `SkippedAfterFailure`. `Bypassed` is LightBDD-specific (step body ran, developer opted out). `SkippedAfterFailure` indicates cascading non-execution after a prior step failure. |
+| `ExecutionResult` | Enum: `Passed`, `Failed`, `Skipped`, `Bypassed`, `SkippedAfterFailure`. `Bypassed` is LightBDD-specific (step body ran, developer opted out). `SkippedAfterFailure` indicates cascading non-execution after a prior step failure. |
 | `RequestResponseMetaType` | Enum: `Default`, `Event`. Logs with `Event` meta type receive special styling in diagrams (light-blue background, rounded corners). |
 | `TestTrackingHttpHeaders` | Constants for tracking HTTP headers (`test-tracking-ignore`, `test-tracking-current-test-name`, etc.). |
 
@@ -67,7 +67,7 @@ Each integration package provides the same set of framework-specific types:
 | `ServiceCollectionExtensions.TrackDependenciesForDiagrams()` | Registers tracking services in DI. |
 | `WebApplicationFactoryExtensions.CreateTestTrackingClient()` | Creates an `HttpClient` with the tracking handler attached. |
 | `TrackingDiagramOverride` | Framework-specific wrapper that auto-resolves the test ID from the current test context. |
-| `[Framework]ReportGenerator` | Generates reports using framework-specific test metadata (xUnit `ITestContext`, NUnit `TestContext`, BDDfy scenarios, ReqNRoll scenarios). |
+| `[Framework]ReportGenerator` | Generates reports using framework-specific test metadata (xUnit `ITestContext`, NUnit `TestContext`, TUnit `TestContext`, BDDfy scenarios, ReqNRoll scenarios). |
 
 **BDDfy-specific:**
 

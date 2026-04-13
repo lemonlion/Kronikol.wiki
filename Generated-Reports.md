@@ -27,7 +27,7 @@ Both HTML reports include:
 - **Click-to-reveal PlantUML** — Click any diagram image to reveal the raw PlantUML code behind it.
 - **Feature grouping** — Tests are grouped by feature (test class / story title / feature file).
 - **Context menu** — Right-click any diagram (SVG, flame chart, or call tree) for copy/save options including PNG, SVG, and diagram source. See [[Inline SVG Rendering]] for details.
-- **Status filter** — Toggle buttons for each `ScenarioResult` value to show/hide scenarios by status.
+- **Status filter** — Toggle buttons for each `ExecutionResult` value to show/hide scenarios by status.
 - **Category filter** — When scenarios have categories, filter by category with AND/OR toggle (LightBDD, ReqNRoll).
 - **Pie chart** — A donut chart showing the pass/fail/skip/bypass breakdown with a pass rate percentage in the centre (FeaturesReport only).
 - **Duration columns** — Feature summary table includes Duration, Avg, and Longest columns when scenario durations are available.
@@ -38,9 +38,9 @@ Both HTML reports include:
 - **Rules grouping** — Scenarios with a `Rule` property are grouped under a collapsible rule heading.
 - **Examples / Scenario Outline tables** — Scenarios sharing an `OutlineId` are rendered as examples tables with parameter columns and per-row status icons.
 
-### Scenario Result Statuses
+### Execution Result Statuses
 
-Each scenario and step is assigned a `ScenarioResult` status. The report renders each status with a colour-coded circular icon. See [Framework Status Mappings](#framework-status-mappings) below for full details on what each status renders as, its tooltip text, and which native framework statuses produce it.
+Each scenario and step is assigned an `ExecutionResult` status. The report renders each status with a colour-coded circular icon. See [Framework Status Mappings](#framework-status-mappings) below for full details on what each status renders as, its tooltip text, and which native framework statuses produce it.
 
 | Status | Icon | Colour | Meaning |
 |---|---|---|---|
@@ -61,22 +61,49 @@ This bubbles up recursively through all ancestor levels. `Skipped` takes priorit
 
 ### Framework Status Mappings
 
-Each framework adapter maps its native statuses to TTD's `ScenarioResult` enum. The table below shows each TTD status, its meaning, and which native statuses from each framework produce it.
+Each framework adapter maps its native statuses to TTD's `ExecutionResult` enum. The tables below show which native statuses from each framework produce each TTD status, split by scenario level and step level.
 
-| TTD Status | Icon | Colour | Description | xUnit v2 | xUnit v3 | NUnit 4 | MSTest | BDDfy | ReqNRoll | LightBDD |
-|---|---|---|---|---|---|---|---|---|---|---|
-| `Passed` | ✓ | Green (`#1daf26`) | All assertions in this step passed | `ITestPassed` | `Passed` | `Passed`, `Warning` | `Passed` | `Passed` | `OK` | `Passed` |
-| `Failed` | ✗ | Red (`#cc0000`) | This step threw an exception or an assertion failed | `ITestFailed` | `Failed` | `Failed` | `Failed`, `Error`, `Timeout`, `Aborted` | `Failed` | `TestError`, `BindingError` | `Failed` |
-| `Skipped` | Ø | Grey (`#949494`) | This step did not execute because it was intentionally skipped, either at the scenario level, or at the step level. In the latter case the skip also prevented execution of subsequent steps | `ITestSkipped` | `Skipped`, `NotRun` | `Skipped`, `Inconclusive` | `Inconclusive`, `InProgress`, `NotRunnable`, `Unknown` | `Inconclusive`, `NotImplemented`, `NotExecuted` | `UndefinedStep`, `StepDefinitionPending`, `Skipped` | `Ignored`¹, `NotRun`² |
-| `Bypassed` | ↷ | Blue (`#2e7bff`) | Some or all of the logic in this step was intentionally skipped over without preventing execution of subsequent steps | — | — | — | — | — | — | `Bypassed` |
-| `SkippedAfterFailure` | ! | Yellow (`#fbc800`) | This step was never reached because an earlier step failed | — | — | — | — | — | — | `Ignored`³, `NotRun`⁴ |
+#### Scenario-Level Mappings
 
-**LightBDD footnotes** — LightBDD's `Ignored` and `NotRun` map to different TTD statuses depending on context:
+These mappings determine the overall status icon shown next to each scenario in the report. Every framework provides scenario-level statuses.
 
-1. **`Ignored` → `Skipped`**: When the entire scenario is skipped, or when the step is ignored at step-level but no prior step has failed
-2. **`NotRun` → `Skipped`**: Only when the entire scenario was skipped at scenario level
-3. **`Ignored` → `SkippedAfterFailure`**: When the step is ignored at step-level and a prior step in the same scenario has already failed
-4. **`NotRun` → `SkippedAfterFailure`**: When the scenario was not skipped (i.e. a prior failure prevented this step from running)
+| TTD Status | Icon | Colour | Description | xUnit v2 | xUnit v3 | NUnit 4 | MSTest | TUnit | BDDfy | ReqNRoll | LightBDD |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `Passed` | ✓ | Green | All assertions passed | `ITestPassed` | `Passed` | `Passed`, `Warning` | `Passed` | `Passed` | `Passed` | `OK` | `Passed` |
+| `Failed` | ✗ | Red | An assertion or runtime failure occurred | `ITestFailed` | `Failed` | `Failed` | `Failed`, `Error`, `Timeout`, `Aborted` | `Failed`, `Timeout` | `Failed` | `TestError`, `BindingError` | `Failed` |
+| `Skipped` | Ø | Grey | Either the entire test did not run (e.g. a skip attribute or filter excluded it), or a step was skipped at runtime which also prevented all subsequent steps from executing | `ITestSkipped` | `Skipped`, `NotRun` | `Skipped`, `Inconclusive` | `Inconclusive`, `InProgress`, `NotRunnable`, `Unknown` | `Skipped`, `Cancelled` | `Inconclusive`, `NotImplemented`, `NotExecuted` | `UndefinedStep`, `StepDefinitionPending`, `Skipped` | `Ignored`, `NotRun` |
+| `Bypassed` | ↷ | Blue | Some or all of the logic in a step was intentionally skipped over at runtime without preventing execution of subsequent steps | — | — | — | — | — | — | — | `Bypassed` |
+
+> **Note:** `SkippedAfterFailure` does not apply at scenario level — it is a step-level status only. `Bypassed` is exclusive to LightBDD.
+
+#### Step-Level Mappings
+
+These mappings determine the status icon shown next to each BDD step (Given/When/Then) within a scenario. Only BDDfy, ReqNRoll, and LightBDD capture step-level statuses; the other frameworks have no step concept.
+
+| TTD Status | Icon | Colour | Description | BDDfy | ReqNRoll | LightBDD |
+|---|---|---|---|---|---|---|
+| `Passed` | ✓ | Green | All assertions in this step passed | `Passed` | `OK` | `Passed` |
+| `Failed` | ✗ | Red | This step threw an exception or an assertion failed | `Failed` | `TestError`, `BindingError` | `Failed` |
+| `Skipped` | Ø | Grey | This step did not execute because it was intentionally skipped, either at the scenario level, or at the step level. In the latter case the skip also prevented execution of subsequent steps | `Inconclusive`, `NotImplemented`, `NotExecuted`¹ | `UndefinedStep`, `StepDefinitionPending`, `Skipped`³ | `Ignored`⁵, `NotRun`⁶ |
+| `Bypassed` | ↷ | Blue | Some or all of the logic in this step was intentionally skipped over without preventing execution of subsequent steps | — | — | `Bypassed` |
+| `SkippedAfterFailure` | ! | Yellow | This step was never reached because an earlier step failed | `NotExecuted`² | `Skipped`⁴ | `Ignored`⁷, `NotRun`⁸ |
+
+**BDDfy footnotes** — BDDfy's `NotExecuted` maps to different statuses depending on whether a prior step failed:
+
+1. **`NotExecuted` → `Skipped`**: When no prior step in the scenario has failed
+2. **`NotExecuted` → `SkippedAfterFailure`**: When a prior step in the same scenario has already failed
+
+**ReqNRoll footnotes** — ReqNRoll's `Skipped` maps to different statuses depending on whether a prior step failed:
+
+3. **`Skipped` → `Skipped`**: When no prior step in the scenario has failed
+4. **`Skipped` → `SkippedAfterFailure`**: When a prior step in the same scenario has already failed
+
+**LightBDD footnotes** — LightBDD's `Ignored` and `NotRun` map to different statuses depending on both scenario-level skip state and prior step failure:
+
+5. **`Ignored` → `Skipped`**: When the entire scenario is skipped, or when no prior step has failed
+6. **`NotRun` → `Skipped`**: Only when the entire scenario was skipped at scenario level
+7. **`Ignored` → `SkippedAfterFailure`**: When the scenario was not skipped and a prior step has already failed
+8. **`NotRun` → `SkippedAfterFailure`**: When the scenario was not skipped (i.e. a prior failure prevented this step from running)
 
 ---
 
@@ -120,7 +147,7 @@ Additionally, the ReqNRoll integration automatically enhances ReqNRoll's native 
 
 Scenario data is collected via `ReqNRollScenarioCollector` during test execution. Reports are triggered from a `[AfterTestRun]` hook.
 
-### LightBDD (xUnit 2)
+### LightBDD (xUnit v2, xUnit v3 & TUnit)
 
 The LightBDD integration takes a different approach — rather than generating its own HTML, it plugs into LightBDD's native report pipeline. Report generation is configured via an extension method on `ReportWritersConfiguration`:
 

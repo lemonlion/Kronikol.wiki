@@ -61,6 +61,22 @@ Uses MSTest v3's `[AssemblyInitialize]`/`[AssemblyCleanup]` for test lifecycle m
 
 ---
 
+## TUnit
+
+**Full guide:** [[Integration TUnit]]
+
+Uses TUnit's `[Before(Test)]`/`[After(Test)]` hooks and `TestContext.Current` for test lifecycle management. TUnit uses Microsoft.Testing.Platform (not Microsoft.NET.Test.Sdk).
+
+**Key components:**
+- `DiagrammedTestRun` — Base class for assembly-level hooks; tracks `StartRunTime`/`EndRunTime` and holds a `ConcurrentQueue<TestContext>`
+- `DiagrammedComponentTest` — Base class for test classes; uses `[After(Test)]` to enqueue `TestContext` for report collection
+- `TUnitReportGenerator.CreateStandardReportsWithDiagrams()` — Generates all three report files
+- `[HappyPath]` and `[Endpoint("/path")]` attributes (TUnit `CategoryAttribute` and `PropertyAttribute` based)
+
+> **Note:** TUnit test projects require `<OutputType>Exe</OutputType>` in the csproj — this is handled automatically by the TUnit meta package.
+
+---
+
 ## BDDfy + xUnit v3
 
 **Full guide:** [[Integration BDDfy xUnit3]]
@@ -106,6 +122,21 @@ BDD with LightBDD's C# scenario runner (`Runner.RunScenarioAsync(given => ..., w
 > **Note:** Uses `[assembly: TestPipelineStartup(typeof(ConfiguredLightBddScope))]` instead of the xUnit v2 scope attribute. Requires `<OutputType>Exe</OutputType>` in the test project's csproj.
 
 > **Note:** Requires `[assembly: ClassCollectionBehavior(AllowTestParallelization = false)]`.
+
+---
+
+## LightBDD + TUnit
+
+**Full guide:** [[Integration LightBDD TUnit]]
+
+BDD with LightBDD's C# scenario runner (`Runner.RunScenarioAsync(given => ..., when => ..., then => ...)`). Uses TUnit as the test runner.
+
+**Key components:**
+- `ReportWritersConfiguration.CreateStandardReportsWithDiagrams()` — Fluent extension for LightBDD's report writer pipeline
+- `LightBddTestTrackingMessageHandlerOptions` — Auto-fetches test info from `ScenarioExecutionContext`
+- `LightBddDiagramsFetcher` — Wraps diagrams with LightBDD's `DiagramAsCode` type
+
+> **Note:** Uses `[assembly: ConfiguredLightBddScope]` with a custom `LightBddScopeAttribute` subclass. Requires `<OutputType>Exe</OutputType>` in the test project's csproj.
 
 ---
 

@@ -11,9 +11,11 @@
 * [[Integration xUnit2]]
 * [[Integration NUnit]]
 * [[Integration MSTest]]
+* [[Integration TUnit]]
 * [[Integration BDDfy xUnit3]]
 * [[Integration LightBDD xUnit2]]
 * [[Integration LightBDD xUnit3]]
+* [[Integration LightBDD TUnit]]
 * [[Integration ReqNRoll xUnit2]]
 * [[Integration ReqNRoll xUnit3]]
 
