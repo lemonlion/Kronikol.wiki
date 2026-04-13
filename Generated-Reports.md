@@ -61,32 +61,63 @@ This bubbles up recursively through all ancestor levels. `Skipped` takes priorit
 
 ### Framework Status Mappings
 
-Each framework adapter maps its native statuses to `ScenarioResult`:
+Each framework adapter maps its native statuses to TTD's `ScenarioResult` enum. The table below is organised by TTD status — showing what each status means and exactly which native framework statuses produce it.
 
-| Framework | Native Status | → `ScenarioResult` |
+#### `Passed` — Ran and succeeded
+
+| Framework | Native status |
+|---|---|
+| xUnit v2 | `ITestPassed` message |
+| xUnit v3 | `TestResult.Passed` |
+| NUnit 4 | `TestStatus.Passed`, `TestStatus.Warning` |
+| MSTest | `UnitTestOutcome.Passed` |
+| BDDfy | `Result.Passed` |
+| ReqNRoll | `ScenarioExecutionStatus.OK` |
+| LightBDD | `ExecutionStatus.Passed` |
+
+#### `Failed` — Assertion or runtime failure
+
+| Framework | Native status |
+|---|---|
+| xUnit v2 | `ITestFailed` message |
+| xUnit v3 | `TestResult.Failed` |
+| NUnit 4 | `TestStatus.Failed` |
+| MSTest | `UnitTestOutcome.Failed`, `.Error`, `.Timeout`, `.Aborted` |
+| BDDfy | `Result.Failed` |
+| ReqNRoll | `ScenarioExecutionStatus.TestError`, `.BindingError` |
+| LightBDD | `ExecutionStatus.Failed` |
+
+#### `Skipped` — Deliberately excluded; did not execute
+
+| Framework | Native status | Condition |
 |---|---|---|
-| **xUnit v2/v3** | Passed | `Passed` |
-| | Failed | `Failed` |
-| | Skipped / NotRun | `Skipped` |
-| **NUnit 4** | Passed / Warning | `Passed` |
-| | Failed | `Failed` |
-| | Skipped / Inconclusive | `Skipped` |
-| **MSTest** | Passed | `Passed` |
-| | Failed / Error / Timeout / Aborted | `Failed` |
-| | Inconclusive / InProgress / NotRunnable / Unknown | `Skipped` |
-| **BDDfy** | Passed | `Passed` |
-| | Failed | `Failed` |
-| | Inconclusive / NotImplemented / NotExecuted | `Skipped` |
-| **ReqNRoll** | OK | `Passed` |
-| | TestError / BindingError | `Failed` |
-| | UndefinedStep / StepDefinitionPending / Skipped | `Skipped` |
-| **LightBDD** | Passed | `Passed` |
-| | Failed | `Failed` |
-| | Bypassed | `Bypassed` |
-| | Ignored (scenario level) | `Skipped` |
-| | Ignored (step level, after prior failure) | `SkippedAfterFailure` |
-| | Ignored (step level, no prior failure) | `Skipped` |
-| | NotRun | `SkippedAfterFailure` |
+| xUnit v2 | `ITestSkipped` message | — |
+| xUnit v3 | `TestResult.Skipped`, `TestResult.NotRun` | — |
+| NUnit 4 | `TestStatus.Skipped`, `TestStatus.Inconclusive` | — |
+| MSTest | `UnitTestOutcome.Inconclusive`, `.InProgress`, `.NotRunnable`, `.Unknown` | — |
+| BDDfy | `Result.Inconclusive`, `Result.NotImplemented`, `Result.NotExecuted` | — |
+| ReqNRoll | `ScenarioExecutionStatus.UndefinedStep`, `.StepDefinitionPending`, `.Skipped` | — |
+| LightBDD | `ExecutionStatus.Ignored` | Scenario-level skip, **or** step-level with no prior failure |
+| LightBDD | `ExecutionStatus.NotRun` | Only when the entire scenario was skipped |
+
+#### `Bypassed` — Step logic intentionally skipped; execution continues (LightBDD only)
+
+| Framework | Native status |
+|---|---|
+| LightBDD | `ExecutionStatus.Bypassed` |
+
+No other framework produces this status. Bypassed means the step body ran but the developer opted out of its logic (e.g. a precondition was already satisfied). Unlike `Skipped`, subsequent steps still execute.
+
+#### `SkippedAfterFailure` — Cascading non-execution after a prior step failure (LightBDD only)
+
+| Framework | Native status | Condition |
+|---|---|---|
+| LightBDD | `ExecutionStatus.Ignored` | Step-level, when a prior step in the same scenario has already failed |
+| LightBDD | `ExecutionStatus.NotRun` | When the scenario was **not** skipped (i.e. a prior failure prevented this step from running) |
+
+No other framework produces this status. It distinguishes steps that were never reached due to an earlier failure from steps that were deliberately skipped.
+
+> **Note on LightBDD context-dependent mapping:** LightBDD's `Ignored` and `NotRun` statuses map to different TTD statuses depending on two flags: whether a prior step in the scenario has already failed (`priorFailure`), and whether the entire scenario was skipped at scenario level (`scenarioSkipped`). This allows the report to distinguish between "deliberately skipped" (grey Ø) and "never reached because something broke" (yellow !).
 
 ---
 
