@@ -40,7 +40,7 @@ Both HTML reports include:
 
 ### Scenario Result Statuses
 
-Each scenario and step is assigned a `ScenarioResult` status. The report renders each status with a colour-coded circular icon:
+Each scenario and step is assigned a `ScenarioResult` status. The report renders each status with a colour-coded circular icon. See [Framework Status Mappings](#framework-status-mappings) below for full details on what each status renders as, its tooltip text, and which native framework statuses produce it.
 
 | Status | Icon | Colour | Meaning |
 |---|---|---|---|
@@ -61,9 +61,19 @@ This bubbles up recursively through all ancestor levels. `Skipped` takes priorit
 
 ### Framework Status Mappings
 
-Each framework adapter maps its native statuses to TTD's `ScenarioResult` enum. The table below is organised by TTD status — showing what each status means and exactly which native framework statuses produce it.
+Each framework adapter maps its native statuses to TTD's `ScenarioResult` enum. The sections below show each TTD status — what it renders as in the report and which native framework statuses produce it.
 
-#### `Passed` — Ran and succeeded
+#### `Passed`
+
+| | |
+|---|---|
+| **Icon** | ✓ (tick) |
+| **Colour** | Green (`#1daf26`) |
+| **CSS class** | `step-status passed` |
+| **Tooltip** | "Passed — all assertions in this step passed" |
+| **Meaning** | The step or scenario ran and all assertions succeeded |
+
+**Produced by:**
 
 | Framework | Native status |
 |---|---|
@@ -75,7 +85,17 @@ Each framework adapter maps its native statuses to TTD's `ScenarioResult` enum. 
 | ReqNRoll | `ScenarioExecutionStatus.OK` |
 | LightBDD | `ExecutionStatus.Passed` |
 
-#### `Failed` — Assertion or runtime failure
+#### `Failed`
+
+| | |
+|---|---|
+| **Icon** | ✗ (cross) |
+| **Colour** | Red (`#cc0000`) |
+| **CSS class** | `step-status failed` |
+| **Tooltip** | "Failed — this step threw an exception or an assertion failed" |
+| **Meaning** | An assertion failed or an unhandled exception was thrown |
+
+**Produced by:**
 
 | Framework | Native status |
 |---|---|
@@ -87,7 +107,17 @@ Each framework adapter maps its native statuses to TTD's `ScenarioResult` enum. 
 | ReqNRoll | `ScenarioExecutionStatus.TestError`, `.BindingError` |
 | LightBDD | `ExecutionStatus.Failed` |
 
-#### `Skipped` — Deliberately excluded; did not execute
+#### `Skipped`
+
+| | |
+|---|---|
+| **Icon** | Ø |
+| **Colour** | Grey (`#949494`) |
+| **CSS class** | `step-status skipped` |
+| **Tooltip** | "Skipped — this step did not execute because it was intentionally skipped, either at the scenario level, or at the step level. In the latter case the skip also prevented execution of subsequent steps" |
+| **Meaning** | The step or scenario was deliberately excluded and did not execute |
+
+**Produced by:**
 
 | Framework | Native status | Condition |
 |---|---|---|
@@ -100,22 +130,42 @@ Each framework adapter maps its native statuses to TTD's `ScenarioResult` enum. 
 | LightBDD | `ExecutionStatus.Ignored` | Scenario-level skip, **or** step-level with no prior failure |
 | LightBDD | `ExecutionStatus.NotRun` | Only when the entire scenario was skipped |
 
-#### `Bypassed` — Step logic intentionally skipped; execution continues (LightBDD only)
+#### `Bypassed` (LightBDD only)
+
+| | |
+|---|---|
+| **Icon** | ↷ (loop arrow) |
+| **Colour** | Blue (`#2e7bff`) |
+| **CSS class** | `step-status bypassed` |
+| **Tooltip** | "Bypassed — some or all of the logic in this step was intentionally skipped over without preventing execution of subsequent steps" |
+| **Meaning** | The step body ran but the developer opted out of its logic (e.g. a precondition was already satisfied). Unlike `Skipped`, subsequent steps still execute |
+
+**Produced by:**
 
 | Framework | Native status |
 |---|---|
 | LightBDD | `ExecutionStatus.Bypassed` |
 
-No other framework produces this status. Bypassed means the step body ran but the developer opted out of its logic (e.g. a precondition was already satisfied). Unlike `Skipped`, subsequent steps still execute.
+No other framework produces this status.
 
-#### `SkippedAfterFailure` — Cascading non-execution after a prior step failure (LightBDD only)
+#### `SkippedAfterFailure` (LightBDD only)
+
+| | |
+|---|---|
+| **Icon** | ! (exclamation) |
+| **Colour** | Yellow (`#fbc800`, black text) |
+| **CSS class** | `step-status skipped-after-failure` |
+| **Tooltip** | "Skipped after failure — this step was never reached because an earlier step failed" |
+| **Meaning** | This step was never reached because a prior step in the same scenario failed. Distinguishes cascading non-execution from deliberate skips |
+
+**Produced by:**
 
 | Framework | Native status | Condition |
 |---|---|---|
 | LightBDD | `ExecutionStatus.Ignored` | Step-level, when a prior step in the same scenario has already failed |
 | LightBDD | `ExecutionStatus.NotRun` | When the scenario was **not** skipped (i.e. a prior failure prevented this step from running) |
 
-No other framework produces this status. It distinguishes steps that were never reached due to an earlier failure from steps that were deliberately skipped.
+No other framework produces this status.
 
 > **Note on LightBDD context-dependent mapping:** LightBDD's `Ignored` and `NotRun` statuses map to different TTD statuses depending on two flags: whether a prior step in the scenario has already failed (`priorFailure`), and whether the entire scenario was skipped at scenario level (`scenarioSkipped`). This allows the report to distinguish between "deliberately skipped" (grey Ø) and "never reached because something broke" (yellow !).
 
