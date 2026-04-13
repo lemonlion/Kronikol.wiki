@@ -47,7 +47,12 @@ new ReportConfigurationOptions
     GenerateComponentDiagram = true,      // Generates C4 component diagram — see Component Diagrams wiki page
     PublishCiArtifacts = false,           // Set to true to publish reports as CI artifacts — see CI Artifact Upload wiki page
     CiArtifactName = "TestReports",       // Artifact name in CI system
-    CiArtifactRetentionDays = 1           // Artifact retention in days (GitHub Actions only)
+    CiArtifactRetentionDays = 1,          // Artifact retention in days (GitHub Actions only)
+    SpecificationsShowStepNumbers = true, // Show hierarchical step numbers (1., 2., 2.1.) in Specifications
+    FeaturesReportShowStepNumbers = false, // Show step numbers in FeaturesReport (default off)
+    CustomCss = null,                     // Extra CSS injected after the default stylesheet
+    CustomFaviconBase64 = null,           // Base64 data URI for a custom favicon
+    CustomLogoHtml = null                 // Raw HTML injected before the report title (e.g. <img>)
 }
 ```
 
@@ -96,3 +101,8 @@ new ReportConfigurationOptions
 | `MaxCiSummaryDiagrams` | `int` | `10` | Maximum number of sequence diagrams to include in the CI summary. When failing: caps the number of failed scenarios shown. When passing: caps the number of showcase diagrams. See [[CI Summary Integration]]. |
 | `WriteCiSummaryInteractiveHtml` | `bool` | `false` | When `true` (and `WriteCiSummary` is `true`), generates `Reports/CiSummaryInteractive.html` — a self-contained HTML file with client-side PlantUML rendering via the PlantUML JS engine. See [[CI Summary Integration]]. |
 | `CiSummaryPlantUmlRendering` | `PlantUmlRendering` | `BrowserJs` | How diagrams in the CI summary are rendered. `NodeJs` renders locally via Node.js and embeds inline base64 SVGs (recommended for CI). `Local` uses IKVM (requires `LocalDiagramRenderer`). `Server`/`BrowserJs` use PlantUML server URLs. See [[CI Summary Integration#nodejs-rendering]]. |
+| `SpecificationsShowStepNumbers` | `bool` | `true` | When `true`, shows hierarchical step numbers (e.g. `1.`, `2.`, `2.1.`, `2.1.1.`) in the Specifications HTML report. |
+| `FeaturesReportShowStepNumbers` | `bool` | `false` | When `true`, shows hierarchical step numbers in the FeaturesReport HTML report. |
+| `CustomCss` | `string?` | `null` | Extra CSS injected in a separate `<style>` block after the default stylesheet. Allows customising report appearance without replacing the entire stylesheet. |
+| `CustomFaviconBase64` | `string?` | `null` | Base64-encoded data URI for a custom favicon. Set to e.g. `"data:image/png;base64,ABC123..."` to override the browser tab icon. |
+| `CustomLogoHtml` | `string?` | `null` | Raw HTML injected inside a `<div class="custom-logo">` before the report title `<h1>`. Useful for adding a company logo, e.g. `"<img src='data:image/png;base64,...' alt='Logo'>"`. |
