@@ -50,7 +50,14 @@ Each scenario and step is assigned a `ScenarioResult` status. The report renders
 | `Bypassed` | ↷ | Blue (`#2e7bff`) | Step body ran, developer opted out; execution continues (LightBDD only) |
 | `SkippedAfterFailure` | ! | Yellow (`#fbc800`) | Cascading non-execution after a prior step failure |
 
-**Combined icon:** When a parent step has `Passed` status but contains any `Bypassed` descendant sub-steps, its icon displays a solid blue background (✓ with `#2e7bff`). This bubbles up recursively through all ancestor levels, indicating that the composite step succeeded overall but contained bypassed sub-steps.
+**Combined icons:** When a parent step has `Passed` status but contains descendant sub-steps with `Bypassed` or `Skipped` status, the parent's icon changes to reflect this:
+
+| Descendant statuses | Parent icon | Background | Meaning |
+|---|---|---|---|
+| Any `Bypassed` (no `Skipped`) | ✓ | Blue (`#2e7bff`) | Passed overall, but some sub-steps were bypassed |
+| Any `Skipped` (regardless of `Bypassed`) | ✓ | Grey (`#949494`) | Passed overall, but some sub-steps were skipped |
+
+This bubbles up recursively through all ancestor levels. `Skipped` takes priority over `Bypassed` because skipping is a bigger deal — it is cascading and prevents execution of subsequent steps, whereas bypassed steps still allow subsequent steps to run. Note that `SkippedAfterFailure` does **not** trigger this behaviour (it has its own distinct status).
 
 ### Framework Status Mappings
 
