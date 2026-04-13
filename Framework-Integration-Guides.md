@@ -181,6 +181,23 @@ Identical to the xUnit v2 variant, but targets the xUnit v3 out-of-process runne
 
 ---
 
+## ReqNRoll + TUnit
+
+**Full guide:** [[Integration ReqNRoll TUnit]]
+
+Identical to the xUnit v3 variant, but uses TUnit as the test runner via the `Reqnroll.TUnit` package.
+
+**Key differences from xUnit v3:**
+- References `TestTrackingDiagrams.ReqNRoll.TUnit` instead of `xUnit3`
+- Uses `Reqnroll.TUnit` instead of `Reqnroll.xunit.v3`
+- Requires `<OutputType>Exe</OutputType>` and `<TestingPlatformDotnetTestSupport>true</TestingPlatformDotnetTestSupport>` in the csproj
+- Must set `<RootNamespace>` to avoid namespace collision with `TUnit.Core` (see guide for details)
+- `reqnroll.json` references `TestTrackingDiagrams.ReqNRoll.TUnit`
+
+> **ReqNRoll HTML report:** The ReqNRoll TUnit package additionally enhances ReqNRoll's native HTML report with sequence diagrams when the `html` formatter is enabled in `reqnroll.json`. This is in addition to the standard custom reports that are always generated in the Reports directory. See the [[Integration ReqNRoll xUnit2]] guide for details.
+
+---
+
 ## Extensions
 
 ### CosmosDB Extension

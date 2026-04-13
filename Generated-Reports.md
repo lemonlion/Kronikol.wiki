@@ -134,7 +134,7 @@ The YAML specifications also include the BDD steps for each scenario.
 
 Scenario data is collected automatically via `BDDfyScenarioCollector` during test execution. Reports are typically triggered from an `[AssemblyFixture]`.
 
-### ReqNRoll (xUnit v2 & v3)
+### ReqNRoll (xUnit v2, xUnit v3 & TUnit)
 
 The ReqNRoll integration provides a custom report generator that enhances both HTML reports with:
 
