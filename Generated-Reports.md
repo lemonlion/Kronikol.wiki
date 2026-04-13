@@ -65,11 +65,11 @@ Each framework adapter maps its native statuses to TTD's `ScenarioResult` enum. 
 
 | TTD Status | Icon | Colour | Description | xUnit v2 | xUnit v3 | NUnit 4 | MSTest | BDDfy | ReqNRoll | LightBDD |
 |---|---|---|---|---|---|---|---|---|---|---|
-| `Passed` | ✓ | Green (`#1daf26`) | Ran and all assertions succeeded | `ITestPassed` | `Passed` | `Passed`, `Warning` | `Passed` | `Passed` | `OK` | `Passed` |
-| `Failed` | ✗ | Red (`#cc0000`) | Assertion failed or unhandled exception | `ITestFailed` | `Failed` | `Failed` | `Failed`, `Error`, `Timeout`, `Aborted` | `Failed` | `TestError`, `BindingError` | `Failed` |
-| `Skipped` | Ø | Grey (`#949494`) | Deliberately excluded; did not execute | `ITestSkipped` | `Skipped`, `NotRun` | `Skipped`, `Inconclusive` | `Inconclusive`, `InProgress`, `NotRunnable`, `Unknown` | `Inconclusive`, `NotImplemented`, `NotExecuted` | `UndefinedStep`, `StepDefinitionPending`, `Skipped` | `Ignored`¹, `NotRun`² |
-| `Bypassed` | ↷ | Blue (`#2e7bff`) | Step body ran but logic was opted out; subsequent steps still execute | — | — | — | — | — | — | `Bypassed` |
-| `SkippedAfterFailure` | ! | Yellow (`#fbc800`) | Never reached because a prior step failed (cascading non-execution) | — | — | — | — | — | — | `Ignored`³, `NotRun`⁴ |
+| `Passed` | ✓ | Green (`#1daf26`) | All assertions in this step passed | `ITestPassed` | `Passed` | `Passed`, `Warning` | `Passed` | `Passed` | `OK` | `Passed` |
+| `Failed` | ✗ | Red (`#cc0000`) | This step threw an exception or an assertion failed | `ITestFailed` | `Failed` | `Failed` | `Failed`, `Error`, `Timeout`, `Aborted` | `Failed` | `TestError`, `BindingError` | `Failed` |
+| `Skipped` | Ø | Grey (`#949494`) | This step did not execute because it was intentionally skipped, either at the scenario level, or at the step level. In the latter case the skip also prevented execution of subsequent steps | `ITestSkipped` | `Skipped`, `NotRun` | `Skipped`, `Inconclusive` | `Inconclusive`, `InProgress`, `NotRunnable`, `Unknown` | `Inconclusive`, `NotImplemented`, `NotExecuted` | `UndefinedStep`, `StepDefinitionPending`, `Skipped` | `Ignored`¹, `NotRun`² |
+| `Bypassed` | ↷ | Blue (`#2e7bff`) | Some or all of the logic in this step was intentionally skipped over without preventing execution of subsequent steps | — | — | — | — | — | — | `Bypassed` |
+| `SkippedAfterFailure` | ! | Yellow (`#fbc800`) | This step was never reached because an earlier step failed | — | — | — | — | — | — | `Ignored`³, `NotRun`⁴ |
 
 **LightBDD footnotes** — LightBDD's `Ignored` and `NotRun` map to different TTD statuses depending on context:
 
