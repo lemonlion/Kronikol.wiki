@@ -86,3 +86,19 @@ HttpClient client = factory.CreateTestTrackingClient(
 ```
 
 This wraps the `WebApplicationFactory`'s `HttpClient` in a `TestTrackingMessageHandler` so that all calls from the test to the SUT appear in the diagrams.
+
+### Chaining with Existing DelegatingHandlers
+
+If your test suite already has custom `DelegatingHandler`s on the test-to-SUT client (e.g. a handler that waits for background processing to complete after each request), you can chain them with `TestTrackingMessageHandler` by passing both handlers to `CreateDefaultClient`:
+
+```csharp
+var trackingHandler = new TestTrackingMessageHandler(
+    new XUnit2TestTrackingMessageHandlerOptions
+    {
+        FixedNameForReceivingService = "My API"
+    });
+
+HttpClient client = factory.CreateDefaultClient(trackingHandler, new MyBackgroundWorkHandler());
+```
+
+> **Ordering:** The tracking handler should generally be **first** (outermost) so it captures the full request/response including any modifications made by subsequent handlers.

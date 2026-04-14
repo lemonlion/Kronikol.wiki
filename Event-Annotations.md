@@ -107,11 +107,12 @@ builder.ConfigureTestServices(services =>
 
 **xUnit 2:**
 ```csharp
+using TestTrackingDiagrams.Tracking;
+using TestTrackingDiagrams.xUnit2;
+
 services.TrackMessagesForDiagrams(
     callingServiceName: "My API",
-    testInfoFallback: () => (
-        XUnitTestTrackingAttribute.CurrentTestName!,
-        XUnitTestTrackingAttribute.CurrentTestId!));
+    testInfoFallback: () => XUnit2TestTrackingContext.GetCurrentTestInfo());
 ```
 
 **Resolution order:** `MessageTracker` first attempts to read headers from `HttpContext`. If `HttpContext` is `null` (or the test-tracking headers are missing), it falls back to the `testInfoFallback` delegate. If neither is available, it throws an `InvalidOperationException` with a descriptive message.
@@ -171,9 +172,13 @@ scvApi --> caller: Responded       ← no status code
 | The real production interaction is... | Use | Why |
 |---|---|---|
 | HTTP (REST API, GraphQL over HTTP, gRPC-web) | `TestTrackingMessageHandler` | Captures full HTTP semantics (method, status, headers, body) |
+| Cosmos DB | `CosmosTrackingMessageHandler` | Pre-built extension; uses `RequestResponseLogger.Log()` internally |
+| EF Core / relational database | `SqlTrackingInterceptor` | Pre-built extension; intercepts `DbCommand` |
+| Redis (StackExchange.Redis) | `RedisTrackingDatabase` | Pre-built extension; decorates `IDatabase` |
 | Kafka event / message | `MessageTracker` | No HTTP involved; protocol is Kafka |
 | RabbitMQ / SNS / SQS message | `MessageTracker` | No HTTP involved; protocol is the message broker |
 | EventGrid / Azure Service Bus notification | `MessageTracker` | Asynchronous messaging, not request/response HTTP |
+| Synchronous SDK fake (Blob Storage, Key Vault, etc.) | `RequestResponseLogger.Log()` | No HTTP pipeline; creates standard call-and-return arrows. See [[Tracking Custom Dependencies]] |
 | Webhook (your SUT sends an HTTP call to a callback URL) | `TestTrackingMessageHandler` | It's still HTTP — track it properly through the pipeline |
 | gRPC (over HTTP/2) | `TestTrackingMessageHandler` | gRPC uses HTTP/2 transport — track the HTTP layer |
 
@@ -210,3 +215,50 @@ public class TrackingScvProvider : IScvProvider
 ```
 
 **The fix:** Replace the mock with a real HTTP fake (WireMock, JustEat HttpClient Interception, or an in-memory API) and let `TestTrackingMessageHandler` capture the call automatically. See [[Tracking Dependencies#faking-dependencies-getting-proper-http-tracking]] for detailed examples of each approach.
+
+---
+
+## Tips for Tracking In-Memory Message Brokers
+
+When tracking messages through a custom in-memory Service Bus or message broker fake, keep these pitfalls in mind:
+
+### Hook at the Broker Level, Not the Sender Level
+
+Many in-memory fakes route messages through multiple paths — e.g. `SendMessageAsync()` on a sender vs `EnqueueMessage()` / `ScheduleMessage()` on the client or broker. If you only hook tracking into the sender, messages published internally by the SUT (routed directly through the broker) will silently not appear in diagrams.
+
+**Track where messages actually flow through** — typically the client or broker's send/enqueue/schedule methods — not just the sender wrapper.
+
+### Avoid Copying `MessageTracker` at Construction Time
+
+If your fake `ServiceBusClient` creates senders/receivers before `WebApplicationFactory.Services` is built, `MessageTracker` will be `null` at sender construction time. Senders that capture the tracker in a field at construction will never get the real instance.
+
+Instead, read the tracker from the parent client at send time:
+
+```csharp
+// ❌ Breaks if MessageTracker is set after sender creation
+internal MessageTracker? MessageTracker { get; set; }  // copied from client at construction
+
+// ✅ Always reads current value from parent
+private void TrackMessage(ServiceBusMessage message)
+{
+    _client.MessageTracker?.TrackMessageRequest(
+        protocol: "Service Bus",
+        destinationName: "Service Bus",
+        destinationUri: new Uri($"sb://servicebus/{_queueName}"),
+        payload: message.Body);
+}
+```
+
+### Wrap Tracking Calls in try/catch
+
+Tracking failures should never break test execution. For example, `XUnit2TestTrackingContext.GetCurrentTestInfo()` returns a fallback `("Unknown Test", ...)` when no test is active, but your own code around the tracker (e.g. accessing test-specific state) might throw during fixture setup or teardown.
+
+```csharp
+try
+{
+    _client.MessageTracker?.TrackMessageRequest(...);
+}
+catch
+{
+    // Tracking is best-effort — don't break the test
+}

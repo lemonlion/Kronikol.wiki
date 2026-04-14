@@ -446,3 +446,62 @@ See [[Tracking Dependencies#faking-dependencies-getting-proper-http-tracking]] f
 
 ### Empty specifications HTML / YAML
 If any test has failed, the specifications files will be blank by design. The `FeaturesReport.html` will still be generated.
+
+---
+
+## Retrofitting into an Existing Project
+
+The steps above assume a greenfield test project. If you're integrating TTD into an existing test suite that already has a shared `WebApplicationFactory`, custom fixtures, a `[Collection]` definition, and custom `DelegatingHandler`s, you don't need to restructure — you can add TTD incrementally.
+
+### 1. Add `TestRun` to Your Existing Collection
+
+You don't need to create a new `DiagrammedTestCollection`. Add `ICollectionFixture<TestRun>` to your **existing** collection definition:
+
+```csharp
+[CollectionDefinition("My Existing Collection")]
+public class MyTestCollection
+    : ICollectionFixture<MyExistingFixture>,
+      ICollectionFixture<TestRun>   // ← add this
+{ }
+```
+
+### 2. Use Assembly-Level `[TestTracking]` Instead of Inheriting `DiagrammedComponentTest`
+
+If your tests already inherit from a base class and you can't change that inheritance chain, apply `[TestTracking]` at the assembly level instead:
+
+```csharp
+// GlobalUsings.cs
+[assembly: TestTracking]
+[assembly: TestFramework(
+    "TestTrackingDiagrams.xUnit2.ReportingTestFramework",
+    "TestTrackingDiagrams.xUnit2")]
+```
+
+This is functionally equivalent to inheriting from `DiagrammedComponentTest` — it sets the `AsyncLocal` test identity before each test and collects scenario metadata.
+
+### 3. Chain the Tracking Handler with Existing Handlers
+
+If your existing setup uses `CreateDefaultClient` with custom `DelegatingHandler`s, add `TestTrackingMessageHandler` as the first handler:
+
+```csharp
+var trackingHandler = new TestTrackingMessageHandler(
+    new XUnit2TestTrackingMessageHandlerOptions
+    {
+        FixedNameForReceivingService = "My API"
+    });
+
+Client = factory.CreateDefaultClient(trackingHandler, existingHandler1, existingHandler2);
+```
+
+### 4. Wire `MessageTracker` into Existing Fakes
+
+Register `MessageTracker` via `TrackMessagesForDiagrams` in `ConfigureTestServices`, then resolve it from DI in your existing fake infrastructure. If your fakes are created before DI is built, read the tracker from the DI-resolved parent at send time rather than capturing it at construction time. See [[Event Annotations#tips-for-tracking-in-memory-message-brokers]] for details.
+
+### 5. Adopt Incrementally
+
+You don't need to wire everything at once. A practical adoption order:
+
+1. **HTTP tracking** — Add `TrackDependenciesForDiagrams` + `CreateTestTrackingClient` to get sequence diagrams for HTTP traffic
+2. **Cosmos DB** — Add `CosmosTrackingMessageHandler` to see database operations in diagrams
+3. **Messaging** — Add `MessageTracker` to see Service Bus / event interactions
+4. **Report polish** — Add `[Endpoint]`, `[HappyPath]`, `SeparateSetup`, CI summary, etc.

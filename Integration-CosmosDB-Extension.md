@@ -293,11 +293,9 @@ CurrentTestInfoFetcher = () =>
 
 **xUnit v2 (with TestTrackingDiagrams.xUnit2):**
 ```csharp
-CurrentTestInfoFetcher = () =>
-{
-    var (name, id) = XUnit2TestAccessor.GetCurrentTest();
-    return (name, id);
-}
+using TestTrackingDiagrams.xUnit2;
+
+CurrentTestInfoFetcher = () => XUnit2TestTrackingContext.GetCurrentTestInfo()
 ```
 
 **NUnit:**

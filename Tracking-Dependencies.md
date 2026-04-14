@@ -42,6 +42,8 @@ These two registration methods serve **different purposes** and are typically us
 
 They are **not** alternatives to each other. If your SUT has both HTTP dependencies and messaging, register both. If you need HTTP tracking **without** replacing `IHttpClientFactory` (e.g. because you have existing handler pipelines), don't use either — instead, register `IHttpContextAccessor` and `TestTrackingMessageHandlerOptions` yourself, then use one of the patterns on this page (Pattern 2 Option B, Pattern 5, Pattern 8) to inject the tracking handler.
 
+> **⚠️ `TrackDependenciesForDiagrams` replaces `IHttpClientFactory` entirely.** This means any existing `IHttpMessageHandlerBuilderFilter` registrations (e.g. JustEat HttpClient Interception's `HttpClientInterceptionFilter`) will be bypassed — they only work with the default `IHttpClientFactory` pipeline. If your project uses handler builder filters, use Pattern 5 or Pattern 8 below instead, which inject `TestTrackingMessageHandler` into the existing pipeline without replacing the factory.
+
 ### The Key Requirement: Same-Process Execution
 
 > **TestTrackingDiagrams requires that the SUT runs in the same process as the tests.** This is the standard setup when using `WebApplicationFactory<T>` from `Microsoft.AspNetCore.Mvc.Testing` — it hosts your API in-memory within the test process.
@@ -83,6 +85,8 @@ The rest of this page focuses on **(2)** — how to intercept the SUT's outgoing
 > **EF Core / Relational databases:** EF Core uses ADO.NET `DbCommand` objects internally, not `HttpClient`. It cannot be tracked with `TestTrackingMessageHandler` or `TrackDependenciesForDiagrams`. Instead, use the `TestTrackingDiagrams.Extensions.EfCore.Relational` package, which provides `SqlTrackingInterceptor` — a `DbCommandInterceptor` that classifies SQL operations and shows them as `Select: /ordersdb/Users`, `Insert: /ordersdb/Orders`, `StoredProc: /ordersdb/GetReport`, etc. Works with any EF Core relational provider (SQL Server, PostgreSQL, MySQL, SQLite, Oracle, Spanner). See [[Integration EF Core Relational Extension]] for the full setup guide.
 
 > **Redis (StackExchange.Redis):** StackExchange.Redis uses its own multiplexed TCP connection, not `HttpClient`. It cannot be tracked with `TestTrackingMessageHandler` or `TrackDependenciesForDiagrams`. Instead, use the `TestTrackingDiagrams.Extensions.Redis` package, which provides `RedisTrackingDatabase` — a `DispatchProxy`-based `IDatabase` decorator that classifies Redis operations with cache hit/miss detection and shows them as `Get (Hit): redis://db0/user:123`, `Set: redis://db0/session:abc`, `HashGet (Miss): redis://db0/cart:456`, etc. See [[Integration Redis Extension]] for the full setup guide.
+
+> **Other non-HTTP dependencies (Blob Storage, Key Vault, SDK fakes, etc.):** If your dependency is faked at the SDK level (e.g. overriding `BlobClient` virtual methods) and there is no HTTP pipeline to intercept, use `RequestResponseLogger.Log()` directly. This is the same API that `CosmosTrackingMessageHandler` uses internally. See [[Tracking Custom Dependencies]] for a complete guide with examples.
 
 ---
 

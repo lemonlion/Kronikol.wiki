@@ -30,6 +30,7 @@
 **Configuration**
 * [[Tracking Dependencies]]
   * [Faking Dependencies (HTTP Tracking)](Tracking-Dependencies#faking-dependencies-getting-proper-http-tracking)
+* [[Tracking Custom Dependencies]]
 * [[HTTP Tracking Setup]]
 * [[Report Configuration]]
 * [[Diagram Customisation]]
