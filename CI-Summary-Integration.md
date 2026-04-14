@@ -62,7 +62,6 @@ Diagrams are rendered as standard Markdown images (`![diagram](url)`) using the 
 | File | Condition | Description |
 |---|---|---|
 | `Reports/CiSummary.md` | Always (when `WriteCiSummary = true`) | Markdown summary — also written to the CI platform |
-| `Reports/CiSummaryInteractive.html` | Only when `WriteCiSummaryInteractiveHtml = true` | Self-contained HTML with client-side PlantUML JS rendering |
 
 ---
 
@@ -181,37 +180,12 @@ The summary is automatically uploaded via the `##vso[task.uploadsummary]` loggin
 
 ---
 
-## Interactive HTML Artifact
-
-Set `WriteCiSummaryInteractiveHtml = true` to generate a self-contained HTML file that renders PlantUML diagrams **client-side** using the [PlantUML JS engine](https://plantuml.github.io/plantuml/js-plantuml/github-integration-poc.html) (a TeaVM-compiled version of PlantUML that runs in the browser).
-
-```csharp
-new ReportConfigurationOptions
-{
-    WriteCiSummary = true,
-    WriteCiSummaryInteractiveHtml = true,
-    // ... your existing configuration
-}
-```
-
-This produces `Reports/CiSummaryInteractive.html` which:
-- Loads `plantuml.js` and `viz-global.js` from the official PlantUML CDN (`plantuml.github.io/plantuml/js-plantuml/`)
-- Embeds raw PlantUML source in `data-source` attributes
-- Lazily renders diagrams via `IntersectionObserver` as they scroll within 200px of the viewport — diagrams outside the viewport are not rendered until needed
-- Requires **no PlantUML server** — works offline once downloaded
-- Can be uploaded as a build artifact and opened in any browser
-
-The interactive HTML follows the same failure-focused logic as the Markdown summary.
-
----
-
 ## Configuration
 
 | Property | Type | Default | Description |
 |---|---|---|---|
 | `WriteCiSummary` | `bool` | `false` | When `true`, generates a Markdown CI summary and writes it to the detected CI platform (GitHub Actions or Azure DevOps). The summary is also saved to `Reports/CiSummary.md`. |
 | `MaxCiSummaryDiagrams` | `int` | `10` | Maximum number of sequence diagrams to include in the CI summary. When failing: caps the number of failed scenarios shown. When passing: caps the number of showcase diagrams. |
-| `WriteCiSummaryInteractiveHtml` | `bool` | `false` | When `true` (and `WriteCiSummary` is `true`), generates `Reports/CiSummaryInteractive.html` — a self-contained HTML file with client-side PlantUML rendering via the PlantUML JS engine. |
 | `CiSummaryPlantUmlRendering` | `PlantUmlRendering` | `BrowserJs` | How diagrams in the CI summary are rendered. `Server` uses PlantUML server URLs. `NodeJs` renders locally via Node.js and embeds inline base64 SVGs (recommended for CI — see [Node.js Rendering](#nodejs-rendering)). `Local` uses IKVM (requires `LocalDiagramRenderer`). `BrowserJs` falls back to server URL rendering in the summary context. |
 
 ---
@@ -300,7 +274,7 @@ at OrderTests.Duplicate_order_returns_409() in OrderTests.cs:line 42
 
 ## Limitations
 
-- **Diagram images require network access** (server rendering only) — When using the default `Server` or `BrowserJs` rendering, the Markdown summary uses PlantUML server URLs. If the CI runner cannot reach the PlantUML server, images will appear as broken links. Use `CiSummaryPlantUmlRendering = PlantUmlRendering.NodeJs` for offline rendering, or use the interactive HTML artifact (`WriteCiSummaryInteractiveHtml = true`).
+- **Diagram images require network access** (server rendering only) — When using the default `Server` or `BrowserJs` rendering, the Markdown summary uses PlantUML server URLs. If the CI runner cannot reach the PlantUML server, images will appear as broken links. Use `CiSummaryPlantUmlRendering = PlantUmlRendering.NodeJs` for offline rendering.
 - **GitHub step summary size limit** — GitHub Actions imposes a 1 MB limit per step summary. The failure-focused design keeps summaries small (typically 2–10 KB), but `NodeJs`/`Local` rendering with inline base64 SVGs produces larger output (~5–50 KB per diagram). Adjust `MaxCiSummaryDiagrams` to cap output.
 - **Azure DevOps rendering** — Azure DevOps renders Markdown summaries with slightly different styling than GitHub. The content is the same but may look different.
 - **Node.js required for `NodeJs` rendering** — The `node` executable must be on `PATH`. This is pre-installed on all major CI runners.

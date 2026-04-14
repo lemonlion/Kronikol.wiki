@@ -123,14 +123,6 @@ These options are ignored when using `PlantUmlRendering.BrowserJs`:
 
 ---
 
-## CI Summary Interactive HTML
-
-The CI Summary Interactive HTML report (`CiSummaryInteractive.html`) also uses client-side PlantUML rendering with the same lazy `IntersectionObserver` approach. It uses the official PlantUML TeaVM JS engine from `plantuml.github.io`.
-
-See [[CI Summary Integration]] for details on enabling CI summaries.
-
----
-
 ## Teoz Layout Engine
 
 The [Teoz layout engine](https://plantuml.com/teoz) is a newer PlantUML layout engine that supports:

@@ -49,7 +49,6 @@
 | `CiEnvironmentDetector` | Static class; `Detect()` returns the current `CiEnvironment` based on environment variables (`GITHUB_ACTIONS`, `TF_BUILD`). |
 | `CiSummaryGenerator` | Static class; `GenerateMarkdown(features, diagrams, startTime, endTime, maxDiagrams)` produces a failure-focused Markdown summary with embedded PlantUML image URLs. See [[CI Summary Integration]]. |
 | `CiSummaryWriter` | Static class; `Write(markdown, environment)` writes the summary to the CI platform (`$GITHUB_STEP_SUMMARY` for GitHub Actions, `##vso[task.uploadsummary]` for Azure DevOps). See [[CI Summary Integration]]. |
-| `CiSummaryInteractiveHtmlGenerator` | Static class; `GenerateHtml(features, diagrams, startTime, endTime, maxDiagrams)` produces a self-contained HTML file with client-side PlantUML JS rendering. Diagrams are lazily rendered via `IntersectionObserver` as they scroll into view. See [[CI Summary Integration]]. |
 | `CiArtifactPublisher` | Static class; `Publish(reportFilePaths, environment, artifactName, retentionDays)` publishes report files as CI artifacts (`##vso[artifact.upload]` for Azure DevOps, `$GITHUB_OUTPUT` for GitHub Actions). See [[CI Artifact Upload]]. |
 | `Feature` | Record: `DisplayName`, `Endpoint?`, `Scenarios[]`. |
 | `Scenario` | Record: `Id`, `DisplayName`, `IsHappyPath`, `Result`, `ErrorMessage?`, `ErrorStackTrace?`. |

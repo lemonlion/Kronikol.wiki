@@ -173,10 +173,6 @@ A Markdown summary of the test run, written to the `Reports` folder and also to 
 
 The summary is failure-focused: when tests fail, it shows up to `MaxCiSummaryDiagrams` failed scenarios with error details and sequence diagram images. When all tests pass, it shows diagrams for the first N scenarios.
 
-### CiSummaryInteractive.html
-
-Generated only when `WriteCiSummaryInteractiveHtml = true`. A self-contained HTML file that renders PlantUML diagrams client-side using the official PlantUML TeaVM JS engine — no server required. Diagrams are lazily rendered via `IntersectionObserver` as they scroll into view. Can be downloaded as a build artifact and opened in any browser.
-
 ---
 
 ## Browser-Rendered Reports

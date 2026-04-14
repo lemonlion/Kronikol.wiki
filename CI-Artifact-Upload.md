@@ -68,7 +68,6 @@ All files in the `Reports` directory matching `.html`, `.yml`, or `.md` extensio
 | `ComponentSpecificationsWithExamples.html` | Always generated |
 | `ComponentSpecifications.yml` | Always generated |
 | `CiSummary.md` | When `WriteCiSummary = true` |
-| `CiSummaryInteractive.html` | When `WriteCiSummaryInteractiveHtml = true` |
 | `ComponentDiagram.html` | When `GenerateComponentDiagram = true` |
 
 ---
@@ -117,7 +116,6 @@ You can enable both CI summary and artifact upload together:
 new ReportConfigurationOptions
 {
     WriteCiSummary = true,
-    WriteCiSummaryInteractiveHtml = true,
     PublishCiArtifacts = true,
     // ... your existing configuration
 }

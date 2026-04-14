@@ -28,7 +28,6 @@ new ReportConfigurationOptions
     LocalDiagramImageDirectory = null,    // Set to e.g. "Reports/images" when using local file-based rendering
     WriteCiSummary = false,              // Set to true to write CI summary — see CI Summary Integration wiki page
     MaxCiSummaryDiagrams = 10,           // Max diagrams in CI summary
-    WriteCiSummaryInteractiveHtml = false, // Set to true for self-contained HTML with client-side PlantUML rendering
     CiSummaryPlantUmlRendering = PlantUmlRendering.BrowserJs, // Or NodeJs for offline inline SVG rendering — see CI Summary Integration wiki page
     InlineSvgRendering = false,           // Embeds SVG inline instead of <img> tags — see Inline SVG Rendering wiki page
     InternalFlowTracking = true,          // Enables interactive internal flow popups — see Internal Flow Tracking wiki page
@@ -99,7 +98,6 @@ new ReportConfigurationOptions
 | `ComponentDiagramOptions` | `ComponentDiagramOptions?` | `null` | Configuration for the component diagram. See [[Component Diagrams]]. |
 | `WriteCiSummary` | `bool` | `false` | When `true`, generates a Markdown CI summary and writes it to the detected CI platform (GitHub Actions or Azure DevOps). The summary is also saved to `Reports/CiSummary.md`. See [[CI Summary Integration]]. |
 | `MaxCiSummaryDiagrams` | `int` | `10` | Maximum number of sequence diagrams to include in the CI summary. When failing: caps the number of failed scenarios shown. When passing: caps the number of showcase diagrams. See [[CI Summary Integration]]. |
-| `WriteCiSummaryInteractiveHtml` | `bool` | `false` | When `true` (and `WriteCiSummary` is `true`), generates `Reports/CiSummaryInteractive.html` — a self-contained HTML file with client-side PlantUML rendering via the PlantUML JS engine. See [[CI Summary Integration]]. |
 | `CiSummaryPlantUmlRendering` | `PlantUmlRendering` | `BrowserJs` | How diagrams in the CI summary are rendered. `NodeJs` renders locally via Node.js and embeds inline base64 SVGs (recommended for CI). `Local` uses IKVM (requires `LocalDiagramRenderer`). `Server`/`BrowserJs` use PlantUML server URLs. See [[CI Summary Integration#nodejs-rendering]]. |
 | `SpecificationsShowStepNumbers` | `bool` | `true` | When `true`, shows hierarchical step numbers (e.g. `1.`, `2.`, `2.1.`, `2.1.1.`) in the Specifications HTML report. |
 | `FeaturesReportShowStepNumbers` | `bool` | `false` | When `true`, shows hierarchical step numbers in the FeaturesReport HTML report. |
