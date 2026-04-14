@@ -63,18 +63,18 @@ Without lazy rendering, 1,500 diagrams would block the browser's main thread for
 
 ## Comparison with Other Rendering Options
 
-| Aspect | `PlantUml` + `Server` (default) | `PlantUml` + `Local` | `PlantUml` + `BrowserJs` | `Mermaid` |
-|---|---|---|---|---|
-| **Diagram syntax** | PlantUML | PlantUML | PlantUML | Mermaid |
-| **Rendering** | Server-side (remote URL) | In-process .NET via IKVM | Client-side (browser JavaScript) | Client-side (browser JavaScript) |
-| **HTML embedding** | `<img src="...">` | `<img src="...">` | `<div data-plantuml="...">` with IntersectionObserver | `<pre class="mermaid">` |
-| **External dependencies** | PlantUML server | IKVM NuGet package | None (JS loaded from CDN on page open) | None (mermaid.js loaded from CDN on page open) |
-| **Teoz support** | Yes | Yes | Yes | N/A |
-| **Themes** | Yes | Yes | Yes | N/A (Mermaid has own themes) |
-| **Offline/self-contained** | No (needs server) | Yes with Base64 | Requires internet for CDN scripts | Requires internet for CDN scripts |
-| **Download cost** | 0 (images are pre-rendered) | 0 (images are pre-rendered) | ~8 MB JS on first page load (cached) | ~1 MB JS on first page load (cached) |
-| **Lazy loading** | `<img loading="lazy">` | `<img loading="lazy">` | `IntersectionObserver` | Mermaid.js renders all `<pre>` tags on `startOnLoad` |
-| **NuGet package needed** | None | `TestTrackingDiagrams.PlantUml.Ikvm` | None | None |
+| Aspect | `PlantUml` + `Server` (default) | `PlantUml` + `Local` | `PlantUml` + `BrowserJs` |
+|---|---|---|---|
+| **Diagram syntax** | PlantUML | PlantUML | PlantUML |
+| **Rendering** | Server-side (remote URL) | In-process .NET via IKVM | Client-side (browser JavaScript) |
+| **HTML embedding** | `<img src="...">` | `<img src="...">` | `<div data-plantuml="...">` with IntersectionObserver |
+| **External dependencies** | PlantUML server | IKVM NuGet package | None (JS loaded from CDN on page open) |
+| **Teoz support** | Yes | Yes | Yes |
+| **Themes** | Yes | Yes | Yes |
+| **Offline/self-contained** | No (needs server) | Yes with Base64 | Requires internet for CDN scripts |
+| **Download cost** | 0 (images are pre-rendered) | 0 (images are pre-rendered) | ~8 MB JS on first page load (cached) |
+| **Lazy loading** | `<img loading="lazy">` | `<img loading="lazy">` | `IntersectionObserver` |
+| **NuGet package needed** | None | `TestTrackingDiagrams.PlantUml.Ikvm` | None |
 
 ---
 
@@ -84,18 +84,17 @@ Use `PlantUmlRendering.BrowserJs` when you want:
 
 - **No server dependency** — Reports work without access to a PlantUML server (public or private)
 - **No IKVM overhead** — No 30 MB NuGet package, no in-process Java rendering during test execution
-- **Full PlantUML feature set** — Including Teoz, themes, and all diagram types, unlike Mermaid which uses a different syntax
+- **Full PlantUML feature set** — Including Teoz, themes, and all diagram types
 - **Local browsing** — Open the HTML report file directly in a browser and diagrams render on the spot
 - **Fast test execution** — Diagram rendering is deferred to report viewing time, not test execution time
 
 Consider other options when:
 
 - **No internet at viewing time** — The CDN scripts need to be fetched on first page load. Use `PlantUmlRendering.Local` with `Base64Png`/`Base64Svg` for fully offline reports
-- **You prefer Mermaid syntax** — Use `DiagramFormat.Mermaid` for native GitHub/Azure DevOps rendering in Markdown
 - **You need pre-rendered images** — Use `PlantUmlRendering.Server` or `PlantUmlRendering.Local` for `<img>` tags that don't require JavaScript
 - **CI summary rendering** — Use `CiSummaryPlantUmlRendering = PlantUmlRendering.NodeJs` to render diagrams as inline base64 SVGs via Node.js, with no server dependency. See [[CI Summary Integration#nodejs-rendering]]
 
-> **Note:** `PlantUmlRendering` only applies when `DiagramFormat = DiagramFormat.PlantUml`. When `DiagramFormat = DiagramFormat.Mermaid`, `PlantUmlRendering` is silently ignored — diagrams are always rendered client-side by mermaid.js.
+> **Note:** `PlantUmlRendering` controls how PlantUML diagrams are rendered.
 
 ---
 

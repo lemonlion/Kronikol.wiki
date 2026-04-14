@@ -93,18 +93,17 @@ Right-clicking on any diagram container with a `data-diagram-type` attribute ope
 | `data-diagram-type` | Content | Menu items |
 |---|---|---|
 | `plantuml` | SVG diagram (inline or browser-rendered) | Full menu — PNG, PNG (no transparency), SVG, source, open in tab |
-| `mermaid` | SVG diagram (Mermaid) | Full menu — PNG, PNG (no transparency), SVG, source, open in tab |
 | `flamechart` | HTML flame chart bars | PNG only — Copy as PNG, Save as PNG |
 | `calltree` | HTML call tree list | PNG only — Copy as PNG, Save as PNG |
 
 ### SVG Menu Items
 
-For SVG-based diagrams (`plantuml`, `mermaid`):
+For SVG-based diagrams (`plantuml`):
 
 - **Copy as PNG** — Renders SVG to a 2× canvas and copies to clipboard (transparent background)
 - **Copy as PNG (no transparency)** — Renders SVG to a 2× canvas with the diagram's background colour filled first. Background is detected from the first `<rect>` element's `fill` attribute.
 - **Copy as SVG** — Copies the serialised SVG markup to clipboard
-- **Copy [PlantUML/Mermaid] source** — Copies the raw diagram source code
+- **Copy PlantUML source** — Copies the raw diagram source code
 - **Save as PNG** / **Save as PNG (no transparency)** — Downloads the PNG
 - **Save as SVG** — Downloads the SVG file
 - **Open as image in new tab** — Opens the SVG in a new browser tab

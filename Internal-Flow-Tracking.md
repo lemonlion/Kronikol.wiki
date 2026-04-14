@@ -20,7 +20,7 @@ This lets you see not just *what* your API called, but *what happened inside* th
 
 5. **A popup script** intercepts clicks on these SVG links. When you click an arrow, it looks up the segment data from `window.__iflowSegments` and displays the internal flow as either a PlantUML activity diagram (rendered in-browser) or an HTML call tree.
 
-> **Note:** Internal Flow Tracking requires `DiagramFormat = DiagramFormat.PlantUml`. It is not supported with Mermaid output.
+> **Note:** Internal Flow Tracking requires `DiagramFormat = DiagramFormat.PlantUml`.
 
 ---
 
@@ -293,7 +293,7 @@ Test Execution                                    Report Generation
 
 ## Requirements and Limitations
 
-- **PlantUML only** — Internal Flow Tracking requires `DiagramFormat.PlantUml`. Mermaid does not support clickable links with the same mechanism.
+- **PlantUML only** — Internal Flow Tracking requires `DiagramFormat.PlantUml`.
 - **Inline SVG required** — The feature relies on injecting `[[link]]` anchors into PlantUML arrows and intercepting them in the rendered SVG. This requires inline SVG rendering (automatically enabled).
 - **Zero-config by default** — The `TestTrackingMessageHandler` auto-starts an `InternalFlowActivityListener` for well-known sources. `InternalFlowTracking` defaults to `true`. No extra packages, no extension methods needed for the standard case. Use `InternalFlowActivitySources` on `TestTrackingMessageHandlerOptions` for custom sources, or `AddActivityListenerForInternalFlowTracking()` for DI-based registration. The `TestTrackingDiagrams.Extensions.OpenTelemetry` package is only needed for manual OTel SDK exporter control via `AddTestTrackingExporter()`. The store deduplicates by reference, so both paths can be active without duplicates.
 - **Span correlation by timestamp** — Spans are correlated with HTTP boundaries using timestamps, not parent-child span relationships. This means spans are grouped into the segment whose HTTP boundary immediately precedes them.

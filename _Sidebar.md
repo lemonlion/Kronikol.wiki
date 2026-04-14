@@ -46,7 +46,6 @@
 **Features**
 * [[Generated Reports]]
 * [[Component Diagrams]]
-* [[Mermaid Output]]
 * [[PlantUML Browser Rendering]]
 * [[Inline SVG Rendering]]
 * [[Internal Flow Tracking]]

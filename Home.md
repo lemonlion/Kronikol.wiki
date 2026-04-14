@@ -19,7 +19,6 @@ For an overview of the project, see the [README](https://github.com/lemonlion/Te
 - [Generated Reports](Generated-Reports)
 - [Report Configuration](Report-Configuration)
 - [Component Diagrams (C4-style)](Component-Diagrams)
-- [Mermaid Output](Mermaid-Output)
 - [PlantUML Browser Rendering](PlantUML-Browser-Rendering)
 - [Inline SVG Rendering](Inline-SVG-Rendering)
 - [Internal Flow Tracking](Internal-Flow-Tracking)
