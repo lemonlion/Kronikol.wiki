@@ -54,7 +54,7 @@ reports-path=/path/to/Reports
 reports-retention-days=1
 ```
 
-These are consumed by the `actions/upload-artifact@v4` step in your workflow.
+These are consumed by the `actions/upload-artifact@v5` step in your workflow.
 
 ---
 
@@ -86,10 +86,10 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v5
         with:
           dotnet-version: '10.0.x'
 
@@ -99,7 +99,7 @@ jobs:
 
       - name: Upload reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: test-reports
           path: ${{ steps.test.outputs.reports-path }}
