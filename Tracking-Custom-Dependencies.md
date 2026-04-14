@@ -26,7 +26,11 @@ Use `RequestResponseLogger.Log()` when your dependency is faked at the SDK level
 ```csharp
 using System.Net;
 using TestTrackingDiagrams.Tracking;
-using TestTrackingDiagrams.xUnit2; // or your framework's equivalent
+// Use the appropriate import for your test framework:
+// using TestTrackingDiagrams.xUnit2;  // XUnit2TestTrackingContext.GetCurrentTestInfo()
+// using TUnit.Core;                   // TestContext.Current
+// For xUnit 3: TestContext.Current.Test (built-in)
+// For ReqNRoll.TUnit: ReqNRollTestContext.CurrentTestInfo
 
 internal static class BlobTracker
 {
@@ -53,6 +57,11 @@ internal static class BlobTracker
         try
         {
             var testInfo = XUnit2TestTrackingContext.GetCurrentTestInfo();
+            // For TUnit, use instead:
+            //   var testInfo = (TestContext.Current!.Metadata.DisplayName, TestContext.Current.Id);
+            // For ReqNRoll + TUnit:
+            //   var testInfo = ReqNRollTestContext.CurrentTestInfo
+            //       ?? throw new InvalidOperationException("No scenario executing.");
 
             var requestResponseId = Guid.NewGuid();
             var traceId = Guid.NewGuid();
@@ -187,6 +196,9 @@ The framework-specific test context (e.g. `XUnit2TestTrackingContext.GetCurrentT
 
 - **xUnit 2**: `XUnit2TestTrackingContext.GetCurrentTestInfo()` returns a fallback `("Unknown Test", <new GUID>)` when no test is active (e.g. during fixture setup/teardown), rather than throwing.
 - **xUnit 3**: `TestContext.Current.Test` may be `null` outside a test context.
+- **TUnit**: `TestContext.Current` is available during test execution. Use `TestContext.Current!.Metadata.DisplayName` for the test name and `TestContext.Current.Id` for the test ID.
+- **ReqNRoll + TUnit**: Use `ReqNRollTestContext.CurrentTestInfo` which returns `(string Name, string Id)?` — `null` outside a scenario context.
+- **LightBDD + TUnit**: Use `ScenarioExecutionContext.CurrentScenario.Info` for the test name and `RuntimeId`.
 
 Even though `GetCurrentTestInfo()` won't throw, wrapping tracking calls in `try/catch` is still recommended — your own code around the tracking call (e.g. accessing test-specific state, serialising payloads) could throw during fixture setup or teardown. Tracking failures should never break tests.
 
@@ -236,7 +248,7 @@ RequestResponseLog(
 
 | Parameter | Notes |
 |---|---|
-| `TestName` / `TestId` | Obtained from your framework's test context (e.g. `XUnit2TestTrackingContext.GetCurrentTestInfo()`). |
+| `TestName` / `TestId` | Obtained from your framework's test context (e.g. `XUnit2TestTrackingContext.GetCurrentTestInfo()`, or `TestContext.Current` for TUnit/xUnit 3). |
 | `Method` | Pass `HttpMethod.Get` etc. for HTTP, or a `string` like `"Blob Upload"` for non-HTTP. |
 | `Content` | Request/response body. Pass `null` to omit. Truncate large payloads before passing. |
 | `Uri` | The target URI. The path portion appears in the diagram arrow label. |

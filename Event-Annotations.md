@@ -115,6 +115,27 @@ services.TrackMessagesForDiagrams(
     testInfoFallback: () => XUnit2TestTrackingContext.GetCurrentTestInfo());
 ```
 
+**TUnit:**
+```csharp
+using TUnit.Core;
+
+services.TrackMessagesForDiagrams(
+    callingServiceName: "My API",
+    testInfoFallback: () => (
+        TestContext.Current!.Metadata.DisplayName,
+        TestContext.Current.Id));
+```
+
+**ReqNRoll + TUnit:**
+```csharp
+using TestTrackingDiagrams.ReqNRoll.TUnit;
+
+services.TrackMessagesForDiagrams(
+    callingServiceName: "My API",
+    testInfoFallback: () => ReqNRollTestContext.CurrentTestInfo
+        ?? throw new InvalidOperationException("No ReqNRoll scenario is currently executing."));
+```
+
 **Resolution order:** `MessageTracker` first attempts to read headers from `HttpContext`. If `HttpContext` is `null` (or the test-tracking headers are missing), it falls back to the `testInfoFallback` delegate. If neither is available, it throws an `InvalidOperationException` with a descriptive message.
 
 > **When is this needed?** If your tests trigger behaviour via non-HTTP entry points (service bus messages, background jobs, timers) and the handler publishes messages or calls downstream services that are tracked via `MessageTracker`, you **must** provide `testInfoFallback` — otherwise those interactions will not appear in the diagrams.

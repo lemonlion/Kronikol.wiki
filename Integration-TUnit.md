@@ -286,3 +286,107 @@ After the tests complete, check the `bin/Debug/net10.0/Reports/` folder:
 │  Cake_Feature : BaseFixture     │  ← Your test class with [Test] methods
 └─────────────────────────────────┘
 ```
+
+---
+
+## Using PlantUML Overrides
+
+You can customise diagrams within a test using `TrackingDiagramOverride`:
+
+```csharp
+using TestTrackingDiagrams.TUnit;
+
+// Insert a delimiter between multiple requests in the diagram
+TrackingDiagramOverride.InsertTestDelimiter("Step 1");
+
+// Insert raw PlantUML markup
+TrackingDiagramOverride.InsertPlantUml("note over MyApi : Custom note");
+
+// Override the start/end of diagram generation
+TrackingDiagramOverride.StartOverride();
+TrackingDiagramOverride.EndOverride();
+
+// Explicitly mark the boundary between setup and action phases
+TrackingDiagramOverride.StartAction();
+```
+
+> **Setup separation:** When `SeparateSetup = true` is set on `ReportConfigurationOptions`, HTTP calls made before `StartAction()` are wrapped in a visual "Setup" partition in the diagram.
+
+---
+
+## Customisation Options
+
+### ReportConfigurationOptions
+
+| Property | Default | Description |
+|----------|---------|-------------|
+| `SpecificationsTitle` | `"Specifications"` | Title shown at the top of reports |
+| `PlantUmlServerBaseUrl` | `"https://www.plantuml.com/plantuml"` | PlantUML server URL |
+| `HtmlSpecificationsFileName` | `"ComponentSpecificationsWithExamples"` | Output filename for specs HTML |
+| `HtmlTestRunReportFileName` | `"FeaturesReport"` | Output filename for test run HTML |
+| `YamlSpecificationsFileName` | `"ComponentSpecifications"` | Output filename for YAML specs |
+| `HtmlSpecificationsCustomStyleSheet` | `null` | Custom CSS appended to specs HTML |
+| `ExcludedHeaders` | `[]` | HTTP headers to exclude from diagrams |
+| `SeparateSetup` | `false` | When `true`, HTTP calls made before `StartAction()` are wrapped in a visual "Setup" partition in the diagram |
+| `HighlightSetup` | `true` | When `true` (and `SeparateSetup` is enabled), the setup partition is rendered with a background colour |
+
+### TUnitTestTrackingMessageHandlerOptions
+
+| Property | Description |
+|----------|-------------|
+| `CallingServiceName` | Display name for the service making outgoing HTTP calls |
+| `FixedNameForReceivingService` | Display name for the service receiving requests |
+| `PortsToServiceNames` | Dictionary mapping port numbers to friendly service names. Unmapped ports appear as `localhost_80`, `localhost_5001`, etc. |
+
+---
+
+## Faking Downstream Dependencies (Correctly)
+
+When your SUT calls downstream HTTP services, those calls must flow through `TestTrackingMessageHandler` to produce proper HTTP-style diagram arrows (with method, status code, headers, body). **Do not** mock service client interfaces and use `MessageTracker` to manually log HTTP interactions — this produces event-style (blue) arrows that are misleading.
+
+Recommended approaches:
+- **In-memory fake APIs** — `WebApplicationFactory` instances that serve canned responses (see [[Example Project]])
+- **[JustEat HttpClient Interception](https://github.com/justeattakeaway/httpclient-interception)** — handler-level interception, chain with `TestTrackingMessageHandler`
+- **[WireMock.Net](https://github.com/WireMock-Net/WireMock.Net)** — real HTTP server on a random port, map in `PortsToServiceNames`
+
+See [[Tracking Dependencies#faking-dependencies-getting-proper-http-tracking]] for detailed examples of each approach.
+
+---
+
+## Differences from xUnit v3
+
+If you're migrating from xUnit v3, the key changes are:
+
+| Aspect | xUnit v3 | TUnit |
+|--------|---------|------|
+| **Package** | `TestTrackingDiagrams.xUnit3` | `TestTrackingDiagrams.TUnit` |
+| **Test runner** | xUnit v3 (out-of-process) | TUnit (Microsoft.Testing.Platform) |
+| **Test attribute** | `[Fact]` / `[Theory]` | `[Test]` |
+| **Lifecycle** | Collection fixture (`ICollectionFixture<T>`) | `[Before(Assembly)]` / `[After(Assembly)]` hooks |
+| **Base class** | `DiagrammedComponentTest` (enqueues `TestContext` via `IDisposable.Dispose`) | `DiagrammedComponentTest` (enqueues `TestContext` via `[After(Test)]` hook) |
+| **Options type** | `XUnitTestTrackingMessageHandlerOptions` | `TUnitTestTrackingMessageHandlerOptions` |
+| **Report generator** | `XUnitReportGenerator` | `TUnitReportGenerator` |
+| **Test SDK** | `Microsoft.NET.Test.Sdk` + `xunit.v3` | Not needed (TUnit handles this) |
+| **Output type** | `<OutputType>Exe</OutputType>` | `<OutputType>Exe</OutputType>` (handled by TUnit metapackage) |
+| **Execution** | `dotnet test` | `dotnet run` or `dotnet test` |
+| **Namespace** | `TestTrackingDiagrams.xUnit3` | `TestTrackingDiagrams.TUnit` |
+
+---
+
+## Troubleshooting
+
+### Reports folder is empty
+- Ensure `[After(Assembly)]` calls `TUnitReportGenerator.CreateStandardReportsWithDiagrams`.
+- Ensure your test classes inherit from `BaseFixture` (which inherits from `DiagrammedComponentTest`).
+- Ensure `[Before(Assembly)]` calls `Setup()` to record `StartRunTime`.
+
+### Tests are not showing in the report
+- Make sure each test class inherits from `DiagrammedComponentTest` (directly or via `BaseFixture`). The base class provides an `[After(Test)]` hook that enqueues the `TestContext` for report collection.
+
+### Empty specifications HTML / YAML
+If any test has failed, the specifications files will be blank by design. The `FeaturesReport.html` will still be generated.
+
+### Most diagrams are missing / only a few scenarios appear in the report
+If your SUT makes HTTP calls during startup (hosted services, health probes, warm-up requests), `TUnitTestTrackingMessageHandlerOptions` will throw `NullReferenceException` because `TestContext.Current` is `null` outside of test execution. The exception is caught internally — tests still pass, but the tracking handler stops working for the affected request pipeline, causing most or all diagrams to be silently missing.
+
+**Fix:** Use the base `TestTrackingMessageHandlerOptions` with a null-safe `CurrentTestInfoFetcher` delegate instead. See [[HTTP Tracking Setup]] for the pattern.
