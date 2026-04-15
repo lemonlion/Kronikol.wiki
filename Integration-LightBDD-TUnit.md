@@ -272,9 +272,9 @@ After the tests complete, check the `bin/Debug/net10.0/Reports/` folder:
 
 | File | Description |
 |------|-------------|
-| `ComponentSpecificationsWithExamples.html` | HTML specifications with embedded PlantUML sequence diagrams |
-| `FeaturesReport.html` | HTML test run report with diagrams and execution summary |
-| `ComponentSpecifications.yml` | YAML specifications |
+| `Specifications.html` | HTML specifications with embedded PlantUML sequence diagrams |
+| `TestRunReport.html` | HTML test run report with diagrams and execution summary |
+| `Specifications.yml` | YAML specifications |
 
 ---
 
@@ -315,9 +315,9 @@ Passed to `CreateStandardReportsWithDiagrams`:
 |----------|---------|-------------|
 | `SpecificationsTitle` | `"Specifications"` | Title shown at the top of reports |
 | `PlantUmlServerBaseUrl` | `"https://www.plantuml.com/plantuml"` | PlantUML server URL |
-| `HtmlSpecificationsFileName` | `"ComponentSpecificationsWithExamples"` | Output filename for specs HTML |
-| `HtmlTestRunReportFileName` | `"FeaturesReport"` | Output filename for test run HTML |
-| `YamlSpecificationsFileName` | `"ComponentSpecifications"` | Output filename for YAML specs |
+| `HtmlSpecificationsFileName` | `"Specifications"` | Output filename for specs HTML |
+| `HtmlTestRunReportFileName` | `"TestRunReport"` | Output filename for test run HTML |
+| `YamlSpecificationsFileName` | `"Specifications"` | Output filename for YAML specs |
 | `HtmlSpecificationsCustomStyleSheet` | `null` | Custom CSS appended to specs HTML |
 | `ExcludedHeaders` | `[]` | HTTP headers to exclude from diagrams |
 | `SeparateSetup` | `false` | When `true`, HTTP calls made during GIVEN steps are wrapped in a visual "Setup" partition in the diagram |
@@ -359,7 +359,7 @@ All other concepts (FeatureFixture, Runner.RunScenarioAsync, CompositeStep, Trac
 - Ensure your csproj has `<OutputType>Exe</OutputType>` — TUnit requires executable output.
 
 ### Empty specifications HTML / YAML
-If any test has failed, the specifications files will be blank by design (they only generate on a fully passing test run). The `FeaturesReport.html` will still be generated.
+If any test has failed, the specifications files will be blank by design (they only generate on a fully passing test run). The `TestRunReport.html` will still be generated.
 
 ### `[Scenario]` attribute not found
 `[Scenario]` is an alias for TUnit's `[Test]` attribute, provided by `LightBDD.TUnit` via a global using in its `.props` file. Ensure your project references `LightBDD.TUnit` (either directly or via `TestTrackingDiagrams.LightBDD.TUnit`).

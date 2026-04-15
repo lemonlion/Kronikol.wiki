@@ -108,6 +108,6 @@ After the tests complete, open the three generated files in `bin/Debug/net10.0/R
 
 | File | Description |
 |---|---|
-| `ComponentSpecifications.yml` | YAML specification document |
-| `ComponentSpecificationsWithExamples.html` | HTML specification with embedded diagrams |
-| `FeaturesReport.html` | HTML test run report with diagrams and execution summary |
+| `Specifications.yml` | YAML specification document |
+| `Specifications.html` | HTML specification with embedded diagrams |
+| `TestRunReport.html` | HTML test run report with diagrams and execution summary |

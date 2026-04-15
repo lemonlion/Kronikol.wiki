@@ -295,9 +295,9 @@ After the tests complete, check the `bin/Debug/net10.0/Reports/` folder. You sho
 
 | File | Description |
 |------|-------------|
-| `ComponentSpecificationsWithExamples.html` | HTML specifications with embedded PlantUML sequence diagrams |
-| `FeaturesReport.html` | HTML test run report with diagrams and execution summary |
-| `ComponentSpecifications.yml` | YAML specifications with Gherkin steps |
+| `Specifications.html` | HTML specifications with embedded PlantUML sequence diagrams |
+| `TestRunReport.html` | HTML test run report with diagrams and execution summary |
+| `Specifications.yml` | YAML specifications with Gherkin steps |
 
 ---
 
@@ -321,9 +321,9 @@ Pass these when calling `ReqNRollReportGenerator.CreateStandardReportsWithDiagra
 |----------|---------|-------------|
 | `SpecificationsTitle` | `"Specifications"` | Title shown at the top of reports |
 | `PlantUmlServerBaseUrl` | `"https://www.plantuml.com/plantuml"` | PlantUML server URL for diagram rendering |
-| `HtmlSpecificationsFileName` | `"ComponentSpecificationsWithExamples"` | Output filename for the specifications HTML |
-| `HtmlTestRunReportFileName` | `"FeaturesReport"` | Output filename for the test run HTML |
-| `YamlSpecificationsFileName` | `"ComponentSpecifications"` | Output filename for the YAML specs |
+| `HtmlSpecificationsFileName` | `"Specifications"` | Output filename for the specifications HTML |
+| `HtmlTestRunReportFileName` | `"TestRunReport"` | Output filename for the test run HTML |
+| `YamlSpecificationsFileName` | `"Specifications"` | Output filename for the YAML specs |
 | `HtmlSpecificationsCustomStyleSheet` | `null` | Custom CSS to append to the specifications HTML |
 | `ExcludedHeaders` | `[]` | HTTP headers to exclude from diagrams |
 | `RequestResponsePostProcessor` | `null` | Post-processing function for request/response content in diagrams |
@@ -391,7 +391,7 @@ You are missing the `reqnroll.json` file, or it does not list `TestTrackingDiagr
 
 ### Reports folder is empty
 - Ensure `[AfterTestRun]` calls `ReqNRollReportGenerator.CreateStandardReportsWithDiagrams`
-- If any test has failed, the specifications HTML and YAML files will be blank (by design — they only generate on fully passing runs). The `FeaturesReport.html` will still be generated regardless.
+- If any test has failed, the specifications HTML and YAML files will be blank (by design — they only generate on fully passing runs). The `TestRunReport.html` will still be generated regardless.
 
 ### And/But keywords show as Given/When/Then
 Ensure you are using `TestTrackingDiagrams.ReqNRoll.xUnit2` version 1.20.0 or later. Earlier versions used `StepDefinitionType` (which collapses keywords) instead of `StepDefinitionKeyword`.

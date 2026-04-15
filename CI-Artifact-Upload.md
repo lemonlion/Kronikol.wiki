@@ -40,7 +40,7 @@ The same `CiEnvironmentDetector.Detect()` used by CI Summary Integration detects
 For each report file in the `Reports` directory, the library writes:
 
 ```
-##vso[artifact.upload containerfolder=TestReports;artifactname=TestReports]C:\path\to\Reports\FeaturesReport.html
+##vso[artifact.upload containerfolder=TestReports;artifactname=TestReports]C:\path\to\Reports\TestRunReport.html
 ```
 
 The Azure DevOps agent intercepts these stdout lines and uploads each file into the named artifact. Files that don't exist are skipped.
@@ -64,9 +64,9 @@ All files in the `Reports` directory matching `.html`, `.yml`, or `.md` extensio
 
 | File | Condition |
 |---|---|
-| `FeaturesReport.html` | Always generated |
-| `ComponentSpecificationsWithExamples.html` | Always generated |
-| `ComponentSpecifications.yml` | Always generated |
+| `TestRunReport.html` | Always generated |
+| `Specifications.html` | Always generated |
+| `Specifications.yml` | Always generated |
 | `CiSummary.md` | When `WriteCiSummary = true` |
 | `ComponentDiagram.html` | When `GenerateComponentDiagram = true` |
 

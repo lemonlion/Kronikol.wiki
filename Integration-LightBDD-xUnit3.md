@@ -282,9 +282,9 @@ After the tests complete, check the `bin/Debug/net10.0/Reports/` folder:
 
 | File | Description |
 |------|-------------|
-| `ComponentSpecificationsWithExamples.html` | HTML specifications with embedded PlantUML sequence diagrams |
-| `FeaturesReport.html` | HTML test run report with diagrams and execution summary |
-| `ComponentSpecifications.yml` | YAML specifications |
+| `Specifications.html` | HTML specifications with embedded PlantUML sequence diagrams |
+| `TestRunReport.html` | HTML test run report with diagrams and execution summary |
+| `Specifications.yml` | YAML specifications |
 
 ---
 
@@ -325,9 +325,9 @@ Passed to `CreateStandardReportsWithDiagrams`:
 |----------|---------|-------------|
 | `SpecificationsTitle` | `"Specifications"` | Title shown at the top of reports |
 | `PlantUmlServerBaseUrl` | `"https://www.plantuml.com/plantuml"` | PlantUML server URL |
-| `HtmlSpecificationsFileName` | `"ComponentSpecificationsWithExamples"` | Output filename for specs HTML |
-| `HtmlTestRunReportFileName` | `"FeaturesReport"` | Output filename for test run HTML |
-| `YamlSpecificationsFileName` | `"ComponentSpecifications"` | Output filename for YAML specs |
+| `HtmlSpecificationsFileName` | `"Specifications"` | Output filename for specs HTML |
+| `HtmlTestRunReportFileName` | `"TestRunReport"` | Output filename for test run HTML |
+| `YamlSpecificationsFileName` | `"Specifications"` | Output filename for YAML specs |
 | `HtmlSpecificationsCustomStyleSheet` | `null` | Custom CSS appended to specs HTML |
 | `ExcludedHeaders` | `[]` | HTTP headers to exclude from diagrams |
 | `SeparateSetup` | `false` | When `true`, HTTP calls made during GIVEN steps are wrapped in a visual "Setup" partition in the diagram |
@@ -383,7 +383,7 @@ All other concepts (FeatureFixture, Runner.RunScenarioAsync, CompositeStep, Trac
 - Check that you have `<OutputType>Exe</OutputType>` in your `.csproj` — xUnit v3 assemblies must be executable.
 
 ### Empty specifications HTML / YAML
-If any test has failed, the specifications files will be blank by design (they only generate on a fully passing test run). The `FeaturesReport.html` will still be generated.
+If any test has failed, the specifications files will be blank by design (they only generate on a fully passing test run). The `TestRunReport.html` will still be generated.
 
 ### ReSharper ignores TestPipelineStartup
 Current versions of ReSharper may not recognise `[assembly: TestPipelineStartup]`. Use the Visual Studio Test Explorer or `dotnet test` instead.

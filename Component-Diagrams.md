@@ -123,7 +123,7 @@ When `GenerateComponentDiagram` is `false`, no component diagram files are gener
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
 | `FileName` | `string` | `"ComponentDiagram"` | Base filename for the generated `.puml` and `.html` files |
-| `EmbedInFeaturesReport` | `bool` | `true` | Reserved for future use — will embed the diagram in the FeaturesReport.html |
+| `EmbedInFeaturesReport` | `bool` | `true` | Reserved for future use — will embed the diagram in the TestRunReport.html |
 | `Title` | `string` | `"Component Diagram"` | The title displayed in the PlantUML diagram and HTML page |
 | `PlantUmlTheme` | `string?` | `null` | Optional PlantUML theme name (e.g. `"cerulean"`, `"superhero"`) |
 | `ParticipantFilter` | `Func<string, bool>?` | `null` | Predicate to include/exclude participants by name |

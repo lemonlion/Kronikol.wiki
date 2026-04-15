@@ -288,9 +288,9 @@ After a successful run, check the output directory (`bin/Debug/net10.0/`) for ge
 
 | File | Location | Description |
 |------|----------|-------------|
-| `ComponentSpecifications.yml` | `Reports/` | YAML specifications with BDDfy steps |
-| `ComponentSpecificationsWithExamples.html` | `Reports/` | HTML specifications with embedded diagrams |
-| `FeaturesReport.html` | `Reports/` | Test run report with diagrams and execution summary |
+| `Specifications.yml` | `Reports/` | YAML specifications with BDDfy steps |
+| `Specifications.html` | `Reports/` | HTML specifications with embedded diagrams |
+| `TestRunReport.html` | `Reports/` | Test run report with diagrams and execution summary |
 | `BDDfy.html` | Root output dir | BDDfy's native HTML report, enhanced with sequence diagrams |
 
 ### BDDfy Report Enhancement

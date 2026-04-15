@@ -1,16 +1,16 @@
 After tests complete, three files are written to the `Reports` folder inside `bin\Debug\net10.0\` (configurable via `ReportsFolderPath`).
 
-## ComponentSpecifications.yml
+## Specifications.yml
 
 A YAML specification document listing all features and scenarios. The ReqNRoll and BDDfy adapters additionally include the BDD steps (Given/When/Then/And/But) for each scenario.
 
-## ComponentSpecificationsWithExamples.html
+## Specifications.html
 
 An HTML specification file with embedded sequence diagrams for each test scenario. Features and scenarios are grouped hierarchically.
 
 > **Behaviour:** If any test in the run has failed, this file is written as blank. This prevents publishing stale or misleading specifications when the test suite is not fully passing.
 
-## FeaturesReport.html
+## TestRunReport.html
 
 A full test run report including:
 - **Execution summary** — Total pass/fail/skip counts and run duration
@@ -29,7 +29,7 @@ Both HTML reports include:
 - **Context menu** — Right-click any diagram (SVG, flame chart, or call tree) for copy/save options including PNG, SVG, and diagram source. See [[Inline SVG Rendering]] for details.
 - **Status filter** — Toggle buttons for each `ExecutionResult` value to show/hide scenarios by status.
 - **Category filter** — When scenarios have categories, filter by category with AND/OR toggle (LightBDD, ReqNRoll).
-- **Pie chart** — A donut chart showing the pass/fail/skip/bypass breakdown with a pass rate percentage in the centre (FeaturesReport only).
+- **Pie chart** — A donut chart showing the pass/fail/skip/bypass breakdown with a pass rate percentage in the centre (TestRunReport only).
 - **Duration columns** — Feature summary table includes Duration, Avg, and Longest columns when scenario durations are available.
 - **CI metadata** — When running in CI (GitHub Actions or Azure DevOps), the report displays build number, branch, commit SHA, and a link to the pipeline run.
 - **Step numbering** — Configurable hierarchical step numbers (e.g. `1.`, `2.`, `2.1.`) via `SpecificationsShowStepNumbers` and `FeaturesReportShowStepNumbers`.
@@ -177,7 +177,7 @@ The summary is failure-focused: when tests fail, it shows up to `MaxCiSummaryDia
 
 ## Browser-Rendered Reports
 
-When using `PlantUmlRendering.BrowserJs`, the standard HTML reports (FeaturesReport and Specifications) also render PlantUML diagrams client-side in the browser using the same PlantUML TeaVM JS engine. Diagrams are lazily rendered as the user scrolls, keeping initial page load fast even with thousands of diagrams. See [[PlantUML Browser Rendering]] for details.
+When using `PlantUmlRendering.BrowserJs`, the standard HTML reports (TestRunReport and Specifications) also render PlantUML diagrams client-side in the browser using the same PlantUML TeaVM JS engine. Diagrams are lazily rendered as the user scrolls, keeping initial page load fast even with thousands of diagrams. See [[PlantUML Browser Rendering]] for details.
 
 See [[CI Summary Integration]] for full configuration and CI platform setup guides.
 

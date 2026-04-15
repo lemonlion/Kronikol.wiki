@@ -234,9 +234,9 @@ After the tests complete, check the `bin/Debug/net10.0/Reports/` folder:
 
 | File | Description |
 |------|-------------|
-| `ComponentSpecificationsWithExamples.html` | HTML specifications with embedded PlantUML sequence diagrams |
-| `FeaturesReport.html` | HTML test run report with diagrams and execution summary |
-| `ComponentSpecifications.yml` | YAML specifications |
+| `Specifications.html` | HTML specifications with embedded PlantUML sequence diagrams |
+| `TestRunReport.html` | HTML test run report with diagrams and execution summary |
+| `Specifications.yml` | YAML specifications |
 
 ---
 

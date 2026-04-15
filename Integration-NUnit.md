@@ -270,9 +270,9 @@ After the tests complete, check the `bin/Debug/net10.0/Reports/` folder:
 
 | File | Description |
 |------|-------------|
-| `ComponentSpecificationsWithExamples.html` | HTML specifications with embedded PlantUML sequence diagrams |
-| `FeaturesReport.html` | HTML test run report with diagrams and execution summary |
-| `ComponentSpecifications.yml` | YAML specifications |
+| `Specifications.html` | HTML specifications with embedded PlantUML sequence diagrams |
+| `TestRunReport.html` | HTML test run report with diagrams and execution summary |
+| `Specifications.yml` | YAML specifications |
 
 ---
 
@@ -334,9 +334,9 @@ TrackingDiagramOverride.StartAction();
 |----------|---------|-------------|
 | `SpecificationsTitle` | `"Specifications"` | Title shown at the top of reports |
 | `PlantUmlServerBaseUrl` | `"https://www.plantuml.com/plantuml"` | PlantUML server URL |
-| `HtmlSpecificationsFileName` | `"ComponentSpecificationsWithExamples"` | Output filename for specs HTML |
-| `HtmlTestRunReportFileName` | `"FeaturesReport"` | Output filename for test run HTML |
-| `YamlSpecificationsFileName` | `"ComponentSpecifications"` | Output filename for YAML specs |
+| `HtmlSpecificationsFileName` | `"Specifications"` | Output filename for specs HTML |
+| `HtmlTestRunReportFileName` | `"TestRunReport"` | Output filename for test run HTML |
+| `YamlSpecificationsFileName` | `"Specifications"` | Output filename for YAML specs |
 | `HtmlSpecificationsCustomStyleSheet` | `null` | Custom CSS appended to specs HTML |
 | `ExcludedHeaders` | `[]` | HTTP headers to exclude from diagrams |
 | `SeparateSetup` | `false` | When `true`, HTTP calls made before `StartAction()` are wrapped in a visual "Setup" partition in the diagram |
@@ -376,4 +376,4 @@ See [[Tracking Dependencies#faking-dependencies-getting-proper-http-tracking]] f
 - Make sure each test class inherits from `DiagrammedComponentTest` (directly or via `BaseFixture`). The base class's `[TearDown]` enqueues the `TestContext` for collection.
 
 ### Empty specifications HTML / YAML
-If any test has failed, the specifications files will be blank by design. The `FeaturesReport.html` will still be generated.
+If any test has failed, the specifications files will be blank by design. The `TestRunReport.html` will still be generated.

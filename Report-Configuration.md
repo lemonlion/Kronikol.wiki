@@ -7,9 +7,9 @@ new ReportConfigurationOptions
 {
     SpecificationsTitle = "My API Specifications",
     PlantUmlServerBaseUrl = "https://plantuml.com/plantuml",
-    HtmlSpecificationsFileName = "ComponentSpecificationsWithExamples",
-    HtmlTestRunReportFileName = "FeaturesReport",
-    YamlSpecificationsFileName = "ComponentSpecifications",
+    HtmlSpecificationsFileName = "Specifications",
+    HtmlTestRunReportFileName = "TestRunReport",
+    YamlSpecificationsFileName = "Specifications",
     ReportsFolderPath = "Reports",
     ExcludedHeaders = ["Authorization", "X-Api-Key"],
     HtmlSpecificationsCustomStyleSheet = "body { font-family: sans-serif; }",
@@ -48,7 +48,7 @@ new ReportConfigurationOptions
     CiArtifactName = "TestReports",       // Artifact name in CI system
     CiArtifactRetentionDays = 1,          // Artifact retention in days (GitHub Actions only)
     SpecificationsShowStepNumbers = true, // Show hierarchical step numbers (1., 2., 2.1.) in Specifications
-    FeaturesReportShowStepNumbers = false, // Show step numbers in FeaturesReport (default off)
+    FeaturesReportShowStepNumbers = false, // Show step numbers in TestRunReport (default off)
     CustomCss = null,                     // Extra CSS injected after the default stylesheet
     CustomFaviconBase64 = null,           // Base64 data URI for a custom favicon
     CustomLogoHtml = null                 // Raw HTML injected before the report title (e.g. <img>)
@@ -59,9 +59,9 @@ new ReportConfigurationOptions
 |---|---|---|---|
 | `PlantUmlServerBaseUrl` | `string` | `"https://plantuml.com/plantuml"` | Base URL of the PlantUML server used to render diagrams. |
 | `SpecificationsTitle` | `string` | `"Service Specifications"` | Title shown at the top of HTML specification reports. |
-| `HtmlSpecificationsFileName` | `string` | `"ComponentSpecificationsWithExamples"` | File name (without extension) for the HTML specifications file. |
-| `HtmlTestRunReportFileName` | `string` | `"FeaturesReport"` | File name (without extension) for the HTML test run report. |
-| `YamlSpecificationsFileName` | `string` | `"ComponentSpecifications"` | File name (without extension) for the YAML specifications file. |
+| `HtmlSpecificationsFileName` | `string` | `"Specifications"` | File name (without extension) for the HTML specifications file. |
+| `HtmlTestRunReportFileName` | `string` | `"TestRunReport"` | File name (without extension) for the HTML test run report. |
+| `YamlSpecificationsFileName` | `string` | `"Specifications"` | File name (without extension) for the YAML specifications file. |
 | `HtmlSpecificationsCustomStyleSheet` | `string?` | `null` | Custom CSS injected into the HTML specifications file. When set, replaces the default stylesheet. |
 | `ReportsFolderPath` | `string` | `"Reports"` | Folder path (relative to `AppDomain.CurrentDomain.BaseDirectory`) where reports are written. |
 | `ExcludedHeaders` | `string[]` | `[]` | HTTP headers to exclude from diagram notes. Combined with `PlantUmlCreator.DefaultExcludedHeaders` (`Cache-Control`, `Pragma`). |
@@ -100,7 +100,7 @@ new ReportConfigurationOptions
 | `MaxCiSummaryDiagrams` | `int` | `10` | Maximum number of sequence diagrams to include in the CI summary. When failing: caps the number of failed scenarios shown. When passing: caps the number of showcase diagrams. See [[CI Summary Integration]]. |
 | `CiSummaryPlantUmlRendering` | `PlantUmlRendering` | `BrowserJs` | How diagrams in the CI summary are rendered. `NodeJs` renders locally via Node.js and embeds inline base64 SVGs (recommended for CI). `Local` uses IKVM (requires `LocalDiagramRenderer`). `Server`/`BrowserJs` use PlantUML server URLs. See [[CI Summary Integration#nodejs-rendering]]. |
 | `SpecificationsShowStepNumbers` | `bool` | `true` | When `true`, shows hierarchical step numbers (e.g. `1.`, `2.`, `2.1.`, `2.1.1.`) in the Specifications HTML report. |
-| `FeaturesReportShowStepNumbers` | `bool` | `false` | When `true`, shows hierarchical step numbers in the FeaturesReport HTML report. |
+| `FeaturesReportShowStepNumbers` | `bool` | `false` | When `true`, shows hierarchical step numbers in the TestRunReport HTML report. |
 | `CustomCss` | `string?` | `null` | Extra CSS injected in a separate `<style>` block after the default stylesheet. Allows customising report appearance without replacing the entire stylesheet. |
 | `CustomFaviconBase64` | `string?` | `null` | Base64-encoded data URI for a custom favicon. Set to e.g. `"data:image/png;base64,ABC123..."` to override the browser tab icon. |
 | `CustomLogoHtml` | `string?` | `null` | Raw HTML injected inside a `<div class="custom-logo">` before the report title `<h1>`. Useful for adding a company logo, e.g. `"<img src='data:image/png;base64,...' alt='Logo'>"`. |
