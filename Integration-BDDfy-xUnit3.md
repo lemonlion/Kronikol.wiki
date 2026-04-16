@@ -343,6 +343,28 @@ BDDfy converts your class name to a readable title. `CakeFeature` becomes "Cake 
 ### 5. BDDfy report not enhanced
 The BDDfy HTML report enhancement requires `BDDfyDiagramsConfigurator.Configure()` to register the batch processor. The enhancement only works when BDDfy generates its HTML report (the default behaviour).
 
+### 6. `NullReferenceException` from `CurrentTestInfoFetcher` on non-test threads
+`BDDfyTestTrackingMessageHandlerOptions` sets `CurrentTestInfoFetcher` to read from `Xunit.TestContext.Current.Test`, which is only available on the test thread. If the handler executes on a different thread — such as ASP.NET Core's `TestServer` request-processing thread — `TestContext.Current.Test` will be `null` and the fetcher will throw a `NullReferenceException`.
+
+This typically manifests as `NullReferenceException` at `BDDfyTestTrackingMessageHandlerOptions.<>c.<.ctor>b__2_0()`.
+
+**This is expected behaviour**, not a bug. The `TestTrackingMessageHandler` catches this exception internally, so tests still pass — but the affected HTTP call produces **no diagram entry**. If you need tracking on both sides, use the base `TestTrackingMessageHandlerOptions` with a null-safe delegate:
+
+```csharp
+services.TrackDependenciesForDiagrams(new TestTrackingMessageHandlerOptions
+{
+    CallingServiceName = "My API",
+    PortsToServiceNames = { { 80, "My API" }, { 5001, "Auth Service" } },
+    CurrentTestInfoFetcher = () =>
+    {
+        var test = Xunit.TestContext.Current?.Test;
+        return test is not null
+            ? (test.TestDisplayName, test.UniqueID)
+            : ("Unknown", Guid.NewGuid().ToString());
+    },
+});
+```
+
 ---
 
 ## Customization

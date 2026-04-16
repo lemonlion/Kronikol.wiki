@@ -1,4 +1,21 @@
-After tests complete, three files are written to the `Reports` folder inside `bin\Debug\net10.0\` (configurable via `ReportsFolderPath`).
+After tests complete, the following files are written to the `Reports` folder inside `bin\Debug\net10.0\` (configurable via `ReportsFolderPath`).
+
+## Output Files Summary
+
+| File | Purpose | Contains Diagrams? | Machine-Readable? | Always Generated? |
+|---|---|---|---|---|
+| `Specifications.html` | Feature specifications with embedded sequence diagrams | Yes | No | Yes |
+| `Specifications.yml` | Machine-readable scenario specifications | No | Yes (YAML) | Yes |
+| `TestRunReport.html` | Full test run report with diagrams, CI metadata, failure details | Yes | No | Yes |
+| `TestRunReport.yml` | Machine-readable test run results | No | Yes (YAML) | Yes |
+| `ComponentDiagram.html` | C4-style component diagram showing service relationships | Yes | No | When `GenerateComponentDiagram = true` |
+| `CiSummary.md` | CI-friendly markdown summary with failure details | Inline PlantUML | Partially | When `WriteCiSummary = true` |
+
+> **Data format:** The `.yml` extension is the default for `Specifications` and `TestRunReport` data files. Set `SpecificationsDataFormat` or `TestRunReportDataFormat` to `ReportDataFormat.Json` to produce `.json` files instead.
+
+> **File names:** All file names are configurable via `HtmlSpecificationsFileName`, `HtmlTestRunReportFileName`, and `YamlSpecificationsFileName` on `ReportConfigurationOptions`.
+
+---
 
 ## Specifications.yml
 
@@ -193,3 +210,39 @@ When `PublishCiArtifacts = true` is set on `ReportConfigurationOptions`, all rep
 This works alongside the CI summary — the summary appears inline in the build page while the full reports are available as downloadable artifacts.
 
 See [[CI Artifact Upload]] for full configuration and workflow examples.
+
+---
+
+## Diagram Storage Format
+
+Sequence diagrams in HTML reports are stored as **gzip-compressed base64** in `data-plantuml-z` attributes. The browser-side JavaScript decompresses and renders them dynamically. This means you cannot find diagram content by searching the HTML source with plain text — the content is opaque base64 strings.
+
+To inspect diagram content programmatically:
+
+```powershell
+# PowerShell: Decompress a diagram from the report
+$html = Get-Content "Reports/TestRunReport.html" -Raw
+$m = [regex]::Match($html, 'data-plantuml-z="([^"]+)"')
+$bytes = [Convert]::FromBase64String($m.Groups[1].Value)
+$ms = [System.IO.MemoryStream]::new($bytes)
+$gz = [System.IO.Compression.GZipStream]::new($ms, 'Decompress')
+$sr = [System.IO.StreamReader]::new($gz)
+$sr.ReadToEnd()  # → @startuml ... @enduml
+```
+
+> **Tip:** Use the **Click-to-reveal PlantUML** feature in the HTML report instead — click any diagram image to see the raw PlantUML source directly in the browser.
+
+---
+
+## Troubleshooting
+
+### Entries logged but not appearing in report
+
+If you are calling `RequestResponseLogger.Log()` (e.g. from a custom tracker) and the entries don't appear in the generated report:
+
+1. **Check `TestId` matches** — Entries are grouped by `TestId`. If the `TestId` you pass to `RequestResponseLogger.Log()` doesn't match what BDDfy/xUnit/ReqNRoll uses for the scenario, the entries will be orphaned.
+2. **Check `TrackingIgnore`** — Entries with `TrackingIgnore = true` are excluded from diagram rendering.
+3. **Pair your Request and Response** — Each interaction needs both a `Request` and `Response` entry with matching `TraceId` and `RequestResponseId`. An unpaired entry produces an incomplete arrow.
+4. **Check timing** — Ensure logging happens before report generation. If you log entries after `CreateStandardReportsWithDiagrams()` runs, they won't appear.
+5. **Don't search HTML with plain text** — Diagrams are stored as gzip-compressed base64 in `data-plantuml-z` attributes (see [Diagram Storage Format](#diagram-storage-format) above). Plain text search for participant names or URIs will return zero results.
+6. **YAML/JSON data files don't contain diagrams** — The `Specifications.yml` and `TestRunReport.yml` files contain scenario metadata only, not PlantUML diagram content. Diagrams are only in the `.html` reports.

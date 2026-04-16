@@ -262,6 +262,37 @@ RequestResponseLog(
 | `StatusCode` | Pass an `HttpStatusCode` or a custom `string` status. Only meaningful for `Response` entries. |
 | `MetaType` | Leave as default for standard styling. Only set to `Event` if using `MessageTracker`-style event annotations. |
 
+### Additional Properties
+
+`RequestResponseLog` is a C# record with several mutable properties that can be set after construction. These are **not** constructor parameters but standard settable properties:
+
+```csharp
+RequestResponseLogger.Log(new RequestResponseLog(
+    testName, testId, method, content, uri, headers,
+    serviceName, callerName, RequestResponseType.Request,
+    traceId, requestResponseId, false
+)
+{
+    Timestamp = DateTimeOffset.UtcNow,
+    ActivityTraceId = Activity.Current?.TraceId.ToString(),
+    ActivitySpanId = Activity.Current?.SpanId.ToString()
+});
+```
+
+| Property | Type | Default | Purpose |
+|---|---|---|---|
+| `Timestamp` | `DateTimeOffset?` | `null` | Controls ordering within the sequence diagram. If not set, entries may appear in an unexpected order. |
+| `ActivityTraceId` | `string?` | `null` | Correlates with Internal Flow Tracking spans. Required for internal flow popups to show activity for this interaction. |
+| `ActivitySpanId` | `string?` | `null` | Identifies the specific span for Internal Flow Tracking correlation. |
+| `FocusFields` | `string[]?` | `null` | Field names to highlight in the diagram (used by `DiagramFocus`). Typically set automatically by `TestTrackingMessageHandler`. |
+| `IsActionStart` | `bool` | `false` | Marks this entry as the boundary between setup and action phases. Typically set automatically by the implicit setup detection. |
+
+> **Tip:** Always set `Timestamp` when logging custom entries. Without it, the diagram may render entries in an unexpected order — especially when mixing custom entries with `TestTrackingMessageHandler`-generated entries that do set timestamps.
+
+### Thread Safety
+
+`RequestResponseLogger.Log()` uses a `ConcurrentQueue<T>` internally and is safe to call from multiple threads simultaneously.
+
 ---
 
 ## Reference Implementation
