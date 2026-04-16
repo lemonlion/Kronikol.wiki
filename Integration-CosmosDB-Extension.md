@@ -135,7 +135,7 @@ var trackingOptions = new CosmosTrackingMessageHandlerOptions
     }
 };
 
-var client = new CosmosClient(
+var innerClient = new CosmosClient(
     "AccountEndpoint=https://localhost:9999/;AccountKey=dGVzdGtleQ==;",
     new CosmosClientOptions
     {
@@ -143,6 +143,9 @@ var client = new CosmosClient(
         HttpClientFactory = () => new HttpClient(
             new CosmosTrackingMessageHandler(trackingOptions, fakeHandler))
     });
+
+// Wrap for hierarchical prefix partition key support
+var client = fakeHandler.WrapClient(innerClient);
 ```
 
 ### Option C: With CosmosDB.InMemoryEmulator — Multi-Container Router (Manual)
@@ -186,13 +189,16 @@ var trackingOptions = new CosmosTrackingMessageHandlerOptions
 
 var trackingHandler = new CosmosTrackingMessageHandler(trackingOptions, router);
 
-var client = new CosmosClient(
+var innerClient = new CosmosClient(
     "AccountEndpoint=https://localhost:9999/;AccountKey=dGVzdGtleQ==;",
     new CosmosClientOptions
     {
         ConnectionMode = ConnectionMode.Gateway,
         HttpClientFactory = () => new HttpClient(trackingHandler)
     });
+
+// Wrap for hierarchical prefix partition key support
+var client = FakeCosmosHandler.WrapClient(innerClient, handlers);
 ```
 
 The pipeline becomes:
