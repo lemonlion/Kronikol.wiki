@@ -2,6 +2,8 @@
 
 The DispatchProxy extension provides DI helpers for replacing interface registrations with `TrackingProxy<T>` wrappers that record all method calls in your test diagrams.
 
+> **Do you need this?** Only if you have an in-process dependency accessed via an interface (e.g. a payment gateway SDK, a third-party client) and you want its method calls to appear as **separate arrows** in your sequence diagrams. If the dependency makes HTTP calls under the hood, `TestTrackingMessageHandler` already captures those. If it uses Cosmos/EF Core/Redis, the dedicated extensions already handle those. This extension is for dependencies that are **completely invisible** to the existing tracking — typically SDK fakes or in-process adapters where you want to show the interaction in diagrams. For a simpler, one-off alternative without this package, see `RequestResponseLogger.LogPair()` in [[Tracking Custom Dependencies]].
+
 ### Installation
 
 ```
