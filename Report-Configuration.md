@@ -57,6 +57,25 @@ new ReportConfigurationOptions
 }
 ```
 
+### Data Format Options
+
+```csharp
+new ReportConfigurationOptions
+{
+    TestRunReportDataFormat = DataFormat.Json,  // Default: Json. Also: Yaml, Xml
+    SpecificationsDataFormat = DataFormat.Yaml  // Default: Yaml. Also: Json, Xml
+}
+```
+
+The `TestRunReportDataFormat` controls the format of the machine-readable test run data file (default: `TestRunReport.json`). When diagram and tracking data is available, the file includes PlantUML source and HTTP interaction traces per scenario. See [[Generated Reports#TestRunReport.json (Machine-Readable Test Run Data)]].
+
+The `SpecificationsDataFormat` controls the format of the machine-readable specifications file (default: `Specifications.yml`).
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `TestRunReportDataFormat` | `DataFormat` | `Json` | Format for the test run data file. `Json` (default), `Yaml`, or `Xml`. |
+| `SpecificationsDataFormat` | `DataFormat` | `Yaml` | Format for the specifications data file. `Yaml` (default), `Json`, or `Xml`. |
+
 | Property | Type | Default | Description |
 |---|---|---|---|
 | `PlantUmlServerBaseUrl` | `string` | `"https://plantuml.com/plantuml"` | Base URL of the PlantUML server used to render diagrams. |

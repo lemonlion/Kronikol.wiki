@@ -7,7 +7,7 @@ After tests complete, the following files are written to the `Reports` folder in
 | `Specifications.html` | Feature specifications with embedded sequence diagrams | Yes | No | Yes |
 | `Specifications.yml` | Machine-readable scenario specifications | No | Yes (YAML) | Yes |
 | `TestRunReport.html` | Full test run report with diagrams, CI metadata, failure details | Yes | No | Yes |
-| `TestRunReport.yml` | Machine-readable test run results | No | Yes (YAML) | Yes |
+| `TestRunReport.json` | Machine-readable test run results with PlantUML diagrams and HTTP interactions | Yes (PlantUML source) | Yes (JSON) | Yes |
 | `ComponentDiagram.html` | C4-style component diagram showing service relationships | Yes | No | When `GenerateComponentDiagram = true` |
 | `CiSummary.md` | CI-friendly markdown summary with failure details | Inline PlantUML | Partially | When `WriteCiSummary = true` |
 
@@ -34,6 +34,99 @@ A full test run report including:
 - **Sequence diagrams** — Embedded for each scenario
 - **BDD steps** — Included when using ReqNRoll or BDDfy
 - **Failure details** — Error messages and stack traces for failed tests
+
+## TestRunReport.json (Machine-Readable Test Run Data)
+
+A machine-readable structured data file containing the complete test run results, including PlantUML diagram source and HTTP interaction traces for each scenario. This file is designed for automated debugging, CI tooling, and programmatic analysis.
+
+> **Data format:** The default format is JSON (`TestRunReportDataFormat = DataFormat.Json`). Set to `DataFormat.Yaml` or `DataFormat.Xml` to produce `.yml` or `.xml` files instead.
+
+### Schema
+
+The top-level structure contains the test run time window and a list of features with nested scenarios:
+
+```json
+{
+  "startTime": "2026-01-01T10:00:00Z",
+  "endTime": "2026-01-01T10:05:00Z",
+  "features": [
+    {
+      "name": "Order Management",
+      "endpoint": "/api/orders",
+      "description": "...",
+      "labels": ["api"],
+      "scenarios": [
+        {
+          "id": "test-runtime-id",
+          "name": "Place order successfully",
+          "result": "Passed",
+          "durationSeconds": 1.234,
+          "isHappyPath": true,
+          "errorMessage": null,
+          "errorStackTrace": null,
+          "labels": ["smoke"],
+          "categories": ["Integration"],
+          "steps": [
+            {
+              "keyword": "Given",
+              "text": "a valid order request",
+              "status": "Passed",
+              "durationSeconds": 0.1,
+              "subSteps": []
+            }
+          ],
+          "diagrams": [
+            "@startuml\nTestClient -> OrderService : POST /api/orders\nOrderService --> TestClient : 201 Created\n@enduml"
+          ],
+          "httpInteractions": [
+            {
+              "type": "Request",
+              "method": "POST",
+              "uri": "https://api.example.com/orders",
+              "serviceName": "OrderService",
+              "callerName": "TestClient",
+              "content": "{\"item\":\"widget\",\"quantity\":1}",
+              "headers": [
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "statusCode": null,
+              "traceId": "guid",
+              "requestResponseId": "guid",
+              "timestamp": "2026-01-01T10:00:01.000Z"
+            },
+            {
+              "type": "Response",
+              "method": "POST",
+              "uri": "https://api.example.com/orders",
+              "serviceName": "OrderService",
+              "callerName": "TestClient",
+              "content": "{\"id\":42}",
+              "headers": [
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "statusCode": "Created",
+              "traceId": "guid",
+              "requestResponseId": "guid",
+              "timestamp": "2026-01-01T10:00:01.050Z"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
+
+### Key Fields
+
+| Field | Description |
+|---|---|
+| `diagrams` | Array of PlantUML source text strings for this scenario. A scenario may have multiple diagrams (e.g. when using focused views). Empty array when no diagrams are available. |
+| `httpInteractions` | Array of tracked HTTP request/response log entries for this scenario, in chronological order. Each entry includes the full method, URI, headers, content body, service names, status code, and timestamps. |
+| `traceId` | Groups a request and its corresponding response together. |
+| `requestResponseId` | Unique identifier for each individual log entry. |
+
+> **Note:** The `diagrams` and `httpInteractions` fields are only present when diagram/tracking data is available (i.e. when `CreateStandardReportsWithDiagrams` is used). When calling `GenerateTestRunReportData` directly without passing diagrams or logs, these fields are omitted.
 
 ## Report Features
 
