@@ -1,5 +1,7 @@
 This page explains how to track interactions with dependencies that **bypass HTTP entirely** — such as Azure Blob Storage, Queue Storage, Key Vault, or any SDK that uses virtual methods or interfaces rather than `HttpClient`.
 
+> **Prefer automated tracking?** If your dependency is accessed via an interface, consider using `TrackingProxy<T>` or the [[Integration DispatchProxy Extension]] instead of manual logging. These wrap your interface implementation and automatically log every method call. The manual approach described below gives you full control over what's logged and how.
+
 ## When to Use This Approach
 
 TestTrackingDiagrams provides several tracking APIs, each suited to a different type of dependency:
@@ -10,10 +12,14 @@ TestTrackingDiagrams provides several tracking APIs, each suited to a different 
 | Cosmos DB (via CosmosDB.InMemoryEmulator) | `CosmosTrackingMessageHandler` | Pre-built extension; uses `RequestResponseLogger.Log()` internally |
 | EF Core / relational database | `SqlTrackingInterceptor` | Pre-built extension; intercepts `DbCommand` |
 | Redis (StackExchange.Redis) | `RedisTrackingDatabase` | Pre-built extension; decorates `IDatabase` |
+| Any interface-based dependency (SDK fakes, gateways) | `TrackingProxy<T>` / `ReplaceWithTracked<T>()` | Zero-code tracking via DispatchProxy; see [[Integration DispatchProxy Extension]] |
+| MediatR / CQRS handlers | `TrackMediatorForDiagrams()` | Pre-built extension; wraps IMediator; see [[Integration MediatR Extension]] |
 | An async message broker (Service Bus, Kafka, RabbitMQ) | `MessageTracker` | Designed for fire-and-forget or pub/sub messaging; produces event-styled arrows |
-| A synchronous dependency with no HTTP (Blob Storage, SDK fakes) | `RequestResponseLogger.Log()` | Creates synchronous call-and-return arrows in diagrams |
+| A synchronous dependency with no HTTP (Blob Storage, SDK fakes) | `RequestResponseLogger.LogPair()` or `Log()` | Creates synchronous call-and-return arrows in diagrams |
 
 Use `RequestResponseLogger.Log()` when your dependency is faked at the SDK level (e.g. overriding `BlobClient` virtual methods) and there is no HTTP pipeline to intercept. This is the same API that `CosmosTrackingMessageHandler` uses internally.
+
+> **Simpler alternative:** If you have both request and response data available at once, use `RequestResponseLogger.LogPair()` instead of two separate `Log()` calls. See [[Diagnostics and Debugging#RequestResponseLogger.LogPair()]] for details.
 
 > **Why not `MessageTracker`?** `MessageTracker` marks entries with `RequestResponseMetaType.Event`, which produces event-styled diagram arrows (light blue background, rounded corners, "Responded" instead of status codes). This is semantically incorrect for synchronous request/response dependencies like blob storage. `RequestResponseLogger.Log()` produces standard-styled arrows (white background, HTTP method/status labels) — matching what `TestTrackingMessageHandler` produces for HTTP dependencies. See [[Event & Message Tracking|Event-Annotations#when-to-use-messagetracker-vs-testtrackingemessagehandler]] for a visual comparison.
 

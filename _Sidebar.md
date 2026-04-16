@@ -25,6 +25,8 @@
 * [[Integration EF Core Relational Extension]]
 * [[Integration Redis Extension]]
 * [[Integration OpenTelemetry Extension]]
+* [[Integration DispatchProxy Extension]]
+* [[Integration MediatR Extension]]
 * [[Integration PlantUML IKVM]]
 
 **Configuration**
@@ -56,6 +58,7 @@
   * [MessageTracker](Event-Annotations#messagetracker)
   * [When to Use MessageTracker vs TestTrackingMessageHandler](Event-Annotations#when-to-use-messagetracker-vs-testtrackingemessagehandler)
 * [[Large Response and Diagram Handling]]
+* [[Diagnostics and Debugging]]
 * [[CI Summary Integration]]
 * [[CI Artifact Upload]]
 

@@ -1,0 +1,176 @@
+## DispatchProxy Extension (`TestTrackingDiagrams.Extensions.DispatchProxy`)
+
+The DispatchProxy extension provides DI helpers for replacing interface registrations with `TrackingProxy<T>` wrappers that record all method calls in your test diagrams.
+
+### Installation
+
+```
+dotnet add package TestTrackingDiagrams.Extensions.DispatchProxy
+```
+
+---
+
+## Quick Start
+
+In your test's `WebApplicationFactory` configuration:
+
+```csharp
+builder.ConfigureTestServices(services =>
+{
+    services.ReplaceWithTracked<IPaymentGateway>(
+        new FakePaymentGateway(),
+        "Payment Gateway");
+});
+```
+
+This replaces the `IPaymentGateway` registration with a `TrackingProxy<IPaymentGateway>` that:
+
+1. Delegates all calls to `FakePaymentGateway`
+2. Logs each method invocation as a request/response pair in the test diagrams
+3. Records method arguments and return values as diagram content
+
+---
+
+## API Reference
+
+### `ReplaceWithTracked<TService>` (simple overload)
+
+```csharp
+services.ReplaceWithTracked<TService>(
+    implementation,           // TService — the real/fake implementation
+    serviceName,              // string — participant name in diagrams
+    testInfoFetcher,          // Func<(string Name, string Id)>? — test context fetcher (optional)
+    logMode                   // TrackingLogMode — Immediate or Deferred (default: Immediate)
+);
+```
+
+### `ReplaceWithTracked<TService>` (full options overload)
+
+```csharp
+services.ReplaceWithTracked<TService>(
+    implementation,           // TService — the real/fake implementation
+    new TrackingProxyOptions
+    {
+        ServiceName = "Payment Gateway",
+        CallingServiceName = "My Service",   // default: "Caller"
+        ActivitySourceName = "MyApi.Pay",    // optional: creates OTel spans
+        UriScheme = "mock",                  // default: "mock"
+        SerializerOptions = new TrackingSerializerOptions { MaxDepth = 5 },
+        LogMode = TrackingLogMode.Immediate, // or Deferred for cross-thread scenarios
+        CurrentTestInfoFetcher = () => (testName, testId)
+    }
+);
+```
+
+---
+
+## Configuration Options
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `ServiceName` | `string` | **(required)** | Target participant name in diagrams |
+| `CallingServiceName` | `string` | `"Caller"` | Calling participant name in diagrams |
+| `ActivitySourceName` | `string?` | `null` | When set, creates an OTel `Activity` for each call (appears in internal flow popups) |
+| `UriScheme` | `string` | `"mock"` | URI scheme for logged entries (e.g. `mock://payment-gateway/IPaymentGateway/ChargeAsync`) |
+| `SerializerOptions` | `TrackingSerializerOptions?` | `null` | Controls how arguments/return values are serialised (max depth, indentation, type filtering) |
+| `LogMode` | `TrackingLogMode` | `Immediate` | `Immediate` logs via `RequestResponseLogger.LogPair()`. `Deferred` queues via `PendingRequestResponseLogs` for cross-thread scenarios. |
+| `CurrentTestInfoFetcher` | `Func<(string, string)>?` | `null` | Provides the current test name and ID. Required for `Immediate` mode. For `Deferred` mode, the `DeferredLogFlushHandler` supplies test info at flush time. |
+
+---
+
+## Log Modes
+
+### Immediate (default)
+
+Calls `RequestResponseLogger.LogPair()` immediately when the proxied method is invoked. Requires `CurrentTestInfoFetcher` to be set (or that the proxy is called from a context where the test info is available).
+
+Best for: Standard `WebApplicationFactory` tests where the proxy runs on the test thread.
+
+### Deferred
+
+Queues the log entry via `PendingRequestResponseLogs.Enqueue()` without needing test context. The `DeferredLogFlushHandler` flushes the queue after each HTTP response, injecting the test name and ID at flush time.
+
+Best for: Cross-thread scenarios where the proxied method runs on the SUT's thread (e.g. inside `builder.ConfigureTestServices`).
+
+---
+
+## Complete Example
+
+```csharp
+public class PaymentTests : IClassFixture<WebApplicationFactory<Program>>
+{
+    private readonly WebApplicationFactory<Program> _factory;
+
+    public PaymentTests(WebApplicationFactory<Program> factory)
+    {
+        _factory = factory.WithWebHostBuilder(builder =>
+        {
+            builder.ConfigureTestServices(services =>
+            {
+                // Replace IPaymentGateway with a tracked fake
+                services.ReplaceWithTracked<IPaymentGateway>(
+                    new FakePaymentGateway(),
+                    new TrackingProxyOptions
+                    {
+                        ServiceName = "Stripe",
+                        CallingServiceName = "Order Service",
+                        ActivitySourceName = "Payments.Gateway",
+                        LogMode = TrackingLogMode.Deferred // runs on SUT thread
+                    });
+            });
+        });
+    }
+
+    [Fact]
+    public async Task Placing_order_charges_payment()
+    {
+        var client = _factory.CreateTestTrackingClient(options);
+        
+        await client.PostAsJsonAsync("/api/orders", new { ProductId = "abc", Quantity = 1 });
+        
+        // The diagram now shows:
+        // Tests → Order Service (HTTP)
+        // Order Service → Stripe (IPaymentGateway/ChargeAsync)
+        // Stripe → Order Service (200 OK)
+        // Order Service → Tests (201 Created)
+    }
+}
+```
+
+---
+
+## How It Works
+
+`ReplaceWithTracked<T>` does the following:
+
+1. Removes all existing `IServiceCollection` registrations for `TService`
+2. Creates a `TrackingProxy<TService>` wrapping the provided implementation
+3. Registers the proxy as a singleton
+
+The `TrackingProxy<T>` uses `System.Reflection.DispatchProxy` under the hood:
+
+- **Sync methods** — Invoked directly; arguments serialised as request content, return value as response content
+- **`Task<TResult>` methods** — Awaited; result serialised as response content
+- **`Task` (void) methods** — Awaited; no response content
+- **Exceptions** — Logged with `500 InternalServerError` status; original exception re-thrown (unwrapped from `TargetInvocationException`)
+
+### URI Format
+
+Each logged interaction gets a URI in the format:
+
+```
+{scheme}://{serviceName}/{interfaceName}/{methodName}
+```
+
+For example: `mock://stripe/IPaymentGateway/ChargeAsync`
+
+### Safe Serialisation
+
+Arguments and return values are serialised using `TrackingSafeSerializer`, which handles:
+
+- Circular references (via `ReferenceHandler.IgnoreCycles`)
+- `CancellationToken` filtering (excluded by default)
+- Mock proxy detection (Castle.Proxies namespace → `<mock proxy>`)
+- Task unwrapping (completed tasks → their result; pending → `<pending Task>`)
+- Configurable max depth (default 10)
+- Fallback to `ToString()` if JSON serialisation fails

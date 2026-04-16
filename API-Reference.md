@@ -19,7 +19,7 @@
 | `TestTrackingMessageHandlerOptions` | Base configuration for the HTTP tracking handler (service names, port mappings, headers to forward). |
 | `TestTrackingMessageHandler` | `DelegatingHandler` that intercepts and logs HTTP requests/responses with tracking headers. |
 | `TestTrackingHttpClientFactory` | `IHttpClientFactory` implementation that creates `HttpClient` instances with the tracking handler. |
-| `RequestResponseLogger` | Static log collector; `Log(entry)` to add, `RequestAndResponseLogs` to retrieve all entries. |
+| `RequestResponseLogger` | Static log collector; `Log(entry)` to add, `LogPair(...)` for convenience request/response pair logging, `RequestAndResponseLogs` to retrieve all entries. |
 | `RequestResponseLog` | Record capturing a single HTTP request or response with all metadata. Includes `Timestamp`, `ActivitySpanId`, `ActivityTraceId` for OTel correlation. See [[Tracking Custom Dependencies#RequestResponseLog Constructor Reference]] for full constructor parameter documentation. |
 | `MessageTracker` | Logs non-HTTP interactions (events, messages, commands) so they appear in diagrams. See [Event & Message Tracking](Event-Annotations#messagetracker). |
 | `ServiceCollectionHelper.TrackMessagesForDiagrams()` | Extension method that registers `MessageTracker` in DI for non-HTTP interaction tracking. |
@@ -30,7 +30,7 @@
 | `InternalFlowRenderer` | Static class; `RenderActivityDiagram(segment)` produces PlantUML activity diagram with swimlanes. `RenderCallTree(segment)` produces HTML nested list. |
 | `InternalFlowHtmlGenerator` | Static class; `GenerateSegmentDataScript(segments, style)` produces a `<script>` block populating `window.__iflowSegments`. |
 | `InternalFlowSpanCollector` | Static class; `CollectSpans(granularity, sources)` loads spans from `InternalFlowSpanStore` and filters by granularity. |
-| `InternalFlowSpanStore` | Static class; thread-safe `ConcurrentQueue<Activity>` store in core package. `Add(Activity)`, `GetSpans()`, `Clear()`. Deduplicates by reference identity. Both `InternalFlowActivityListener` and `TestTrackingSpanExporter` write here. |
+| `InternalFlowSpanStore` | Static class; thread-safe `ConcurrentQueue<Activity>` store in core package. `Add(Activity)`, `Complete(Activity?)` (stops + adds), `GetSpans()`, `Clear()`. Deduplicates by reference identity. Both `InternalFlowActivityListener` and `TestTrackingSpanExporter` write here. |
 | `InternalFlowActivityListener` | Sealed class implementing `IDisposable`; wraps `System.Diagnostics.ActivityListener` with `AllData` sampling. Auto-started by `TestTrackingMessageHandler` constructor (process-wide singleton). Captures well-known auto-instrumentation sources plus custom sources. |
 | `InternalFlowServiceCollectionExtensions` | Extension methods; `AddActivityListenerForInternalFlowTracking(this IServiceCollection, params string[])` registers an `InternalFlowActivityListener` for DI. Optional — auto-start covers the default case. |
 | `InternalFlowDiagramStyle` | Enum: `ActivityDiagram`, `CallTree`, `SequenceDiagram`. Controls the visual style of internal flow popup content. |
@@ -40,6 +40,9 @@
 | `InternalFlowNoDataBehavior` | Enum: `ShowMessage`, `HideLink`, `VisualDistinction`. Controls behaviour when no spans exist for a segment. |
 | `InternalFlowContentStrategy` | Enum: `Embedded`, `SeparateFragments`. Controls how segment data is stored in the report. |
 | `InternalFlowFlameChartPosition` | Enum: `Underneath`, `BehindWithToggle`. Controls flame chart positioning. |
+| `ActivitySourceDiscovery` | Static class; `GetDiscoveredSources()` returns a `Dictionary<string, int>` of all `ActivitySource` names that produced spans, with their counts. See [[Diagnostics and Debugging]]. |
+| `ReportDiagnostics` | Static class; `Analyse(logs, features, includeSourceDiscovery)` returns diagnostic warning strings for the report footer. |
+| `DiagnosticReportGenerator` | Static class; `Generate(logs, features, options)` produces `DiagnosticReport.html` with config dumps, log counts, unpaired requests, and activity source discovery. Only called when `DiagnosticMode` is `true`. |
 | `ReportGenerator` | Generates HTML and YAML report files from features, scenarios, and diagrams. |
 | `ComponentDiagramGenerator` | Static class; aggregates `RequestResponseLog` entries across all tests to extract unique relationships and generate C4-style PlantUML component diagrams. `ExtractRelationships()` and `GeneratePlantUml()` methods. |
 | `ComponentDiagramReportGenerator` | Static class; `GenerateComponentDiagramReport()` produces `.puml` and `.html` files from tracked logs. Returns `ComponentDiagramResult` with file paths and raw PlantUML. |
@@ -55,6 +58,16 @@
 | `ExecutionResult` | Enum: `Passed`, `Failed`, `Skipped`, `Bypassed`, `SkippedAfterFailure`. `Bypassed` is LightBDD-specific (step body ran, developer opted out). `SkippedAfterFailure` indicates cascading non-execution after a prior step failure. |
 | `RequestResponseMetaType` | Enum: `Default`, `Event`. Logs with `Event` meta type receive special styling in diagrams (light-blue background, rounded corners). |
 | `TestTrackingHttpHeaders` | Constants for tracking HTTP headers (`test-tracking-ignore`, `test-tracking-current-test-name`, etc.). |
+| `TrackingProxy<T>` | `DispatchProxy`-based generic wrapper; `Create(target, options)` wraps any interface for diagram tracking. Handles sync/async/void methods, serialises arguments and return values, supports `ActivitySource` spans, and logs via `Immediate` or `Deferred` mode. See [[Integration DispatchProxy Extension]]. |
+| `TrackingProxyOptions` | Record: `ServiceName` (required), `CallingServiceName`, `ActivitySourceName?`, `UriScheme`, `SerializerOptions?`, `LogMode`, `CurrentTestInfoFetcher?`. Configuration for `TrackingProxy<T>`. |
+| `TrackingLogMode` | Enum: `Immediate`, `Deferred`. Controls whether proxy logs are emitted immediately or queued for later flush. |
+| `TrackingSafeSerializer` | Static class; `Serialize(value, options?)` safely serialises objects for diagram content. Handles circular references, `CancellationToken` filtering, mock proxy detection, `Task` unwrapping, and configurable max depth with `ToString()` fallback. |
+| `TrackingSerializerOptions` | Class: `MaxDepth` (10), `WriteIndented` (true), `UnwrapTasks` (true), `FilterCancellationTokens` (true), `SkipMockProxies` (true), `SkipTypes` ([]). |
+| `TrackingTraceContext` | Static class; `AsyncLocal<Guid?>` trace scope. `BeginTrace(out traceId)` returns `IDisposable` that restores previous value. `CreateParentContext()` creates `ActivityContext` from trace ID bytes. |
+| `PendingRequestResponseLogs` | Static class; thread-safe deferred log queue. `Enqueue(entry)`, `FlushAll(testName, testId)`, `Clear()`, `Count`. Used with `TrackingLogMode.Deferred`. |
+| `PendingLogEntry` | Record: `ServiceName`, `CallerName`, `Method`, `RequestContent?`, `ResponseContent?`, `Uri`, `StatusCode`, `ActivityTraceId?`, `ActivitySpanId?`. Queue entry for deferred logging. |
+| `DeferredLogFlushHandler` | `DelegatingHandler` that calls `PendingRequestResponseLogs.FlushAll()` after each HTTP response. Use with `CreateTestTrackingClient(options, new DeferredLogFlushHandler(options))`. |
+| `TestTrackingServerBridge` | Static class; `GetCurrentTestInfo(IHttpContextAccessor)` reads test name and ID from HTTP headers on the server thread. Returns `(string Name, string Id)?`. |
 
 ## Integration Libraries
 
@@ -64,7 +77,7 @@ Each integration package provides the same set of framework-specific types:
 |---|---|
 | `[Framework]TestTrackingMessageHandlerOptions` | Extends `TestTrackingMessageHandlerOptions` with auto-populated `CurrentTestInfoFetcher`. |
 | `ServiceCollectionExtensions.TrackDependenciesForDiagrams()` | Registers tracking services in DI. |
-| `WebApplicationFactoryExtensions.CreateTestTrackingClient()` | Creates an `HttpClient` with the tracking handler attached. |
+| `WebApplicationFactoryExtensions.CreateTestTrackingClient()` | Creates an `HttpClient` with the tracking handler attached. Also supports `params DelegatingHandler[] additionalHandlers` overload for chaining extra handlers (e.g. `DeferredLogFlushHandler`). |
 | `TrackingDiagramOverride` | Framework-specific wrapper that auto-resolves the test ID from the current test context. |
 | `[Framework]ReportGenerator` | Generates reports using framework-specific test metadata (xUnit `ITestContext`, NUnit `TestContext`, TUnit `TestContext`, BDDfy scenarios, ReqNRoll scenarios). |
 
@@ -148,6 +161,23 @@ See [[Integration PlantUML IKVM]] for setup and configuration.
 | `TestTrackingSpanExporter` | Internal `BaseExporter<Activity>` implementation that forwards completed spans to `InternalFlowSpanStore`. |
 
 See [[Integration OpenTelemetry Extension]] for setup and configuration.
+
+## DispatchProxy Extension (`TestTrackingDiagrams.Extensions.DispatchProxy`)
+
+| Class | Description |
+|---|---|
+| `ServiceCollectionTrackingExtensions` | Static class; `ReplaceWithTracked<TService>(services, implementation, options)` replaces a DI registration with a `TrackingProxy<T>` wrapper. Also has a simplified overload taking just `serviceName`. |
+
+See [[Integration DispatchProxy Extension]] for setup and configuration.
+
+## MediatR Extension (`TestTrackingDiagrams.Extensions.MediatR`)
+
+| Class / Record | Description |
+|---|---|
+| `MediatorTrackingExtensions` | Static class; `TrackMediatorForDiagrams(services, options)` replaces `IMediator` and `ISender` registrations with `TrackingProxy` wrappers. |
+| `MediatorTrackingOptions` | Record: `ServiceName` ("Application"), `CallingServiceName` ("Caller"), `ActivitySourceName?`, `LogMode`, `CurrentTestInfoFetcher?`, `SerializerOptions?`. |
+
+See [[Integration MediatR Extension]] for setup and configuration.
 
 **LightBDD-specific:**
 

@@ -1,0 +1,130 @@
+## MediatR Extension (`TestTrackingDiagrams.Extensions.MediatR`)
+
+The MediatR extension tracks `IMediator.Send()`, `Publish()`, and `CreateStream()` calls in your test diagrams, showing CQRS command/query interactions as sequence diagram arrows with the handler type name as the label.
+
+### Installation
+
+```
+dotnet add package TestTrackingDiagrams.Extensions.MediatR
+```
+
+Requires [MediatR](https://www.nuget.org/packages/MediatR) 12.x or later.
+
+---
+
+## Quick Start
+
+In your test's `WebApplicationFactory` configuration:
+
+```csharp
+builder.ConfigureTestServices(services =>
+{
+    services.TrackMediatorForDiagrams(new MediatorTrackingOptions
+    {
+        ServiceName = "Application",
+        CurrentTestInfoFetcher = () => (testName, testId)
+    });
+});
+```
+
+This replaces the `IMediator` and `ISender` registrations with `TrackingProxy` wrappers. Every `Send()`, `Publish()`, and `CreateStream()` call is logged as a diagram interaction.
+
+---
+
+## API Reference
+
+### `TrackMediatorForDiagrams`
+
+```csharp
+services.TrackMediatorForDiagrams(new MediatorTrackingOptions
+{
+    ServiceName = "Application",          // Participant name in diagrams (default: "Application")
+    CallingServiceName = "API",           // Caller participant name (default: "Caller")
+    ActivitySourceName = "MyApi.CQRS",    // Optional: creates OTel spans for internal flow
+    LogMode = TrackingLogMode.Deferred,   // Immediate or Deferred (default: Immediate)
+    CurrentTestInfoFetcher = () => ...,   // Test context fetcher
+    SerializerOptions = new TrackingSerializerOptions { MaxDepth = 3 }
+});
+```
+
+### How It Works
+
+1. Finds the existing `IMediator` registration in the service collection
+2. Stores it as a separate internal registration
+3. Replaces `IMediator` with a factory that resolves the real mediator, then wraps it in a `TrackingProxy<IMediator>`
+4. Also replaces `ISender` to point at the tracked `IMediator` (since `IMediator` extends `ISender`)
+
+---
+
+## Configuration Options
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `ServiceName` | `string` | `"Application"` | Target participant name in diagrams |
+| `CallingServiceName` | `string` | `"Caller"` | Calling participant name in diagrams |
+| `ActivitySourceName` | `string?` | `null` | When set, creates OTel `Activity` spans for each mediator call |
+| `LogMode` | `TrackingLogMode` | `Immediate` | `Immediate` for test-thread calls; `Deferred` for SUT-thread calls |
+| `CurrentTestInfoFetcher` | `Func<(string, string)>?` | `null` | Provides current test name and ID. Required for `Immediate` mode. |
+| `SerializerOptions` | `TrackingSerializerOptions?` | `null` | Controls serialisation of command/query objects and results |
+
+---
+
+## Example Diagram Output
+
+With MediatR tracking enabled, a test that calls:
+
+```csharp
+await client.PostAsJsonAsync("/api/orders", orderRequest);
+```
+
+Where the API handler does:
+
+```csharp
+var result = await mediator.Send(new CreateOrderCommand(request));
+```
+
+Produces a sequence diagram showing:
+
+```
+Tests  ──────────────────►  Order Service     (POST /api/orders)
+Order Service  ──────────►  Application       (IMediator/Send)
+Application  ──────────────  Order Service     (200 OK)
+Order Service  ──────────────  Tests           (201 Created)
+```
+
+The request content shows the serialised `CreateOrderCommand`, and the response content shows the serialised result.
+
+---
+
+## Deferred Mode for WebApplicationFactory
+
+When MediatR runs on the SUT's thread (inside `WebApplicationFactory`), use `Deferred` log mode with a `DeferredLogFlushHandler`:
+
+```csharp
+builder.ConfigureTestServices(services =>
+{
+    services.TrackMediatorForDiagrams(new MediatorTrackingOptions
+    {
+        ServiceName = "Application",
+        LogMode = TrackingLogMode.Deferred
+    });
+});
+
+// The DeferredLogFlushHandler will flush pending logs after each HTTP response
+var client = factory.CreateTestTrackingClient(options, new DeferredLogFlushHandler(options));
+```
+
+See [[Integration DispatchProxy Extension#Log Modes]] for more details on Immediate vs Deferred modes.
+
+---
+
+## Combining with Other Tracking
+
+MediatR tracking works alongside all other tracking mechanisms:
+
+- **HTTP tracking** (`TestTrackingMessageHandler`) — Tracks HTTP calls between services
+- **CosmosDB tracking** (`CosmosTrackingMessageHandler`) — Tracks database operations
+- **Redis tracking** (`RedisTrackingDatabase`) — Tracks cache operations
+- **Custom tracking** (`RequestResponseLogger.LogPair()`) — Tracks any other dependency
+
+Each tracking mechanism produces its own arrows in the sequence diagram, building a complete picture of the test's interactions.

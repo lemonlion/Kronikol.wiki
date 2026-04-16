@@ -51,7 +51,9 @@ new ReportConfigurationOptions
     FeaturesReportShowStepNumbers = false, // Show step numbers in TestRunReport (default off)
     CustomCss = null,                     // Extra CSS injected after the default stylesheet
     CustomFaviconBase64 = null,           // Base64 data URI for a custom favicon
-    CustomLogoHtml = null                 // Raw HTML injected before the report title (e.g. <img>)
+    CustomLogoHtml = null,                // Raw HTML injected before the report title (e.g. <img>)
+    ActivitySourceDiscovery = false,       // Include activity source discovery in report diagnostics
+    DiagnosticMode = false                // Generate DiagnosticReport.html with debug info
 }
 ```
 
@@ -104,3 +106,5 @@ new ReportConfigurationOptions
 | `CustomCss` | `string?` | `null` | Extra CSS injected in a separate `<style>` block after the default stylesheet. Allows customising report appearance without replacing the entire stylesheet. |
 | `CustomFaviconBase64` | `string?` | `null` | Base64-encoded data URI for a custom favicon. Set to e.g. `"data:image/png;base64,ABC123..."` to override the browser tab icon. |
 | `CustomLogoHtml` | `string?` | `null` | Raw HTML injected inside a `<div class="custom-logo">` before the report title `<h1>`. Useful for adding a company logo, e.g. `"<img src='data:image/png;base64,...' alt='Logo'>"`. |
+| `ActivitySourceDiscovery` | `bool` | `false` | When `true`, report diagnostics include a list of all discovered `ActivitySource` names and their span counts. Helps identify which OpenTelemetry sources are producing data. See [[Diagnostics and Debugging]]. |
+| `DiagnosticMode` | `bool` | `false` | When `true`, generates a `DiagnosticReport.html` file alongside normal reports containing configuration dumps, log counts, unpaired requests, orphaned test IDs, and activity source discovery. See [[Diagnostics and Debugging]]. |

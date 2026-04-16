@@ -169,7 +169,7 @@ When the OpenTelemetry extension is not installed, or spans are not captured for
 
 | Value | Effect |
 |---|---|
-| `ShowMessage` (default) | The arrow is still clickable but the popup shows "No internal activity captured for this segment." |
+| `ShowMessage` (default) | The arrow is still clickable but the popup shows a diagnostic message including the current granularity setting, configured sources, total span count, and actionable suggestions. See [[Diagnostics and Debugging#Empty Diagram Diagnostics]]. |
 | `HideLink` | The arrow is not clickable — no `[[link]]` is injected for segments without span data. |
 | `VisualDistinction` | The arrow is clickable but visually styled differently (e.g. dashed or lighter colour) to indicate no data is available. |
 
@@ -249,7 +249,7 @@ var options = new ReportConfigurationOptions
 When enabled, a collapsed `<details>` block titled **"Whole Test Flow (N spans)"** appears after the sequence diagrams for each scenario. Expanding it shows:
 
 - **Activity view** — A full PlantUML activity diagram with swimlanes grouped by `ActivitySource` name.
-- **Flame Chart view** — An HTML flame chart where each span is a horizontal bar proportional to its duration. Vertical dashed markers show when HTTP requests were made.
+- **Flame Chart view** — An HTML flame chart where each span is a horizontal bar proportional to its duration. Vertical dashed markers show when HTTP requests were made. **Supports click-to-zoom** — click any bar to zoom into that time range, double-click to reset. Tooltips show the source name, span name, duration, and percentage of total.
 
 The toggle buttons let you switch between views without reloading.
 
