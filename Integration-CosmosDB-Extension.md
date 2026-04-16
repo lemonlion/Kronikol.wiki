@@ -144,7 +144,7 @@ var innerClient = new CosmosClient(
             new CosmosTrackingMessageHandler(trackingOptions, fakeHandler))
     });
 
-// Wrap for hierarchical prefix partition key support
+// Wrap for hierarchical partition key prefix support
 var client = fakeHandler.WrapClient(innerClient);
 ```
 
@@ -197,7 +197,7 @@ var innerClient = new CosmosClient(
         HttpClientFactory = () => new HttpClient(trackingHandler)
     });
 
-// Wrap for hierarchical prefix partition key support
+// Wrap for hierarchical partition key prefix support
 var client = FakeCosmosHandler.WrapClient(innerClient, handlers);
 ```
 
