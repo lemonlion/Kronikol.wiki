@@ -111,3 +111,5 @@ After the tests complete, open the three generated files in `bin/Debug/net10.0/R
 | `Specifications.yml` | YAML specification document |
 | `Specifications.html` | HTML specification with embedded diagrams |
 | `TestRunReport.html` | HTML test run report with diagrams and execution summary |
+
+See [[Generated Reports]] for the full list of output files, including optional CI summary and component diagrams.

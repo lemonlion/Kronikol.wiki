@@ -161,7 +161,7 @@ public class BDDfyTestSetup : IAsyncLifetime
 | `BDDfyDiagramsConfigurator.Configure()` | Registers BDDfy processors that capture scenario info and enhance BDDfy's HTML report |
 | `BDDfyScenarioCollector.StartRunTime` | Sets the test run start time for the report header |
 | `TrackDependenciesForDiagrams()` | Configures HTTP tracking for outgoing requests from the SUT |
-| `CreateTestTrackingClient()` | Creates an `HttpClient` that tracks all requests for diagram generation |
+| `CreateTestTrackingClient()` | Creates an `HttpClient` wrapped in a `TestTrackingMessageHandler` so calls from the test to the SUT appear in diagrams. Equivalent to `factory.CreateDefaultClient(new TestTrackingMessageHandler(options))`. See [[HTTP Tracking Setup#Creating a Tracking Client]] for chaining with additional handlers. |
 | `BDDfyReportGenerator.CreateStandardReportsWithDiagrams()` | Generates all report files in `bin/Debug/net10.0/Reports/` |
 
 ---

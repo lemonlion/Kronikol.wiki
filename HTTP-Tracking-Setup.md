@@ -40,6 +40,8 @@ This registers:
 | `CallingServiceName` | `string` | `"Caller"` | The name shown in the diagram for the service making the call. |
 | `HeadersToForward` | `IEnumerable<string>` | `[]` | Additional HTTP headers to forward from incoming requests to outgoing requests (propagated through the call chain). |
 | `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Delegate that returns the current test's name and unique ID. Each framework-specific options class sets this automatically. |
+| `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Delegate that returns the current BDD step type (e.g. `"GIVEN"`, `"WHEN"`). Used for automatic setup separation. Set automatically by BDDfy and ReqNRoll options classes. |
+| `InternalFlowActivitySources` | `string[]?` | `null` | Additional `ActivitySource` names to capture for [[Internal Flow Tracking]]. The handler auto-starts a listener for well-known sources (ASP.NET Core, HttpClient, EF Core, etc.). Add your custom source names here to include them in internal flow diagrams. See [[Internal Flow Tracking#Span Granularity]] for the full list of well-known sources and granularity modes. |
 
 > **Framework-specific options classes** (`XUnitTestTrackingMessageHandlerOptions`, `NUnitTestTrackingMessageHandlerOptions`, `BDDfyTestTrackingMessageHandlerOptions`, `LightBddTestTrackingMessageHandlerOptions`, `ReqNRollTestTrackingMessageHandlerOptions`) extend `TestTrackingMessageHandlerOptions` and auto-populate `CurrentTestInfoFetcher` from the framework's test context.
 
@@ -85,7 +87,13 @@ HttpClient client = factory.CreateTestTrackingClient(
     });
 ```
 
-This wraps the `WebApplicationFactory`'s `HttpClient` in a `TestTrackingMessageHandler` so that all calls from the test to the SUT appear in the diagrams.
+This is a convenience method equivalent to:
+
+```csharp
+var client = factory.CreateDefaultClient(new TestTrackingMessageHandler(options));
+```
+
+It wraps the `WebApplicationFactory`'s `HttpClient` in a `TestTrackingMessageHandler` so that all calls from the test to the SUT appear in the diagrams.
 
 ### Chaining with Existing DelegatingHandlers
 
@@ -102,3 +110,5 @@ HttpClient client = factory.CreateDefaultClient(trackingHandler, new MyBackgroun
 ```
 
 > **Ordering:** The tracking handler should generally be **first** (outermost) so it captures the full request/response including any modifications made by subsequent handlers.
+
+For more complex handler chaining scenarios (named clients, typed clients, existing `DelegatingHandler` chains, `IHttpMessageHandlerBuilderFilter`, etc.), see [[Tracking Dependencies]] which covers 8 common patterns in detail.
