@@ -13,7 +13,7 @@ TestTrackingDiagrams provides several tracking APIs, each suited to a different 
 | EF Core / relational database | `SqlTrackingInterceptor` | Pre-built extension; intercepts `DbCommand` |
 | Redis (StackExchange.Redis) | `RedisTrackingDatabase` | Pre-built extension; decorates `IDatabase` |
 | Any interface-based dependency (SDK fakes, gateways) | `TrackingProxy<T>` / `ReplaceWithTracked<T>()` | Zero-code tracking via DispatchProxy; see [[Integration DispatchProxy Extension]] |
-| MediatR / CQRS handlers | `TrackMediatorForDiagrams()` | Pre-built extension; wraps IMediator; see [[Integration MediatR Extension]] |
+| MediatR / CQRS handlers | `TrackMediatorForDiagrams()` | **Optional.** In-process dispatch — not needed for most projects. Only use when you want CQRS commands/queries as separate diagram arrows. See [[Integration MediatR Extension]] |
 | An async message broker (Service Bus, Kafka, RabbitMQ) | `MessageTracker` | Designed for fire-and-forget or pub/sub messaging; produces event-styled arrows |
 | A synchronous dependency with no HTTP (Blob Storage, SDK fakes) | `RequestResponseLogger.LogPair()` or `Log()` | Creates synchronous call-and-return arrows in diagrams |
 

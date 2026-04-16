@@ -2,6 +2,8 @@
 
 The MediatR extension tracks `IMediator.Send()`, `Publish()`, and `CreateStream()` calls in your test diagrams, showing CQRS command/query interactions as sequence diagram arrows with the handler type name as the label.
 
+> **Do you need this?** Probably not. MediatR dispatches are **in-process** calls — they don't cross a service boundary. Without this extension, your WebApplicationFactory tests already capture all the external interactions (HTTP, database, cache, messaging) that produce meaningful diagram arrows. MediatR handler execution also appears in **Internal Flow popups** automatically if you have OpenTelemetry tracing with an `ActivitySource` on your handlers. This extension is only useful when you want to **explicitly show the CQRS dispatch layer** as a separate participant in sequence diagrams — e.g. to document which commands/queries each API endpoint triggers.
+
 ### Installation
 
 ```
