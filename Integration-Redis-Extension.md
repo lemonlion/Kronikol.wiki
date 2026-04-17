@@ -76,17 +76,17 @@ The classifier recognises these Redis operations:
 | Operation | Redis Commands | Cache Hit/Miss |
 |---|---|---|
 | `Get` | `GET`, `GETDEL`, `GETSET`, `GETEX`, `MGET` | ✅ Yes |
-| `Set` | `SET`, `SETEX`, `SETNX`, `PSETEX`, `MSET`, `APPEND` | ❌ None |
+| `Set` | `SET`, `SETEX`, `SETNX`, `PSETEX`, `MSET`, `MSETNX`, `APPEND`, `GETRANGE` | ❌ None |
 | `Delete` | `DEL`, `UNLINK` | ❌ None |
 | `KeyExists` | `EXISTS` | ❌ None |
-| `Expire` | `EXPIRE`, `PEXPIRE`, `EXPIREAT`, `PERSIST` | ❌ None |
+| `Expire` | `EXPIRE`, `PEXPIRE`, `EXPIREAT`, `PEXPIREAT`, `PERSIST` | ❌ None |
 | `Increment` | `INCR`, `INCRBY`, `INCRBYFLOAT` | ❌ None |
 | `Decrement` | `DECR`, `DECRBY` | ❌ None |
 | `HashGet` | `HGET`, `HMGET` | ✅ Yes |
 | `HashGetAll` | `HGETALL` | ❌ None |
 | `HashSet` | `HSET`, `HMSET`, `HSETNX` | ❌ None |
 | `HashDelete` | `HDEL` | ❌ None |
-| `ListPush` | `LPUSH`, `RPUSH` | ❌ None |
+| `ListPush` | `LPUSH`, `RPUSH`, `LPUSHX`, `RPUSHX` | ❌ None |
 | `ListRange` | `LRANGE` | ❌ None |
 | `SetAdd` | `SADD` | ❌ None |
 | `SetMembers` | `SMEMBERS` | ❌ None |

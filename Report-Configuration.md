@@ -28,7 +28,6 @@ new ReportConfigurationOptions
     LocalDiagramImageDirectory = null,    // Set to e.g. "Reports/images" when using local file-based rendering
     WriteCiSummary = false,              // Set to true to write CI summary — see CI Summary Integration wiki page
     MaxCiSummaryDiagrams = 10,           // Max diagrams in CI summary
-    CiSummaryPlantUmlRendering = PlantUmlRendering.BrowserJs, // Or NodeJs for offline inline SVG rendering — see CI Summary Integration wiki page
     InlineSvgRendering = false,           // Embeds SVG inline instead of <img> tags — see Inline SVG Rendering wiki page
     InternalFlowTracking = true,          // Enables interactive internal flow popups — see Internal Flow Tracking wiki page
     InternalFlowDisplay = InternalFlowDisplay.Popup,
@@ -36,13 +35,15 @@ new ReportConfigurationOptions
     InternalFlowDiagramStyle = InternalFlowDiagramStyle.ActivityDiagram,
     InternalFlowSpanGranularity = InternalFlowSpanGranularity.AutoInstrumentation,
     InternalFlowActivitySources = null,
-    InternalFlowNoDataBehavior = InternalFlowNoDataBehavior.ShowMessage,
+    InternalFlowNoDataBehavior = InternalFlowNoDataBehavior.HideLink,
+    InternalFlowHasDataBehavior = InternalFlowHasDataBehavior.ShowLinkOnHover,
     InternalFlowShowFlameChart = false,
     InternalFlowFlameChartPosition = InternalFlowFlameChartPosition.BehindWithToggle,
     InternalFlowContentStrategy = InternalFlowContentStrategy.Embedded,
     InternalFlowFragmentsFolderName = "spans",
     InternalFlowPopupCustomStyleSheet = null,
     WholeTestFlowVisualization = WholeTestFlowVisualization.Both, // Shows whole-test flow — see Internal Flow Tracking wiki page
+    FixedNameForReceivingService = null,   // Override the receiving service name in diagrams
     GenerateComponentDiagram = true,      // Generates C4 component diagram — see Component Diagrams wiki page
     PublishCiArtifacts = false,           // Set to true to publish reports as CI artifacts — see CI Artifact Upload wiki page
     CiArtifactName = "TestReports",       // Artifact name in CI system
@@ -86,7 +87,7 @@ The `SpecificationsDataFormat` controls the format of the machine-readable speci
 | `HtmlSpecificationsFileName` | `string` | `"Specifications"` | File name (without extension) for the HTML specifications file. |
 | `HtmlTestRunReportFileName` | `string` | `"TestRunReport"` | File name (without extension) for the HTML test run report. |
 | `YamlSpecificationsFileName` | `string` | `"Specifications"` | File name (without extension) for the YAML specifications file. |
-| `HtmlSpecificationsCustomStyleSheet` | `string?` | `null` | Custom CSS injected into the HTML specifications file. When set, replaces the default stylesheet. |
+| `HtmlSpecificationsCustomStyleSheet` | `string?` | `Stylesheets.VioletThemeStyleSheet` | Custom CSS injected into the HTML specifications file. When set, replaces the default stylesheet. Defaults to the built-in violet theme. Set to `null` for no custom stylesheet, or provide your own CSS string. |
 | `ReportsFolderPath` | `string` | `"Reports"` | Folder path (relative to `AppDomain.CurrentDomain.BaseDirectory`) where reports are written. |
 | `ExcludedHeaders` | `string[]` | `[]` | HTTP headers to exclude from diagram notes. Combined with `PlantUmlCreator.DefaultExcludedHeaders` (`Cache-Control`, `Pragma`). |
 | `RequestResponsePostProcessor` | `Func<string, string>?` | `null` | Post-processing function applied to both request and response content before rendering in diagrams. Useful for redacting sensitive data. |
@@ -111,7 +112,8 @@ The `SpecificationsDataFormat` controls the format of the machine-readable speci
 | `InternalFlowDiagramStyle` | `InternalFlowDiagramStyle` | `ActivityDiagram` | Visual style for internal flow content. `ActivityDiagram` renders a PlantUML activity diagram with swimlanes. `CallTree` renders an HTML nested list. |
 | `InternalFlowSpanGranularity` | `InternalFlowSpanGranularity` | `AutoInstrumentation` | Controls which spans are included. `AutoInstrumentation` filters to well-known sources (ASP.NET Core, HttpClient, EF Core, Redis, Cosmos, etc. — see [[Internal Flow Tracking#Well-Known Auto-Instrumentation Sources]] for the full list). `Manual` uses only the sources listed in `InternalFlowActivitySources`. `Full` includes all captured spans. See [[Internal Flow Tracking#Span Granularity]] for details and a decision table. |
 | `InternalFlowActivitySources` | `string[]?` | `null` | Activity source names to include when `InternalFlowSpanGranularity` is `Manual`. Ignored for other granularity settings. Also configurable on `TestTrackingMessageHandlerOptions` for capture-time filtering — see [[HTTP Tracking Setup#TestTrackingMessageHandlerOptions]]. |
-| `InternalFlowNoDataBehavior` | `InternalFlowNoDataBehavior` | `ShowMessage` | Behaviour when no spans exist for a segment. `ShowMessage` shows a message. `HideLink` removes the link. `VisualDistinction` styles the arrow differently. |
+| `InternalFlowNoDataBehavior` | `InternalFlowNoDataBehavior` | `HideLink` | Behaviour when no spans exist for a segment. `HideLink` (default) removes the clickable link. `ShowMessage` shows a diagnostic message. `VisualDistinction` styles the arrow differently. |
+| `InternalFlowHasDataBehavior` | `InternalFlowHasDataBehavior` | `ShowLinkOnHover` | Behaviour when spans exist for a segment. `ShowLinkOnHover` (default) shows the clickable link only when hovering over the arrow. `ShowLink` always shows the link. |
 | `InternalFlowShowFlameChart` | `bool` | `false` | When `true`, adds a flame chart visualisation alongside the main content. |
 | `InternalFlowFlameChartPosition` | `InternalFlowFlameChartPosition` | `BehindWithToggle` | Where the flame chart appears. `Underneath` places it below the main content. `BehindWithToggle` shows a toggle button. |
 | `InternalFlowContentStrategy` | `InternalFlowContentStrategy` | `Embedded` | How segment data is stored. `Embedded` includes all data inline. `SeparateFragments` writes each segment to a separate file. |
@@ -122,7 +124,7 @@ The `SpecificationsDataFormat` controls the format of the machine-readable speci
 | `ComponentDiagramOptions` | `ComponentDiagramOptions?` | `null` | Configuration for the component diagram. See [[Component Diagrams]]. |
 | `WriteCiSummary` | `bool` | `false` | When `true`, generates a Markdown CI summary and writes it to the detected CI platform (GitHub Actions or Azure DevOps). The summary is also saved to `Reports/CiSummary.md`. See [[CI Summary Integration]]. |
 | `MaxCiSummaryDiagrams` | `int` | `10` | Maximum number of sequence diagrams to include in the CI summary. When failing: caps the number of failed scenarios shown. When passing: caps the number of showcase diagrams. See [[CI Summary Integration]]. |
-| `CiSummaryPlantUmlRendering` | `PlantUmlRendering` | `BrowserJs` | How diagrams in the CI summary are rendered. `NodeJs` renders locally via Node.js and embeds inline base64 SVGs (recommended for CI). `Local` uses IKVM (requires `LocalDiagramRenderer`). `Server`/`BrowserJs` use PlantUML server URLs. See [[CI Summary Integration#nodejs-rendering]]. |
+| `FixedNameForReceivingService` | `string?` | `null` | When set, overrides the receiving service name in all diagram arrows. Useful when the target service name is dynamic or when you want a consistent name. Also configurable on `TestTrackingMessageHandlerOptions`. See [[HTTP Tracking Setup]]. |
 | `SpecificationsShowStepNumbers` | `bool` | `true` | When `true`, shows hierarchical step numbers (e.g. `1.`, `2.`, `2.1.`, `2.1.1.`) in the Specifications HTML report. |
 | `FeaturesReportShowStepNumbers` | `bool` | `false` | When `true`, shows hierarchical step numbers in the TestRunReport HTML report. |
 | `CustomCss` | `string?` | `null` | Extra CSS injected in a separate `<style>` block after the default stylesheet. Allows customising report appearance without replacing the entire stylesheet. |

@@ -347,3 +347,12 @@ See [[Tracking Dependencies#faking-dependencies-getting-proper-http-tracking]] f
 
 ### Empty specifications HTML / YAML
 If any test has failed, the specifications files will be blank by design (they only generate on a fully passing test run). The `TestRunReport.html` will still be generated.
+
+### `CreateStandardReportsWithDiagrams` requires a `testCountResolver` parameter
+If the compiler is asking you for a `Func<Assembly, int> testCountResolver` parameter, you are importing the wrong namespace. The **core** namespace `TestTrackingDiagrams.LightBDD` exposes a lower-level overload that requires this parameter. The **framework-specific** namespace provides an overload that supplies it automatically:
+
+| Wrong namespace | Correct namespace |
+|---|---|
+| `using TestTrackingDiagrams.LightBDD;` | `using TestTrackingDiagrams.LightBDD.xUnit2;` |
+
+The framework-specific overload internally calls `assembly.CountNumberOfTestsInAssembly()` to count `[Scenario]` methods in your test assembly. This count is used to detect when all tests have completed so reports are written only once at the end of the run, rather than being overwritten after each individual test.

@@ -46,8 +46,33 @@
 | `ActivitySourceDiscovery` | Static class; `GetDiscoveredSources()` returns a `Dictionary<string, int>` of all `ActivitySource` names that produced spans, with their counts. See [[Diagnostics and Debugging]]. |
 | `ReportDiagnostics` | Static class; `Analyse(logs, features, includeSourceDiscovery)` returns diagnostic warning strings for the report footer. |
 | `DiagnosticReportGenerator` | Static class; `Generate(logs, features, options)` produces `DiagnosticReport.html` with config dumps, log counts, unpaired requests, and activity source discovery. Only called when `DiagnosticMode` is `true`. |
-| `ReportGenerator` | Generates HTML and YAML report files from features, scenarios, and diagrams. |
-| `ComponentDiagramGenerator` | Static class; aggregates `RequestResponseLog` entries across all tests to extract unique relationships and generate C4-style PlantUML component diagrams. `ExtractRelationships()` and `GeneratePlantUml()` methods. |
+| `ReportGenerator` | Generates HTML and YAML report files from features, scenarios, and diagrams. `CreateStandardReportsWithDiagrams()` is the main entry point; also exposes `GenerateHtmlReport()`, `GenerateSpecificationsData()`, `GenerateTestRunReportData()`, and `GenerateTestRunReportSchema()` for custom pipelines. |
+| `DataFormat` | Enum: `Json`, `Xml`, `Yaml`. Format for generated report data files (`Specifications.*`, `TestRunReport.*`). |
+| `CiMetadata` | Record: `Provider`, `BuildId`, `BuildNumber`, `Branch`, `CommitSha`, `PipelineName`, `PipelineUrl`, `RunUrl`. Embedded in reports when CI environment is detected. |
+| `Feature` | Record: `DisplayName`, `Endpoint?`, `Scenarios[]`. |
+| `Scenario` | Record: `Id`, `DisplayName`, `IsHappyPath`, `Result`, `ErrorMessage?`, `ErrorStackTrace?`. |
+| `ScenarioStep` | Record representing a test scenario step with `Keyword`, `Text`, `Status`, `Duration`, `TableText?`, `DocString?`, `DocStringMediaType?`, `Comments[]`, `Parameters[]`. |
+| `StepParameter` | Record representing step parameters with `Name`, `Value`, `InlineValue?`, `TabularValue?`, `TreeValue?`. |
+| `FileAttachment` | Record: `Name`, `RelativePath`. Represents a file attachment associated with a test scenario for inclusion in reports. |
+| `WholeTestFlowVisualization` | Enum: `None`, `FlameChart`, `ActivityDiagram`, `Both`. Controls whole-test-flow visualization in the HTML report. |
+| `InternalFlowHasDataBehavior` | Enum: `ShowLinkOnHover`, `ShowLink`. Controls how internal flow links appear on diagram arrows when span data exists. |
+| `StringCasing` | Static class; string casing conversions (`Titleize`, `Camelize`, `Underscore`, `Dasherize`). Ported from Humanizer for zero-dependency usage. |
+| `Stylesheets` | Constants class; `VioletThemeStyleSheet` (the default HTML report stylesheet). Used as the default for `HtmlSpecificationsCustomStyleSheet`. |
+| `NodeJsPlantUmlRenderer` | Static class; `Render(plantUml, format)` renders PlantUML diagrams locally via Node.js. Downloads the PlantUML JS engine on first use and shells out to `node`. Requires `node` on PATH. |
+| `RequestResponseType` | Enum: `Request`, `Response`. Distinguishes request and response entries in `RequestResponseLog`. |
+| `OneOf<TOption1, TOption2>` | Discriminated union type. Wraps one of two possible values with `IsOption1`/`IsOption2` and `Match()`. Used in configuration options that accept either a fixed value or a delegate. |
+| `ParameterGrouper` | Static class; `GroupParameterizedScenarios(scenarios, maxColumns, titleize)` groups test scenarios that share a method name but differ only in parameters into `ParameterizedGroup` tables. |
+| `ParameterizedGroup` | Record: `MethodName`, `Scenarios[]`, `ParameterNames[]`, `DisplayRule`. Holds grouped parameterized test cases for tabular display. |
+| `ParameterParser` | Static class; `ExtractParameters(displayName)` parses parameter names and values from xUnit/NUnit/TUnit display names. |
+| `ParameterDisplayRule` | Enum: `Fallback`, `ScalarColumns`. Controls whether parameters are shown as plain text or structured columns. |
+| `FailureClusterer` | Static class; `ClusterFailures(scenarios)` groups failed scenarios by error message pattern similarity using Levenshtein distance. Produces clusters for the failure summary section. |
+| `ErrorDiffParser` | Static class; `Parse(errorMessage)` extracts expected/actual value pairs from assertion error messages (supports xUnit, NUnit, FluentAssertions, Shouldly formats). |
+| `ComponentDiagramDiffer` | Static class; `Compare()` detects added/removed relationships and P95 performance regressions/improvements. `GenerateDiffPlantUml()` generates colour-coded diff diagrams. |
+| `RelationshipStats` | Record: `CallCount`, `TestCount`, `MeanMs`, `MedianMs`, `P95Ms`, `P99Ms`, `MinMs`, `MaxMs`, `ErrorRate`, `StatusCodeDistribution`, `EndpointBreakdown`, `PayloadSizes`, `Concurrency`, `CV`, `MethodDistribution`, `Outliers`, `LatencyContributionPct`. Performance statistics for a component relationship. |
+| `DependencyGraphMetrics` | Record: `ServiceMetrics` (fan-in/fan-out per service), `CircularDependencies` (Tarjan's SCC), `LongestChain`. |
+| `ComponentFlowSegmentBuilder` | Static class; `ComputeRelationshipStats()`, `BuildRelationshipSegments()`, `ComputeErrorCorrelations()`, `ComputeCallOrderingPatterns()`, `ComputeGraphMetrics()`. Advanced analytics on component relationships. |
+| `HttpRequestExtensions` | Extension methods on `HttpRequest` for extracting tracking headers and test identity from incoming requests. |
+| `StringExtensions` | Extension methods; `ChunksUpTo(maxLength)` splits strings into chunks, `StringJoin(separator)` joins enumerables, `TrimEnd(suffix)` trims a specific suffix. |
 | `ComponentDiagramReportGenerator` | Static class; `GenerateComponentDiagramReport()` produces `.puml` and `.html` files from tracked logs. Returns `ComponentDiagramResult` with file paths and raw PlantUML. |
 | `ComponentRelationship` | Record: `Caller`, `Service`, `Protocol`, `Methods` (HashSet), `CallCount`, `TestCount`. Represents a unique directional relationship between two participants. |
 | `ComponentDiagramOptions` | Record: `FileName`, `EmbedInFeaturesReport`, `Title`, `PlantUmlTheme`, `ParticipantFilter`, `RelationshipLabelFormatter`. Configuration for component diagram generation. |
@@ -56,8 +81,6 @@
 | `CiSummaryGenerator` | Static class; `GenerateMarkdown(features, diagrams, startTime, endTime, maxDiagrams)` produces a failure-focused Markdown summary with embedded PlantUML image URLs. See [[CI Summary Integration]]. |
 | `CiSummaryWriter` | Static class; `Write(markdown, environment)` writes the summary to the CI platform (`$GITHUB_STEP_SUMMARY` for GitHub Actions, `##vso[task.uploadsummary]` for Azure DevOps). See [[CI Summary Integration]]. |
 | `CiArtifactPublisher` | Static class; `Publish(reportFilePaths, environment, artifactName, retentionDays)` publishes report files as CI artifacts (`##vso[artifact.upload]` for Azure DevOps, `$GITHUB_OUTPUT` for GitHub Actions). See [[CI Artifact Upload]]. |
-| `Feature` | Record: `DisplayName`, `Endpoint?`, `Scenarios[]`. |
-| `Scenario` | Record: `Id`, `DisplayName`, `IsHappyPath`, `Result`, `ErrorMessage?`, `ErrorStackTrace?`. |
 | `ExecutionResult` | Enum: `Passed`, `Failed`, `Skipped`, `Bypassed`, `SkippedAfterFailure`. `Bypassed` is LightBDD-specific (step body ran, developer opted out). `SkippedAfterFailure` indicates cascading non-execution after a prior step failure. |
 | `RequestResponseMetaType` | Enum: `Default`, `Event`. Logs with `Event` meta type receive special styling in diagrams (light-blue background, rounded corners). |
 | `TestTrackingHttpHeaders` | Constants for tracking HTTP headers (`test-tracking-ignore`, `test-tracking-current-test-name`, etc.). |

@@ -99,7 +99,19 @@ It wraps the `WebApplicationFactory`'s `HttpClient` in a `TestTrackingMessageHan
 
 ### Chaining with Existing DelegatingHandlers
 
-If your test suite already has custom `DelegatingHandler`s on the test-to-SUT client (e.g. a handler that waits for background processing to complete after each request), you can chain them with `TestTrackingMessageHandler` by passing both handlers to `CreateDefaultClient`:
+If your test suite already has custom `DelegatingHandler`s on the test-to-SUT client (e.g. a handler that waits for background processing to complete after each request), use the overload that accepts additional handlers:
+
+```csharp
+HttpClient client = factory.CreateTestTrackingClient(
+    new XUnitTestTrackingMessageHandlerOptions
+    {
+        FixedNameForReceivingService = "My API"
+    },
+    new MyBackgroundWorkHandler(),
+    new MyRetryHandler());
+```
+
+This is equivalent to manually calling `CreateDefaultClient` with the tracking handler first:
 
 ```csharp
 var trackingHandler = new TestTrackingMessageHandler(
@@ -111,6 +123,6 @@ var trackingHandler = new TestTrackingMessageHandler(
 HttpClient client = factory.CreateDefaultClient(trackingHandler, new MyBackgroundWorkHandler());
 ```
 
-> **Ordering:** The tracking handler should generally be **first** (outermost) so it captures the full request/response including any modifications made by subsequent handlers.
+> **Ordering:** The tracking handler is always placed **first** (outermost) so it captures the full request/response including any modifications made by subsequent handlers.
 
 For more complex handler chaining scenarios (named clients, typed clients, existing `DelegatingHandler` chains, `IHttpMessageHandlerBuilderFilter`, etc.), see [[Tracking Dependencies]] which covers 8 common patterns in detail.

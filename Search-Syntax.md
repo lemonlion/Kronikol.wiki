@@ -54,6 +54,22 @@ payment || order && create     → payment || (order && create)
 (payment || order) && create   → matches both "payment" and "create", or "order" and "create"
 ```
 
+### Implicit AND
+
+In advanced mode, adjacent operands without an explicit operator are joined with implicit AND. This means:
+
+```
+@smoke $failed "order"
+```
+
+is equivalent to:
+
+```
+@smoke && $failed && "order"
+```
+
+You can mix implicit and explicit operators freely.
+
 ## Tag Filtering (`@tag`)
 
 Filter by tags (categories/labels) using the `@` prefix:

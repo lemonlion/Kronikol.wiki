@@ -857,6 +857,74 @@ customerDomainAPI -> singleCustomerViewAPI: HTTP: /v2/identifiers?ssoId=sub
 note<<eventNote>> left    ← blue event-style note, NOT an HTTP arrow
 "sub"
 end note
+```
+
+---
+
+## TrackingTraceContext
+
+`TrackingTraceContext` provides explicit trace context control for correlating spans with tracked HTTP interactions. This is useful when you need to manually start a trace scope (e.g. for background work or non-HTTP entry points).
+
+```csharp
+using var scope = TrackingTraceContext.BeginTrace();
+// All OTel spans within this scope will share the same trace ID
+await client.GetAsync("/api/resource");
+```
+
+You can also capture the trace ID for correlation:
+
+```csharp
+using var scope = TrackingTraceContext.BeginTrace(out var traceId);
+// traceId is a Guid you can use for manual correlation
+```
+
+`CreateParentContext()` returns an `ActivityContext` suitable for passing to `Activity.StartActivity()` as a parent, ensuring your custom spans are parented under the current trace.
+
+## TestTrackingServerBridge
+
+`TestTrackingServerBridge` provides a way to read test-tracking context from the server side of a tracked HTTP call. When `TestTrackingMessageHandler` sends a request, it forwards the current test name and ID as headers. Server-side code can read these headers to determine which test is currently executing.
+
+```csharp
+// In server-side middleware or controller
+var testInfo = TestTrackingServerBridge.GetCurrentTestInfo(httpContextAccessor);
+if (testInfo is not null)
+{
+    var (testName, testId) = testInfo.Value;
+    // Use for conditional faking, server-side tracking, etc.
+}
+```
+
+This is useful when:
+- You need server-side code to behave differently during testing (e.g. disabling caching)
+- You want to track server-side events and correlate them with the test that triggered them
+- You need to pass test identity to downstream services for two-sided tracking
+
+## Deferred Logging (PendingRequestResponseLogs)
+
+When using `TrackingProxy<T>` or `DeferredLogFlushHandler`, tracked interactions are buffered until test context is available. The `PendingRequestResponseLogs` static class manages this buffer:
+
+```csharp
+// Enqueue a log entry before test context is known
+PendingRequestResponseLogs.Enqueue(new PendingLogEntry(
+    ServiceName: "Redis",
+    CallerName: "Caller",
+    Method: "GET",
+    RequestContent: null,
+    ResponseContent: "{ \"key\": \"value\" }",
+    Uri: new Uri("mock://redis/mykey")
+));
+
+// Flush all pending entries once test context is available
+PendingRequestResponseLogs.FlushAll(testName: "My test", testId: "test-123");
+
+// Check pending count
+var pending = PendingRequestResponseLogs.Count;
+
+// Clear without flushing (e.g. on test teardown)
+PendingRequestResponseLogs.Clear();
+```
+
+This is used internally by `TrackingProxy<T>` when `TrackingLogMode.Deferred` is set, and by `DeferredLogFlushHandler` for MediatR command/query tracking. See [[Integration DispatchProxy Extension]] and [[Integration MediatR Extension]] for usage examples.
 singleCustomerViewAPI --> customerDomainAPI: Responded    ← no status code, no headers
 ```
 

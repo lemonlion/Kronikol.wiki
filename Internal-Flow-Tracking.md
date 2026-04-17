@@ -154,7 +154,8 @@ new ReportConfigurationOptions
 | `InternalFlowDiagramStyle` | `InternalFlowDiagramStyle` | `ActivityDiagram` | Visual style for the internal flow content. `ActivityDiagram` renders a PlantUML activity diagram with swimlanes. `CallTree` renders an HTML nested list. |
 | `InternalFlowSpanGranularity` | `InternalFlowSpanGranularity` | `AutoInstrumentation` | Controls which spans are included. `AutoInstrumentation` filters to well-known sources. `Manual` uses `InternalFlowActivitySources`. `Full` includes everything. |
 | `InternalFlowActivitySources` | `string[]?` | `null` | Activity source names to include when `InternalFlowSpanGranularity` is `Manual`. Ignored for other granularity settings. |
-| `InternalFlowNoDataBehavior` | `InternalFlowNoDataBehavior` | `ShowMessage` | What happens when an arrow has no captured spans. `ShowMessage` shows "No internal activity captured". `HideLink` removes the clickable link. `VisualDistinction` visually marks the arrow differently. |
+| `InternalFlowNoDataBehavior` | `InternalFlowNoDataBehavior` | `HideLink` | What happens when an arrow has no captured spans. `HideLink` (default) removes the clickable link. `ShowMessage` shows "No internal activity captured". `VisualDistinction` visually marks the arrow differently. |
+| `InternalFlowHasDataBehavior` | `InternalFlowHasDataBehavior` | `ShowLinkOnHover` | What happens when an arrow has captured spans. `ShowLinkOnHover` (default) shows the clickable link only on hover. `ShowLink` always shows the link. |
 | `InternalFlowShowFlameChart` | `bool` | `false` | When `true`, adds a flame chart visualisation alongside the main content. |
 | `InternalFlowFlameChartPosition` | `InternalFlowFlameChartPosition` | `BehindWithToggle` | Where the flame chart appears. `Underneath` places it below the main content. `BehindWithToggle` shows a toggle button to switch between the main view and the flame chart. |
 | `InternalFlowContentStrategy` | `InternalFlowContentStrategy` | `Embedded` | How segment data is stored. `Embedded` includes all data inline in the HTML. `SeparateFragments` writes each segment to a separate file in `InternalFlowFragmentsFolderName`. |
@@ -169,9 +170,20 @@ When the OpenTelemetry extension is not installed, or spans are not captured for
 
 | Value | Effect |
 |---|---|
-| `ShowMessage` (default) | The arrow is still clickable but the popup shows a diagnostic message including the current granularity setting, configured sources, total span count, and actionable suggestions. See [[Diagnostics and Debugging#Empty Diagram Diagnostics]]. |
-| `HideLink` | The arrow is not clickable — no `[[link]]` is injected for segments without span data. |
+| `HideLink` (default) | The arrow is not clickable — no `[[link]]` is injected for segments without span data. |
+| `ShowMessage` | The arrow is still clickable but the popup shows a diagnostic message including the current granularity setting, configured sources, total span count, and actionable suggestions. See [[Diagnostics and Debugging#Empty Diagram Diagnostics]]. |
 | `VisualDistinction` | The arrow is clickable but visually styled differently (e.g. dashed or lighter colour) to indicate no data is available. |
+
+---
+
+## Has-Data Behaviour
+
+When spans are captured for a segment, the `InternalFlowHasDataBehavior` setting controls how the clickable link is displayed:
+
+| Value | Effect |
+|---|---|
+| `ShowLinkOnHover` (default) | The clickable link is only visible when hovering over the diagram arrow. This keeps the diagram clean while maintaining interactivity. |
+| `ShowLink` | The clickable link is always visible on arrows that have internal flow data. |
 
 ---
 
@@ -213,7 +225,7 @@ var options = new ReportConfigurationOptions
     // InternalFlowTracking = true,  // already the default
     InternalFlowDiagramStyle = InternalFlowDiagramStyle.ActivityDiagram,
     InternalFlowSpanGranularity = InternalFlowSpanGranularity.AutoInstrumentation,
-    InternalFlowNoDataBehavior = InternalFlowNoDataBehavior.ShowMessage,
+    InternalFlowNoDataBehavior = InternalFlowNoDataBehavior.HideLink,
     PlantUmlRendering = PlantUmlRendering.BrowserJs  // Recommended for internal flow
 };
 ```

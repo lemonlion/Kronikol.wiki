@@ -170,9 +170,13 @@ Both HTML reports include:
 - **CI metadata** — When running in CI (GitHub Actions or Azure DevOps), the report displays build number, branch, commit SHA, and a link to the pipeline run.
 - **Step numbering** — Configurable hierarchical step numbers (e.g. `1.`, `2.`, `2.1.`) via `SpecificationsShowStepNumbers` and `FeaturesReportShowStepNumbers`.
 - **Custom branding** — Inject custom CSS, favicon, and logo HTML via `ReportConfigurationOptions`.
-- **DocString rendering** — Steps with a `DocString` property render a `<pre>` code block below the step text.
+- **DocString rendering** — Steps with a `DocString` property render a `<pre>` code block below the step text. When a `DocStringMediaType` is specified (e.g. `json`, `xml`), it is used for syntax highlighting.
 - **Rules grouping** — Scenarios with a `Rule` property are grouped under a collapsible rule heading.
 - **Examples / Scenario Outline tables** — Scenarios sharing an `OutlineId` are rendered as examples tables with parameter columns and per-row status icons.
+- **Failure clustering** — Failed scenarios are automatically grouped by similar error messages and stack traces. When multiple scenarios fail with the same root cause, the report collapses them under a single cluster heading, making it easier to identify systemic failures.
+- **Expected/Actual diff rendering** — When a failed scenario's error message contains "Expected: X" / "Actual: Y" patterns (common in assertion libraries), the report automatically parses these and renders an inline visual diff highlighting the differences.
+- **File attachments** — Steps can include `FileAttachment` entries (name + relative path) that are rendered as downloadable links in the report. This is supported by LightBDD's step attachment API.
+- **Step comments** — Steps with a `Comments` property render comment text below the step. In LightBDD, comments are added via `StepExecution.Current.Comment()`. See [[Tags and Attributes#Step Comments]].
 
 ### Execution Result Statuses
 
@@ -391,6 +395,96 @@ $sr.ReadToEnd()  # → @startuml ... @enduml
 ```
 
 > **Tip:** Use the **Click-to-reveal PlantUML** feature in the HTML report instead — click any diagram image to see the raw PlantUML source directly in the browser.
+
+---
+
+## ReportGenerator API
+
+The `ReportGenerator` static class provides methods for generating individual report outputs. Most users call `CreateStandardReportsWithDiagrams` (which calls the others internally), but the individual methods are available for custom pipelines.
+
+### `CreateStandardReportsWithDiagrams`
+
+Generates all standard reports (HTML specifications, YAML specs, test run report, component diagram) in one call:
+
+```csharp
+public static void CreateStandardReportsWithDiagrams(
+    Feature[] features,
+    DateTime startRunTime,
+    DateTime endRunTime,
+    ReportConfigurationOptions options);
+```
+
+### `GenerateHtmlReport`
+
+Generates a single HTML report file with embedded diagrams. Returns the file path of the generated report. This method accepts all the rendering and styling options as parameters:
+
+```csharp
+public static string GenerateHtmlReport(
+    DefaultDiagramsFetcher.DiagramAsCode[] diagrams,
+    Feature[] features,
+    DateTime startRunTime,
+    DateTime endRunTime,
+    string? stylesheet,
+    string fileName,
+    string title,
+    bool includeTestRunData,
+    bool generateBlankOnFailedTests = false,
+    bool lazyLoadImages = true,
+    DiagramFormat diagramFormat = DiagramFormat.PlantUml,
+    PlantUmlRendering plantUmlRendering = PlantUmlRendering.BrowserJs,
+    bool inlineSvgRendering = false,
+    bool internalFlowTracking = false,
+    string internalFlowDataScript = "",
+    Dictionary<string, InternalFlowSegment>? wholeTestSegments = null,
+    RequestResponseLog[]? trackedLogs = null,
+    WholeTestFlowVisualization wholeTestVisualization = WholeTestFlowVisualization.None,
+    CiMetadata? ciMetadata = null,
+    bool showStepNumbers = false,
+    string? customCss = null,
+    string? customFaviconBase64 = null,
+    string? customLogoHtml = null,
+    bool groupParameterizedTests = true,
+    int maxParameterColumns = 10,
+    bool titleizeParameterNames = true);
+```
+
+### `GenerateSpecificationsData`
+
+Generates a YAML or JSON specifications file. Returns the file path:
+
+```csharp
+public static string GenerateSpecificationsData(
+    Feature[] features,
+    string fileName,
+    string title,
+    DataFormat format,
+    bool generateBlankOnFailedTests = false);
+```
+
+### `GenerateTestRunReportData`
+
+Generates a test run report in YAML, JSON, or XML format. Returns the file path:
+
+```csharp
+public static string GenerateTestRunReportData(
+    Feature[] features,
+    DateTime startTime,
+    DateTime endTime,
+    string fileName,
+    DataFormat format,
+    DefaultDiagramsFetcher.DiagramAsCode[]? diagrams = null,
+    RequestResponseLog[]? trackedLogs = null);
+```
+
+### `GenerateTestRunReportSchema`
+
+Generates a JSON or XML schema file for the test run report format. Returns the file path:
+
+```csharp
+public static string GenerateTestRunReportSchema(
+    string fileName,
+    DataFormat format);
+```
 
 ---
 

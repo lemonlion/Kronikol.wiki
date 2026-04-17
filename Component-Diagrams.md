@@ -463,6 +463,33 @@ var diffPuml = ComponentDiagramDiffer.GenerateDiffPlantUml(diff);
 
 The `DiffResult` includes added/removed relationships, new/removed services, and performance regressions/improvements based on P95 latency changes.
 
+### Visual Rendering
+
+The diff PlantUML diagram uses colour coding to highlight changes:
+
+| Element | Rendering |
+|---------|-----------|
+| **New relationships** | Green (`#LimeGreen`) solid arrow labelled `NEW` |
+| **Removed relationships** | Red (`#Red`) dashed arrow labelled `REMOVED` |
+| **Unchanged relationships** | Default arrow labelled `unchanged` |
+| **New services** | Green background participant |
+| **Removed services** | Red background participant |
+
+Pass `useC4: false` to `GenerateDiffPlantUml` to use custom skinparam styling instead of C4 includes:
+
+```csharp
+var diffPuml = ComponentDiagramDiffer.GenerateDiffPlantUml(diff, title: "My Diff", useC4: false);
+```
+
+### Performance Regression/Improvement Detection
+
+When you pass `RelationshipStats` dictionaries for both baseline and current runs, the differ detects performance changes on **unchanged** relationships:
+
+- **Regression**: P95 latency increased by **more than 20%** compared to baseline
+- **Improvement**: P95 latency decreased by **more than 20%** compared to baseline
+
+The threshold is currently hardcoded at 20%. Each `StatsChange` entry includes the relationship, both stats snapshots, and the absolute P95 delta in milliseconds.
+
 ## Integration with PlantUML IKVM
 
 The component diagram feature works with the standard PlantUML server rendering. If you're using [PlantUML IKVM](Integration-PlantUML-IKVM) for local rendering, the `.puml` file can still be rendered locally using the IKVM renderer, but the component diagram report itself currently outputs raw PlantUML source in the HTML file rather than a rendered image.
@@ -540,7 +567,7 @@ public static DiffResult Compare(
     Dictionary<string, RelationshipStats>? currentStats = null);
 
 // Generate a PlantUML diagram highlighting the diff
-public static string GenerateDiffPlantUml(DiffResult diff, string title = "Component Diagram Diff");
+public static string GenerateDiffPlantUml(DiffResult diff, string title = "Component Diagram Diff", bool useC4 = true);
 ```
 
 ### `DiffResult` (record)
@@ -554,6 +581,16 @@ public record DiffResult(
     string[] RemovedServices,
     StatsChange[] Regressions,
     StatsChange[] Improvements);
+```
+
+### `StatsChange` (record)
+
+```csharp
+public record StatsChange(
+    ComponentRelationship Relationship,  // The affected relationship
+    RelationshipStats Baseline,          // Stats from the baseline run
+    RelationshipStats Current,           // Stats from the current run
+    double P95DeltaMs);                  // Absolute P95 change in milliseconds
 ```
 
 ### `ComponentDiagramResult` (record)

@@ -223,6 +223,7 @@ Scenario: Calling Create Cake Endpoint Without Eggs
 |-----|---------|
 | `@endpoint:/cake` | Sets the endpoint label on the feature in the report |
 | `@happy-path` | Marks the scenario as a "happy path" (highlighted in reports, filterable) |
+| `@category:MyCategory` | Assigns the scenario to a named category for grouping/filtering in reports |
 
 ---
 
@@ -351,6 +352,97 @@ Recommended approaches:
 - **[WireMock.Net](https://github.com/WireMock-Net/WireMock.Net)** — real HTTP server on a random port, map in `PortsToServiceNames`
 
 See [[Tracking Dependencies#faking-dependencies-getting-proper-http-tracking]] for detailed examples of each approach.
+
+---
+
+## Advanced Gherkin Features
+
+### Category Tags
+
+Use `@category:` tags to group scenarios into named categories. Categories appear in generated reports and can be used for filtering:
+
+```gherkin
+@category:payments
+@category:critical
+Feature: Payment Processing
+```
+
+Multiple `@category:` tags can be applied to a single feature or scenario. The prefix is case-insensitive.
+
+### Rule Blocks
+
+Gherkin `Rule` blocks are fully supported. The rule title is captured and included in the generated report data:
+
+```gherkin
+Feature: Cake Ordering
+
+  Rule: Cakes must contain at least one ingredient
+
+    Scenario: Order cake with ingredients
+      Given a cake with flour and sugar
+      When I place the order
+      Then the order succeeds
+
+  Rule: Free delivery for orders over £50
+
+    Scenario: Large order gets free delivery
+      Given a cake costing £60
+      When I place the order
+      Then delivery is free
+```
+
+### Scenario Outlines
+
+Scenario Outlines with Examples tables are tracked automatically. Each example row produces a separate scenario in the report, with the example values captured:
+
+```gherkin
+Scenario Outline: Creating a <flavour> cake
+  Given a request for a <flavour> cake with <layers> layers
+  When the request is sent
+  Then the response contains a <flavour> cake
+
+  Examples:
+    | flavour   | layers |
+    | chocolate  | 3      |
+    | vanilla    | 2      |
+    | strawberry | 1      |
+```
+
+The `OutlineId` (the scenario title template) and `ExampleValues` dictionary (column→value) are captured and available in the report data.
+
+### Step Tables
+
+Data tables attached to steps are captured as `TableText` and included in the report:
+
+```gherkin
+Scenario: Create cake with specific ingredients
+  Given the following ingredients:
+    | Ingredient | Amount |
+    | Flour      | 200g   |
+    | Sugar      | 100g   |
+    | Eggs       | 3      |
+  When the cake is baked
+  Then it should be delicious
+```
+
+### DocStrings
+
+Multi-line DocStrings on steps are captured and available in the report data:
+
+```gherkin
+Scenario: Create cake from recipe
+  Given the following recipe:
+    """json
+    {
+      "name": "Chocolate Cake",
+      "ingredients": ["flour", "cocoa", "sugar"]
+    }
+    """
+  When the cake is baked
+  Then it should match the recipe
+```
+
+The DocString content type (e.g. `json`) is captured as the `DocStringMediaType`.
 
 ---
 

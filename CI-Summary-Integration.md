@@ -111,13 +111,13 @@ The summary renders inline with full Markdown support including:
 
 ## Node.js Rendering
 
-Set `CiSummaryPlantUmlRendering = PlantUmlRendering.NodeJs` to render diagrams as inline base64 SVGs using a local Node.js process. This eliminates the dependency on an external PlantUML server — diagrams render offline and appear directly in the summary without loading external images.
+Set `PlantUmlRendering = PlantUmlRendering.NodeJs` to render diagrams as inline base64 SVGs using a local Node.js process. This eliminates the dependency on an external PlantUML server — diagrams render offline and appear directly in the summary without loading external images.
 
 ```csharp
 new ReportConfigurationOptions
 {
     WriteCiSummary = true,
-    CiSummaryPlantUmlRendering = PlantUmlRendering.NodeJs,
+    PlantUmlRendering = PlantUmlRendering.NodeJs,
 }
 ```
 
@@ -186,7 +186,7 @@ The summary is automatically uploaded via the `##vso[task.uploadsummary]` loggin
 |---|---|---|---|
 | `WriteCiSummary` | `bool` | `false` | When `true`, generates a Markdown CI summary and writes it to the detected CI platform (GitHub Actions or Azure DevOps). The summary is also saved to `Reports/CiSummary.md`. |
 | `MaxCiSummaryDiagrams` | `int` | `10` | Maximum number of sequence diagrams to include in the CI summary. When failing: caps the number of failed scenarios shown. When passing: caps the number of showcase diagrams. |
-| `CiSummaryPlantUmlRendering` | `PlantUmlRendering` | `BrowserJs` | How diagrams in the CI summary are rendered. `Server` uses PlantUML server URLs. `NodeJs` renders locally via Node.js and embeds inline base64 SVGs (recommended for CI — see [Node.js Rendering](#nodejs-rendering)). `Local` uses IKVM (requires `LocalDiagramRenderer`). `BrowserJs` falls back to server URL rendering in the summary context. |
+| `PlantUmlRendering` | `PlantUmlRendering` | `BrowserJs` | How diagrams in the CI summary are rendered. `Server` uses PlantUML server URLs. `NodeJs` renders locally via Node.js and embeds inline base64 SVGs (recommended for CI — see [Node.js Rendering](#nodejs-rendering)). `Local` uses IKVM (requires `LocalDiagramRenderer`). `BrowserJs` falls back to server URL rendering in the summary context. |
 
 ---
 
@@ -274,7 +274,7 @@ at OrderTests.Duplicate_order_returns_409() in OrderTests.cs:line 42
 
 ## Limitations
 
-- **Diagram images require network access** (server rendering only) — When using the default `Server` or `BrowserJs` rendering, the Markdown summary uses PlantUML server URLs. If the CI runner cannot reach the PlantUML server, images will appear as broken links. Use `CiSummaryPlantUmlRendering = PlantUmlRendering.NodeJs` for offline rendering.
+- **Diagram images require network access** (server rendering only) — When using the default `Server` or `BrowserJs` rendering, the Markdown summary uses PlantUML server URLs. If the CI runner cannot reach the PlantUML server, images will appear as broken links. Use `PlantUmlRendering = PlantUmlRendering.NodeJs` for offline rendering.
 - **GitHub step summary size limit** — GitHub Actions imposes a 1 MB limit per step summary. The failure-focused design keeps summaries small (typically 2–10 KB), but `NodeJs`/`Local` rendering with inline base64 SVGs produces larger output (~5–50 KB per diagram). Adjust `MaxCiSummaryDiagrams` to cap output.
 - **Azure DevOps rendering** — Azure DevOps renders Markdown summaries with slightly different styling than GitHub. The content is the same but may look different.
 - **Node.js required for `NodeJs` rendering** — The `node` executable must be on `PATH`. This is pre-installed on all major CI runners.
@@ -287,7 +287,7 @@ at OrderTests.Duplicate_order_returns_409() in OrderTests.cs:line 42
 |---|---|---|
 | Summary not appearing in GitHub Actions | `GITHUB_STEP_SUMMARY` env var not set | Ensure you're running on a GitHub Actions runner (not a self-hosted runner that lacks this variable) |
 | Summary not appearing in Azure DevOps | `##vso[task.uploadsummary]` not processed | Check the build log for the `##vso` command. Ensure the markdown file path is valid and accessible |
-| Broken diagram images | PlantUML server unreachable from CI | Use `CiSummaryPlantUmlRendering = PlantUmlRendering.NodeJs` for offline rendering, or point `PlantUmlServerBaseUrl` to a reachable server |
+| Broken diagram images | PlantUML server unreachable from CI | Use `PlantUmlRendering = PlantUmlRendering.NodeJs` for offline rendering, or point `PlantUmlServerBaseUrl` to a reachable server |
 | Summary too large | Too many diagrams with inline base64 SVGs | Reduce `MaxCiSummaryDiagrams` or switch to `Server` rendering |
 | Summary appears but no diagrams | No `DiagramAsCode` entries matched scenario IDs | Ensure HTTP tracking is configured correctly — see [[Tracking Dependencies]] |
 | `node` not found error | Node.js not installed on CI runner | All major CI runners (GitHub Actions, Azure DevOps, GitLab CI) have Node.js pre-installed. For self-hosted runners, install Node.js or use `Server` rendering instead |
