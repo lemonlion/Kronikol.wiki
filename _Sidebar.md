@@ -48,6 +48,7 @@
 
 **Features**
 * [[Generated Reports]]
+* [[Search Syntax]]
 * [[Component Diagrams]]
 * [[PlantUML Browser Rendering]]
 * [[Inline SVG Rendering]]

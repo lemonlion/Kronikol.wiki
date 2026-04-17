@@ -158,7 +158,7 @@ ReportGenerator.GenerateTestRunReportSchema("TestRunReport.schema.xsd", DataForm
 
 Both HTML reports include:
 
-- **Search** — A search bar that filters features and scenarios by keyword. Supports quoted phrases for exact matching. Supports `@tag` syntax for Cucumber-style tag expression filtering (e.g. `@smoke and @api`, `not @flaky`, `(@ui or @api) and not @slow`).
+- **Search** — A powerful search bar with boolean operators (`&&`, `||`, `!!`), tag filtering (`@tag`), status filtering (`$status`), quoted phrases, and parenthesized grouping. See [[Search Syntax]] for full documentation.
 - **Happy path filter** — A toggle to show only scenarios marked as happy path.
 - **Click-to-reveal PlantUML** — Click any diagram image to reveal the raw PlantUML code behind it.
 - **Feature grouping** — Tests are grouped by feature (test class / story title / feature file).
