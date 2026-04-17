@@ -8,6 +8,7 @@ After tests complete, the following files are written to the `Reports` folder in
 | `Specifications.yml` | Machine-readable scenario specifications | No | Yes (YAML) | Yes |
 | `TestRunReport.html` | Full test run report with diagrams, CI metadata, failure details | Yes | No | Yes |
 | `TestRunReport.json` | Machine-readable test run results with PlantUML diagrams and HTTP interactions | Yes (PlantUML source) | Yes (JSON) | Yes |
+| `TestRunReport.schema.json` | JSON Schema / XSD for the test run data file, for validation and IDE auto-complete | No | Yes | Yes |
 | `ComponentDiagram.html` | C4-style component diagram showing service relationships | Yes | No | When `GenerateComponentDiagram = true` |
 | `CiSummary.md` | CI-friendly markdown summary with failure details | Inline PlantUML | Partially | When `WriteCiSummary = true` |
 
@@ -127,6 +128,31 @@ The top-level structure contains the test run time window and a list of features
 | `requestResponseId` | Unique identifier for each individual log entry. |
 
 > **Note:** The `diagrams` and `httpInteractions` fields are only present when diagram/tracking data is available (i.e. when `CreateStandardReportsWithDiagrams` is used). When calling `GenerateTestRunReportData` directly without passing diagrams or logs, these fields are omitted.
+
+### Schema File
+
+A formal schema file is generated alongside the data file to enable validation and IDE auto-complete:
+
+| Data Format | Schema File | Schema Standard |
+|---|---|---|
+| JSON | `TestRunReport.schema.json` | [JSON Schema 2020-12](https://json-schema.org/draft/2020-12/schema) |
+| XML | `TestRunReport.schema.xsd` | [W3C XML Schema (XSD)](https://www.w3.org/2001/XMLSchema) |
+| YAML | `TestRunReport.schema.json` | JSON Schema (YAML has no separate schema standard) |
+
+The schema file is always generated in the same `Reports` folder as the data file. It defines:
+
+- All field names to the matching casing convention (camelCase for JSON/YAML, PascalCase for XML)
+- Field types (`string`, `number`, `boolean`, `array`, `object`)
+- Enum values for `result` and `status` fields (`Passed`, `Failed`, `Skipped`, `Bypassed`, `SkippedAfterFailure`)
+- Recursive step/subStep definitions
+- The full HTTP interaction structure including headers
+
+You can also generate a schema file independently:
+
+```csharp
+ReportGenerator.GenerateTestRunReportSchema("TestRunReport.schema.json", DataFormat.Json);
+ReportGenerator.GenerateTestRunReportSchema("TestRunReport.schema.xsd", DataFormat.Xml);
+```
 
 ## Report Features
 
