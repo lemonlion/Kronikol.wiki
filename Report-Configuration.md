@@ -55,7 +55,8 @@ new ReportConfigurationOptions
     ActivitySourceDiscovery = false,       // Include activity source discovery in report diagnostics
     DiagnosticMode = false,                // Generate DiagnosticReport.html with debug info
     GroupParameterizedTests = true,        // Group parameterized tests into tables
-    MaxParameterColumns = 10              // Max columns before falling back to list view
+    MaxParameterColumns = 10,             // Max columns before falling back to list view
+    TitleizeParameterNames = true         // Titleize parameter names in column headers (e.g. "region" → "Region")
 }
 ```
 
@@ -129,5 +130,6 @@ The `SpecificationsDataFormat` controls the format of the machine-readable speci
 | `CustomLogoHtml` | `string?` | `null` | Raw HTML injected inside a `<div class="custom-logo">` before the report title `<h1>`. Useful for adding a company logo, e.g. `"<img src='data:image/png;base64,...' alt='Logo'>"`. |
 | `ActivitySourceDiscovery` | `bool` | `false` | When `true`, report diagnostics include a list of all discovered `ActivitySource` names and their span counts. Helps identify which OpenTelemetry sources are producing data. See [[Diagnostics and Debugging]]. |
 | `DiagnosticMode` | `bool` | `false` | When `true`, generates a `DiagnosticReport.html` file alongside normal reports containing configuration dumps, log counts, unpaired requests, orphaned test IDs, and activity source discovery. See [[Diagnostics and Debugging]]. |
-| `GroupParameterizedTests` | `bool` | `true` | When `true`, parameterized tests (e.g. `[Theory]`, `[TestCase]`, `Scenario Outline`) that share the same test method are grouped into a single collapsible entry with a parameter table. Each row shows the input parameters, status, and duration. Clicking a row switches the detail panel, sequence diagrams, and whole-test-flow visualisations. When `false`, parameterized tests render individually (except tests with a shared `OutlineId`, which are always grouped). See [[Generated Reports#Parameterized Test Grouping]]. |
+| `GroupParameterizedTests` | `bool` | `true` | When `true`, parameterized tests (e.g. `[Theory]`, `[TestCase]`, `Scenario Outline`) that share the same test method are grouped into a single collapsible entry with a parameter table. Each row shows the input parameters, status, and duration. Clicking a row switches the detail panel, sequence diagrams, and whole-test-flow visualisations. When `false`, parameterized tests render individually (except tests with a shared `OutlineId`, which are always grouped). Even single-instance parameterized tests (e.g. a single `[InlineData]`) are rendered in table format when they have parameters. See [[Generated Reports#Parameterized Test Grouping]]. |
 | `MaxParameterColumns` | `int` | `10` | Maximum number of parameter columns to display in the R1 (scalar columns) layout. When a parameterized group has more parameters than this limit, the table falls back to R0 (full display name) layout. This prevents excessively wide tables when test methods have many parameters. Only applies when `GroupParameterizedTests` is `true`. |
+| `TitleizeParameterNames` | `bool` | `true` | When `true`, parameter names in column headers are titleized (e.g. `region` → `Region`, `firstName` → `First Name`). When `false`, raw parameter names from the test framework are displayed as-is. |
