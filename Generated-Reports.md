@@ -217,6 +217,47 @@ These mappings determine the status icon shown next to each BDD step (Given/When
 
 ---
 
+## Parameterized Test Grouping
+
+When `GroupParameterizedTests` is enabled (default: `true`), parameterized tests that share the same test method are automatically grouped into a single collapsible entry with an interactive parameter table. This reduces report clutter when a single test method is run with many different inputs.
+
+### How Grouping Works
+
+Scenarios are grouped when they share a common `OutlineId` (set by frameworks like ReqNRoll for Scenario Outlines) or when their display names share the same base name with varying parameter suffixes (e.g. `Process(region: UK)` and `Process(region: US)`).
+
+### Table Layouts
+
+The parameter table uses one of two layouts:
+
+- **R1 — Scalar Columns**: When the group has a small number of well-defined parameters (≤ `MaxParameterColumns`), each parameter gets its own column under an "Input Parameters" header. This gives a clean, spreadsheet-like view.
+- **R0 — Fallback**: When there are too many parameters, or parameters cannot be cleanly extracted, each row shows the full test case display name in a single "Test Case" column.
+
+### Interactive Features
+
+Each row in the parameter table shows the test's status badge and duration. Clicking a row switches the visible:
+
+- **Detail panel** — Steps, tabular parameters, and failure details for that specific test case
+- **Sequence diagrams** — The diagrams rendered for that specific test case (or a single diagram with an "All diagrams identical" badge when every test case produces the same diagram)
+- **Activity diagrams** and **flame charts** — Whole-test-flow visualisations, when internal flow tracking is enabled
+
+Additional features on parameterized groups:
+
+- **Copy button** — Copies the group name to clipboard
+- **Scenario link** — Deep-linkable anchor for the group
+- **Per-row deep linking** — Each row has a `data-scenario-id` attribute. Navigating to `#scenario-test-a-1` will open the group and select the matching row.
+- **Search highlighting** — When using the search bar, matching rows within parameterized groups are highlighted with a blue outline and the first matching row is auto-selected.
+
+### Configuration
+
+| Property | Default | Description |
+|---|---|---|
+| `GroupParameterizedTests` | `true` | Enable/disable display-name-based grouping. `OutlineId`-based grouping (from ReqNRoll/BDDfy Scenario Outlines) is always active. |
+| `MaxParameterColumns` | `10` | Maximum parameter columns before falling back to R0 layout. |
+
+### xUnit3 Structured Parameter Extraction
+
+When using xUnit v3, the library attempts to extract parameter names and values directly from xUnit's `IXunitTestMethod.Parameters` and `TestMethodArguments` APIs. This provides more reliable parameter column headers than display name parsing, especially for complex parameter types. The library falls back to display name parsing when structured extraction is unavailable.
+
 ## Integration-Specific Report Details
 
 Each integration framework adds its own enhancements to the reports. The sections below describe what each integration contributes beyond the core report structure.
