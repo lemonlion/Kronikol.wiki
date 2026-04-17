@@ -2,6 +2,10 @@
 
 ---
 
+**[[What's New in 2.0]]**
+
+---
+
 **Getting Started**
 * [[Quick Start (xUnit)]]
 * [[Framework Integration Guides]]
