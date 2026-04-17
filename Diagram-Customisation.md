@@ -12,6 +12,12 @@ TrackingDiagramOverride.InsertTestDelimiter(testIdentifier);
 TrackingDiagramOverride.StartAction();
 ```
 
+> **Direct use (v2.0.131+):** `DefaultTrackingDiagramOverride` also accepts a `Func<string>` delegate for test ID resolution, so you can call it directly without the framework-specific wrapper:
+> ```csharp
+> DefaultTrackingDiagramOverride.StartOverride(() => TestContext.Current.Test!.UniqueID);
+> DefaultTrackingDiagramOverride.InsertPlantUml(() => myTestId, "note across: custom");
+> ```
+
 ## StartOverride / EndOverride
 
 Suppress automatic diagram generation for a section of your test. Any HTTP calls made between `StartOverride()` and `EndOverride()` will **not** appear in the diagram. Optionally inject custom PlantUML at the start/end boundaries:

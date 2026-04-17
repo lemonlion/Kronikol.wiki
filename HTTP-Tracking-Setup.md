@@ -9,6 +9,8 @@ HTTP tracking is the core mechanism that captures all HTTP traffic for diagram g
 
 Inside your `WebApplicationFactory` configuration, register tracking for **outgoing** calls from the SUT:
 
+> **Simplified imports (v2.0.131+):** `TrackDependenciesForDiagrams()` and `CreateTestTrackingClient()` are now available directly from the core `TestTrackingDiagrams` namespace. You can use `using TestTrackingDiagrams;` instead of a framework-specific namespace — the core extensions accept the base `TestTrackingMessageHandlerOptions` type, so any framework-specific options class works.
+
 ```csharp
 builder.ConfigureServices(services =>
 {

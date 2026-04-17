@@ -23,6 +23,9 @@
 | `RequestResponseLog` | Record capturing a single HTTP request or response with all metadata. Includes `Timestamp`, `ActivitySpanId`, `ActivityTraceId` for OTel correlation. See [[Tracking Custom Dependencies#RequestResponseLog Constructor Reference]] for full constructor parameter documentation. |
 | `MessageTracker` | Logs non-HTTP interactions (events, messages, commands) so they appear in diagrams. See [Event & Message Tracking](Event-Annotations#messagetracker). |
 | `ServiceCollectionHelper.TrackMessagesForDiagrams()` | Extension method that registers `MessageTracker` in DI for non-HTTP interaction tracking. |
+| `WebApplicationFactoryExtensions.CreateTestTrackingClient()` | Creates an `HttpClient` with the tracking handler attached. Accepts the base `TestTrackingMessageHandlerOptions` so it works with any framework's options. Also supports `params DelegatingHandler[]` overload. |
+| `ServiceCollectionExtensions.TrackDependenciesForDiagrams()` | Registers tracking services in DI. Accepts the base `TestTrackingMessageHandlerOptions`. |
+| `ScenarioTitleResolver` | Static utility: `FormatFeatureName(className)` titleizes a test class name; `FormatScenarioDisplayName(displayName)` humanizes a fully-qualified test name with parameter extraction; `ResolveScenarioTitle(...)` replaces BDDfy class-named titles with humanized method names. |
 | `PlantUmlCreator` | Converts `RequestResponseLog` entries into PlantUML sequence diagram code. |
 | `PlantUmlTextEncoder` | Encodes PlantUML text to URL-safe format for server rendering. |
 | `InternalFlowSegment` | Record: `RequestResponseId`, `BoundaryType`, `TestId`, `StartTime`, `EndTime`, `Spans`. Represents a segment of internal flow between two consecutive HTTP boundaries. |
@@ -79,6 +82,8 @@ Each integration package provides the same set of framework-specific types:
 | `ServiceCollectionExtensions.TrackDependenciesForDiagrams()` | Registers tracking services in DI. |
 | `WebApplicationFactoryExtensions.CreateTestTrackingClient()` | Creates an `HttpClient` with the tracking handler attached. Also supports `params DelegatingHandler[] additionalHandlers` overload for chaining extra handlers (e.g. `DeferredLogFlushHandler`). |
 | `TrackingDiagramOverride` | Framework-specific wrapper that auto-resolves the test ID from the current test context. |
+
+> **Deprecation note (v2.0.131+):** The per-framework `WebApplicationFactoryExtensions` and `ServiceCollectionExtensions` classes are deprecated. Use the core `TestTrackingDiagrams.WebApplicationFactoryExtensions` and `TestTrackingDiagrams.ServiceCollectionExtensions` instead — they accept the base `TestTrackingMessageHandlerOptions` type, so any framework-specific options class works without a framework-specific extension method.
 | `[Framework]ReportGenerator` | Generates reports using framework-specific test metadata (xUnit `ITestContext`, NUnit `TestContext`, TUnit `TestContext`, BDDfy scenarios, ReqNRoll scenarios). |
 
 **BDDfy-specific:**
