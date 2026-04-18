@@ -1,4 +1,4 @@
-The [`Example.Api`](https://github.com/lemonlion/TestTrackingDiagrams/tree/main/Example.Api) folder contains a complete working example:
+The [`examples/Example.Api`](https://github.com/lemonlion/TestTrackingDiagrams/tree/main/examples/Example.Api) folder contains a complete working example:
 
 - **`src/Example.Api`** — A simple dessert provider API with `CakeController`, `EggsController`, `FlourController`, `MilkController`. The `CakeController` also publishes a `CakeCreatedEvent` via `IEventPublisher`, demonstrating non-HTTP interaction tracking.
 - **`fakes/`** — In-memory HTTP fakes for downstream dependencies (Cow Service) and a `FakeEventPublisher` that uses `MessageTracker` to log event-publish calls so they appear in sequence diagrams.
@@ -18,7 +18,7 @@ The [`Example.Api`](https://github.com/lemonlion/TestTrackingDiagrams/tree/main/
 **To run the examples:**
 
 ```bash
-cd Example.Api
+cd examples/Example.Api
 dotnet test
 ```
 

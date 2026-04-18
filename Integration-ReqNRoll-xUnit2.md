@@ -1,4 +1,4 @@
-> **Example project:** A complete working example is available at [`Example.Api/tests/Example.Api.Tests.Component.ReqNRoll.xUnit2/`](https://github.com/lemonlion/TestTrackingDiagrams/tree/main/Example.Api/tests/Example.Api.Tests.Component.ReqNRoll.xUnit2/).
+> **Example project:** A complete working example is available at [`examples/Example.Api/tests/Example.Api.Tests.Component.ReqNRoll.xUnit2/`](https://github.com/lemonlion/TestTrackingDiagrams/tree/main/examples/Example.Api/tests/Example.Api.Tests.Component.ReqNRoll.xUnit2/).
 
 ---
 
