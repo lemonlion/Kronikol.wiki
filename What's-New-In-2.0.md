@@ -114,6 +114,8 @@ The diagrams themselves have been completely overhauled with interactive control
 
 2.0 adds purpose-built extensions for tracking database and cache interactions alongside your HTTP calls — so your sequence diagrams show the **complete** picture.
 
+![Sequence diagram showing Orders API calling Stock Service, Cosmos DB (Create Item), and EventGrid (OrderCreated) — all in one diagram](images/whats-new-database-tracking.png)
+
 ### CosmosDB Extension
 
 ```csharp
@@ -150,6 +152,8 @@ Tracks Blob Storage operations (`Upload`, `Download`, `Delete`, `List`) via a `D
 
 Automatically generated from your test suite's tracked interactions. Shows which services talk to which, with what protocols, and how often.
 
+![Report showing expanded features with scenario steps and sequence diagrams revealing service-to-service relationships](images/whats-new-component-diagram.png)
+
 ### Performance Analytics
 
 Component diagrams include relationship-level performance statistics:
@@ -176,6 +180,8 @@ See [[Component Diagrams]] for the full reference.
 
 See **what happens inside your service** between diagram arrows. Internal flow tracking captures OpenTelemetry spans and renders them as activity diagrams or flame charts, accessible via clickable links on each arrow.
 
+![Internal flow visualization showing Activity and Flame Chart toggle buttons, with an activity diagram tracing HTTP GET /api/orders (150ms) into SELECT * FROM Orders (60ms)](images/whats-new-internal-flow.png)
+
 ```csharp
 // Zero config — auto-starts when TestTrackingMessageHandler is created
 services.TrackDependenciesForDiagrams(options);
@@ -192,6 +198,8 @@ See [[Internal Flow Tracking]] for configuration details.
 ---
 
 ## 9. CI/CD Integration
+
+![CI Test Run Summary showing test execution metadata, filtering toolbar, and results overview](images/whats-new-ci-summary.png)
 
 ### GitHub Actions & Azure DevOps Summaries
 
@@ -221,6 +229,8 @@ See [[CI Summary Integration]] and [[CI Artifact Upload]].
 
 Reports are now generated in multiple formats for programmatic consumption:
 
+![Test Run Report showing features summary table, execution summary with pie chart, and filtering toolbar](images/whats-new-machine-readable.png)
+
 | File | Format | Purpose |
 |---|---|---|
 | `Specifications.html` | HTML | Interactive human-readable report |
@@ -238,6 +248,8 @@ The JSON/YAML files include full scenario metadata, step details, categories, ex
 ## 11. DispatchProxy & MediatR Tracking
 
 Track **any interface** in your DI container without writing a decorator:
+
+![Report showing tracked service dependencies (OrderService, PaymentGateway) appearing as filter buttons in the toolbar](images/whats-new-dispatch-proxy.png)
 
 ```csharp
 // Track all IPaymentGateway calls
@@ -258,6 +270,8 @@ See [[Integration DispatchProxy Extension]] and [[Integration MediatR Extension]
 ## 12. DiagramFocus (Field Highlighting)
 
 Highlight the fields that matter in JSON payloads. Focused fields appear **bold and colored**; everything else fades to light gray.
+
+![Sequence diagram with request/response payloads showing focused field highlighting in notes between service participants](images/whats-new-diagram-focus.png)
 
 ```csharp
 var response = await client
@@ -316,6 +330,8 @@ Categories appear as toggle buttons in the filtering toolbar with OR/All modes.
 ## 15. Violet Theme & Report Polish
 
 The default report now uses a clean **violet theme** with:
+
+![Full report showing Features Summary table with per-feature statistics, Test Execution Summary with 80% pie chart, comprehensive Filtering toolbar with status, duration, dependency, and category filters](images/whats-new-violet-theme.png)
 - **Pass-rate pie chart** with percentage
 - **Test Execution Summary** panel with start/end times and scenario counts
 - **Features Summary** collapsible section
@@ -329,6 +345,8 @@ The default report now uses a clean **violet theme** with:
 ## 16. Browser-Side PlantUML Rendering (Default)
 
 Diagrams are now rendered **client-side in the browser** by default using the official PlantUML TeaVM JavaScript engine. This means:
+
+![Sequence diagram rendered directly in the browser as SVG, showing interactive controls for Details and Headers](images/whats-new-browser-rendering.png)
 
 - **No PlantUML server needed** — works offline, in air-gapped environments, behind firewalls
 - **No Java needed** — no JRE installation required
@@ -344,6 +362,8 @@ The old server-side rendering is still available via `PlantUmlRendering.Server`.
 ## 17. Broad Framework Support
 
 2.0 supports **6 test frameworks** and **3 BDD frameworks** — all generating the same rich report:
+
+![Report summary showing features, scenarios, pass rates, and duration statistics — identical output regardless of which test framework generated it](images/whats-new-framework-report.png)
 
 | Framework | Package |
 |---|---|
@@ -364,6 +384,8 @@ The old server-side rendering is still available via `PlantUmlRendering.Server`.
 
 Two new options for fully local diagram rendering without any server:
 
+![PlantUML sequence diagram rendered locally — identical visual output whether rendered via IKVM, Node.js, or browser-side JavaScript](images/whats-new-ikvm-rendering.png)
+
 - **IKVM** — Runs PlantUML's Java code in-process via IKVM. Produces identical output to the Java version. Great for CI pipelines that need pre-rendered images.
 - **Node.js** — Renders PlantUML via the official JavaScript engine using a Node.js subprocess. Requires `node` on PATH.
 
@@ -378,6 +400,8 @@ options.LocalDiagramRenderer = IkvmPlantUmlRenderer.Render;
 
 A new "Scenario Timeline" button in the toolbar opens a visual timeline showing when each scenario started and ended, how long it took, and whether it ran in parallel with other scenarios.
 
+![Scenario Timeline panel showing horizontal bars for each test — green for passed, red for failed — with duration labels, visible after clicking the Scenario Timeline button](images/whats-new-scenario-timeline.png)
+
 > **Use case:** You suspect test parallelism is causing flaky failures. Open the timeline and see that `CreateOrder` and `DeleteOrder` overlap — they're running in parallel and sharing state.
 
 ---
@@ -385,6 +409,8 @@ A new "Scenario Timeline" button in the toolbar opens a visual timeline showing 
 ## 20. Export Filtered HTML & CSV
 
 After applying filters (e.g. `Failed` + `Payment API`), export the filtered view:
+
+![Report toolbar showing Export Filtered HTML and Export Filtered CSV buttons alongside the full filtering toolbar with status, duration, dependency, and category filters](images/whats-new-export.png)
 
 - **Export Filtered HTML** — A standalone HTML file containing only the visible scenarios, complete with working diagrams
 - **Export Filtered CSV** — A CSV file with scenario names, status, duration, categories, and endpoints
