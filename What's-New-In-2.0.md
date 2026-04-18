@@ -10,7 +10,7 @@ Here's what's new, starting with the features we think you'll find most useful.
 
 **The single biggest change in 2.0.** The generated HTML report is no longer a static dump of diagrams — it's now a fully interactive single-page application with a powerful filtering toolbar.
 
-![Report overview showing the filtering toolbar with status, duration, dependency, and category filters](images/whats-new-report-overview.png)
+![Interactive report demo showing filtering by status, dependency, duration percentiles, happy paths, and category toggles](images/whats-new-feature01-report.gif)
 
 ### What you can do:
 
@@ -30,7 +30,7 @@ Here's what's new, starting with the features we think you'll find most useful.
 
 The search bar isn't just text matching. It supports a full boolean query language with operators, tag/status prefixes, and parentheses for complex expressions.
 
-![Search bar with live filtering](images/whats-new-search.png)
+![Search demo showing text search, @tag:Smoke, $status:failed, boolean AND/OR operators, and search help](images/whats-new-feature02-search.gif)
 
 ### Examples:
 
@@ -54,9 +54,9 @@ See [[Search Syntax]] for the full reference.
 
 ## 3. Parameterized Test Grouping
 
-If you use `[Theory]`, `[TestCase]`, `Scenario Outline`, or similar parameterized patterns, the report automatically groups test cases into interactive tables — instead of dumping 50 nearly-identical scenarios as separate entries.
+If you use `[Theory]`/`[InlineData]`/`[MemberData]`/`[ClassData]` (xUnit), `[TestCase]` (NUnit), `[Arguments]` (TUnit), `Scenario Outline` (ReqNRoll/Gherkin), or similar parameterized patterns, the report automatically groups test cases into interactive tables — instead of dumping 50 nearly-identical scenarios as separate entries.
 
-![Parameterized test table showing Order validation with Amount, Currency, Region columns and per-row status/duration](images/whats-new-param-table.png)
+![Parameterized test table showing grouped rows with per-row status, clicking to expand diagrams, and failed row highlighting](images/whats-new-feature03-params.gif)
 
 ### Features:
 
@@ -70,32 +70,11 @@ If you use `[Theory]`, `[TestCase]`, `Scenario Outline`, or similar parameterize
 
 ---
 
-## 4. BDD Step Visualization with Keyword Highlighting
-
-Scenarios now display their full step-by-step execution with **Given/When/Then/And/But** keyword highlighting, status icons, and per-step duration.
-
-![Scenario steps with BDD keywords, status icons, and durations](images/whats-new-scenario-steps.png)
-
-Supported across all BDD frameworks:
-- **ReqNRoll** (Given/When/Then from Gherkin `.feature` files)
-- **LightBDD** (Given/When/Then from code)
-- **BDDfy** (Given/When/Then from method names or fluent API)
-
-Steps also capture:
-- **Tables** (Gherkin data tables shown inline)
-- **DocStrings** (multi-line text blocks with media type)
-- **Comments** (annotations)
-- **Collapsible sub-steps** (for LightBDD composite steps)
-
-> **Use case:** A new team member opens the report and reads `Given the Orders API is running → And Stock Service has 50 units → When I create an order → Then the order is confirmed` — they immediately understand the business flow without reading test code.
-
----
-
-## 5. Sequence Diagrams with Interactive Controls
+## 4. Sequence Diagrams with Interactive Controls
 
 The diagrams themselves have been completely overhauled with interactive controls that let you tune detail level on the fly.
 
-![Sequence diagram with interactive details/headers controls, showing a full order creation flow through Orders API, Stock Service, Cosmos DB, and EventGrid](images/whats-new-sequence-diagram.png)
+![Sequence diagram demo showing Details toggle (Expanded/Collapsed/Truncated), Headers toggle (Shown/Hidden), double-click zoom, and right-click context menu](images/whats-new-feature05-diagrams.gif)
 
 ### Diagram controls:
 
@@ -110,11 +89,11 @@ The diagrams themselves have been completely overhauled with interactive control
 
 ---
 
-## 6. Database & Cache Tracking Extensions
+## 5. Database & Cache Tracking Extensions
 
 2.0 adds purpose-built extensions for tracking database and cache interactions alongside your HTTP calls — so your sequence diagrams show the **complete** picture.
 
-![Sequence diagram showing Orders API calling Stock Service, Cosmos DB (Create Item), and EventGrid (OrderCreated) — all in one diagram](images/whats-new-database-tracking.png)
+![Sequence diagram showing Orders API calling Stock Service, Cosmos DB (Create Item), and EventGrid (OrderCreated) — with a red arrow highlighting the Cosmos DB participant](images/whats-new-database-tracking.png)
 
 ### CosmosDB Extension
 
@@ -148,11 +127,11 @@ Tracks Blob Storage operations (`Upload`, `Download`, `Delete`, `List`) via a `D
 
 ---
 
-## 7. Component Diagrams
+## 6. Component Diagrams
 
 Automatically generated from your test suite's tracked interactions. Shows which services talk to which, with what protocols, and how often.
 
-![Report showing expanded features with scenario steps and sequence diagrams revealing service-to-service relationships](images/whats-new-component-diagram.png)
+![Component diagram showing service-to-service relationships extracted from test interactions](images/whats-new-component-diagram.png)
 
 ### Performance Analytics
 
@@ -176,11 +155,11 @@ See [[Component Diagrams]] for the full reference.
 
 ---
 
-## 8. Internal Flow Tracking (OpenTelemetry)
+## 7. Internal Flow Tracking (OpenTelemetry)
 
 See **what happens inside your service** between diagram arrows. Internal flow tracking captures OpenTelemetry spans and renders them as activity diagrams or flame charts, accessible via clickable links on each arrow.
 
-![Internal flow visualization showing Activity and Flame Chart toggle buttons, with an activity diagram tracing HTTP GET /api/orders (150ms) into SELECT * FROM Orders (60ms)](images/whats-new-internal-flow.png)
+![Internal flow demo showing Activity diagram with 10 spans, toggling to Flame Chart view, and zooming into flame chart bars](images/whats-new-feature08-internal-flow.gif)
 
 ```csharp
 // Zero config — auto-starts when TestTrackingMessageHandler is created
@@ -197,9 +176,9 @@ See [[Internal Flow Tracking]] for configuration details.
 
 ---
 
-## 9. CI/CD Integration
+## 8. CI/CD Integration
 
-![CI Test Run Summary showing test execution metadata, filtering toolbar, and results overview](images/whats-new-ci-summary.png)
+![CI summary showing test execution status table, failed scenario details with embedded sequence diagrams, and GitHub Actions styling](images/whats-new-ci-summary.png)
 
 ### GitHub Actions & Azure DevOps Summaries
 
@@ -225,11 +204,11 @@ See [[CI Summary Integration]] and [[CI Artifact Upload]].
 
 ---
 
-## 10. Machine-Readable Report Formats
+## 9. Machine-Readable Report Formats
 
 Reports are now generated in multiple formats for programmatic consumption:
 
-![Test Run Report showing features summary table, execution summary with pie chart, and filtering toolbar](images/whats-new-machine-readable.png)
+![TestRunReport.json shown in a dark-themed JSON viewer with syntax-highlighted keys, values, and expandable sections](images/whats-new-feature10-json.gif)
 
 | File | Format | Purpose |
 |---|---|---|
@@ -245,11 +224,11 @@ The JSON/YAML files include full scenario metadata, step details, categories, ex
 
 ---
 
-## 11. DispatchProxy & MediatR Tracking
+## 10. DispatchProxy & MediatR Tracking
 
 Track **any interface** in your DI container without writing a decorator:
 
-![Report showing tracked service dependencies (OrderService, PaymentGateway) appearing as filter buttons in the toolbar](images/whats-new-dispatch-proxy.png)
+![Sequence diagram showing MediatR command pipeline with Send: CreateOrderCommand and Publish: OrderCreatedEvent arrows, with a red arrow highlighting the MediatR participant](images/whats-new-mediatr-tracking.png)
 
 ```csharp
 // Track all IPaymentGateway calls
@@ -267,11 +246,11 @@ See [[Integration DispatchProxy Extension]] and [[Integration MediatR Extension]
 
 ---
 
-## 12. DiagramFocus (Field Highlighting)
+## 11. DiagramFocus (Field Highlighting)
 
 Highlight the fields that matter in JSON payloads. Focused fields appear **bold and colored**; everything else fades to light gray.
 
-![Sequence diagram with request/response payloads showing focused field highlighting in notes between service participants](images/whats-new-diagram-focus.png)
+![Sequence diagram with request/response payloads showing focused field highlighting — status and totalAmount bold and blue, all other fields faded to light gray](images/whats-new-diagram-focus.png)
 
 ```csharp
 var response = await client
@@ -288,11 +267,11 @@ See [[Content Formatting#DiagramFocus (Field Highlighting)]].
 
 ---
 
-## 13. Failure Diagnostics
+## 12. Failure Diagnostics
 
 Failed scenarios now have enhanced error visualization:
 
-![Failed scenario showing parameterized rows with failure highlighting and sequence diagram](images/whats-new-failed-scenario.png)
+![Failure diagnostics demo showing Next Failure button navigation, failed scenario expansion with error details and stack traces, and failure clustering](images/whats-new-feature13-failures.gif)
 
 - **"Next Failure" button** — Jump through failures one by one with a floating red button (see bottom-right)
 - **Failure clustering** — When multiple tests fail with similar error messages, they're grouped together so you can identify the root cause
@@ -304,11 +283,11 @@ Failed scenarios now have enhanced error visualization:
 
 ---
 
-## 14. Category Filtering
+## 13. Category Filtering
 
 Tag tests with `@category:` prefixes and filter by category in the report toolbar.
 
-![Category filter showing Smoke category selected, filtering to only smoke test scenarios](images/whats-new-category-filter.png)
+![Category filtering demo showing Smoke category selection, filtered results, AND/OR toggle, multi-category selection, and clear](images/whats-new-feature14-categories.gif)
 
 ```gherkin
 @category:Smoke
@@ -327,26 +306,9 @@ Categories appear as toggle buttons in the filtering toolbar with OR/All modes.
 
 ---
 
-## 15. Violet Theme & Report Polish
-
-The default report now uses a clean **violet theme** with:
-
-![Full report showing Features Summary table with per-feature statistics, Test Execution Summary with 80% pie chart, comprehensive Filtering toolbar with status, duration, dependency, and category filters](images/whats-new-violet-theme.png)
-- **Pass-rate pie chart** with percentage
-- **Test Execution Summary** panel with start/end times and scenario counts
-- **Features Summary** collapsible section
-- **Scenario Timeline** showing execution timeline
-- **Responsive two-column layout** — summary on the left, filtering on the right
-- **Lazy-loaded diagrams** — only rendered when scrolled into view (via IntersectionObserver)
-- **Custom branding** — set a custom favicon, logo HTML, and CSS
-
----
-
-## 16. Browser-Side PlantUML Rendering (Default)
+## 14. Browser-Side PlantUML Rendering (Default)
 
 Diagrams are now rendered **client-side in the browser** by default using the official PlantUML TeaVM JavaScript engine. This means:
-
-![Sequence diagram rendered directly in the browser as SVG, showing interactive controls for Details and Headers](images/whats-new-browser-rendering.png)
 
 - **No PlantUML server needed** — works offline, in air-gapped environments, behind firewalls
 - **No Java needed** — no JRE installation required
@@ -359,11 +321,21 @@ The old server-side rendering is still available via `PlantUmlRendering.Server`.
 
 ---
 
-## 17. Broad Framework Support
+## 15. Broad Framework Support
 
 2.0 supports **6 test frameworks** and **3 BDD frameworks** — all generating the same rich report:
 
-![Report summary showing features, scenarios, pass rates, and duration statistics — identical output regardless of which test framework generated it](images/whats-new-framework-report.png)
+**xUnit v3:**
+
+![xUnit v3 report with expanded features and sequence diagrams](images/whats-new-framework-xunit.png)
+
+**ReqNRoll (Gherkin BDD):**
+
+![ReqNRoll report with Gherkin-style scenario steps and sequence diagrams](images/whats-new-framework-reqnroll.png)
+
+**LightBDD (Code-first BDD):**
+
+![LightBDD report with code-first BDD steps and sequence diagrams](images/whats-new-framework-lightbdd.png)
 
 | Framework | Package |
 |---|---|
@@ -380,37 +352,21 @@ The old server-side rendering is still available via `PlantUmlRendering.Server`.
 
 ---
 
-## 18. PlantUML IKVM & Node.js Local Rendering
-
-Two new options for fully local diagram rendering without any server:
-
-![PlantUML sequence diagram rendered locally — identical visual output whether rendered via IKVM, Node.js, or browser-side JavaScript](images/whats-new-ikvm-rendering.png)
-
-- **IKVM** — Runs PlantUML's Java code in-process via IKVM. Produces identical output to the Java version. Great for CI pipelines that need pre-rendered images.
-- **Node.js** — Renders PlantUML via the official JavaScript engine using a Node.js subprocess. Requires `node` on PATH.
-
-```csharp
-options.PlantUmlRendering = PlantUmlRendering.Local;
-options.LocalDiagramRenderer = IkvmPlantUmlRenderer.Render;
-```
-
----
-
-## 19. Scenario Timeline
+## 16. Scenario Timeline
 
 A new "Scenario Timeline" button in the toolbar opens a visual timeline showing when each scenario started and ended, how long it took, and whether it ran in parallel with other scenarios.
 
-![Scenario Timeline panel showing horizontal bars for each test — green for passed, red for failed — with duration labels, visible after clicking the Scenario Timeline button](images/whats-new-scenario-timeline.png)
+![Scenario Timeline panel showing horizontal bars for each test — green for passed, red for failed — with duration labels and the Expand All Features button at the top](images/whats-new-scenario-timeline.png)
 
 > **Use case:** You suspect test parallelism is causing flaky failures. Open the timeline and see that `CreateOrder` and `DeleteOrder` overlap — they're running in parallel and sharing state.
 
 ---
 
-## 20. Export Filtered HTML & CSV
+## 17. Export Filtered HTML & CSV
 
 After applying filters (e.g. `Failed` + `Payment API`), export the filtered view:
 
-![Report toolbar showing Export Filtered HTML and Export Filtered CSV buttons alongside the full filtering toolbar with status, duration, dependency, and category filters](images/whats-new-export.png)
+![Export demo showing filter application, Export Filtered HTML button click, brief download screen, and exported file opening](images/whats-new-feature20-export.gif)
 
 - **Export Filtered HTML** — A standalone HTML file containing only the visible scenarios, complete with working diagrams
 - **Export Filtered CSV** — A CSV file with scenario names, status, duration, categories, and endpoints
