@@ -39,12 +39,12 @@ The search bar isn't just text matching. It supports a full boolean query langua
 | `order` | Any scenario containing "order" in its name, steps, or tags |
 | `@tag:Smoke` | Only scenarios tagged with `Smoke` |
 | `$status:failed` | Only failed scenarios |
-| `payment && stripe` | Scenarios mentioning both "payment" AND "stripe" |
+| `order && !!delete` | Scenarios mentioning "order" but NOT "delete" |
 | `order \|\| payment` | Scenarios mentioning "order" OR "payment" |
 | `!!cancelled` | Scenarios NOT mentioning "cancelled" |
 | `(order \|\| payment) && $status:failed` | Failed scenarios about orders or payments |
 
-Adjacent words are automatically ANDed — typing `order payment` is the same as `order && payment`.
+Adjacent words are automatically ANDed — typing `order payment` is the same as `order && payment`. The explicit `&&` operator is useful when combining with `||`, `!!`, tags, or status filters.
 
 > **Use case:** Your team owns the payments domain. In a shared test report with 500+ scenarios, type `@category:Payments && $status:failed` to see only your team's failures. Or search `Stripe` to see every scenario that talks to Stripe.
 

@@ -34,7 +34,7 @@ When you use `&&`, `||`, or `!!`, the search switches to **advanced mode** with 
 
 | Operator | Meaning | Example |
 |----------|---------|---------|
-| `&&` | AND — both sides must match | `order && create` |
+| `&&` | AND — both sides must match | `order && !!delete` |
 | `\|\|` | OR — either side must match | `payment \|\| order` |
 | `!!` | NOT — excludes matches | `order && !!delete` |
 | `( )` | Parentheses — group expressions | `(payment \|\| order) && !!delete` |
@@ -130,10 +130,10 @@ You can freely mix text, tags, status, and operators:
 |-------|-----------------|
 | `order` | Any scenario with "order" in its name, steps, or diagram |
 | `"create order"` | Exact phrase "create order" |
-| `order && create` | Scenarios containing both "order" and "create" |
 | `payment \|\| order` | Scenarios containing "payment" or "order" |
 | `order && !!delete` | Scenarios with "order" but not "delete" |
 | `$failed` | Only failed scenarios |
+| `$failed && order` | Failed scenarios containing "order" |
 | `$passed && @smoke` | Passed scenarios tagged "smoke" |
 | `@api && @smoke` | Scenarios with both "api" and "smoke" tags |
 | `(a \|\| b) && c` | Scenarios matching ("a" or "b") and "c" |
