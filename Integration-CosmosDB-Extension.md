@@ -78,7 +78,7 @@ In **Summarised** mode, `Other` operations (SDK metadata) are silently skipped.
 
 If you use [CosmosDB.InMemoryEmulator](https://github.com/lemonlion/CosmosDB.InMemoryEmulator) with the `UseInMemoryCosmosDB()` DI extension, use `WithHttpMessageHandlerWrapper` to insert the tracking handler:
 
-> **Requires** CosmosDB.InMemoryEmulator **2.0.5** or later (the version that added `WithHttpMessageHandlerWrapper`).
+> **Requires** CosmosDB.InMemoryEmulator **2.0.5** or later (the version that added `WithHttpMessageHandlerWrapper`). Options B and C below require **3.0.0** or later.
 
 ```csharp
 builder.ConfigureTestServices(services =>
@@ -115,12 +115,9 @@ The tracking handler intercepts and logs every operation, then forwards the requ
 
 ### Option B: With CosmosDB.InMemoryEmulator — Single Container (Manual)
 
-If you use `FakeCosmosHandler` directly with a single container:
+If you use `InMemoryCosmos` directly with a single container, use the `wrapHandler` parameter:
 
 ```csharp
-var inMemoryContainer = new InMemoryContainer("orders", "/customerId");
-var fakeHandler = new FakeCosmosHandler(inMemoryContainer);
-
 var trackingOptions = new CosmosTrackingMessageHandlerOptions
 {
     ServiceName = "CosmosDB",
@@ -135,44 +132,18 @@ var trackingOptions = new CosmosTrackingMessageHandlerOptions
     }
 };
 
-var innerClient = new CosmosClient(
-    "AccountEndpoint=https://localhost:9999/;AccountKey=dGVzdGtleQ==;",
-    new CosmosClientOptions
-    {
-        ConnectionMode = ConnectionMode.Gateway,
-        HttpClientFactory = () => new HttpClient(
-            new CosmosTrackingMessageHandler(trackingOptions, fakeHandler))
-    });
+using var cosmos = InMemoryCosmos.Create("orders", "/customerId",
+    wrapHandler: h => new CosmosTrackingMessageHandler(trackingOptions, h));
 
-// Wrap for hierarchical partition key prefix support
-var client = fakeHandler.WrapClient(innerClient);
+var client = cosmos.Client;
+var container = cosmos.Container;
 ```
 
-### Option C: With CosmosDB.InMemoryEmulator — Multi-Container Router (Manual)
+### Option C: With CosmosDB.InMemoryEmulator — Multi-Container (Manual)
 
-For enterprise codebases with multiple Cosmos containers, use `FakeCosmosHandler.CreateRouter()` to route requests by container name. Wrap the **router** (not each individual handler) with the tracking handler:
+For enterprise codebases with multiple Cosmos containers, use the `InMemoryCosmos.Builder()` with `.WrapHandler()` to insert the tracking handler around the internal routing handler:
 
 ```csharp
-var partitionKeys = new Dictionary<string, string>
-{
-    ["orders"] = "/customerId",
-    ["customers"] = "/id",
-    ["products"] = "/categoryId",
-    // ... add all your containers
-};
-
-var handlers = new Dictionary<string, FakeCosmosHandler>();
-var containers = new Dictionary<string, InMemoryContainer>();
-
-foreach (var (name, partitionKeyPath) in partitionKeys)
-{
-    var container = new InMemoryContainer(name, partitionKeyPath);
-    containers[name] = container;
-    handlers[name] = new FakeCosmosHandler(container);
-}
-
-var router = FakeCosmosHandler.CreateRouter(handlers);
-
 var trackingOptions = new CosmosTrackingMessageHandlerOptions
 {
     ServiceName = "CosmosDB",
@@ -187,29 +158,28 @@ var trackingOptions = new CosmosTrackingMessageHandlerOptions
     }
 };
 
-var trackingHandler = new CosmosTrackingMessageHandler(trackingOptions, router);
+using var cosmos = InMemoryCosmos.Builder()
+    .AddContainer("orders", "/customerId")
+    .AddContainer("customers", "/id")
+    .AddContainer("products", "/categoryId")
+    .WrapHandler(h => new CosmosTrackingMessageHandler(trackingOptions, h))
+    .Build();
 
-var innerClient = new CosmosClient(
-    "AccountEndpoint=https://localhost:9999/;AccountKey=dGVzdGtleQ==;",
-    new CosmosClientOptions
-    {
-        ConnectionMode = ConnectionMode.Gateway,
-        HttpClientFactory = () => new HttpClient(trackingHandler)
-    });
-
-// Wrap for hierarchical partition key prefix support
-var client = FakeCosmosHandler.WrapClient(innerClient, handlers);
+var client = cosmos.Client;
+var orders = cosmos.Containers["orders"];
+var customers = cosmos.Containers["customers"];
+var products = cosmos.Containers["products"];
 ```
 
 The pipeline becomes:
 
 ```
-CosmosClient → CosmosTrackingMessageHandler → CreateRouter → FakeCosmosHandler[orders]    → InMemoryContainer
-                                                            → FakeCosmosHandler[customers] → InMemoryContainer
-                                                            → FakeCosmosHandler[products]  → InMemoryContainer
+CosmosClient → CosmosTrackingMessageHandler → RoutingHandler → FakeCosmosHandler[orders]    → InMemoryContainer
+                                                              → FakeCosmosHandler[customers] → InMemoryContainer
+                                                              → FakeCosmosHandler[products]  → InMemoryContainer
 ```
 
-> **Key point:** The tracking handler wraps the router, not individual `FakeCosmosHandler` instances. This means all container traffic flows through a single tracking handler and appears in the diagrams with the correct container name in the label (e.g. `Create: /colls/orders`, `Query: /customers`).
+> **Key point:** `.WrapHandler()` wraps the internal routing handler, not individual `FakeCosmosHandler` instances. This means all container traffic flows through a single tracking handler and appears in the diagrams with the correct container name in the label (e.g. `Create: /colls/orders`, `Query: /customers`).
 
 ### Option D: With CosmosClientOptions Extension (Real Cosmos or Emulator)
 
@@ -368,14 +338,14 @@ Same as `WithTestTracking` but configures `ServerCertificateCustomValidationCall
                                └──────────────────────┘
 ```
 
-### Multi-Container with Router
+### Multi-Container with Routing Handler
 
 ```
-┌──────────────┐              ┌───────────────────────────────┐              ┌──────────────┐
-│  Cosmos SDK  │ ── HTTP ──►  │ CosmosTrackingMessageHandler  │ ── HTTP ──►  │ CreateRouter  │
-│  (real)      │ ◄── HTTP ──  │  • Classifies operation       │ ◄── HTTP ──  │  (routes by   │
-│              │              │  • Logs to RequestResponseLog │              │   container)  │
-└──────────────┘              └───────────────────────────────┘              └──────┬───────┘
+┌──────────────┐              ┌───────────────────────────────┐              ┌────────────────┐
+│  Cosmos SDK  │ ── HTTP ──►  │ CosmosTrackingMessageHandler  │ ── HTTP ──►  │ RoutingHandler │
+│  (real)      │ ◄── HTTP ──  │  • Classifies operation       │ ◄── HTTP ──  │  (routes by    │
+│              │              │  • Logs to RequestResponseLog │              │   container)   │
+└──────────────┘              └───────────────────────────────┘              └──────┬─────────┘
                                        │                                           │
                                        ▼                                    ┌──────┴───────┐
                              ┌──────────────────────┐              ┌────────┴────┐  ┌───────┴──────┐
