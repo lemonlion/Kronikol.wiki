@@ -268,6 +268,6 @@ Unlike the CosmosDB extension (which uses a `DelegatingHandler`) or the EF Core 
 
 ## Invocation Validation
 
-`RedisTracker` implements `ITrackingComponent` and auto-registers with `TrackingComponentRegistry` on construction. Call `TrackingComponentRegistry.ValidateAllComponentsWereInvoked()` in test teardown to catch cases where the tracker was registered but never processed any Redis commands (usually means an untracked `IDatabase` instance is being used).
+`RedisTracker` implements `ITrackingComponent` and auto-registers with `TrackingComponentRegistry` on construction. At report generation time, unused components are automatically detected and surfaced as console warnings and in the diagnostic report (when `DiagnosticMode=true`). This never throws or fails tests — if the tracker is unused, it usually means an untracked `IDatabase` instance is being used.
 
 See [[Diagnostics and Debugging]] for full details on the `TrackingComponentRegistry` API.

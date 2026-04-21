@@ -400,26 +400,22 @@ My API → Test: 201 Created
 
 ## Invocation Validation
 
-`SqlTrackingInterceptor` implements the `ITrackingComponent` interface which auto-registers with `TrackingComponentRegistry` on construction. This allows you to detect misconfigurations where the interceptor was registered but never actually intercepted any database commands.
+`SqlTrackingInterceptor` implements the `ITrackingComponent` interface which auto-registers with `TrackingComponentRegistry` on construction. This allows automatic detection of misconfigurations where the interceptor was registered but never actually intercepted any database commands.
 
-Call `TrackingComponentRegistry.ValidateAllComponentsWereInvoked()` in your test teardown:
+### Automatic Detection
 
-```csharp
-// In test base class Dispose, or AssemblyCleanup:
-TrackingComponentRegistry.ValidateAllComponentsWereInvoked();
-```
-
-If the interceptor was registered but never invoked, you'll get a clear `InvalidOperationException`:
+At report generation time, `ReportDiagnostics.Analyse()` automatically checks for unused tracking components and produces console warnings:
 
 ```
-The following tracking components were registered but never invoked:
-
-  • SqlTrackingInterceptor (Identity Database)
-
-This usually means the component was added to the wrong pipeline, options, or service.
+Warning: 1 tracking component(s) were registered but never invoked: SqlTrackingInterceptor (Identity Database).
+This usually means the component was added to the wrong pipeline or options. Enable DiagnosticMode for details.
 ```
 
-You can also inspect components programmatically:
+No extra code is needed — this happens automatically. The warning is informational only and **never throws or fails tests**.
+
+When `DiagnosticMode=true`, the HTML diagnostic report includes a detailed **Tracking Components** table showing all registered components with their invocation counts and active/unused status.
+
+### Inspect Programmatically
 
 ```csharp
 var unused = TrackingComponentRegistry.GetUnusedComponents();
@@ -490,7 +486,7 @@ services.PostConfigure<ConfigurationStoreOptions>(storeOptions =>
 **How to identify this issue:**
 - Your SQL tracking setup looks correct
 - Diagrams show HTTP calls but zero database operations
-- `TrackingComponentRegistry.ValidateAllComponentsWereInvoked()` throws for the SQL interceptor
+- Console output shows "tracking component(s) were registered but never invoked" warning for the SQL interceptor
 - Check if your `DbContext` constructor takes `DbContextOptions<SomeBaseClass>` instead of `DbContextOptions<YourDerivedClass>`
 
 **Common base classes affected:**
@@ -515,4 +511,4 @@ In `Summarised` mode, `Other` operations (DDL, metadata queries, `SET` commands)
 
 **5. Verify the interceptor is actually in the pipeline**
 
-Use `ValidateAllComponentsWereInvoked()` as described above. If the interceptor shows as unused, the `DbContextOptions` it was added to are not the ones your `DbContext` is actually using.
+Check the console output for "tracking component(s) were registered but never invoked" warnings, or enable `DiagnosticMode` and check the **Tracking Components** section in the diagnostic report. If the interceptor shows as unused, the `DbContextOptions` it was added to are not the ones your `DbContext` is actually using.

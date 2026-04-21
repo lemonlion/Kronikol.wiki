@@ -254,6 +254,6 @@ The extension works with all TTD framework adapters:
 
 ## Invocation Validation
 
-`BigQueryTrackingMessageHandler` implements `ITrackingComponent` and auto-registers with `TrackingComponentRegistry` on construction. Call `TrackingComponentRegistry.ValidateAllComponentsWereInvoked()` in test teardown to catch cases where the handler was registered but never processed any BigQuery requests.
+`BigQueryTrackingMessageHandler` implements `ITrackingComponent` and auto-registers with `TrackingComponentRegistry` on construction. At report generation time, unused components are automatically detected and surfaced as console warnings and in the diagnostic report (when `DiagnosticMode=true`). This never throws or fails tests.
 
 See [[Diagnostics and Debugging]] for full details on the `TrackingComponentRegistry` API.

@@ -147,31 +147,23 @@ Tooltips on each bar now include:
 
 All tracking components (`TestTrackingMessageHandler`, `SqlTrackingInterceptor`, `CosmosTrackingMessageHandler`, `BlobTrackingMessageHandler`, `BigQueryTrackingMessageHandler`, `RedisTracker`) auto-register with `TrackingComponentRegistry` when constructed. This enables automated detection of misconfigured components that were wired up but never processed any traffic.
 
-### Validate at Teardown
+### Automatic Warnings
 
-Call `ValidateAllComponentsWereInvoked()` in your test teardown to catch misconfiguration early:
-
-```csharp
-// In test base class Dispose, AssemblyCleanup, or [AfterAll]:
-TrackingComponentRegistry.ValidateAllComponentsWereInvoked();
-```
-
-If any registered component was never invoked, you'll get a detailed `InvalidOperationException`:
+When `ReportDiagnostics.Analyse()` runs at report generation time, it automatically checks for unused tracking components and produces console warnings:
 
 ```
-The following tracking components were registered but never invoked:
-
-  • SqlTrackingInterceptor (Identity Database)
-
-This usually means the component was added to the wrong pipeline, options, or service.
-
-Common causes:
-  - EF Core: The interceptor was added to DbContextOptions<TDerived> but the
-    DbContext constructor accepts DbContextOptions<TBase> (e.g. Duende IdentityServer's
-    ConfigurationDbContext). Fix: add the interceptor to the base class's options.
-  - HTTP: The handler was added to an HttpClient that isn't being used by the target service.
-  - Redis: An untracked IDatabase instance is being used instead of the tracked one.
+Warning: 1 tracking component(s) were registered but never invoked: SqlTrackingInterceptor (Identity Database).
+This usually means the component was added to the wrong pipeline or options. Enable DiagnosticMode for details.
 ```
+
+This happens automatically — no extra code needed. The warning is informational only and **never throws or fails tests**.
+
+### Diagnostic Report Details
+
+When `DiagnosticMode=true`, the HTML diagnostic report includes a dedicated **Tracking Components** section with:
+
+- A table of all registered components with invocation counts and active/unused status
+- Troubleshooting hints for common causes (EF Core `DbContextOptions<T>` mismatch, incorrect HttpClient registration, untracked Redis IDatabase)
 
 ### Inspect Programmatically
 
