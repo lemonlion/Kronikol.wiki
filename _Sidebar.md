@@ -34,6 +34,7 @@
 * [[Integration Redis Extension]]
 * [[Integration S3 Extension]]
 * [[Integration ServiceBus Extension]]
+* [[Integration SQS Extension]]
 * [[Integration OpenTelemetry Extension]]
 * [[Integration DispatchProxy Extension]]
 * [[Integration MediatR Extension]]
