@@ -31,6 +31,7 @@
 * [[Integration CosmosDB Extension]]
 * [[Integration DynamoDB Extension]]
 * [[Integration EF Core Relational Extension]]
+* [[Integration EventHubs Extension]]
 * [[Integration Grpc Extension]]
 * [[Integration MongoDB Extension]]
 * [[Integration PubSub Extension]]
