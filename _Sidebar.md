@@ -30,6 +30,7 @@
 * [[Integration CosmosDB Extension]]
 * [[Integration EF Core Relational Extension]]
 * [[Integration Redis Extension]]
+* [[Integration ServiceBus Extension]]
 * [[Integration OpenTelemetry Extension]]
 * [[Integration DispatchProxy Extension]]
 * [[Integration MediatR Extension]]

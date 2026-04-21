@@ -1,0 +1,171 @@
+The `TestTrackingDiagrams.Extensions.ServiceBus` package adds Azure Service Bus messaging operation tracking to your test diagrams. Instead of opaque AMQP traffic, your sequence diagrams show classified operations like `Send → orders-queue` or `Receive ← notifications-topic`.
+
+---
+
+## How It Works
+
+The Azure Service Bus SDK (`Azure.Messaging.ServiceBus`) uses AMQP by default, which does **not** go through an `HttpMessageHandler` pipeline. This extension uses a **wrapper/decorator pattern** instead — `TrackingServiceBusClient` wraps the real `ServiceBusClient` and returns tracked senders (`TrackingServiceBusSender`) and receivers (`TrackingServiceBusReceiver`) that intercept every operation and log it to `RequestResponseLogger`.
+
+Because it logs to the same `RequestResponseLogger` as the standard `TestTrackingMessageHandler`, Service Bus operations appear alongside your HTTP API calls in the same sequence diagram — showing the complete flow from test → API → Service Bus.
+
+Messaging operations (Send, Receive, Schedule, Peek) are tagged with `MetaType.Event` for blue async-messaging rendering in PlantUML diagrams.
+
+---
+
+## Install
+
+```bash
+dotnet add package TestTrackingDiagrams.Extensions.ServiceBus
+```
+
+---
+
+## Verbosity Levels
+
+The extension supports three verbosity levels that control how much detail appears in the diagrams:
+
+| Level | Label shown | URI shown | Message body |
+|---|---|---|---|
+| **Raw** | Enum name (`Send`, `SendBatch`) | `servicebus://{queue}` | Included |
+| **Detailed** | Operation with arrows (`Send → orders-queue`, `Receive ← orders-queue`) | `servicebus://{queue}` or `servicebus://{topic}/{subscription}` | Included |
+| **Summarised** | Simple name (`Send`, `Receive`, `Complete`) | `servicebus://{queue}/` | None |
+
+The default is **Detailed**.
+
+### Diagram Label Examples
+
+| Operation | Raw | Detailed | Summarised |
+|---|---|---|---|
+| Send a message | `Send` | `Send → orders-queue` | `Send` |
+| Send a batch (5 messages) | `SendBatch` | `Send (×5) → orders-queue` | `Send` |
+| Schedule a message | `Schedule` | `Schedule → orders-queue` | `Schedule` |
+| Receive a message | `Receive` | `Receive ← orders-queue` | `Receive` |
+| Receive a batch (10 messages) | `ReceiveBatch` | `Receive (×10) ← orders-queue` | `Receive` |
+| Peek | `Peek` | `Peek ← orders-queue` | `Peek` |
+| Complete | `Complete` | `Complete` | `Complete` |
+| Abandon | `Abandon` | `Abandon` | `Abandon` |
+| Dead-letter | `DeadLetter` | `DeadLetter` | `DeadLetter` |
+| Defer | `Defer` | `Defer` | `Defer` |
+| Renew lock | `RenewMessageLock` | `RenewLock` | `RenewLock` |
+
+---
+
+## Classified Operations
+
+The classifier recognises these Service Bus operations:
+
+| Operation | Method Name |
+|---|---|
+| `Send` | `SendMessageAsync` |
+| `SendBatch` | `SendMessagesAsync` |
+| `Schedule` | `ScheduleMessageAsync`, `ScheduleMessagesAsync` |
+| `CancelSchedule` | `CancelScheduledMessageAsync`, `CancelScheduledMessagesAsync` |
+| `Receive` | `ReceiveMessageAsync` |
+| `ReceiveBatch` | `ReceiveMessagesAsync` |
+| `Peek` | `PeekMessageAsync`, `PeekMessagesAsync` |
+| `Complete` | `CompleteMessageAsync` |
+| `Abandon` | `AbandonMessageAsync` |
+| `DeadLetter` | `DeadLetterMessageAsync` |
+| `Defer` | `DeferMessageAsync` |
+| `RenewMessageLock` | `RenewMessageLockAsync` |
+| `RenewSessionLock` | `RenewSessionLockAsync` |
+| `GetSessionState` | `GetSessionStateAsync` |
+| `SetSessionState` | `SetSessionStateAsync` |
+
+---
+
+## Setup
+
+### Option A: With TrackingServiceBusClient (recommended)
+
+Create a `TrackingServiceBusClient` that wraps your existing `ServiceBusClient`:
+
+```csharp
+var trackingOptions = new ServiceBusTrackingOptions
+{
+    ServiceName = "ServiceBus",
+    CallingServiceName = "My API",
+    Verbosity = ServiceBusTrackingVerbosity.Detailed,
+    CurrentTestInfoFetcher = () =>
+    {
+        var test = TestContext.Current.Test;
+        return test is not null
+            ? (test.TestDisplayName, test.UniqueID)
+            : ("Unknown", "unknown");
+    }
+};
+
+var realClient = new ServiceBusClient("your-connection-string");
+var trackedClient = new TrackingServiceBusClient(realClient, trackingOptions);
+
+// Use trackedClient instead of realClient
+var sender = trackedClient.CreateSender("orders-queue");
+await sender.SendMessageAsync(new ServiceBusMessage("hello"));
+
+var receiver = trackedClient.CreateReceiver("orders-queue");
+var message = await receiver.ReceiveMessageAsync();
+```
+
+### Option B: With DI integration
+
+Use `AddServiceBusTestTracking()` to replace an existing `ServiceBusClient` registration:
+
+```csharp
+// In your test WebApplicationFactory or DI setup:
+services.AddServiceBusTestTracking(new ServiceBusTrackingOptions
+{
+    ServiceName = "ServiceBus",
+    CallingServiceName = "OrdersApi",
+    Verbosity = ServiceBusTrackingVerbosity.Detailed,
+    CurrentTestInfoFetcher = () => (TestContext.Current.Test.TestDisplayName, TestContext.Current.Test.UniqueID)
+});
+```
+
+This finds the existing `ServiceBusClient` registration, wraps it with `TrackingServiceBusClient`, and registers the tracked version. Your code that resolves `TrackingServiceBusClient` from DI will get the tracked wrapper.
+
+---
+
+## Wrapper Architecture
+
+Because `ServiceBusSender` and `ServiceBusReceiver` are sealed classes in the Azure SDK, this extension uses wrapper classes rather than `DelegatingHandler` or `DispatchProxy`:
+
+```
+ServiceBusClient (real)
+  └── TrackingServiceBusClient (wrapper)
+       ├── CreateSender() → TrackingServiceBusSender (wraps ServiceBusSender)
+       └── CreateReceiver() → TrackingServiceBusReceiver (wraps ServiceBusReceiver)
+```
+
+Each wrapper delegates all calls to the real instance and adds tracking before/after each operation. The `Inner` property on each wrapper provides escape-hatch access to the original SDK object.
+
+---
+
+## Tracked Sender Operations
+
+`TrackingServiceBusSender` tracks:
+- `SendMessageAsync` — logs message body (at Raw/Detailed)
+- `SendMessagesAsync` — logs count
+- `ScheduleMessageAsync` — logs message body, response includes sequence number
+- `CancelScheduledMessageAsync` — logs sequence number
+
+Untracked (pass-through): `CreateMessageBatchAsync`, `CloseAsync`
+
+## Tracked Receiver Operations
+
+`TrackingServiceBusReceiver` tracks:
+- `ReceiveMessageAsync` — logs received message body in response
+- `ReceiveMessagesAsync` — logs count in response
+- `PeekMessageAsync` — logs peeked message body in response
+- `CompleteMessageAsync`
+- `AbandonMessageAsync`
+- `DeadLetterMessageAsync` — logs dead-letter reason (at Raw/Detailed)
+- `DeferMessageAsync`
+- `RenewMessageLockAsync`
+
+Untracked (pass-through): `CloseAsync`
+
+---
+
+## Invocation Tracking & Diagnostics
+
+`ServiceBusTracker` implements `ITrackingComponent` and auto-registers with `TrackingComponentRegistry` on construction. If the tracker is registered but never processes any operations, a passive warning appears in the console output and (when `DiagnosticMode=true`) in the HTML diagnostic report. This never throws or fails tests — see [Diagnostics and Debugging](Diagnostics-and-Debugging) for details.
