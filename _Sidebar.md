@@ -27,6 +27,7 @@
 **Extensions**
 * [[Integration BigQuery Extension]]
 * [[Integration BlobStorage Extension]]
+* [[Integration CloudStorage Extension]]
 * [[Integration CosmosDB Extension]]
 * [[Integration DynamoDB Extension]]
 * [[Integration EF Core Relational Extension]]
