@@ -32,6 +32,7 @@
 * [[Integration EF Core Relational Extension]]
 * [[Integration Grpc Extension]]
 * [[Integration MongoDB Extension]]
+* [[Integration PubSub Extension]]
 * [[Integration Redis Extension]]
 * [[Integration S3 Extension]]
 * [[Integration ServiceBus Extension]]
