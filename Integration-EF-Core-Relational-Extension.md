@@ -465,23 +465,54 @@ Calling `services.AddDbContext<ApplicationDbContext>((sp, builder) => builder.Wi
 
 The result: EF Core resolves the context using the framework's options (without the interceptor), silently ignoring your tracking setup.
 
-**The Fix:** Add the interceptor to the framework's options via `PostConfigure`:
+**The Fix:** Add the interceptor inside the code path that **actually builds** `DbContextOptions<TBase>` at resolution time.
+
+> **⚠ Important:** `PostConfigure<ConfigurationStoreOptions>` / `PostConfigure<OperationalStoreOptions>` does **not work** with Duende IdentityServer (v7.0.8+). Duende registers its store options as a direct singleton (not via `IOptions<T>`) and captures the `ResolveDbContextOptions` delegate **by value** at service-registration time. `PostConfigure<T>` modifies a separate `IOptions<T>` wrapper that Duende never reads, and even if it reached the same instance, the delegate has already been captured.
+
+The interceptor must be added inside the implementation that runs during `DbContextOptions<ConfigurationDbContext>` construction — typically inside your `IDbContextOptionsResolver` (or equivalent class called by the captured `ResolveDbContextOptions` delegate):
 
 ```csharp
-// Step 1: Register the interceptor
-services.AddSqlTestTracking(sqlOptions);
-
-// Step 2: Add interceptor to the framework's options (NOT via AddDbContext)
-services.PostConfigure<ConfigurationStoreOptions>(storeOptions =>
+// Option A: Add the interceptor inside your DbContextOptions resolver
+public class InMemoryDbContextOptionsResolver : IDbContextOptionsResolver
 {
-    var original = storeOptions.ResolveDbContextOptions;
-    storeOptions.ResolveDbContextOptions = async (sp, builder) =>
+    private readonly IServiceProvider _serviceProvider;
+
+    public InMemoryDbContextOptionsResolver(IServiceProvider serviceProvider)
+        => _serviceProvider = serviceProvider;
+
+    public async Task ResolveDbContextOptionsAsync(DbContextOptionsBuilder builder)
     {
-        if (original is not null) await original(sp, builder);
-        builder.WithSqlTestTracking(sp);
-    };
-});
+        builder.UseSqlite(_connectionString);
+
+        // Add the SQL tracking interceptor here — this runs inside the
+        // ResolveDbContextOptions callback at resolution time
+        var interceptor = _serviceProvider.GetService<SqlTrackingInterceptor>();
+        if (interceptor is not null)
+            builder.AddInterceptors(interceptor);
+    }
+}
 ```
+
+```csharp
+// Option B: If you control the ResolveDbContextOptions delegate directly,
+// add WithSqlTestTracking inside the delegate body
+services.AddIdentityServer()
+    .AddConfigurationStore(options =>
+    {
+        options.ResolveDbContextOptions = async (sp, builder) =>
+        {
+            builder.UseSqlite(connectionString);
+            builder.WithSqlTestTracking(sp); // ✅ Added inside the delegate
+        };
+    });
+```
+
+```csharp
+// Don't forget to register the interceptor singleton:
+services.AddSqlTestTracking(sqlOptions);
+```
+
+> **Note:** For frameworks that **do** use the `IOptions<T>` pattern (e.g. some versions of OpenIddict, custom store-options classes), `PostConfigure<T>` can still work. Always check whether the framework registers its store options as a direct singleton or via `IOptions<T>`.
 
 **How to identify this issue:**
 - Your SQL tracking setup looks correct
@@ -490,10 +521,10 @@ services.PostConfigure<ConfigurationStoreOptions>(storeOptions =>
 - Check if your `DbContext` constructor takes `DbContextOptions<SomeBaseClass>` instead of `DbContextOptions<YourDerivedClass>`
 
 **Common base classes affected:**
-| Framework | Base DbContext | Options Type |
+| Framework | Base DbContext | Fix approach |
 |---|---|---|
-| Duende IdentityServer | `ConfigurationDbContext` | `ConfigurationStoreOptions.ResolveDbContextOptions` |
-| Duende IdentityServer | `PersistedGrantDbContext` | `OperationalStoreOptions.ResolveDbContextOptions` |
+| Duende IdentityServer | `ConfigurationDbContext` | Add interceptor inside `ResolveDbContextOptions` implementation (PostConfigure **does not work**) |
+| Duende IdentityServer | `PersistedGrantDbContext` | Add interceptor inside `ResolveDbContextOptions` implementation (PostConfigure **does not work**) |
 | ASP.NET Identity | `IdentityDbContext<TUser>` | Usually safe (uses `DbContextOptions<TDerived>`) |
 | ABP Framework | `AbpDbContext<TDbContext>` | Usually safe (passes through generic type) |
 
