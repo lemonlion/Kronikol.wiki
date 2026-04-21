@@ -31,6 +31,7 @@
 * [[Integration CosmosDB Extension]]
 * [[Integration DynamoDB Extension]]
 * [[Integration EF Core Relational Extension]]
+* [[Integration Elasticsearch Extension]]
 * [[Integration EventHubs Extension]]
 * [[Integration Grpc Extension]]
 * [[Integration Kafka Extension]]
