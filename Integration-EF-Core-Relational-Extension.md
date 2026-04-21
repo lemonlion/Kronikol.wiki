@@ -254,7 +254,7 @@ CurrentTestInfoFetcher = () =>
 
 ## Extension Method
 
-### `DbContextOptionsBuilder.WithSqlTestTracking()`
+### `DbContextOptionsBuilder.WithSqlTestTracking(options)`
 
 ```csharp
 public static DbContextOptionsBuilder WithSqlTestTracking(
@@ -263,6 +263,85 @@ public static DbContextOptionsBuilder WithSqlTestTracking(
 ```
 
 Adds a `SqlTrackingInterceptor` to the `DbContextOptionsBuilder`. This is equivalent to calling `builder.AddInterceptors(new SqlTrackingInterceptor(options))`.
+
+### `DbContextOptionsBuilder.WithSqlTestTracking(serviceProvider)`
+
+```csharp
+public static DbContextOptionsBuilder WithSqlTestTracking(
+    this DbContextOptionsBuilder builder,
+    IServiceProvider serviceProvider)
+```
+
+Resolves a `SqlTrackingInterceptor` from DI (registered by `AddSqlTestTracking()`) and adds it to the DbContext pipeline. Throws `InvalidOperationException` if `AddSqlTestTracking()` was not called first.
+
+---
+
+## DI Extensions
+
+### `services.AddSqlTestTracking(options)`
+
+```csharp
+public static IServiceCollection AddSqlTestTracking(
+    this IServiceCollection services,
+    SqlTrackingInterceptorOptions options)
+```
+
+Registers a `SqlTrackingInterceptor` singleton in the service collection. Use with `builder.WithSqlTestTracking(serviceProvider)` inside `AddDbContext` callbacks to keep the options wiring in one place:
+
+```csharp
+// In ConfigureTestServices:
+var sqlOptions = new SqlTrackingInterceptorOptions
+{
+    ServiceName = "Identity Database",
+    Verbosity = SqlTrackingVerbosity.Detailed,
+    CurrentTestInfoFetcher = () => (TestContext.Current.Test!.TestDisplayName, TestContext.Current.Test.UniqueID)
+};
+services.AddSqlTestTracking(sqlOptions);
+
+// In AddDbContext callback — no options needed, resolved from DI:
+services.AddDbContext<MyDbContext>((sp, builder) =>
+{
+    builder.UseSqlite(connectionString);
+    builder.WithSqlTestTracking(sp);
+});
+```
+
+---
+
+## Sharing Test Info with HTTP Tracking
+
+### `sqlOptions.WithTestInfoFrom(httpOptions)`
+
+```csharp
+public static SqlTrackingInterceptorOptions WithTestInfoFrom(
+    this SqlTrackingInterceptorOptions sqlOptions,
+    TestTrackingMessageHandlerOptions httpOptions)
+```
+
+If you already have a `TestTrackingMessageHandlerOptions` (or a framework-specific subclass like `LightBddTestTrackingMessageHandlerOptions`, `XUnitTestTrackingMessageHandlerOptions`, etc.) configured for HTTP tracking, you can bridge the test info delegates instead of duplicating them:
+
+```csharp
+// HTTP tracking options (already configured with framework-specific fetchers)
+var httpOptions = new LightBddTestTrackingMessageHandlerOptions
+{
+    CallingServiceName = "My API",
+    PortsToServiceNames = { { 5001, "External Service" } }
+};
+
+// SQL tracking options — bridge from HTTP options
+var sqlOptions = new SqlTrackingInterceptorOptions
+{
+    ServiceName = "Identity Database",
+    Verbosity = SqlTrackingVerbosity.Detailed
+}.WithTestInfoFrom(httpOptions);
+```
+
+This copies three properties from the HTTP options:
+- `CurrentTestInfoFetcher` — the test name/ID delegate
+- `CurrentStepTypeFetcher` — the BDD step type delegate (Given/When/Then)
+- `CallingServiceName` — the calling service display name
+
+`ServiceName` and `Verbosity` are **not** copied — these are SQL-specific settings that should differ from HTTP tracking.
 
 ---
 
