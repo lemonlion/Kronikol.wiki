@@ -1,0 +1,232 @@
+The `TestTrackingDiagrams.Extensions.Dapper` package adds Dapper and ADO.NET SQL operation tracking to your test diagrams. Instead of seeing no database activity in your diagrams, your sequence diagrams show classified SQL operations like `SELECT FROM Users` or `INSERT INTO Orders` with a `sql://` URI scheme.
+
+This extension has **zero Dapper-specific dependencies** — it works with any ADO.NET provider (SQL Server, PostgreSQL, SQLite, MySQL, etc.) by wrapping `DbConnection`.
+
+---
+
+## How It Works
+
+`TrackingDbConnection` is a `DbConnection` decorator that wraps your real connection. When Dapper (or any ADO.NET code) creates a command through the connection, it returns a `TrackingDbCommand` that intercepts `ExecuteReader`, `ExecuteNonQuery`, and `ExecuteScalar` (both sync and async). Each intercepted execution is classified by `DapperOperationClassifier` using regex-based SQL parsing, then logged to `RequestResponseLogger`.
+
+Because it logs to the same `RequestResponseLogger` as the standard `TestTrackingMessageHandler`, SQL operations appear alongside your HTTP API calls in the same sequence diagram — showing the complete flow from test → API → Database.
+
+---
+
+## Install
+
+```bash
+dotnet add package TestTrackingDiagrams.Extensions.Dapper
+```
+
+---
+
+## Verbosity Levels
+
+| Level | Method shown | URI shown | SQL text | Parameters |
+|---|---|---|---|---|
+| **Raw** | Full SQL text | `sql://dataSource/database` | Yes | If `LogParameters=true` |
+| **Detailed** | `SELECT FROM Users`, `INSERT INTO Orders` | `sql://dataSource/database/table` | If `LogSqlText=true` | If `LogParameters=true` |
+| **Summarised** | `SELECT`, `INSERT`, `DELETE` | `sql:///database/table` | No | No |
+
+The default is **Detailed**.
+
+### Diagram Label Examples
+
+| SQL | Raw | Detailed | Summarised |
+|---|---|---|---|
+| `SELECT * FROM Users WHERE Id = @id` | `SELECT * FROM Users WHERE Id = @id` | `SELECT FROM Users` | `SELECT` |
+| `INSERT INTO Orders (Name) VALUES (@name)` | `INSERT INTO Orders (Name) VALUES (@name)` | `INSERT INTO Orders` | `INSERT` |
+| `UPDATE Products SET Price = @p WHERE Id = @id` | `UPDATE Products SET Price = @p WHERE Id = @id` | `UPDATE Products` | `UPDATE` |
+| `DELETE FROM Sessions WHERE Expired = 1` | `DELETE FROM Sessions WHERE Expired = 1` | `DELETE FROM Sessions` | `DELETE` |
+| `EXEC sp_GetUserDetails @userId` | `EXEC sp_GetUserDetails @userId` | `EXEC sp_GetUserDetails` | `EXEC` |
+| `CREATE TABLE Temp (Id INT)` | `CREATE TABLE Temp (Id INT)` | `CreateTable` | `CreateTable` |
+
+---
+
+## Classified Operations
+
+The classifier recognises these SQL operations from command text:
+
+| Operation | SQL Pattern |
+|---|---|
+| `Query` | `SELECT ...` (extracts table from `FROM` clause) |
+| `Insert` | `INSERT INTO ...` (extracts table name) |
+| `Update` | `UPDATE ...` (extracts table name) |
+| `Delete` | `DELETE FROM ...` (extracts table name) |
+| `Merge` | `MERGE ...` |
+| `StoredProcedure` | `EXEC ...` or `CommandType.StoredProcedure` |
+| `CreateTable` | `CREATE TABLE ...` |
+| `AlterTable` | `ALTER TABLE ...` |
+| `DropTable` | `DROP TABLE ...` |
+| `CreateIndex` | `CREATE INDEX ...` |
+| `Truncate` | `TRUNCATE ...` |
+| `BeginTransaction` | `BEGIN TRAN...` |
+| `Commit` | `COMMIT ...` |
+| `Rollback` | `ROLLBACK ...` |
+| `Other` | Unrecognised SQL |
+
+Stored procedures are also detected when `CommandType.StoredProcedure` is set on the command, regardless of the SQL text.
+
+---
+
+## Setup
+
+### Option A: Extension Method (Recommended)
+
+```csharp
+var trackingOptions = new DapperTrackingOptions
+{
+    ServiceName = "UserDB",
+    CallingServiceName = "My API",
+    Verbosity = DapperTrackingVerbosity.Detailed,
+    CurrentTestInfoFetcher = () =>
+    {
+        var test = TestContext.Current.Test;
+        return test is not null
+            ? (test.TestDisplayName, test.UniqueID)
+            : ("Unknown", "unknown");
+    }
+};
+
+// Wrap any DbConnection
+using var connection = new SqlConnection(connectionString)
+    .WithTestTracking(trackingOptions);
+
+// Use with Dapper as normal
+var users = await connection.QueryAsync<User>("SELECT * FROM Users");
+```
+
+### Option B: Direct Construction
+
+```csharp
+using var inner = new SqlConnection(connectionString);
+using var connection = new TrackingDbConnection(inner, trackingOptions);
+
+// All Dapper/ADO.NET calls through this connection are tracked
+var user = await connection.QuerySingleAsync<User>(
+    "SELECT * FROM Users WHERE Id = @Id",
+    new { Id = 42 });
+```
+
+### Option C: In DI-based Tests (WebApplicationFactory)
+
+```csharp
+builder.ConfigureTestServices(services =>
+{
+    services.AddScoped<DbConnection>(sp =>
+    {
+        var trackingOptions = new DapperTrackingOptions
+        {
+            ServiceName = "Database",
+            CallingServiceName = "My API",
+            Verbosity = DapperTrackingVerbosity.Detailed,
+            CurrentTestInfoFetcher = () =>
+            {
+                var test = TestContext.Current.Test;
+                return test is not null
+                    ? (test.TestDisplayName, test.UniqueID)
+                    : ("Unknown", "unknown");
+            }
+        };
+
+        var inner = new SqlConnection(connectionString);
+        return inner.WithTestTracking(trackingOptions);
+    });
+});
+```
+
+---
+
+## Transaction Tracking
+
+`TrackingDbConnection` automatically wraps transactions in `TrackingDbTransaction`, which logs `BEGIN`, `COMMIT`, and `ROLLBACK` operations:
+
+```csharp
+using var connection = new SqlConnection(connectionString)
+    .WithTestTracking(trackingOptions);
+await connection.OpenAsync();
+
+using var transaction = connection.BeginTransaction();
+await connection.ExecuteAsync("INSERT INTO Orders ...", param, transaction);
+transaction.Commit(); // Logged as "Commit"
+```
+
+---
+
+## Configuration Reference
+
+### `DapperTrackingOptions`
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `ServiceName` | `string` | `"Database"` | The participant name shown in the diagram for the database |
+| `CallingServiceName` | `string` | `"Caller"` | The participant name shown for the service making database calls |
+| `Verbosity` | `DapperTrackingVerbosity` | `Detailed` | Controls diagram detail level (`Raw`, `Detailed`, `Summarised`) |
+| `CurrentTestInfoFetcher` | `Func<(string Name, string Id)?>?` | `null` | Returns the current test's name and ID. **Required** — if `null`, commands execute normally but are not logged |
+| `LogParameters` | `bool` | `false` | Whether to include command parameters in the logged content |
+| `LogSqlText` | `bool` | `true` | Whether to include the full SQL text in the logged content (Detailed mode) |
+| `ExcludedOperations` | `HashSet<DapperOperation>` | `[]` | Operations to skip logging for (e.g., exclude `BeginTransaction`/`Commit`) |
+
+### `CurrentTestInfoFetcher` by Framework
+
+**xUnit v3:**
+```csharp
+CurrentTestInfoFetcher = () =>
+{
+    var test = TestContext.Current.Test;
+    return test is not null
+        ? (test.TestDisplayName, test.UniqueID)
+        : ("Unknown", "unknown");
+}
+```
+
+**xUnit v2 (with TestTrackingDiagrams.xUnit2):**
+```csharp
+using TestTrackingDiagrams.xUnit2;
+
+CurrentTestInfoFetcher = () => XUnit2TestTrackingContext.GetCurrentTestInfo()
+```
+
+**NUnit:**
+```csharp
+CurrentTestInfoFetcher = () =>
+{
+    var test = TestContext.CurrentContext.Test;
+    return (test.FullName, test.ID);
+}
+```
+
+---
+
+## Extension Methods
+
+### `DbConnection.WithTestTracking()`
+
+```csharp
+public static TrackingDbConnection WithTestTracking(
+    this DbConnection connection,
+    DapperTrackingOptions options)
+```
+
+Wraps any `DbConnection` in a `TrackingDbConnection`. All commands created through this connection will be intercepted and logged.
+
+---
+
+## Dapper vs EF Core Tracking
+
+| | Dapper Extension | EF Core Extension |
+|---|---|---|
+| **Package** | `Extensions.Dapper` | `Extensions.EfCore.Relational` |
+| **Mechanism** | `DbConnection` decorator | EF Core `IInterceptor` |
+| **SQL Classification** | Regex on command text | Same |
+| **Setup** | `connection.WithTestTracking()` | `AddSqlTestTracking()` |
+| **Dependencies** | None (pure ADO.NET) | `Microsoft.EntityFrameworkCore.Relational` |
+| **Use When** | Dapper, raw ADO.NET, micro-ORMs | Entity Framework Core |
+
+---
+
+## Invocation Validation
+
+`TrackingDbConnection` implements `ITrackingComponent` and auto-registers with `TrackingComponentRegistry` on construction. At report generation time, unused components are automatically detected and surfaced as console warnings and in the diagnostic report (when `DiagnosticMode=true`). This never throws or fails tests.
+
+See [[Diagnostics and Debugging]] for full details on the `TrackingComponentRegistry` API.

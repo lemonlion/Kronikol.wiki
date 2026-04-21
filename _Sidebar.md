@@ -29,6 +29,7 @@
 * [[Integration BlobStorage Extension]]
 * [[Integration CloudStorage Extension]]
 * [[Integration CosmosDB Extension]]
+* [[Integration Dapper Extension]]
 * [[Integration DynamoDB Extension]]
 * [[Integration EF Core Relational Extension]]
 * [[Integration Elasticsearch Extension]]
