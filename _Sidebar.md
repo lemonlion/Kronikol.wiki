@@ -25,6 +25,7 @@
 * [[Integration ReqNRoll TUnit]]
 
 **Extensions**
+* [[Integration BigQuery Extension]]
 * [[Integration BlobStorage Extension]]
 * [[Integration CosmosDB Extension]]
 * [[Integration EF Core Relational Extension]]
