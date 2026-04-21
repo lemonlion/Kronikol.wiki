@@ -40,6 +40,7 @@
 * [[Integration ServiceBus Extension]]
 * [[Integration SNS Extension]]
 * [[Integration SQS Extension]]
+* [[Integration StorageQueues Extension]]
 * [[Integration OpenTelemetry Extension]]
 * [[Integration DispatchProxy Extension]]
 * [[Integration MediatR Extension]]
