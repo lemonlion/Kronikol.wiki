@@ -33,6 +33,7 @@
 * [[Integration EF Core Relational Extension]]
 * [[Integration EventHubs Extension]]
 * [[Integration Grpc Extension]]
+* [[Integration MassTransit Extension]]
 * [[Integration MongoDB Extension]]
 * [[Integration PubSub Extension]]
 * [[Integration Redis Extension]]

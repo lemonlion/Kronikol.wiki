@@ -1,0 +1,200 @@
+The `TestTrackingDiagrams.Extensions.MassTransit` package adds MassTransit message tracking to your test diagrams. Send, Publish, and Consume operations appear as classified events in your sequence diagrams — showing the complete message flow across your services.
+
+Because MassTransit is transport-agnostic, this single extension covers **RabbitMQ**, **Azure Service Bus**, **Amazon SQS**, and all other MassTransit-supported transports.
+
+---
+
+## How It Works
+
+MassTransit provides observer interfaces (`ISendObserver`, `IPublishObserver`, `IConsumeObserver`) that fire on every message operation. The extension implements these observers to capture and classify each operation, then logs it to `RequestResponseLogger` with `MetaType.Event`.
+
+A central `MassTransitTracker` (implementing `ITrackingComponent`) handles all logging. The three observer classes are thin adapters that extract context properties and delegate to the tracker.
+
+---
+
+## Install
+
+```bash
+dotnet add package TestTrackingDiagrams.Extensions.MassTransit
+```
+
+---
+
+## Verbosity Levels
+
+| Level | Method shown | URI shown | Headers | Message body |
+|---|---|---|---|---|
+| **Raw** | `Send OrderCreated → rabbitmq://localhost/orders` | Transport URI | N/A | Full JSON |
+| **Detailed** | `Send OrderCreated` | `masstransit:///orders-queue` | N/A | Full JSON |
+| **Summarised** | `→ OrderCreated` (send/publish) or `← OrderCreated` (consume) | `masstransit:///OrderCreated` | N/A | None |
+
+The default is **Detailed**.
+
+### Diagram Label Examples
+
+| Operation | Raw | Detailed | Summarised |
+|---|---|---|---|
+| Send message | `Send OrderCreated → rabbitmq://localhost/orders` | `Send OrderCreated` | `→ OrderCreated` |
+| Publish event | `Publish UserRegistered → rabbitmq://localhost/events` | `Publish UserRegistered` | `→ UserRegistered` |
+| Consume message | `Consume OrderCreated → rabbitmq://localhost/orders` | `Consume OrderCreated` | `← OrderCreated` |
+| Send fault | `SendFault OrderCreated → rabbitmq://localhost/orders` | `Send Fault OrderCreated` | `SendFault` |
+
+---
+
+## Classified Operations
+
+| Operation | Trigger |
+|---|---|
+| `Send` | `ISendObserver.PostSend` |
+| `Publish` | `IPublishObserver.PostPublish` |
+| `Consume` | `IConsumeObserver.PostConsume` |
+| `SendFault` | `ISendObserver.SendFault` |
+| `PublishFault` | `IPublishObserver.PublishFault` |
+| `ConsumeFault` | `IConsumeObserver.ConsumeFault` |
+
+---
+
+## Setup
+
+### Option A: Bus Configuration Extension (Recommended)
+
+```csharp
+services.AddMassTransit(cfg =>
+{
+    cfg.UsingRabbitMq((ctx, rabbit) =>
+    {
+        rabbit.WithTestTracking(new MassTransitTrackingOptions
+        {
+            ServiceName = "RabbitMQ",
+            CallingServiceName = "My API",
+            Verbosity = MassTransitTrackingVerbosity.Detailed,
+            CurrentTestInfoFetcher = () =>
+            {
+                var test = TestContext.Current.Test;
+                return test is not null
+                    ? (test.TestDisplayName, test.UniqueID)
+                    : ("Unknown", "unknown");
+            }
+        });
+
+        rabbit.ConfigureEndpoints(ctx);
+    });
+});
+```
+
+`WithTestTracking` connects all three observers (send, publish, consume) to the bus and returns a `MassTransitTracker` instance.
+
+### Option B: With Azure Service Bus Transport
+
+```csharp
+services.AddMassTransit(cfg =>
+{
+    cfg.UsingAzureServiceBus((ctx, sb) =>
+    {
+        sb.WithTestTracking(new MassTransitTrackingOptions
+        {
+            ServiceName = "ServiceBus",
+            CallingServiceName = "My API",
+            CurrentTestInfoFetcher = () => /* ... */
+        });
+
+        sb.ConfigureEndpoints(ctx);
+    });
+});
+```
+
+### Option C: With In-Memory Transport (Test Harness)
+
+```csharp
+services.AddMassTransit(cfg =>
+{
+    cfg.UsingInMemory((ctx, mem) =>
+    {
+        mem.WithTestTracking(new MassTransitTrackingOptions
+        {
+            ServiceName = "MessageBus",
+            CallingServiceName = "My API",
+            CurrentTestInfoFetcher = () => /* ... */
+        });
+
+        mem.ConfigureEndpoints(ctx);
+    });
+});
+```
+
+### Option D: Manual Observer Registration
+
+If you need more control:
+
+```csharp
+var tracker = new MassTransitTracker(new MassTransitTrackingOptions
+{
+    ServiceName = "RabbitMQ",
+    CallingServiceName = "My API",
+    CurrentTestInfoFetcher = () => /* ... */
+});
+
+services.AddMassTransit(cfg =>
+{
+    cfg.UsingRabbitMq((ctx, rabbit) =>
+    {
+        rabbit.ConnectSendObserver(new TrackingSendObserver(tracker));
+        rabbit.ConnectPublishObserver(new TrackingPublishObserver(tracker));
+        rabbit.ConnectConsumeObserver(new TrackingConsumeObserver(tracker));
+
+        rabbit.ConfigureEndpoints(ctx);
+    });
+});
+```
+
+---
+
+## Configuration Reference
+
+### `MassTransitTrackingOptions`
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `ServiceName` | `string` | `"MassTransit"` | The participant name shown in the diagram for the message bus |
+| `CallingServiceName` | `string` | `"Caller"` | The participant name shown for the service making/receiving messages |
+| `Verbosity` | `MassTransitTrackingVerbosity` | `Detailed` | Controls how much detail appears in the diagram (`Raw`, `Detailed`, `Summarised`) |
+| `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Returns the current test's name and ID. **Required** — if `null`, messages are not logged |
+| `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Optional — returns the current BDD step type (Given/When/Then) |
+| `TrackSend` | `bool` | `true` | Whether to track `ISendObserver` events |
+| `TrackPublish` | `bool` | `true` | Whether to track `IPublishObserver` events |
+| `TrackConsume` | `bool` | `true` | Whether to track `IConsumeObserver` events |
+| `LogMessageBody` | `bool` | `true` | Whether to serialize and include message bodies in diagrams |
+| `LogFaults` | `bool` | `true` | Whether to log fault (exception) events |
+
+### Selective Tracking
+
+You can enable/disable individual observer types:
+
+```csharp
+new MassTransitTrackingOptions
+{
+    TrackSend = true,
+    TrackPublish = true,
+    TrackConsume = false,  // Don't track consumer side
+    LogFaults = false       // Don't log fault events
+}
+```
+
+---
+
+## Message Direction
+
+The extension correctly models message direction in diagrams:
+
+- **Send/Publish** — Shown as outgoing from `CallingServiceName` to `ServiceName`
+- **Consume** — Shown as incoming: caller and service names are swapped so the arrow points from the bus to the consuming service
+
+This means a publish followed by a consume will show the correct bidirectional flow in the sequence diagram.
+
+---
+
+## Invocation Validation
+
+`MassTransitTracker` implements `ITrackingComponent` and auto-registers with `TrackingComponentRegistry` on construction. At report generation time, unused components are automatically detected and surfaced as console warnings and in the diagnostic report (when `DiagnosticMode=true`). This never throws or fails tests.
+
+See [[Diagnostics and Debugging]] for full details on the `TrackingComponentRegistry` API.
