@@ -240,3 +240,11 @@ public static BlobClientOptions WithTestTracking(
 ```
 
 Configures `BlobClientOptions` to use `BlobTrackingMessageHandler`. Sets `options.Transport` to an `HttpClientTransport` backed by an `HttpClient` wrapping the tracking handler. The optional `innerHandler` parameter sets the inner handler (defaults to `HttpClientHandler`).
+
+---
+
+## Invocation Validation
+
+`BlobTrackingMessageHandler` implements `ITrackingComponent` and auto-registers with `TrackingComponentRegistry` on construction. Call `TrackingComponentRegistry.ValidateAllComponentsWereInvoked()` in test teardown to catch cases where the handler was registered but never processed any Blob Storage requests.
+
+See [[Diagnostics and Debugging]] for full details on the `TrackingComponentRegistry` API.

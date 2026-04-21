@@ -140,3 +140,73 @@ Tooltips on each bar now include:
 - Span display name
 - Duration in milliseconds
 - Percentage of total duration
+
+---
+
+## TrackingComponentRegistry
+
+All tracking components (`TestTrackingMessageHandler`, `SqlTrackingInterceptor`, `CosmosTrackingMessageHandler`, `BlobTrackingMessageHandler`, `BigQueryTrackingMessageHandler`, `RedisTracker`) auto-register with `TrackingComponentRegistry` when constructed. This enables automated detection of misconfigured components that were wired up but never processed any traffic.
+
+### Validate at Teardown
+
+Call `ValidateAllComponentsWereInvoked()` in your test teardown to catch misconfiguration early:
+
+```csharp
+// In test base class Dispose, AssemblyCleanup, or [AfterAll]:
+TrackingComponentRegistry.ValidateAllComponentsWereInvoked();
+```
+
+If any registered component was never invoked, you'll get a detailed `InvalidOperationException`:
+
+```
+The following tracking components were registered but never invoked:
+
+  • SqlTrackingInterceptor (Identity Database)
+
+This usually means the component was added to the wrong pipeline, options, or service.
+
+Common causes:
+  - EF Core: The interceptor was added to DbContextOptions<TDerived> but the
+    DbContext constructor accepts DbContextOptions<TBase> (e.g. Duende IdentityServer's
+    ConfigurationDbContext). Fix: add the interceptor to the base class's options.
+  - HTTP: The handler was added to an HttpClient that isn't being used by the target service.
+  - Redis: An untracked IDatabase instance is being used instead of the tracked one.
+```
+
+### Inspect Programmatically
+
+```csharp
+// All registered components
+var all = TrackingComponentRegistry.GetRegisteredComponents();
+
+// Only unused components
+var unused = TrackingComponentRegistry.GetUnusedComponents();
+
+// Individual component properties (via ITrackingComponent interface)
+foreach (var c in all)
+{
+    Console.WriteLine($"{c.ComponentName}: invoked={c.WasInvoked}, count={c.InvocationCount}");
+}
+```
+
+### Reset Between Runs
+
+Call `Clear()` alongside `RequestResponseLogger.Clear()`:
+
+```csharp
+RequestResponseLogger.Clear();
+TrackingComponentRegistry.Clear();
+```
+
+### ITrackingComponent Interface
+
+All tracking components implement this interface:
+
+```csharp
+public interface ITrackingComponent
+{
+    string ComponentName { get; }     // e.g. "SqlTrackingInterceptor (Identity Database)"
+    bool WasInvoked { get; }          // true after first request/command
+    int InvocationCount { get; }      // total requests/commands processed
+}
+```

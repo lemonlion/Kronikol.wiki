@@ -370,3 +370,11 @@ The `CosmosTrackingMessageHandler` logs to the same `RequestResponseLogger` used
 | **Header forwarding** | Propagates tracking headers downstream | Does not forward headers (SDK manages its own headers) |
 | **DiagramFocus** | Supported | Not supported (SDK-initiated calls aren't from user code) |
 | **Metadata filtering** | None | `Other` operations skipped in Summarised mode |
+
+---
+
+## Invocation Validation
+
+`CosmosTrackingMessageHandler` implements `ITrackingComponent` and auto-registers with `TrackingComponentRegistry` on construction. Call `TrackingComponentRegistry.ValidateAllComponentsWereInvoked()` in test teardown to catch cases where the handler was registered but never processed any Cosmos SDK requests.
+
+See [[Diagnostics and Debugging]] for full details on the `TrackingComponentRegistry` API.

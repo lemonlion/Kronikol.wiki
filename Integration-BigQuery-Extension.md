@@ -249,3 +249,11 @@ The extension works with all TTD framework adapters:
 | **LightBDD** | `LightBddTestTrackingMessageHandlerOptions` bridge |
 | **ReqNRoll** | `ReqNRollTestTrackingMessageHandlerOptions` bridge |
 | **BDDfy** | `BDDfyTestTrackingMessageHandlerOptions` bridge |
+
+---
+
+## Invocation Validation
+
+`BigQueryTrackingMessageHandler` implements `ITrackingComponent` and auto-registers with `TrackingComponentRegistry` on construction. Call `TrackingComponentRegistry.ValidateAllComponentsWereInvoked()` in test teardown to catch cases where the handler was registered but never processed any BigQuery requests.
+
+See [[Diagnostics and Debugging]] for full details on the `TrackingComponentRegistry` API.

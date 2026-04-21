@@ -395,3 +395,124 @@ CosmosDB → My API: 201 Created
 Database → My API: OK
 My API → Test: 201 Created
 ```
+
+---
+
+## Invocation Validation
+
+`SqlTrackingInterceptor` implements the `ITrackingComponent` interface which auto-registers with `TrackingComponentRegistry` on construction. This allows you to detect misconfigurations where the interceptor was registered but never actually intercepted any database commands.
+
+Call `TrackingComponentRegistry.ValidateAllComponentsWereInvoked()` in your test teardown:
+
+```csharp
+// In test base class Dispose, or AssemblyCleanup:
+TrackingComponentRegistry.ValidateAllComponentsWereInvoked();
+```
+
+If the interceptor was registered but never invoked, you'll get a clear `InvalidOperationException`:
+
+```
+The following tracking components were registered but never invoked:
+
+  • SqlTrackingInterceptor (Identity Database)
+
+This usually means the component was added to the wrong pipeline, options, or service.
+```
+
+You can also inspect components programmatically:
+
+```csharp
+var unused = TrackingComponentRegistry.GetUnusedComponents();
+var all = TrackingComponentRegistry.GetRegisteredComponents();
+```
+
+> **Tip:** Call `TrackingComponentRegistry.Clear()` alongside `RequestResponseLogger.Clear()` in test setup to reset tracking state between test runs.
+
+---
+
+## Troubleshooting
+
+### SQL operations not appearing in diagrams
+
+**1. Check `CurrentTestInfoFetcher` is set**
+
+If `CurrentTestInfoFetcher` is `null` or returns `null`, commands execute normally but are not logged. Confirm your fetcher is returning valid values:
+
+```csharp
+var options = new SqlTrackingInterceptorOptions
+{
+    CurrentTestInfoFetcher = () =>
+    {
+        var test = TestContext.Current.Test;
+        return test is not null
+            ? (test.TestDisplayName, test.UniqueID)
+            : ("Unknown", "unknown");
+    }
+};
+```
+
+**2. Check for `DbContextOptions<T>` type mismatch (base class inheritance)**
+
+This is the **most common pitfall** when your `DbContext` inherits from a framework-provided base class (e.g. Duende IdentityServer's `ConfigurationDbContext`, ASP.NET Identity's `IdentityDbContext`, or ABP's `AbpDbContext`).
+
+**The Problem:** When your context inherits from a base class:
+
+```csharp
+public class ApplicationDbContext : ConfigurationDbContext
+{
+    // Constructor accepts DbContextOptions<ConfigurationDbContext>, NOT DbContextOptions<ApplicationDbContext>
+    public ApplicationDbContext(DbContextOptions<ConfigurationDbContext> options) : base(options) { }
+}
+```
+
+Calling `services.AddDbContext<ApplicationDbContext>((sp, builder) => builder.WithSqlTestTracking(sp))` builds `DbContextOptions<ApplicationDbContext>` — but the constructor expects `DbContextOptions<ConfigurationDbContext>`. The framework (e.g. Duende) registers its own `DbContextOptions<ConfigurationDbContext>` separately, and **that registration does not include your interceptor**.
+
+The result: EF Core resolves the context using the framework's options (without the interceptor), silently ignoring your tracking setup.
+
+**The Fix:** Add the interceptor to the framework's options via `PostConfigure`:
+
+```csharp
+// Step 1: Register the interceptor
+services.AddSqlTestTracking(sqlOptions);
+
+// Step 2: Add interceptor to the framework's options (NOT via AddDbContext)
+services.PostConfigure<ConfigurationStoreOptions>(storeOptions =>
+{
+    var original = storeOptions.ResolveDbContextOptions;
+    storeOptions.ResolveDbContextOptions = async (sp, builder) =>
+    {
+        if (original is not null) await original(sp, builder);
+        builder.WithSqlTestTracking(sp);
+    };
+});
+```
+
+**How to identify this issue:**
+- Your SQL tracking setup looks correct
+- Diagrams show HTTP calls but zero database operations
+- `TrackingComponentRegistry.ValidateAllComponentsWereInvoked()` throws for the SQL interceptor
+- Check if your `DbContext` constructor takes `DbContextOptions<SomeBaseClass>` instead of `DbContextOptions<YourDerivedClass>`
+
+**Common base classes affected:**
+| Framework | Base DbContext | Options Type |
+|---|---|---|
+| Duende IdentityServer | `ConfigurationDbContext` | `ConfigurationStoreOptions.ResolveDbContextOptions` |
+| Duende IdentityServer | `PersistedGrantDbContext` | `OperationalStoreOptions.ResolveDbContextOptions` |
+| ASP.NET Identity | `IdentityDbContext<TUser>` | Usually safe (uses `DbContextOptions<TDerived>`) |
+| ABP Framework | `AbpDbContext<TDbContext>` | Usually safe (passes through generic type) |
+
+**3. Enable `DiagnosticMode` for detailed analysis**
+
+```csharp
+var reportOptions = new ReportConfigurationOptions { DiagnosticMode = true };
+```
+
+The diagnostic report shows counts per service, unpaired logs, and tests with zero interactions — making it easy to confirm whether SQL tracking is working.
+
+**4. Check Verbosity level**
+
+In `Summarised` mode, `Other` operations (DDL, metadata queries, `SET` commands) are silently skipped. If you're only seeing some operations, try switching to `Detailed` or `Raw` temporarily.
+
+**5. Verify the interceptor is actually in the pipeline**
+
+Use `ValidateAllComponentsWereInvoked()` as described above. If the interceptor shows as unused, the `DbContextOptions` it was added to are not the ones your `DbContext` is actually using.

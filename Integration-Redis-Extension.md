@@ -263,3 +263,11 @@ Unlike the CosmosDB extension (which uses a `DelegatingHandler`) or the EF Core 
 |---|---|---|
 | `WithRedisTestTracking(options)` | `IDatabase` | Wraps the database with a tracking proxy |
 | `GetTrackedDatabase(options, db)` | `IConnectionMultiplexer` | Gets a database from the multiplexer and wraps it |
+
+---
+
+## Invocation Validation
+
+`RedisTracker` implements `ITrackingComponent` and auto-registers with `TrackingComponentRegistry` on construction. Call `TrackingComponentRegistry.ValidateAllComponentsWereInvoked()` in test teardown to catch cases where the tracker was registered but never processed any Redis commands (usually means an untracked `IDatabase` instance is being used).
+
+See [[Diagnostics and Debugging]] for full details on the `TrackingComponentRegistry` API.
