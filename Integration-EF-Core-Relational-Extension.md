@@ -286,7 +286,9 @@ public static IServiceCollection AddSqlTestTracking(
     SqlTrackingInterceptorOptions options)
 ```
 
-Registers a `SqlTrackingInterceptor` singleton in the service collection. Use with `builder.WithSqlTestTracking(serviceProvider)` inside `AddDbContext` callbacks to keep the options wiring in one place:
+Registers a `SqlTrackingInterceptor` singleton in the service collection. When `IHttpContextAccessor` is registered (which it is in `WebApplicationFactory` tests), the interceptor automatically reads test identity from TTD's HTTP request headers, enabling SQL tracking inside server-side HTTP request pipelines without a custom `CurrentTestInfoFetcher` wrapper.
+
+Use with `builder.WithSqlTestTracking(serviceProvider)` inside `AddDbContext` callbacks to keep the options wiring in one place:
 
 ```csharp
 // In ConfigureTestServices:
@@ -528,7 +530,51 @@ services.AddSqlTestTracking(sqlOptions);
 | ASP.NET Identity | `IdentityDbContext<TUser>` | Usually safe (uses `DbContextOptions<TDerived>`) |
 | ABP Framework | `AbpDbContext<TDbContext>` | Usually safe (passes through generic type) |
 
-**3. Enable `DiagnosticMode` for detailed analysis**
+**3. `CurrentTestInfoFetcher` fails inside server-side HTTP pipeline (`WebApplicationFactory`)**
+
+In `WebApplicationFactory`-based component tests, most database operations happen **inside the server's HTTP request pipeline** on a different async context from the test thread. If `CurrentTestInfoFetcher` relies on an `AsyncLocal<T>` scoped to the test thread (e.g. LightBDD's `ScenarioExecutionContext.CurrentScenario`), it will throw or return `null` for server-side SQL operations.
+
+**Symptoms:**
+- SQL entries appear for only a small fraction of scenarios (those that access the database from the test thread directly)
+- Most scenarios show zero SQL despite clearly performing database operations
+- `InvalidOperationException` from `ScenarioExecutionContext` if the fetcher is not wrapped in try-catch
+
+**Automatic fix (v2.5.0+):** When using `AddSqlTestTracking(options)` with DI and `IHttpContextAccessor` is registered (which it is in `WebApplicationFactory` tests), the interceptor now **automatically** reads the test identity from TTD's HTTP request headers (`test-tracking-current-test-name`, `test-tracking-current-test-id`) before falling back to `CurrentTestInfoFetcher`. These headers are set by TTD's tracking client on every outgoing test request, so they are available on the server's `HttpContext` during request processing.
+
+This means SQL tracking works out of the box for `WebApplicationFactory` tests — no custom fetcher wrapper needed.
+
+**Manual fix (for non-DI usage or pre-v2.5.0):** If you're constructing the interceptor manually without DI, pass an `IHttpContextAccessor` to the constructor:
+
+```csharp
+var accessor = new HttpContextAccessor();
+var interceptor = new SqlTrackingInterceptor(options, accessor);
+```
+
+Or wrap the fetcher to read from `HttpContext` headers first:
+
+```csharp
+var httpContextAccessor = new HttpContextAccessor();
+var originalFetcher = sqlTrackingOptions.CurrentTestInfoFetcher;
+sqlTrackingOptions.CurrentTestInfoFetcher = () =>
+{
+    var httpContext = httpContextAccessor.HttpContext;
+    if (httpContext is not null &&
+        httpContext.Request.Headers.TryGetValue(
+            TestTrackingHttpHeaders.CurrentTestNameHeader, out var testName) &&
+        httpContext.Request.Headers.TryGetValue(
+            TestTrackingHttpHeaders.CurrentTestIdHeader, out var testId) &&
+        testName.Count > 0 && testId.Count > 0)
+    {
+        return (testName.First()!, testId.First()!);
+    }
+    try { return originalFetcher!.Invoke(); }
+    catch { return (string.Empty, string.Empty); }
+};
+```
+
+> **Note:** The interceptor now wraps `CurrentTestInfoFetcher?.Invoke()` in a try-catch internally (since v2.5.0). An exception from a diagnostic fetcher delegate will never propagate into the EF Core command pipeline. If the fetcher throws and no `HttpContext` headers are available, the SQL command is simply not logged (no entry in the report for that operation).
+
+**4. Enable `DiagnosticMode` for detailed analysis**
 
 ```csharp
 var reportOptions = new ReportConfigurationOptions { DiagnosticMode = true };
@@ -536,10 +582,10 @@ var reportOptions = new ReportConfigurationOptions { DiagnosticMode = true };
 
 The diagnostic report shows counts per service, unpaired logs, and tests with zero interactions — making it easy to confirm whether SQL tracking is working.
 
-**4. Check Verbosity level**
+**5. Check Verbosity level**
 
 In `Summarised` mode, `Other` operations (DDL, metadata queries, `SET` commands) are silently skipped. If you're only seeing some operations, try switching to `Detailed` or `Raw` temporarily.
 
-**5. Verify the interceptor is actually in the pipeline**
+**6. Verify the interceptor is actually in the pipeline**
 
 Check the console output for "tracking component(s) were registered but never invoked" warnings, or enable `DiagnosticMode` and check the **Tracking Components** section in the diagnostic report. If the interceptor shows as unused, the `DbContextOptions` it was added to are not the ones your `DbContext` is actually using.
