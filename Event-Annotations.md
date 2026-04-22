@@ -12,9 +12,64 @@ This is useful for distinguishing **genuinely asynchronous or non-HTTP interacti
 
 The `MessageTracker` class makes it easy to log non-HTTP interactions — such as events, messages, or commands sent via Kafka, EventGrid, RabbitMQ, SNS, or any other transport — so they appear in the generated sequence diagrams alongside regular HTTP traffic.
 
-### Registration
+`MessageTracker` implements `ITrackingComponent`, so it automatically registers with the `TrackingComponentRegistry` and participates in [[unused-component diagnostics|Diagnostics-and-Debugging#unused-component-warnings]]. If you register a `MessageTracker` but no messages are tracked during a test, the report will flag it as unused.
 
-Register `MessageTracker` in your `WebApplicationFactory` startup, alongside your existing tracking setup:
+### Registration (Recommended)
+
+> **Added in v2.21.0.** This is the recommended approach for new code. It follows the same `Options` pattern used by all other TTD extensions and does not require `IHttpContextAccessor`.
+
+Register `MessageTracker` using `MessageTrackerOptions` in your `WebApplicationFactory` startup:
+
+**xUnit 3:**
+```csharp
+builder.ConfigureTestServices(services =>
+{
+    services.TrackDependenciesForDiagrams(new XUnitTestTrackingMessageHandlerOptions { ... });
+    services.TrackMessagesForDiagrams(new MessageTrackerOptions
+    {
+        CallingServiceName = "My API",
+        ServiceName = "Kafka",   // appears in diagram participant name & component diagnostics
+        CurrentTestInfoFetcher = () => (
+            TestContext.Current.Test!.TestDisplayName,
+            TestContext.Current.Test.UniqueID)
+    });
+});
+```
+
+**xUnit 2:**
+```csharp
+services.TrackMessagesForDiagrams(new MessageTrackerOptions
+{
+    CallingServiceName = "My API",
+    CurrentTestInfoFetcher = () => XUnit2TestTrackingContext.GetCurrentTestInfo()
+});
+```
+
+**TUnit:**
+```csharp
+services.TrackMessagesForDiagrams(new MessageTrackerOptions
+{
+    CallingServiceName = "My API",
+    CurrentTestInfoFetcher = () => (
+        TestContext.Current!.Metadata.DisplayName,
+        TestContext.Current.Id)
+});
+```
+
+#### MessageTrackerOptions Properties
+
+| Property | Default | Description |
+|---|---|---|
+| `ServiceName` | `"MessageBus"` | The participant name for the messaging service. Appears in diagram labels and `ComponentName` for diagnostics (`"MessageTracker (Kafka)"`). |
+| `CallingServiceName` | `"Caller"` | The participant name for the service sending messages. |
+| `Verbosity` | `Detailed` | Controls how much detail is logged. See [Verbosity](#verbosity) below. |
+| `CurrentTestInfoFetcher` | `null` | Delegate returning the current test name and ID. **Required** — when `null`, tracking calls are silently skipped. |
+| `CurrentStepTypeFetcher` | `null` | Optional BDD step type fetcher for framework integration. |
+| `SerializerOptions` | `null` | `JsonSerializerOptions` for serialising payloads. Uses default options when `null`. |
+
+### Registration (Legacy)
+
+The legacy registration reads test info from `IHttpContextAccessor` headers, with an optional `testInfoFallback` delegate. This approach is still fully supported and backward-compatible.
 
 ```csharp
 builder.ConfigureTestServices(services =>
@@ -24,13 +79,44 @@ builder.ConfigureTestServices(services =>
 });
 ```
 
-This registers `MessageTracker` as a singleton in DI, along with `IHttpContextAccessor` (needed to read test-tracking headers from the current request context).
+This registers `MessageTracker` as a singleton in DI, along with `IHttpContextAccessor` (needed to read test-tracking headers from the current request context). When using this approach, the `ServiceName` defaults to `"MessageBus"` and verbosity defaults to `Detailed`.
 
 > **If your tests trigger behaviour via non-HTTP entry points** (service bus messages, background jobs, etc.), you should also pass the `testInfoFallback` parameter. See [Tracking Outside HTTP Request Context](#tracking-outside-http-request-context-testinfofallback) below.
 
 ### Usage
 
-Inject `MessageTracker` into any fake or stub that simulates publishing or sending messages. Call `TrackMessageRequest` when the message is sent, and `TrackMessageResponse` when the publish completes:
+Inject `MessageTracker` into any fake or stub that simulates publishing or sending messages.
+
+#### Fire-and-Forget With TrackSendEvent (Recommended)
+
+> **Added in v2.21.0.** For simple fire-and-forget event publishing, `TrackSendEvent()` logs both the request and response in a single call:
+
+```csharp
+public class FakeEventPublisher : IEventPublisher
+{
+    private readonly MessageTracker _tracker;
+
+    public FakeEventPublisher(MessageTracker tracker)
+    {
+        _tracker = tracker;
+    }
+
+    public Task PublishAsync(OrderCreatedEvent @event)
+    {
+        _tracker.TrackSendEvent(
+            protocol: "Send (Event Protocol)",
+            destinationName: "Order Service",
+            destinationUri: new Uri("event://order-service/order_events"),
+            payload: @event);
+
+        return Task.CompletedTask;
+    }
+}
+```
+
+#### Request/Response Pair (Full Control)
+
+When you need fine-grained control — for example, to log a response payload or handle multi-step flows — use the `TrackMessageRequest` / `TrackMessageResponse` pair:
 
 ```csharp
 public class FakeEventPublisher : IEventPublisher
@@ -72,9 +158,49 @@ public class FakeEventPublisher : IEventPublisher
 | `requestResponseId` | The correlation ID returned by `TrackMessageRequest`, used to pair the request and response. |
 | `responsePayload` | Optional response payload for `TrackMessageResponse` (e.g. an acknowledgement). |
 
+### Verbosity
+
+> **Added in v2.21.0.**
+
+Control the amount of detail logged for each message via `MessageTrackerVerbosity`:
+
+| Level | Behaviour |
+|---|---|
+| `Raw` | Serialises payloads exactly as provided — no transformation. |
+| `Detailed` | **(Default)** Same as `Raw` — serialises payloads to JSON. |
+| `Summarised` | **Omits all payload content.** Useful when messages are large or contain sensitive data, and you only want to see the interaction arrows without body content. |
+
+Set the verbosity via `MessageTrackerOptions`:
+
+```csharp
+services.TrackMessagesForDiagrams(new MessageTrackerOptions
+{
+    CallingServiceName = "My API",
+    Verbosity = MessageTrackerVerbosity.Summarised,
+    CurrentTestInfoFetcher = () => (
+        TestContext.Current.Test!.TestDisplayName,
+        TestContext.Current.Test.UniqueID)
+});
+```
+
+Or via the legacy registration (which always uses `Detailed` verbosity — change is not supported with this overload).
+
 ### Custom JSON Serialisation
 
-If your payloads require specific serialisation settings, pass `JsonSerializerOptions` to the registration:
+If your payloads require specific serialisation settings, pass `JsonSerializerOptions` via the options object:
+
+```csharp
+services.TrackMessagesForDiagrams(new MessageTrackerOptions
+{
+    CallingServiceName = "My API",
+    SerializerOptions = new JsonSerializerOptions { WriteIndented = true },
+    CurrentTestInfoFetcher = () => (
+        TestContext.Current.Test!.TestDisplayName,
+        TestContext.Current.Test.UniqueID)
+});
+```
+
+The legacy registration also supports this:
 
 ```csharp
 services.TrackMessagesForDiagrams(
@@ -84,7 +210,9 @@ services.TrackMessagesForDiagrams(
 
 ### Tracking Outside HTTP Request Context (testInfoFallback)
 
-`MessageTracker` reads test-tracking headers from `IHttpContextAccessor.HttpContext` to determine which test a tracked message belongs to. This works when the message is published **during** HTTP request processing (e.g. your API receives a request and publishes an event as a side-effect).
+> **This section applies to the [legacy registration](#registration-legacy) only.** When using the recommended `MessageTrackerOptions` registration, you provide `CurrentTestInfoFetcher` directly in the options — there is no separate `testInfoFallback` parameter. The options-based approach always uses the fetcher delegate, bypassing `IHttpContextAccessor` entirely.
+
+When using the legacy registration, `MessageTracker` reads test-tracking headers from `IHttpContextAccessor.HttpContext` to determine which test a tracked message belongs to. This works when the message is published **during** HTTP request processing (e.g. your API receives a request and publishes an event as a side-effect).
 
 However, if a message is published **outside of an HTTP request context** — e.g. triggered by a service bus message, during hosted service startup, background task processing, or test fixture setup — `HttpContext` will be `null` and there are no test-tracking headers to read.
 
