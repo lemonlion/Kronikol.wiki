@@ -81,13 +81,13 @@ ComponentDiagramReportGenerator
 Reports/ directory
 ```
 
-1. **Extract** — All `RequestResponseLog` entries accumulated during the test run are filtered to only include meaningful request logs (excluding responses, override markers, action start markers, and ignored logs). They are then grouped by the unique combination of `(CallerName, ServiceName, Protocol)` to discover relationships.
+1. **Extract** — All `RequestResponseLog` entries accumulated during the test run are filtered to only include meaningful request logs (excluding responses, override markers, action start markers, and ignored logs). They are then grouped by the unique combination of `(CallerName, ServiceName, Protocol)` to discover relationships. When a log has a `DependencyCategory` set (e.g. `"CosmosDB"` from the CosmosDB extension), it is used as the Protocol instead of `"HTTP"`.
 
-2. **Aggregate** — For each relationship, the generator counts total calls, distinct test IDs (how many tests exercised this path), and the distinct HTTP methods or event types used.
+2. **Aggregate** — For each relationship, the generator counts total calls, distinct test IDs (how many tests exercised this path), and the distinct HTTP methods or event types used. The `DependencyCategory` from the first matching log is preserved on the relationship for shape and color determination.
 
-3. **Generate** — The aggregated relationships are converted into PlantUML C4 Component diagram syntax. Participants are classified as `Person()` (pure callers, typically your test client) or `System()` (everything else).
+3. **Generate** — The aggregated relationships are converted into PlantUML C4 Component diagram syntax. Participants are classified as `Person()` (pure callers), `System()` (HTTP APIs), `SystemDb()` (databases/storage), or `SystemQueue()` (message queues) based on their `DependencyCategory`. Arrows are coloured by dependency type by default.
 
-4. **Write** — The PlantUML source is written to a `.puml` file and wrapped in an HTML page for easy viewing.
+4. **Write** — The PlantUML source is written to a `.puml` file, wrapped in an HTML page for standalone viewing, and optionally embedded as a collapsible section in the TestRunReport.
 
 ---
 
@@ -123,7 +123,7 @@ When `GenerateComponentDiagram` is `false`, no component diagram files are gener
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
 | `FileName` | `string` | `"ComponentDiagram"` | Base filename for the generated `.puml` and `.html` files |
-| `EmbedInFeaturesReport` | `bool` | `true` | Reserved for future use — will embed the diagram in the TestRunReport.html |
+| `EmbedInTestRunReport` | `bool` | `true` | When `true`, the component diagram is embedded as a collapsible section in the TestRunReport, in addition to being generated as a standalone file |
 | `Title` | `string` | `"Component Diagram"` | The title displayed in the PlantUML diagram and HTML page |
 | `PlantUmlTheme` | `string?` | `null` | Optional PlantUML theme name (e.g. `"cerulean"`, `"superhero"`) |
 | `ParticipantFilter` | `Func<string, bool>?` | `null` | Predicate to include/exclude participants by name |
@@ -132,6 +132,8 @@ When `GenerateComponentDiagram` is `false`, no component diagram files are gener
 | `RelationshipFlowStyle` | `InternalFlowDiagramStyle` | `ActivityDiagram` | Visual style for relationship flow popups. `ActivityDiagram` shows a PlantUML diagram. `CallTree` shows an HTML nested list. |
 | `ShowSystemFlameChart` | `bool` | `true` | Adds a system-level flow section below the component diagram showing performance analytics (bar chart, status codes, payload sizes, outliers, etc.). |
 | `LowCoverageThreshold` | `int` | `3` | Relationships with fewer than this many calls are rendered with dashed arrows and labelled as low-coverage. |
+| `ArrowColorMode` | `ArrowColorMode` | `DependencyType` | Controls arrow coloring. `DependencyType` colors arrows by target service type (blue=HTTP, red=Database, etc.). `Performance` uses P95-based green/orange/red hotspot coloring. |
+| `DependencyColors` | `Dictionary<string, string>?` | `null` | Per-category color overrides (key = category string like `"CosmosDB"`, value = hex color like `"#FF0000"`). Also inheritable from `ReportConfigurationOptions.DependencyColors`. |
 | `MaxFlameChartTests` | `int` | `50` | Legacy option retained for backward compatibility. |
 
 ---
@@ -151,14 +153,18 @@ The filenames can be customised via `ComponentDiagramOptions.FileName`.
 
 ## Participant Classification
 
-Participants are automatically classified based on their role in the tracked interactions:
+Participants are automatically classified based on their role in the tracked interactions and their dependency type:
 
-| Classification | PlantUML element | Rule |
-|----------------|-----------------|------|
-| **Person** | `Person(alias, "Name")` | The participant **only appears as a `CallerName`** and never as a `ServiceName` in any tracked log. This is typically your test client / SUT caller. |
-| **System** | `System(alias, "Name")` | The participant appears as a `ServiceName` in at least one tracked log. This includes your SUT, its downstream dependencies, event brokers, and databases. |
+| Classification | C4 Element | Plain PlantUML Shape | Rule |
+|----------------|-----------|---------------------|------|
+| **Person** | `Person(alias, "Name")` | `rectangle <<person>>` | The participant **only appears as a `CallerName`** and never as a `ServiceName` in any tracked log. This is typically your test client / SUT caller. |
+| **HTTP API** | `System(alias, "Name")` | `rectangle <<system>>` | Default for services with no `DependencyCategory` or HTTP-based dependencies. |
+| **Database** | `SystemDb(alias, "Name")` | `database` | Services with `DependencyCategory` of `"CosmosDB"`, `"SQL"`, or `"BigQuery"`. |
+| **Cache** | `System(alias, "Name")` | `collections` | Services with `DependencyCategory` of `"Redis"`. |
+| **Message Queue** | `SystemQueue(alias, "Name")` | `queue` | Services with `DependencyCategory` of `"ServiceBus"`. |
+| **Storage** | `SystemDb(alias, "Name")` | `database` | Services with `DependencyCategory` of `"BlobStorage"`. |
 
-A service that both receives calls and makes downstream calls (e.g. your SUT calling a payment service) is rendered as a `System` because it appears as a `ServiceName`.
+The `DependencyCategory` is automatically set by each extension package. For example, `CosmosTrackingMessageHandler` sets `DependencyCategory: "CosmosDB"` on every tracked log, which causes the CosmosDB service to render as a `database` shape with a red color.
 
 ---
 
@@ -197,9 +203,47 @@ P50: 45ms | P95: 120ms | P99: 250ms | 15% errors
 
 Labels are clickable (via `[[#iflow-rel-...]]` PlantUML links) and open the relationship flow popup.
 
-### Hotspot Colouring
+### Dependency-Type Arrow Colouring (Default)
 
-Arrows are automatically colour-coded by P95 latency:
+By default, arrows are coloured by the target service's dependency type using the following palette:
+
+| Dependency Type | Colour | Hex |
+|----------------|--------|-----|
+| HTTP API | Blue | `#438DD5` |
+| Database (CosmosDB, SQL, BigQuery) | Red | `#E74C3C` |
+| Cache (Redis) | Orange | `#F39C12` |
+| Message Queue (ServiceBus) | Purple | `#9B59B6` |
+| Storage (BlobStorage) | Green | `#2ECC71` |
+| Unknown | Grey | `#95A5A6` |
+
+This provides an instant visual indicator of what type of dependency each arrow represents. The same colors are applied to both sequence diagrams and component diagrams.
+
+To override specific colors:
+
+```csharp
+var options = new ReportConfigurationOptions
+{
+    DependencyColors = new Dictionary<string, string>
+    {
+        ["CosmosDB"] = "#FF0000",   // custom red for CosmosDB
+        ["Redis"] = "#00FF00"       // custom green for Redis
+    }
+};
+```
+
+### Performance-Based Arrow Colouring (Opt-in)
+
+To switch to P95 latency-based arrow colouring (the previous default), set `ArrowColorMode.Performance`:
+
+```csharp
+var options = new ReportConfigurationOptions
+{
+    ComponentDiagramOptions = new ComponentDiagramOptions
+    {
+        ArrowColorMode = ArrowColorMode.Performance
+    }
+};
+```
 
 | P95 Latency | Colour | Meaning |
 |-------------|--------|---------|

@@ -133,3 +133,63 @@ Browse available themes:
 When `PlantUmlTheme` is `null` (the default), no theme directive is emitted and diagrams use PlantUML's default styling.
 
 > **Tip:** You can also use themes hosted on remote URLs by specifying the full `!theme` directive value, e.g. `"amiga from https://raw.githubusercontent.com/plantuml/plantuml/master/themes"`.
+
+## Dependency-Type Coloring
+
+By default, sequence diagram arrows and participants are coloured by the target service's **dependency type**. This is determined automatically from the `DependencyCategory` set by extension packages (CosmosDB, Redis, EF Core, ServiceBus, BigQuery, BlobStorage).
+
+### Default Palette
+
+| Dependency Type | Colour | Hex | Shape |
+|----------------|--------|-----|-------|
+| HTTP API | Blue | `#438DD5` | `entity` |
+| Database | Red | `#E74C3C` | `database` |
+| Cache | Orange | `#F39C12` | `collections` |
+| Message Queue | Purple | `#9B59B6` | `queue` |
+| Storage | Green | `#2ECC71` | `database` |
+| Unknown | Grey | `#95A5A6` | `participant` |
+
+### Disabling Arrow Colors
+
+```csharp
+new ReportConfigurationOptions
+{
+    SequenceDiagramArrowColors = false  // plain arrows, no dependency coloring
+}
+```
+
+### Enabling Participant Background Colors
+
+```csharp
+new ReportConfigurationOptions
+{
+    SequenceDiagramParticipantColors = true  // add colored backgrounds to participant boxes
+}
+```
+
+### Custom Colors per Dependency
+
+```csharp
+new ReportConfigurationOptions
+{
+    DependencyColors = new Dictionary<string, string>
+    {
+        ["CosmosDB"] = "#FF0000",  // red for CosmosDB
+        ["Redis"] = "#00FF00"      // green for Redis
+    }
+}
+```
+
+### Overriding Service Types
+
+If a service is being mis-classified (e.g., a caching proxy showing as HTTP instead of Cache), use `ServiceTypeOverrides`:
+
+```csharp
+new ReportConfigurationOptions
+{
+    ServiceTypeOverrides = new Dictionary<string, string>
+    {
+        ["CachingProxy"] = "Redis"  // treat CachingProxy as Cache type
+    }
+}
+```
