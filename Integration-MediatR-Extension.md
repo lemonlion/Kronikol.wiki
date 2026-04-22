@@ -4,6 +4,8 @@ The MediatR extension tracks `IMediator.Send()`, `Publish()`, and `CreateStream(
 
 > **Do you need this?** Probably not. MediatR dispatches are **in-process** calls — they don't cross a service boundary. Without this extension, your WebApplicationFactory tests already capture all the external interactions (HTTP, database, cache, messaging) that produce meaningful diagram arrows. MediatR handler execution also appears in **Internal Flow popups** automatically if you have OpenTelemetry tracing with an `ActivitySource` on your handlers. This extension is only useful when you want to **explicitly show the CQRS dispatch layer** as a separate participant in sequence diagrams — e.g. to document which commands/queries each API endpoint triggers.
 
+> **Using a custom abstraction over MediatR?** If your code doesn't call `IMediator` directly — e.g. it goes through a shared CQRS library or custom dispatch interface — this extension's pipeline behaviour should still fire automatically since it hooks into MediatR's pipeline. If it doesn't, see [[Tracking Custom Dependencies]] for alternative approaches including `RequestResponseLogger.LogPair()` and `TrackingProxy<T>`.
+
 ### Installation
 
 ```

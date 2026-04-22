@@ -1,5 +1,7 @@
 The `TestTrackingDiagrams.Extensions.S3` package adds Amazon S3 operation tracking to your test diagrams. Instead of showing raw HTTP requests like `PUT https://my-bucket.s3.us-east-1.amazonaws.com/path/to/file.json`, your sequence diagrams show classified operations like `PutObject` with a clean `s3://my-bucket/path/to/file.json` URI.
 
+> **Using a shared library or abstraction layer?** If your code doesn't use the S3 SDK directly — e.g. it goes through a shared storage library, wrapper, or custom abstraction — this extension won't be able to intercept the underlying calls. See [[Tracking Custom Dependencies]] for alternative approaches including `RequestResponseLogger.LogPair()`, `TrackingProxy<T>`, and `MessageTracker`.
+
 ---
 
 ## How It Works

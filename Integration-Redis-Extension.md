@@ -1,5 +1,7 @@
 The `TestTrackingDiagrams.Extensions.Redis` package adds Redis cache operation tracking to your test diagrams with **cache hit/miss visualization**. Instead of invisible Redis operations, your sequence diagrams show classified operations like `Get (Hit): redis://db0/user:123` or `Set: redis://db0/session:abc`.
 
+> **Using a shared library or abstraction layer?** If your code doesn't use StackExchange.Redis `IDatabase` directly — e.g. it goes through a shared caching library, `IDistributedCache`, or custom abstraction — this extension won't be able to intercept the underlying calls. See [[Tracking Custom Dependencies]] for alternative approaches including `RequestResponseLogger.LogPair()`, `TrackingProxy<T>`, and `MessageTracker`.
+
 ---
 
 ## How It Works

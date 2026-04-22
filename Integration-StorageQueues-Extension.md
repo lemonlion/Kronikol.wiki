@@ -1,5 +1,7 @@
 The `TestTrackingDiagrams.Extensions.StorageQueues` package adds Azure Storage Queue operation tracking to your test diagrams. Instead of showing raw HTTP requests like `POST /my-queue/messages`, your sequence diagrams show classified operations like `Send → my-queue` or `Receive ← my-queue`.
 
+> **Using a shared library or abstraction layer?** If your code doesn't use the Storage Queues SDK directly — e.g. it goes through MassTransit, a shared messaging library, or a custom abstraction — see the [[MassTransit Extension|Integration-MassTransit-Extension]] or [[Tracking Custom Dependencies]] for alternative approaches including `MessageTracker` and `TrackingProxy<T>`.
+
 ---
 
 ## How It Works

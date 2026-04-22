@@ -15,6 +15,7 @@ For an overview of the project, see the [README](https://github.com/lemonlion/Te
 - [PlantUML IKVM (Local Rendering)](Integration-PlantUML-IKVM)
 - [Tracking Dependencies](Tracking-Dependencies)
   - [Faking Dependencies (HTTP Tracking)](Tracking-Dependencies#faking-dependencies-getting-proper-http-tracking)
+- [Tracking Custom Dependencies](Tracking-Custom-Dependencies)
 - [HTTP Tracking Setup](HTTP-Tracking-Setup)
 - [Generated Reports](Generated-Reports)
 - [Report Configuration](Report-Configuration)

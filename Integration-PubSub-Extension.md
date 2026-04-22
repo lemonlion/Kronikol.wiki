@@ -2,6 +2,8 @@
 
 Track **Google Cloud Pub/Sub** operations in your test diagrams using the `TestTrackingDiagrams.Extensions.PubSub` NuGet package. This extension wraps `PublisherClient` and `SubscriberClient` to capture publish/subscribe operations.
 
+> **Using a shared library or abstraction layer?** If your code doesn't use the Pub/Sub SDK directly — e.g. it goes through a shared messaging library, wrapper, or custom abstraction — this extension won't be able to intercept the underlying calls. See [[Tracking Custom Dependencies]] for alternative approaches including `MessageTracker` and `TrackingProxy<T>`.
+
 ## Installation
 
 ```

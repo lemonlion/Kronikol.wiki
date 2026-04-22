@@ -6,6 +6,8 @@ Track Amazon EventBridge operations in your test diagrams. This extension interc
 **Namespace:** `TestTrackingDiagrams.Extensions.EventBridge`  
 **Since:** v2.20.0
 
+> **Using a shared library or abstraction layer?** If your code doesn't use the EventBridge SDK directly — e.g. it goes through a shared event-routing library, wrapper, or custom abstraction — this extension won't be able to intercept the underlying calls. See [[Tracking Custom Dependencies]] for alternative approaches including `MessageTracker` and `TrackingProxy<T>`.
+
 ## Quick Start
 
 ```csharp

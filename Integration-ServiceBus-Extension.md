@@ -1,5 +1,7 @@
 The `TestTrackingDiagrams.Extensions.ServiceBus` package adds Azure Service Bus messaging operation tracking to your test diagrams. Instead of opaque AMQP traffic, your sequence diagrams show classified operations like `Send → orders-queue` or `Receive ← notifications-topic`.
 
+> **Using a shared library or abstraction layer?** If your code doesn't use the `ServiceBusClient` SDK directly — e.g. it goes through MassTransit, NServiceBus, a shared messaging library, or a custom abstraction — see the [[MassTransit Extension|Integration-MassTransit-Extension]] or [[Tracking Custom Dependencies]] for alternative approaches including `MessageTracker` and `TrackingProxy<T>`.
+
 ---
 
 ## How It Works

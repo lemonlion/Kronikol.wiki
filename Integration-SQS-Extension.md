@@ -2,6 +2,8 @@
 
 Track **Amazon SQS** operations in your test diagrams using the `TestTrackingDiagrams.Extensions.SQS` NuGet package. This extension intercepts SQS HTTP traffic via the AWS SDK's `HttpClientFactory` pipeline and logs operations for diagram generation.
 
+> **Using a shared library or abstraction layer?** If your code doesn't use the SQS SDK directly — e.g. it goes through MassTransit, a shared messaging library, or a custom abstraction — see the [[MassTransit Extension|Integration-MassTransit-Extension]] or [[Tracking Custom Dependencies]] for alternative approaches including `MessageTracker` and `TrackingProxy<T>`.
+
 ## Installation
 
 ```

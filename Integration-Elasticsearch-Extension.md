@@ -1,5 +1,7 @@
 The `TestTrackingDiagrams.Extensions.Elasticsearch` package adds Elasticsearch operation tracking to your test diagrams. Every index, search, document, and cluster operation appears as a classified entry in your sequence diagrams — showing the complete data flow between your services and their search indices.
 
+> **Using a shared library or abstraction layer?** If your code doesn't use the Elasticsearch client directly — e.g. it goes through a shared search library, wrapper, or custom abstraction — this extension won't be able to intercept the underlying calls. See [[Tracking Custom Dependencies]] for alternative approaches including `RequestResponseLogger.LogPair()`, `TrackingProxy<T>`, and `MessageTracker`.
+
 ---
 
 ## How It Works

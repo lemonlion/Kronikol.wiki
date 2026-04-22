@@ -2,6 +2,8 @@
 
 Track **Azure Event Hubs** operations in your test diagrams using the `TestTrackingDiagrams.Extensions.EventHubs` NuGet package. This extension wraps `EventHubProducerClient` and `EventHubConsumerClient` to intercept send/receive operations.
 
+> **Using a shared library or abstraction layer?** If your code doesn't use the Event Hubs SDK directly — e.g. it goes through MassTransit, a shared messaging library, or a custom abstraction — see the [[MassTransit Extension|Integration-MassTransit-Extension]] or [[Tracking Custom Dependencies]] for alternative approaches including `MessageTracker` and `TrackingProxy<T>`.
+
 ## Installation
 
 ```

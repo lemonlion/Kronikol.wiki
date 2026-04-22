@@ -2,6 +2,8 @@
 
 Track **Google Cloud Storage** operations in your test diagrams using the `TestTrackingDiagrams.Extensions.CloudStorage` NuGet package. This extension intercepts GCS HTTP traffic via the Google APIs `HttpClientFactory` pipeline and logs operations for diagram generation.
 
+> **Using a shared library or abstraction layer?** If your code doesn't use the GCS SDK directly — e.g. it goes through a shared storage library, wrapper, or custom abstraction — this extension won't be able to intercept the underlying calls. See [[Tracking Custom Dependencies]] for alternative approaches including `RequestResponseLogger.LogPair()`, `TrackingProxy<T>`, and `MessageTracker`.
+
 ## Installation
 
 ```

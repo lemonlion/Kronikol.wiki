@@ -1,5 +1,7 @@
 The `TestTrackingDiagrams.Extensions.EfCore.Relational` package adds EF Core SQL operation tracking to your test diagrams. Instead of seeing nothing (EF Core bypasses `HttpMessageHandler` entirely), your sequence diagrams show classified operations like `Select: /OrdersDb/Users`, `Insert: /OrdersDb/Orders`, or `StoredProc: /OrdersDb/GetCustomerReport`.
 
+> **Using a shared library or abstraction layer?** If your code doesn't use EF Core directly — e.g. it goes through a shared repository library, wrapper, or custom abstraction that hides the `DbContext` — this extension still works as long as EF Core is the underlying provider. The interceptor hooks into the EF Core pipeline itself, not your code's API surface.
+
 ---
 
 ## Supported Providers

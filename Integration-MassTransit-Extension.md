@@ -2,6 +2,8 @@ The `TestTrackingDiagrams.Extensions.MassTransit` package adds MassTransit messa
 
 Because MassTransit is transport-agnostic, this single extension covers **RabbitMQ**, **Azure Service Bus**, **Amazon SQS**, and all other MassTransit-supported transports.
 
+> **Using a custom messaging abstraction on top of MassTransit?** If your code doesn't call `ISendEndpointProvider`, `IPublishEndpoint`, or consume via MassTransit consumers directly — e.g. it goes through a shared messaging library or custom abstraction that wraps MassTransit — this extension's observers should still fire automatically since they hook into the MassTransit pipeline. If they don't (e.g. your abstraction bypasses MassTransit entirely), see [[Tracking Custom Dependencies]] for alternative approaches including `MessageTracker` and `TrackingProxy<T>`.
+
 ---
 
 ## How It Works

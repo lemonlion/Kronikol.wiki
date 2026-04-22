@@ -2,6 +2,8 @@ The `TestTrackingDiagrams.Extensions.Dapper` package adds Dapper and ADO.NET SQL
 
 This extension has **zero Dapper-specific dependencies** — it works with any ADO.NET provider (SQL Server, PostgreSQL, SQLite, MySQL, etc.) by wrapping `DbConnection`.
 
+> **Using a shared library or abstraction layer?** If your code doesn't use `DbConnection`/Dapper directly — e.g. it goes through a shared repository library, ORM wrapper, or custom abstraction — this extension won't be able to intercept the underlying calls. If EF Core is your ORM, use the [[EF Core Extension|Integration-EF-Core-Relational-Extension]] instead. For other cases, see [[Tracking Custom Dependencies]] for alternative approaches including `RequestResponseLogger.LogPair()` and `TrackingProxy<T>`.
+
 ---
 
 ## How It Works

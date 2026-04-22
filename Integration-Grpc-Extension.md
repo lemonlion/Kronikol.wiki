@@ -2,6 +2,8 @@
 
 Track **gRPC client calls** in your test diagrams using the `TestTrackingDiagrams.Extensions.Grpc` NuGet package. This extension intercepts all gRPC call types (unary, server-streaming, client-streaming, duplex-streaming) via the standard `Grpc.Core.Interceptors.Interceptor` API.
 
+> **Using a shared library or abstraction layer?** If your code doesn't use gRPC channels directly — e.g. it goes through a shared client library or custom abstraction — this extension won't be able to intercept the underlying calls. See [[Tracking Custom Dependencies]] for alternative approaches including `RequestResponseLogger.LogPair()` and `TrackingProxy<T>`.
+
 ## Installation
 
 ```
