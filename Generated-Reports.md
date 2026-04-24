@@ -500,3 +500,48 @@ If you are calling `RequestResponseLogger.Log()` (e.g. from a custom tracker) an
 4. **Check timing** — Ensure logging happens before report generation. If you log entries after `CreateStandardReportsWithDiagrams()` runs, they won't appear.
 5. **Don't search HTML with plain text** — Diagrams are stored as gzip-compressed base64 in `data-plantuml-z` attributes (see [Diagram Storage Format](#diagram-storage-format) above). Plain text search for participant names or URIs will return zero results.
 6. **YAML/JSON data files don't contain diagrams** — The `Specifications.yml` and `TestRunReport.yml` files contain scenario metadata only, not PlantUML diagram content. Diagrams are only in the `.html` reports.
+
+---
+
+## Validating Tracking Configuration Changes
+
+When upgrading TestTrackingDiagrams versions, changing tracking configuration, or refactoring test fixtures, tracked interactions can **silently decrease**. Tests continue to pass, but diagrams lose detail. Always validate tracking fidelity after configuration changes.
+
+### Gold Standard Workflow
+
+1. **Capture a baseline** before any changes — run your full test suite and save the JSON report:
+   ```powershell
+   Copy-Item "Reports/TestRunReport.json" "Reports/TestRunReport.baseline.json"
+   ```
+
+2. **Make changes one at a time** for easier diagnosis.
+
+3. **Compare key metrics** against the baseline:
+
+| Metric | Expected After Safe Changes |
+|---|---|
+| Feature count | Must be identical |
+| Scenario count | Must be identical |
+| Total interactions | Should not decrease |
+| Messaging interactions (Service Bus, Kafka, etc.) | **Must not decrease** — drops indicate a correlation regression |
+| Diagram count | Should not decrease |
+| Unique service names | Must be identical |
+
+4. **Accept increases** when explained by the change (e.g. adding verbosity, adding tracking to new clients).
+
+5. **Reject decreases** in messaging interactions — these indicate a tracking regression that no test failure will catch.
+
+### Quick Comparison Script
+
+```powershell
+$gold = Get-Content "TestRunReport.baseline.json" -Raw | ConvertFrom-Json
+$current = Get-Content "TestRunReport.json" -Raw | ConvertFrom-Json
+
+$goldCount = ($gold.Features | ForEach-Object { $_.Scenarios } | ForEach-Object { $_.httpInteractions }).Count
+$currentCount = ($current.Features | ForEach-Object { $_.Scenarios } | ForEach-Object { $_.httpInteractions }).Count
+
+Write-Host "Baseline: $goldCount interactions, Current: $currentCount interactions"
+if ($currentCount -lt $goldCount * 0.99) {
+    Write-Warning "Interaction count dropped by more than 1% — investigate before committing"
+}
+```

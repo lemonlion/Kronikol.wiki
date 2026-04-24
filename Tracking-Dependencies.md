@@ -658,6 +658,28 @@ When your project has many named clients and you need to dynamically map each cl
 
 ### Example: Per-Client Service Name Mapping
 
+> **Simplified with `ClientNamesToServiceNames`:** Instead of manually cloning options with `FixedNameForReceivingService` for each client, you can define all mappings in the options and pass the client name to the handler constructor:
+>
+> ```csharp
+> var options = new XUnitTestTrackingMessageHandlerOptions
+> {
+>     CallingServiceName = "My API",
+>     ClientNamesToServiceNames =
+>     {
+>         { "PaymentServiceClient", "Payment Service" },
+>         { "AuthServiceClient", "Auth Service" },
+>         { "NotificationClient", "Notification Service" },
+>     }
+> };
+>
+> // In the builder filter:
+> builder.PrimaryHandler = new TestTrackingMessageHandler(options, httpContextAccessor, clientName: builder.Name);
+> ```
+>
+> The handler resolves the service name automatically: `FixedNameForReceivingService` > `ClientNamesToServiceNames` > `PortsToServiceNames` > `localhost:port`.
+
+**Manual approach (also still valid):**
+
 ```csharp
 public class TestTrackingBuilderFilter(
     IHttpContextAccessor httpContextAccessor,

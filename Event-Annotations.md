@@ -29,12 +29,18 @@ builder.ConfigureTestServices(services =>
     {
         CallingServiceName = "My API",
         ServiceName = "Kafka",   // appears in diagram participant name & component diagnostics
-        CurrentTestInfoFetcher = () => (
-            TestContext.Current.Test!.TestDisplayName,
-            TestContext.Current.Test.UniqueID)
+        CurrentTestInfoFetcher = () =>
+        {
+            var test = TestContext.Current.Test;
+            return test is not null
+                ? (test.TestDisplayName, test.UniqueID)
+                : ("Unknown", "unknown");
+        }
     });
 });
 ```
+
+> **Null-safety:** `TestContext.Current.Test` can be `null` during app startup or DI container warm-up. Always use a null-safe delegate. See [[HTTP Tracking Setup — Startup HTTP Calls|HTTP-Tracking-Setup#startup-http-calls]] for details.
 
 **xUnit 2:**
 ```csharp
@@ -66,6 +72,32 @@ services.TrackMessagesForDiagrams(new MessageTrackerOptions
 | `CurrentTestInfoFetcher` | `null` | Delegate returning the current test name and ID. **Required** — when `null`, tracking calls are silently skipped. |
 | `CurrentStepTypeFetcher` | `null` | Optional BDD step type fetcher for framework integration. |
 | `SerializerOptions` | `null` | `JsonSerializerOptions` for serialising payloads. Uses default options when `null`. |
+| `UseHttpContextCorrelation` | `false` | When `true`, reads test info from `IHttpContextAccessor` request headers first (same dual-layer correlation as the legacy constructor), falling back to `CurrentTestInfoFetcher` when `HttpContext` is null. See [Migrating from Legacy Registration](#migrating-from-legacy-registration) below. |
+
+### Migrating from Legacy Registration
+
+> **⚠️ Migration Warning:** The legacy constructor uses a **dual-layer correlation model**: it first reads test-tracking headers (`X-TTD-TestName`, `X-TTD-TestId`) from `HttpContext.Request.Headers` (propagated by `TestTrackingMessageHandler` through the HTTP pipeline), then falls back to `testInfoFallback` when `HttpContext` is null.
+>
+> The `MessageTrackerOptions`-based registration uses `CurrentTestInfoFetcher` **exclusively** by default — it bypasses `IHttpContextAccessor` entirely. In architectures where messages are published as side-effects of HTTP requests (especially on thread-pool continuations inside the ASP.NET Core pipeline), the xUnit `TestContext` ambient state may not flow to the publishing thread, causing interactions to be silently untracked.
+>
+> **If you depend on `IHttpContextAccessor`-based correlation**, set `UseHttpContextCorrelation = true` in your options. This enables the same dual-layer resolution used by the legacy constructor:
+>
+> ```csharp
+> services.TrackMessagesForDiagrams(new MessageTrackerOptions
+> {
+>     CallingServiceName = "My API",
+>     UseHttpContextCorrelation = true,
+>     CurrentTestInfoFetcher = () =>
+>     {
+>         var test = TestContext.Current.Test;
+>         return test is not null
+>             ? (test.TestDisplayName, test.UniqueID)
+>             : ("Unknown", "unknown");
+>     }
+> });
+> ```
+>
+> **Before migrating, compare your report's interaction counts against a baseline.** If you see a drop in messaging interactions, enable `UseHttpContextCorrelation`.
 
 ### Registration (Legacy)
 
@@ -177,9 +209,13 @@ services.TrackMessagesForDiagrams(new MessageTrackerOptions
 {
     CallingServiceName = "My API",
     Verbosity = MessageTrackerVerbosity.Summarised,
-    CurrentTestInfoFetcher = () => (
-        TestContext.Current.Test!.TestDisplayName,
-        TestContext.Current.Test.UniqueID)
+    CurrentTestInfoFetcher = () =>
+    {
+        var test = TestContext.Current.Test;
+        return test is not null
+            ? (test.TestDisplayName, test.UniqueID)
+            : ("Unknown", "unknown");
+    }
 });
 ```
 
@@ -194,9 +230,13 @@ services.TrackMessagesForDiagrams(new MessageTrackerOptions
 {
     CallingServiceName = "My API",
     SerializerOptions = new JsonSerializerOptions { WriteIndented = true },
-    CurrentTestInfoFetcher = () => (
-        TestContext.Current.Test!.TestDisplayName,
-        TestContext.Current.Test.UniqueID)
+    CurrentTestInfoFetcher = () =>
+    {
+        var test = TestContext.Current.Test;
+        return test is not null
+            ? (test.TestDisplayName, test.UniqueID)
+            : ("Unknown", "unknown");
+    }
 });
 ```
 
@@ -227,9 +267,13 @@ builder.ConfigureTestServices(services =>
     services.TrackDependenciesForDiagrams(new XUnitTestTrackingMessageHandlerOptions { ... });
     services.TrackMessagesForDiagrams(
         callingServiceName: "My API",
-        testInfoFallback: () => (
-            TestContext.Current.Test!.TestDisplayName,
-            TestContext.Current.Test.UniqueID));
+        testInfoFallback: () =>
+        {
+            var test = TestContext.Current.Test;
+            return test is not null
+                ? (test.TestDisplayName, test.UniqueID)
+                : ("Unknown", "unknown");
+        });
 });
 ```
 
