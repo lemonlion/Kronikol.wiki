@@ -168,6 +168,10 @@ transaction.Commit(); // Logged as "Commit"
 | `LogParameters` | `bool` | `false` | Whether to include command parameters in the logged content |
 | `LogSqlText` | `bool` | `true` | Whether to include the full SQL text in the logged content (Detailed mode) |
 | `ExcludedOperations` | `HashSet<DapperOperation>` | `[]` | Operations to skip logging for (e.g., exclude `BeginTransaction`/`Commit`) |
+| `SetupVerbosity` | `DapperTrackingVerbosity?` | `null` | Verbosity override for the Setup phase. See [[Phase-Aware Tracking]] |
+| `ActionVerbosity` | `DapperTrackingVerbosity?` | `null` | Verbosity override for the Action phase. See [[Phase-Aware Tracking]] |
+| `TrackDuringSetup` | `bool` | `true` | When `false`, tracking is suppressed during Setup. See [[Phase-Aware Tracking]] |
+| `TrackDuringAction` | `bool` | `true` | When `false`, tracking is suppressed during Action. See [[Phase-Aware Tracking]] |
 
 ### `CurrentTestInfoFetcher` by Framework
 

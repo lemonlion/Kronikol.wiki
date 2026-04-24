@@ -137,6 +137,21 @@ new SqsTrackingMessageHandlerOptions
 }
 ```
 
+### `SqsTrackingMessageHandlerOptions`
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `ServiceName` | `string` | `"SQS"` | Display name in diagrams for the SQS service |
+| `CallingServiceName` | `string` | `"Caller"` | Calling service name in diagrams |
+| `Verbosity` | `SqsTrackingVerbosity` | `Detailed` | Verbosity level (`Raw`, `Detailed`, `Summarised`) |
+| `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Required: provides test context for log correlation |
+| `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Optional — returns the current BDD step type (Given/When/Then) |
+| `ExcludedHeaders` | `HashSet<string>` | See above | Headers excluded from logging |
+| `SetupVerbosity` | `SqsTrackingVerbosity?` | `null` | Verbosity override for the Setup phase. See [[Phase-Aware Tracking]] |
+| `ActionVerbosity` | `SqsTrackingVerbosity?` | `null` | Verbosity override for the Action phase. See [[Phase-Aware Tracking]] |
+| `TrackDuringSetup` | `bool` | `true` | When `false`, tracking is suppressed during Setup. See [[Phase-Aware Tracking]] |
+| `TrackDuringAction` | `bool` | `true` | When `false`, tracking is suppressed during Action. See [[Phase-Aware Tracking]] |
+
 ## ITrackingComponent
 
 `SqsTrackingMessageHandler` implements `ITrackingComponent` and auto-registers with `TrackingComponentRegistry` on construction. This provides:

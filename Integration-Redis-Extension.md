@@ -258,6 +258,10 @@ Unlike the CosmosDB extension (which uses a `DelegatingHandler`) or the EF Core 
 | `Verbosity` | `RedisTrackingVerbosity` | `Detailed` | Controls diagram detail level (Raw / Detailed / Summarised) |
 | `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Delegate that returns the current test's name and unique ID |
 | `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Optional delegate for BDD step type detection |
+| `SetupVerbosity` | `RedisTrackingVerbosity?` | `null` | Verbosity override for the Setup phase. See [[Phase-Aware Tracking]] |
+| `ActionVerbosity` | `RedisTrackingVerbosity?` | `null` | Verbosity override for the Action phase. See [[Phase-Aware Tracking]] |
+| `TrackDuringSetup` | `bool` | `true` | When `false`, tracking is suppressed during Setup. See [[Phase-Aware Tracking]] |
+| `TrackDuringAction` | `bool` | `true` | When `false`, tracking is suppressed during Action. See [[Phase-Aware Tracking]] |
 
 ### Extension Methods
 

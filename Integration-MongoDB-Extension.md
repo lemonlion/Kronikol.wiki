@@ -156,6 +156,10 @@ builder.ConfigureTestServices(services =>
 | `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Optional — returns the current BDD step type (Given/When/Then) |
 | `IgnoredCommands` | `HashSet<string>` | See below | Commands to ignore entirely (not logged even when test info is available) |
 | `TrackGetMore` | `bool` | `false` | Whether to track `getMore` cursor continuation commands |
+| `SetupVerbosity` | `MongoDbTrackingVerbosity?` | `null` | Verbosity override for the Setup phase. See [[Phase-Aware Tracking]] |
+| `ActionVerbosity` | `MongoDbTrackingVerbosity?` | `null` | Verbosity override for the Action phase. See [[Phase-Aware Tracking]] |
+| `TrackDuringSetup` | `bool` | `true` | When `false`, tracking is suppressed during Setup. See [[Phase-Aware Tracking]] |
+| `TrackDuringAction` | `bool` | `true` | When `false`, tracking is suppressed during Action. See [[Phase-Aware Tracking]] |
 
 ### Default Ignored Commands
 

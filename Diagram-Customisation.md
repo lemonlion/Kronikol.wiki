@@ -9,6 +9,7 @@ TrackingDiagramOverride.StartOverride(plantUml?);
 TrackingDiagramOverride.EndOverride(plantUml?);
 TrackingDiagramOverride.InsertPlantUml(plantUml);
 TrackingDiagramOverride.InsertTestDelimiter(testIdentifier);
+TrackingDiagramOverride.StartSetup();
 TrackingDiagramOverride.StartAction();
 ```
 
@@ -99,6 +100,26 @@ var response = await client.GetAsync("/api/cake");
 ```
 
 > **BDD frameworks (BDDfy, LightBDD, ReqNRoll):** `StartAction()` is called automatically when the test transitions from a GIVEN step to a WHEN or THEN step. You only need to call it explicitly if you want to override the automatic detection.
+
+### StartSetup
+
+Explicitly mark the beginning of the setup phase. This sets the ambient `TestPhaseContext.Current` to `Setup`, enabling [[Phase-Aware Tracking]] — per-phase verbosity overrides and enable/disable toggles on all tracking extensions.
+
+```csharp
+TrackingDiagramOverride.StartSetup();
+
+// Setup phase — tracking extensions can use different verbosity or be disabled
+await client.PostAsync("/api/seed-data", content);
+
+TrackingDiagramOverride.StartAction();
+
+// Action phase — full tracking detail
+var response = await client.GetAsync("/api/cake");
+```
+
+> **BDD frameworks:** `StartSetup()` is called automatically based on the step keyword (Given/And/But → Setup). You only need to call it explicitly in non-BDD tests.
+
+See [[Phase-Aware Tracking]] for the full guide on configuring per-phase verbosity and enable/disable behaviour.
 
 ## Field Highlighting with DiagramFocus
 

@@ -127,6 +127,24 @@ This finds the existing `ServiceBusClient` registration, wraps it with `Tracking
 
 ---
 
+## Configuration Reference
+
+### `ServiceBusTrackingOptions`
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `ServiceName` | `string` | `"ServiceBus"` | Display name in diagrams for the Service Bus |
+| `CallingServiceName` | `string` | `"Caller"` | Calling service name in diagrams |
+| `Verbosity` | `ServiceBusTrackingVerbosity` | `Detailed` | Verbosity level (`Raw`, `Detailed`, `Summarised`) |
+| `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Required: provides test context for log correlation |
+| `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Optional — returns the current BDD step type (Given/When/Then) |
+| `SetupVerbosity` | `ServiceBusTrackingVerbosity?` | `null` | Verbosity override for the Setup phase. See [[Phase-Aware Tracking]] |
+| `ActionVerbosity` | `ServiceBusTrackingVerbosity?` | `null` | Verbosity override for the Action phase. See [[Phase-Aware Tracking]] |
+| `TrackDuringSetup` | `bool` | `true` | When `false`, tracking is suppressed during Setup. See [[Phase-Aware Tracking]] |
+| `TrackDuringAction` | `bool` | `true` | When `false`, tracking is suppressed during Action. See [[Phase-Aware Tracking]] |
+
+---
+
 ## Wrapper Architecture
 
 Because `ServiceBusSender` and `ServiceBusReceiver` are sealed classes in the Azure SDK, this extension uses wrapper classes rather than `DelegatingHandler` or `DispatchProxy`:

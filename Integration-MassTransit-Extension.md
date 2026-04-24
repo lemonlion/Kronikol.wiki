@@ -167,6 +167,10 @@ services.AddMassTransit(cfg =>
 | `TrackConsume` | `bool` | `true` | Whether to track `IConsumeObserver` events |
 | `LogMessageBody` | `bool` | `true` | Whether to serialize and include message bodies in diagrams |
 | `LogFaults` | `bool` | `true` | Whether to log fault (exception) events |
+| `SetupVerbosity` | `MassTransitTrackingVerbosity?` | `null` | Verbosity override for the Setup phase. See [[Phase-Aware Tracking]] |
+| `ActionVerbosity` | `MassTransitTrackingVerbosity?` | `null` | Verbosity override for the Action phase. See [[Phase-Aware Tracking]] |
+| `TrackDuringSetup` | `bool` | `true` | When `false`, tracking is suppressed during Setup. See [[Phase-Aware Tracking]] |
+| `TrackDuringAction` | `bool` | `true` | When `false`, tracking is suppressed during Action. See [[Phase-Aware Tracking]] |
 
 ### Selective Tracking
 

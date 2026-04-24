@@ -70,6 +70,8 @@ services.TrackMediatorForDiagrams(new MediatorTrackingOptions
 | `LogMode` | `TrackingLogMode` | `Immediate` | `Immediate` for test-thread calls; `Deferred` for SUT-thread calls |
 | `CurrentTestInfoFetcher` | `Func<(string, string)>?` | `null` | Provides current test name and ID. Required for `Immediate` mode. |
 | `SerializerOptions` | `TrackingSerializerOptions?` | `null` | Controls serialisation of command/query objects and results |
+| `TrackDuringSetup` | `bool` | `true` | When `false`, tracking is suppressed during Setup. See [[Phase-Aware Tracking]] |
+| `TrackDuringAction` | `bool` | `true` | When `false`, tracking is suppressed during Action. See [[Phase-Aware Tracking]] |
 
 ---
 

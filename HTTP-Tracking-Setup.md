@@ -45,6 +45,8 @@ This registers:
 | `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Delegate that returns the current test's name and unique ID. Each framework-specific options class sets this automatically. |
 | `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Delegate that returns the current BDD step type (e.g. `"GIVEN"`, `"WHEN"`). Used for automatic setup separation. Set automatically by BDDfy and ReqNRoll options classes. |
 | `InternalFlowActivitySources` | `string[]?` | `null` | Additional `ActivitySource` names to capture for [[Internal Flow Tracking]]. The handler auto-starts a listener for well-known sources (ASP.NET Core, HttpClient, EF Core, etc.). Add your custom source names here to include them in internal flow diagrams. See [[Internal Flow Tracking#Span Granularity]] for the full list of well-known sources and granularity modes. |
+| `TrackDuringSetup` | `bool` | `true` | When `false`, HTTP requests made during the Setup phase are not tracked. See [[Phase-Aware Tracking]]. |
+| `TrackDuringAction` | `bool` | `true` | When `false`, HTTP requests made during the Action phase are not tracked. See [[Phase-Aware Tracking]]. |
 
 > **Framework-specific options classes** (`XUnitTestTrackingMessageHandlerOptions`, `NUnitTestTrackingMessageHandlerOptions`, `BDDfyTestTrackingMessageHandlerOptions`, `LightBddTestTrackingMessageHandlerOptions`, `ReqNRollTestTrackingMessageHandlerOptions`) extend `TestTrackingMessageHandlerOptions` and auto-populate `CurrentTestInfoFetcher` from the framework's test context.
 

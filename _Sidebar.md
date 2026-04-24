@@ -64,6 +64,7 @@
   * [InsertPlantUml](Diagram-Customisation#insertplantuml)
   * [InsertTestDelimiter](Diagram-Customisation#inserttestdelimiter)
   * [Setup Separation](Diagram-Customisation#setup-separation)
+* [[Phase-Aware Tracking]]
 * [[Content Formatting]]
   * [DiagramFocus (Field Highlighting)](Content-Formatting#diagramfocus-field-highlighting)
 * [[PlantUML Server Configuration]]

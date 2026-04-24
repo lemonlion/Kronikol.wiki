@@ -152,6 +152,10 @@ services.AddSingleton<IProducer<string, string>>(sp =>
 | `TrackCommit` | `bool` | `false` | Whether to track commit operations |
 | `LogMessageKey` | `bool` | `true` | Whether to include the message key in diagram content |
 | `LogMessageValue` | `bool` | `true` | Whether to include the message value in diagram content |
+| `SetupVerbosity` | `KafkaTrackingVerbosity?` | `null` | Verbosity override for the Setup phase. See [[Phase-Aware Tracking]] |
+| `ActionVerbosity` | `KafkaTrackingVerbosity?` | `null` | Verbosity override for the Action phase. See [[Phase-Aware Tracking]] |
+| `TrackDuringSetup` | `bool` | `true` | When `false`, tracking is suppressed during Setup. See [[Phase-Aware Tracking]] |
+| `TrackDuringAction` | `bool` | `true` | When `false`, tracking is suppressed during Action. See [[Phase-Aware Tracking]] |
 
 ### Selective Tracking
 

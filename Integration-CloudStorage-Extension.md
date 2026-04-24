@@ -131,6 +131,21 @@ new CloudStorageTrackingMessageHandlerOptions
 }
 ```
 
+### `CloudStorageTrackingMessageHandlerOptions`
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `ServiceName` | `string` | `"CloudStorage"` | Display name in diagrams for the Cloud Storage service |
+| `CallingServiceName` | `string` | `"Caller"` | Calling service name in diagrams |
+| `Verbosity` | `CloudStorageTrackingVerbosity` | `Detailed` | Verbosity level (`Raw`, `Detailed`, `Summarised`) |
+| `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Required: provides test context for log correlation |
+| `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Optional — returns the current BDD step type (Given/When/Then) |
+| `ExcludedHeaders` | `HashSet<string>` | See above | Headers excluded from logging |
+| `SetupVerbosity` | `CloudStorageTrackingVerbosity?` | `null` | Verbosity override for the Setup phase. See [[Phase-Aware Tracking]] |
+| `ActionVerbosity` | `CloudStorageTrackingVerbosity?` | `null` | Verbosity override for the Action phase. See [[Phase-Aware Tracking]] |
+| `TrackDuringSetup` | `bool` | `true` | When `false`, tracking is suppressed during Setup. See [[Phase-Aware Tracking]] |
+| `TrackDuringAction` | `bool` | `true` | When `false`, tracking is suppressed during Action. See [[Phase-Aware Tracking]] |
+
 ## ITrackingComponent
 
 `CloudStorageTrackingMessageHandler` implements `ITrackingComponent` and auto-registers with `TrackingComponentRegistry` on construction. This provides:

@@ -127,6 +127,10 @@ var settings = new ElasticsearchClientSettings(new Uri("http://localhost:9200"))
 | `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Returns the current test's name and ID. **Required** — if `null`, operations are not logged |
 | `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Optional — returns the current BDD step type (Given/When/Then) |
 | `ExcludedOperations` | `HashSet<ElasticsearchOperation>` | `{ ClusterHealth, CatApis }` | Operations to skip logging. Health checks and cat APIs are excluded by default to reduce noise |
+| `SetupVerbosity` | `ElasticsearchTrackingVerbosity?` | `null` | Verbosity override for the Setup phase. See [[Phase-Aware Tracking]] |
+| `ActionVerbosity` | `ElasticsearchTrackingVerbosity?` | `null` | Verbosity override for the Action phase. See [[Phase-Aware Tracking]] |
+| `TrackDuringSetup` | `bool` | `true` | When `false`, tracking is suppressed during Setup. See [[Phase-Aware Tracking]] |
+| `TrackDuringAction` | `bool` | `true` | When `false`, tracking is suppressed during Action. See [[Phase-Aware Tracking]] |
 
 ### Customizing Excluded Operations
 
