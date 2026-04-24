@@ -283,30 +283,7 @@ Failed scenarios now have enhanced error visualization:
 
 ---
 
-## 13. Category Filtering
-
-Tag tests with `@category:` prefixes and filter by category in the report toolbar.
-
-![Category filtering demo showing Smoke category selection, filtered results, AND/OR toggle, multi-category selection, and clear](images/whats-new-feature14-categories.gif)
-
-```gherkin
-@category:Smoke
-@category:Payments
-Feature: Payment Processing
-```
-
-```csharp
-[Category("Smoke")]  // NUnit
-[Trait("Category", "Payments")]  // xUnit
-```
-
-Categories appear as toggle buttons in the filtering toolbar with OR/All modes.
-
-> **Use case:** Your QA team tags BVT tests as `@category:Smoke`. Before a release, they open the report, click `Smoke` in the category filter, and verify all smoke tests pass — in 2 seconds, without scrolling through hundreds of non-smoke scenarios.
-
----
-
-## 14. Browser-Side PlantUML Rendering (Default)
+## 13. Browser-Side PlantUML Rendering (Default)
 
 Diagrams are now rendered **client-side in the browser** by default using the official PlantUML TeaVM JavaScript engine. This means:
 
@@ -321,7 +298,7 @@ The old server-side rendering is still available via `PlantUmlRendering.Server`.
 
 ---
 
-## 15. Broad Framework Support
+## 14. Broad Framework Support
 
 2.0 supports **6 test frameworks** and **3 BDD frameworks** — all generating the same rich report:
 
@@ -352,7 +329,7 @@ The old server-side rendering is still available via `PlantUmlRendering.Server`.
 
 ---
 
-## 16. Scenario Timeline
+## 15. Scenario Timeline
 
 A new "Scenario Timeline" button in the toolbar opens a visual timeline showing when each scenario started and ended, how long it took, and whether it ran in parallel with other scenarios.
 
@@ -362,7 +339,7 @@ A new "Scenario Timeline" button in the toolbar opens a visual timeline showing 
 
 ---
 
-## 17. Export Filtered HTML & CSV
+## 16. Export Filtered HTML & CSV
 
 After applying filters (e.g. `Failed` + `Payment API`), export the filtered view:
 
