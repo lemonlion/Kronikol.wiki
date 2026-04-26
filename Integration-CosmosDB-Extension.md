@@ -76,6 +76,8 @@ In **Summarised** mode, `Other` operations (SDK metadata) are silently skipped.
 
 ## Setup
 
+> **Which `TestContext`?** The examples below use **xUnit v3's** `Xunit.TestContext` — it's ambient, so `TestContext.Current` is always available during test execution with no extra setup. If you're using a different framework (xUnit v2, NUnit, MSTest, TUnit, LightBDD), see [`CurrentTestInfoFetcher` by Framework](#currenttestinfofetcher-by-framework) below for the equivalent snippet.
+
 ### Option A: With CosmosDB.InMemoryEmulator — DI (recommended)
 
 If you use [CosmosDB.InMemoryEmulator](https://github.com/lemonlion/CosmosDB.InMemoryEmulator) with the `UseInMemoryCosmosDB()` DI extension, use `WithHttpMessageHandlerWrapper` to insert the tracking handler:
@@ -95,6 +97,8 @@ builder.ConfigureTestServices(services =>
                     ServiceName = "CosmosDB",
                     CallingServiceName = "My API",
                     Verbosity = CosmosTrackingVerbosity.Detailed,
+                    // xUnit v3: Xunit.TestContext — ambient, always available during test execution
+                    // For other frameworks, see 'CurrentTestInfoFetcher by Framework' below
                     CurrentTestInfoFetcher = () =>
                     {
                         var test = TestContext.Current.Test;
@@ -261,6 +265,9 @@ new CosmosTrackingMessageHandlerOptions
 The `CurrentTestInfoFetcher` delegate must return the current test's name and unique ID. How you obtain this depends on your test framework:
 
 **xUnit v3:**
+
+`TestContext` here is `Xunit.TestContext` — it's ambient in xUnit v3, so `TestContext.Current` is always available during test execution without any constructor injection or attribute. It's `null` only outside test execution (e.g. during app startup).
+
 ```csharp
 CurrentTestInfoFetcher = () =>
 {
@@ -281,6 +288,9 @@ CurrentTestInfoFetcher = () => XUnit2TestTrackingContext.GetCurrentTestInfo()
 ```
 
 **NUnit:**
+
+`TestContext` here is `NUnit.Framework.TestContext`.
+
 ```csharp
 CurrentTestInfoFetcher = () =>
 {
@@ -296,6 +306,31 @@ CurrentTestInfoFetcher = () =>
     var ctx = ScenarioExecutionContext.CurrentScenario;
     return (ctx.Info.Name.ToString(), ctx.Info.RuntimeId);
 }
+```
+
+**TUnit:**
+
+`TestContext` here is `TUnit.Core.TestContext`.
+
+```csharp
+CurrentTestInfoFetcher = () =>
+{
+    var ctx = TestContext.Current!;
+    return (ctx.Metadata.DisplayName, ctx.Id);
+}
+```
+
+**MSTest:**
+
+MSTest injects `TestContext` as a property on the test class (`Microsoft.VisualStudio.TestTools.UnitTesting.TestContext`). You'll need to capture it so the delegate can access it:
+
+```csharp
+// In your test class:
+public TestContext TestContext { get; set; }
+
+// Then in setup:
+CurrentTestInfoFetcher = () =>
+    (TestContext.TestName!, TestContext.FullyQualifiedTestClassName + "." + TestContext.TestName)
 ```
 
 ---
