@@ -12,28 +12,84 @@ dotnet add package TestTrackingDiagrams.Extensions.Grpc
 
 ## Quick Start
 
-```csharp
-using Grpc.Net.Client;
-using TestTrackingDiagrams.Extensions.Grpc;
+### What your production code looks like
 
-var channel = GrpcChannel.ForAddress("https://localhost:5001");
-var invoker = channel.WithTestTracking(new GrpcTrackingOptions
+Your production code creates gRPC clients normally — no tracking code here:
+
+```csharp
+// Program.cs / Startup.cs — register gRPC clients via DI
+services.AddSingleton(sp =>
+{
+    var channel = GrpcChannel.ForAddress("https://greeter-service:5001");
+    return new Greeter.GreeterClient(channel);
+});
+
+// Or using the gRPC client factory:
+services.AddGrpcClient<Greeter.GreeterClient>(o =>
+{
+    o.Address = new Uri("https://greeter-service:5001");
+});
+```
+
+```csharp
+// GreetingService.cs — uses the client via DI (no tracking awareness)
+public class GreetingService
+{
+    private readonly Greeter.GreeterClient _greeterClient;
+
+    public GreetingService(Greeter.GreeterClient greeterClient)
+    {
+        _greeterClient = greeterClient;
+    }
+
+    public async Task<string> GetGreeting(string name)
+    {
+        var reply = await _greeterClient.SayHelloAsync(new HelloRequest { Name = name });
+        return reply.Message;
+    }
+}
+```
+
+### Adding tracking in your tests
+
+In your test setup, replace the production gRPC client registration with a tracked version. The `WithTestTracking` extension wraps the channel with a `GrpcTrackingInterceptor` that records all gRPC calls for sequence diagrams:
+
+```csharp
+// TestSetupHooks.cs or WebApplicationFactory setup
+builder.ConfigureTestServices(services =>
+{
+    // Replace the production client with a tracked one
+    services.AddSingleton(sp =>
+    {
+        var channel = GrpcChannel.ForAddress("https://localhost:5001");
+        var invoker = channel.WithTestTracking(new GrpcTrackingOptions
+        {
+            ServiceName = "GreeterService",
+            CallingServiceName = "MyApi",
+            Verbosity = GrpcTrackingVerbosity.Detailed,
+            CurrentTestInfoFetcher = () => (TestContext.CurrentTestName, TestContext.CurrentTestId)
+        });
+        return new Greeter.GreeterClient(invoker);
+    });
+});
+```
+
+Or use the interceptor directly if you prefer:
+
+```csharp
+var interceptor = new GrpcTrackingInterceptor(new GrpcTrackingOptions
 {
     ServiceName = "GreeterService",
     CallingServiceName = "MyApi",
-    Verbosity = GrpcTrackingVerbosity.Detailed,
     CurrentTestInfoFetcher = () => (TestContext.CurrentTestName, TestContext.CurrentTestId)
 });
 
+var channel = GrpcChannel.ForAddress("https://localhost:5001");
+var invoker = channel.Intercept(interceptor);
 var client = new Greeter.GreeterClient(invoker);
 ```
 
-Or using the interceptor directly:
-
-```csharp
-var invoker = channel.Intercept(new GrpcTrackingInterceptor(options));
-var client = new Greeter.GreeterClient(invoker);
-```
+> **Key point:** Your production code (controllers, services, etc.) stays unchanged. The only difference is _how_ the gRPC client is constructed — tests wrap the channel with the tracking interceptor via DI replacement.
 
 ## How It Works
 
