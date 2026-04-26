@@ -70,6 +70,8 @@ services.TrackMediatorForDiagrams(new MediatorTrackingOptions
 | `LogMode` | `TrackingLogMode` | `Immediate` | `Immediate` for test-thread calls; `Deferred` for SUT-thread calls |
 | `CurrentTestInfoFetcher` | `Func<(string, string)>?` | `null` | Provides current test name and ID. Required for `Immediate` mode. |
 | `SerializerOptions` | `TrackingSerializerOptions?` | `null` | Controls serialisation of command/query objects and results |
+
+> **v2.23.0+ Auto-Resolution:** `TrackMediatorForDiagrams` automatically resolves `IHttpContextAccessor` from DI (if available) and passes it to the underlying `TrackingProxy<IMediator>`. This enables dual-resolution of test identity — HTTP headers are tried first, then `CurrentTestInfoFetcher`. No explicit parameter needed. See [[HTTP Tracking Setup#Dual-Resolution Test Identity (v2.23.0+)]] for details.
 | `TrackDuringSetup` | `bool` | `true` | When `false`, tracking is suppressed during Setup. See [[Phase-Aware Tracking]] |
 | `TrackDuringAction` | `bool` | `true` | When `false`, tracking is suppressed during Action. See [[Phase-Aware Tracking]] |
 

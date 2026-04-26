@@ -170,6 +170,8 @@ transaction.Commit(); // Logged as "Commit"
 | `ExcludedOperations` | `HashSet<DapperOperation>` | `[]` | Operations to skip logging for (e.g., exclude `BeginTransaction`/`Commit`) |
 | `SetupVerbosity` | `DapperTrackingVerbosity?` | `null` | Verbosity override for the Setup phase. See [[Phase-Aware Tracking]] |
 | `ActionVerbosity` | `DapperTrackingVerbosity?` | `null` | Verbosity override for the Action phase. See [[Phase-Aware Tracking]] |
+
+> **v2.23.0+ Dual-Resolution:** `TrackingDbConnection` accepts an optional `IHttpContextAccessor? httpContextAccessor` constructor parameter for resolving test identity from HTTP request headers when running inside the SUT's request pipeline. See [[HTTP Tracking Setup#Dual-Resolution Test Identity (v2.23.0+)]] for details.
 | `TrackDuringSetup` | `bool` | `true` | When `false`, tracking is suppressed during Setup. See [[Phase-Aware Tracking]] |
 | `TrackDuringAction` | `bool` | `true` | When `false`, tracking is suppressed during Action. See [[Phase-Aware Tracking]] |
 

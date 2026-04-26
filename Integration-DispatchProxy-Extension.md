@@ -78,6 +78,8 @@ services.ReplaceWithTracked<TService>(
 | `LogMode` | `TrackingLogMode` | `Immediate` | `Immediate` logs via `RequestResponseLogger.LogPair()`. `Deferred` queues via `PendingRequestResponseLogs` for cross-thread scenarios. |
 | `CurrentTestInfoFetcher` | `Func<(string, string)>?` | `null` | Provides the current test name and ID. Required for `Immediate` mode. For `Deferred` mode, the `DeferredLogFlushHandler` supplies test info at flush time. |
 
+> **v2.23.0+ Dual-Resolution:** `TrackingProxyOptions` has a new `HttpContextAccessor` property (`IHttpContextAccessor?`). When set, the proxy resolves test identity from HTTP request headers first, then falls back to `CurrentTestInfoFetcher`. The MediatR extension auto-resolves this from DI. See [[HTTP Tracking Setup#Dual-Resolution Test Identity (v2.23.0+)]] for details.
+
 ---
 
 ## Log Modes

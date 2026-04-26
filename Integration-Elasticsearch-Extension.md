@@ -126,6 +126,10 @@ var settings = new ElasticsearchClientSettings(new Uri("http://localhost:9200"))
 | `Verbosity` | `ElasticsearchTrackingVerbosity` | `Detailed` | Controls how much detail appears in the diagram (`Raw`, `Detailed`, `Summarised`) |
 | `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Returns the current test's name and ID. **Required** — if `null`, operations are not logged |
 | `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Optional — returns the current BDD step type (Given/When/Then) |
+
+> **v2.23.0+ Dual-Resolution:** `ElasticsearchTrackingCallbackHandler` accepts an optional `IHttpContextAccessor? httpContextAccessor` constructor parameter for resolving test identity from HTTP request headers when running inside the SUT's request pipeline. See [[HTTP Tracking Setup#Dual-Resolution Test Identity (v2.23.0+)]] for details.
+
+> **v2.23.0+ Dual-Resolution:** `ElasticsearchTrackingCallbackHandler` accepts an optional `IHttpContextAccessor? httpContextAccessor` constructor parameter for resolving test identity from HTTP request headers when running inside the SUT's request pipeline. See [[HTTP Tracking Setup#Dual-Resolution Test Identity (v2.23.0+)]] for details.
 | `ExcludedOperations` | `HashSet<ElasticsearchOperation>` | `{ ClusterHealth, CatApis }` | Operations to skip logging. Health checks and cat APIs are excluded by default to reduce noise |
 | `SetupVerbosity` | `ElasticsearchTrackingVerbosity?` | `null` | Verbosity override for the Setup phase. See [[Phase-Aware Tracking]] |
 | `ActionVerbosity` | `ElasticsearchTrackingVerbosity?` | `null` | Verbosity override for the Action phase. See [[Phase-Aware Tracking]] |
