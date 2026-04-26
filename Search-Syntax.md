@@ -6,10 +6,16 @@ The report search bar supports a powerful query language for filtering scenarios
 
 ## Basic Text Search
 
-Type any word to filter scenarios by name, step text, error messages, and diagram source.
+Type any word to filter scenarios by **feature name**, **feature description**, **scenario name**, **step text**, **error messages**, **tags** (categories/labels), and **diagram source**.
 
 ```
 order
+```
+
+You can also search by feature name to find all scenarios in a feature:
+
+```
+Pancakes Creation
 ```
 
 Multiple words are treated as implicit AND — all words must appear:

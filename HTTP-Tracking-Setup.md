@@ -129,3 +129,107 @@ HttpClient client = factory.CreateDefaultClient(trackingHandler, new MyBackgroun
 > **Ordering:** The tracking handler is always placed **first** (outermost) so it captures the full request/response including any modifications made by subsequent handlers.
 
 For more complex handler chaining scenarios (named clients, typed clients, existing `DelegatingHandler` chains, `IHttpMessageHandlerBuilderFilter`, etc.), see [[Tracking Dependencies]] which covers 8 common patterns in detail.
+
+---
+
+## Dual-Resolution Test Identity (v2.23.0+)
+
+### The Problem
+
+When your SUT processes a request inside `WebApplicationFactory`, the code runs on the server's thread pool — **not** on the test thread. This means `AsyncLocal<T>`-based test context (used by xUnit, NUnit, LightBDD, ReqNRoll, etc.) is **not available** inside the SUT's request pipeline.
+
+This affects all tracking extensions that run inside the pipeline. For example, if your API produces a Kafka message, writes to Cosmos DB, or logs to Redis as part of handling a request, the extension's `CurrentTestInfoFetcher` delegate will either:
+
+- Return `("Unknown", "unknown")` (if you wrote a null-safe fallback)
+- Throw an exception (caught internally, so tests still pass — but the operation is logged with no test identity and won't appear in diagrams)
+
+The standard HTTP tracking (`TestTrackingMessageHandler`) never had this problem because it propagates test identity via **HTTP headers** (`X-TTD-TestName`, `X-TTD-TestId`) on the incoming request. But non-HTTP extensions (Kafka, Cosmos DB, Redis, EF Core, Service Bus, etc.) had no way to read those headers — until now.
+
+### The Solution
+
+Starting in **v2.23.0**, all 22 tracking extensions accept an optional `IHttpContextAccessor? httpContextAccessor` parameter in their constructors. When provided, the extension uses **dual-resolution** to determine the current test identity:
+
+1. **Try HTTP headers first** — If an `HttpContext` is available (meaning the code is running inside a request pipeline), read `X-TTD-TestName` and `X-TTD-TestId` from the request headers
+2. **Fall back to the delegate** — If no `HttpContext` is available (e.g. the code is running directly on the test thread), use `CurrentTestInfoFetcher` as before
+
+This is fully **backward-compatible**. The `httpContextAccessor` parameter defaults to `null`, and all existing code continues to work unchanged.
+
+### How to Use It
+
+Pass `IHttpContextAccessor` when constructing any extension tracker inside `ConfigureTestServices`:
+
+```csharp
+builder.ConfigureTestServices(services =>
+{
+    // Register IHttpContextAccessor if not already registered
+    services.AddHttpContextAccessor();
+
+    // Kafka example
+    services.AddSingleton(sp =>
+    {
+        var options = new KafkaTrackingOptions
+        {
+            ServiceName = "Kafka",
+            CallingServiceName = "My API",
+            CurrentTestInfoFetcher = () =>
+            {
+                var test = TestContext.Current.Test;
+                return test is not null
+                    ? (test.TestDisplayName, test.UniqueID)
+                    : ("Unknown", "unknown");
+            }
+        };
+        return new KafkaTracker(
+            options,
+            httpContextAccessor: sp.GetRequiredService<IHttpContextAccessor>());
+    });
+
+    // CosmosDB example
+    services.UseInMemoryCosmosDB(options => options
+        .WithHttpMessageHandlerWrapper((fakeHandler, sp) =>
+            new CosmosTrackingMessageHandler(
+                new CosmosTrackingMessageHandlerOptions
+                {
+                    ServiceName = "CosmosDB",
+                    CallingServiceName = "My API",
+                    CurrentTestInfoFetcher = () => /* ... */
+                },
+                fakeHandler,
+                httpContextAccessor: sp.GetService<IHttpContextAccessor>())));
+});
+```
+
+### MediatR Auto-Resolution
+
+The MediatR extension (`TrackMediatorForDiagrams`) **automatically resolves** `IHttpContextAccessor` from DI — no explicit parameter needed. If `IHttpContextAccessor` is available in DI (e.g. via `AddHttpContextAccessor()` or `TrackDependenciesForDiagrams()`), it is automatically passed to the underlying `TrackingProxy<IMediator>`.
+
+### When Do You Need This?
+
+You need to pass `IHttpContextAccessor` if **all** of these are true:
+
+1. Your extension tracker runs **inside the SUT's request pipeline** (not on the test thread)
+2. The SUT is hosted via `WebApplicationFactory` (in-process)
+3. You're using `CreateTestTrackingClient()` or manually adding `TestTrackingMessageHandler` on the test-to-SUT client (which propagates the headers)
+
+If your extension only runs on the test thread (e.g. in `[BeforeScenario]` / `[AfterScenario]` hooks, or in step definitions that call the SDK directly without going through the SUT), the delegate alone is sufficient.
+
+### How It Works Internally
+
+All extensions delegate to `TestInfoResolver.Resolve(httpContextAccessor, currentTestInfoFetcher)` which:
+
+1. Checks if `httpContextAccessor?.HttpContext?.Request` has `X-TTD-TestName` and `X-TTD-TestId` headers
+2. If both headers are present and non-empty, returns them
+3. Otherwise, invokes the `CurrentTestInfoFetcher` delegate (with exception handling)
+4. If the delegate also fails or is null, returns `null` (operation is not logged)
+
+### Extensions Supporting Dual-Resolution
+
+All 22 tracking extensions support the optional `IHttpContextAccessor` parameter as of v2.23.0:
+
+| Category | Extensions |
+|---|---|
+| **Messaging** | Kafka, ServiceBus, EventHubs, EventBridge, SQS, SNS, MassTransit, PubSub, StorageQueues |
+| **Databases** | CosmosDB, MongoDB, DynamoDB, Redis, EF Core (Dapper), BigQuery, Elasticsearch |
+| **Storage** | BlobStorage, S3, CloudStorage |
+| **RPC** | gRPC |
+| **Proxy-based** | DispatchProxy (`TrackingProxyOptions.HttpContextAccessor`), MediatR (auto-resolved) |
