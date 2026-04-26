@@ -71,6 +71,7 @@ Not all dependencies use `IHttpClientFactory`. For dependencies with their own H
 
 - **Azure Cosmos DB SDK** — Uses its own `HttpClient` internally. Use `TestTrackingDiagrams.Extensions.CosmosDB` which provides `CosmosTrackingMessageHandler`. See [[Integration CosmosDB Extension]].
 - **EF Core / Relational databases** — EF Core uses ADO.NET `DbCommand` internally, not `HttpClient`. Use `TestTrackingDiagrams.Extensions.EfCore.Relational` which provides `SqlTrackingInterceptor` — a `DbCommandInterceptor` that classifies SQL operations and shows them as `Select: /ordersdb/Users`, `Insert: /ordersdb/Orders`, etc. Works with SQL Server, PostgreSQL, MySQL, SQLite, Oracle, and Spanner. See [[Integration EF Core Relational Extension]].
+- **gRPC services** — gRPC clients use `GrpcChannel`, not `IHttpClientFactory`. Use `TestTrackingDiagrams.Extensions.Grpc` which provides `GrpcTrackingInterceptor` for outgoing calls and `GrpcTrackingChannel.Create()` for incoming (test → SUT) calls. Produces protobuf-aware labels like `SayHello: grpc:///greet.Greeter/SayHello` instead of raw HTTP/2 binary traffic. See [[Integration Grpc Extension]].
 - **Non-HTTP interactions** (Kafka, Service Bus, etc.) — Use `MessageTracker`. See [[Event & Message Tracking|Event-Annotations]].
 
 ## Creating a Tracking Client

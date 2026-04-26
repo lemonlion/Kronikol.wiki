@@ -345,7 +345,7 @@ scvApi --> caller: Responded       ← no status code
 | EventGrid / Azure Service Bus notification | `MessageTracker` | Asynchronous messaging, not request/response HTTP |
 | Synchronous SDK fake (Blob Storage, Key Vault, etc.) | `RequestResponseLogger.Log()` | No HTTP pipeline; creates standard call-and-return arrows. See [[Tracking Custom Dependencies]] |
 | Webhook (your SUT sends an HTTP call to a callback URL) | `TestTrackingMessageHandler` | It's still HTTP — track it properly through the pipeline |
-| gRPC (over HTTP/2) | `TestTrackingMessageHandler` | gRPC uses HTTP/2 transport — track the HTTP layer |
+| gRPC (over HTTP/2) | `GrpcTrackingInterceptor` / `GrpcTrackingChannel.Create()` | Pre-built extension; deserializes protobuf, classifies operations, produces `grpc://` URIs. See [[Integration Grpc Extension]] |
 
 ### Common Mistake: Wrapping Mocks with MessageTracker
 
