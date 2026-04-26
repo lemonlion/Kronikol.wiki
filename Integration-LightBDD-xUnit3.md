@@ -94,11 +94,8 @@ public class ConfiguredLightBddScope : LightBddScope
 {
     protected override void OnConfigure(LightBddConfiguration configuration)
     {
-        var testAssembly = Assembly.GetAssembly(typeof(ConfiguredLightBddScope))!;
-
         // Wire up TestTrackingDiagrams report generation into LightBDD's report pipeline
         configuration.ReportWritersConfiguration().CreateStandardReportsWithDiagrams(
-            testAssembly,
             new ReportConfigurationOptions
             {
                 SpecificationsTitle = "My API Specifications"
