@@ -91,6 +91,79 @@ var client = new Greeter.GreeterClient(invoker);
 
 > **Key point:** Your production code (controllers, services, etc.) stays unchanged. The only difference is _how_ the gRPC client is constructed — tests wrap the channel with the tracking interceptor via DI replacement.
 
+## Tracking Incoming gRPC Calls (Test → SUT)
+
+If your SUT **exposes** a gRPC service (i.e. the test calls the SUT via gRPC), you can get rich gRPC-aware diagrams for the incoming leg too — with protobuf message deserialization, operation classification, and `grpc://` URIs. Without this, incoming gRPC calls would appear as raw HTTP/2 `POST` requests with binary bodies.
+
+Use `GrpcTrackingChannel.Create()` to build a tracked `CallInvoker` from the test server's handler:
+
+```csharp
+using TestTrackingDiagrams.Extensions.Grpc;
+
+// In your test setup (e.g. constructor, [BeforeScenario], etc.)
+var invoker = GrpcTrackingChannel.Create(
+    factory.Server.CreateHandler(),
+    factory.Server.BaseAddress,
+    new GrpcTrackingOptions
+    {
+        ServiceName = "My API",
+        CallingServiceName = "Test",
+        Verbosity = GrpcTrackingVerbosity.Detailed,
+        CurrentTestInfoFetcher = () =>
+        {
+            var test = TestContext.Current.Test;
+            return test is not null
+                ? (test.TestDisplayName, test.UniqueID)
+                : ("Unknown", "unknown");
+        }
+    });
+
+// Create your typed gRPC client from the tracked invoker
+var client = new Greeter.GreeterClient(invoker);
+```
+
+If you need to dispose the underlying `GrpcChannel` cleanly (e.g. in `[AfterScenario]`), use `CreateWithChannel`:
+
+```csharp
+var (invoker, channel) = GrpcTrackingChannel.CreateWithChannel(
+    factory.Server.CreateHandler(),
+    factory.Server.BaseAddress,
+    new GrpcTrackingOptions
+    {
+        ServiceName = "My API",
+        CallingServiceName = "Test",
+        CurrentTestInfoFetcher = () => (TestContext.Current.Test!.TestDisplayName, TestContext.Current.Test!.UniqueID)
+    });
+
+var client = new Greeter.GreeterClient(invoker);
+
+// Later, in cleanup:
+channel.Dispose();
+```
+
+There's also an extension method on `HttpMessageHandler` for terser syntax:
+
+```csharp
+var invoker = factory.Server.CreateHandler()
+    .AsGrpcTrackingCallInvoker(factory.Server.BaseAddress, grpcOptions);
+```
+
+### What you get vs raw HTTP tracking
+
+| Aspect | Without gRPC extension | With `GrpcTrackingChannel.Create()` |
+|---|---|---|
+| **Label** | `POST` | `SayHello` or `StreamOrders (server-stream)` |
+| **URI** | `http://localhost/greet.Greeter/SayHello` | `grpc:///greet.Greeter/SayHello` |
+| **Request body** | Binary protobuf (unreadable) | JSON-formatted protobuf fields |
+| **Response body** | Binary protobuf | JSON-formatted protobuf fields |
+| **Operation type** | None | `UnaryCall`, `ServerStreamingCall`, etc. |
+| **Status mapping** | HTTP/2 status | gRPC `StatusCode` → HTTP mapping |
+| **Dependency colour** | HTTP (blue) | gRPC (uses `DependencyCategory: "gRPC"`) |
+
+> **Important:** Do not also wrap the underlying HTTP handler with `TestTrackingMessageHandler` or `CreateTestTrackingClient()` for gRPC calls — this would produce duplicate diagram entries (one from the HTTP layer, one from the gRPC interceptor). Use `GrpcTrackingChannel.Create()` **instead of**, not in addition to, HTTP tracking for the gRPC test client.
+
+> **Tip:** If your test project makes _both_ HTTP and gRPC calls to the SUT, use `CreateTestTrackingClient()` for the HTTP client and `GrpcTrackingChannel.Create()` for the gRPC client. They log to the same `RequestResponseLogger` and will appear together in the same diagram.
+
 ## How It Works
 
 `GrpcTrackingInterceptor` extends `Grpc.Core.Interceptors.Interceptor`, overriding all five call types:
@@ -200,7 +273,6 @@ new GrpcTrackingOptions
 
 > **v2.23.0+ Dual-Resolution:** `GrpcTrackingInterceptor` accepts an optional `IHttpContextAccessor? httpContextAccessor` constructor parameter for resolving test identity from HTTP request headers when running inside the SUT's request pipeline. See [[HTTP Tracking Setup#Dual-Resolution Test Identity (v2.23.0+)]] for details.
 
-> **v2.23.0+ Dual-Resolution:** `GrpcTrackingInterceptor` accepts an optional `IHttpContextAccessor? httpContextAccessor` constructor parameter for resolving test identity from HTTP request headers when running inside the SUT's request pipeline. See [[HTTP Tracking Setup#Dual-Resolution Test Identity (v2.23.0+)]] for details.
 | `UseProtoServiceNameInDiagram` | `bool` | `false` | Use proto service name instead of `ServiceName` |
 | `SetupVerbosity` | `GrpcTrackingVerbosity?` | `null` | Verbosity override for the Setup phase. See [[Phase-Aware Tracking]] |
 | `ActionVerbosity` | `GrpcTrackingVerbosity?` | `null` | Verbosity override for the Action phase. See [[Phase-Aware Tracking]] |
