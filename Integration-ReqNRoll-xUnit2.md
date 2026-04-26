@@ -50,10 +50,10 @@ Add the following packages to your test project:
 
 ```bash
 dotnet add package TestTrackingDiagrams.ReqNRoll.xUnit2
-dotnet add package Reqnroll --version 3.3.3
-dotnet add package Reqnroll.xUnit --version 3.3.3
+dotnet add package Reqnroll --version 3.3.4
+dotnet add package Reqnroll.xUnit --version 3.3.4
 dotnet add package xunit --version 2.9.3
-dotnet add package xunit.runner.visualstudio --version 2.8.2
+dotnet add package xunit.runner.visualstudio --version 3.1.5
 dotnet add package Microsoft.AspNetCore.Mvc.Testing
 dotnet add package Microsoft.NET.Test.Sdk
 ```
@@ -62,13 +62,13 @@ Your `<ItemGroup>` should look like this:
 
 ```xml
 <ItemGroup>
-    <PackageReference Include="TestTrackingDiagrams.ReqNRoll.xUnit2" Version="1.23.9" />
-    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="8.0.12" />
-    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
-    <PackageReference Include="Reqnroll" Version="3.3.3" />
-    <PackageReference Include="Reqnroll.xUnit" Version="3.3.3" />
+    <PackageReference Include="TestTrackingDiagrams.ReqNRoll.xUnit2" Version="2.22.32" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.5" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.3.0" />
+    <PackageReference Include="Reqnroll" Version="3.3.4" />
+    <PackageReference Include="Reqnroll.xUnit" Version="3.3.4" />
     <PackageReference Include="xunit" Version="2.9.3" />
-    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2">
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5">
         <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
         <PrivateAssets>all</PrivateAssets>
     </PackageReference>
