@@ -333,6 +333,19 @@ CurrentTestInfoFetcher = () =>
     (TestContext.TestName!, TestContext.FullyQualifiedTestClassName + "." + TestContext.TestName)
 ```
 
+**ReqNRoll:**
+
+ReqNRoll users don't need to set `CurrentTestInfoFetcher` manually — the library's `[BeforeScenario]` hook sets it automatically via `ReqNRollTestContext`. Just use the built-in context:
+
+```csharp
+using TestTrackingDiagrams.ReqNRoll;
+
+CurrentTestInfoFetcher = () => ReqNRollTestContext.CurrentTestInfo
+    ?? ("Unknown", "unknown")
+```
+
+> **Note:** If you're already using `ReqNRollTestTrackingMessageHandlerOptions` for your main HTTP tracking, `CurrentTestInfoFetcher` is wired automatically — you only need the snippet above for standalone extensions like CosmosDB that use their own options class.
+
 ---
 
 ## Extension Methods
