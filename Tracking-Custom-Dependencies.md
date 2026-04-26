@@ -15,6 +15,7 @@ TestTrackingDiagrams provides several tracking APIs, each suited to a different 
 | Any interface-based dependency (SDK fakes, gateways) | `TrackingProxy<T>` / `ReplaceWithTracked<T>()` | Zero-code tracking via DispatchProxy; see [[Integration DispatchProxy Extension]] |
 | MediatR / CQRS handlers | `TrackMediatorForDiagrams()` | **Optional.** In-process dispatch — not needed for most projects. Only use when you want CQRS commands/queries as separate diagram arrows. See [[Integration MediatR Extension]] |
 | An async message broker (Service Bus, Kafka, RabbitMQ) | `MessageTracker` | Designed for fire-and-forget or pub/sub messaging; produces event-styled arrows |
+| An event published through an outbox pattern (e.g. EventGrid via Cosmos outbox) | `MessageTracker` with `UseHttpContextCorrelation = true` | Tracks the write inside the HTTP request context where test headers are available; see [Tracking Outbox Event Publishing](#tracking-outbox-event-publishing) |
 | A synchronous dependency with no HTTP (Blob Storage, SDK fakes) | `RequestResponseLogger.LogPair()` or `Log()` | Creates synchronous call-and-return arrows in diagrams |
 
 Use `RequestResponseLogger.Log()` when your dependency is faked at the SDK level (e.g. overriding `BlobClient` virtual methods) and there is no HTTP pipeline to intercept. This is the same API that `CosmosTrackingMessageHandler` uses internally.
@@ -298,6 +299,92 @@ RequestResponseLogger.Log(new RequestResponseLog(
 ### Thread Safety
 
 `RequestResponseLogger.Log()` uses a `ConcurrentQueue<T>` internally and is safe to call from multiple threads simultaneously.
+
+---
+
+## Tracking Outbox Event Publishing
+
+Many services publish events through an **outbox pattern** rather than calling an event broker directly during request processing. The typical flow is:
+
+1. **During the HTTP request** — the service writes a business document and an outbox message atomically (e.g. Cosmos DB transactional batch)
+2. **A background service** picks up pending outbox messages and dispatches them to the event broker (EventGrid, Kafka, SNS, etc.)
+
+This creates a tracking challenge: the background service (`OutboxProcessor`, `IHostedService`) runs outside any HTTP request context, so `IHttpContextAccessor.HttpContext` is `null` and test identity headers are unavailable. If you wrap the dispatcher, tracking silently fails.
+
+**The solution:** Track at the outbox **write** point (step 1), not the dispatch point (step 2). During the HTTP request, `HttpContext` is available and test identity headers are present.
+
+### Step 1: Register MessageTracker with UseHttpContextCorrelation
+
+This is the key setting — it tells `MessageTracker` to read test identity from the HTTP request headers propagated by `TestTrackingMessageHandler`, falling back to `CurrentTestInfoFetcher` when `HttpContext` is unavailable:
+
+```csharp
+builder.ConfigureTestServices(services =>
+{
+    services.TrackDependenciesForDiagrams(new XUnitTestTrackingMessageHandlerOptions { ... });
+
+    services.TrackMessagesForDiagrams(new MessageTrackerOptions
+    {
+        CallingServiceName = "My API",
+        ServiceName = "Event Grid",
+        UseHttpContextCorrelation = true,
+        CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
+    });
+});
+```
+
+### Step 2: Create an IOutboxWriter Decorator
+
+Create a decorator that wraps your `IOutboxWriter` (or equivalent) and calls `MessageTracker.TrackSendEvent()` when an event-bound message is written:
+
+```csharp
+public class TrackedOutboxWriter(IOutboxWriter inner, MessageTracker tracker) : IOutboxWriter
+{
+    public async Task WriteAsync<TDocument, TEvent>(
+        TDocument document, TEvent @event,
+        string partitionKey, string destination,
+        CancellationToken cancellationToken = default)
+        where TDocument : class
+        where TEvent : class
+    {
+        await inner.WriteAsync(document, @event, partitionKey, destination, cancellationToken);
+
+        // Only track writes destined for EventGrid (skip if your outbox
+        // dispatches to multiple destinations and you only want some tracked)
+        if (string.Equals(destination, "EventGrid", StringComparison.OrdinalIgnoreCase))
+        {
+            tracker.TrackSendEvent(
+                protocol: "Publish (Event Grid)",
+                destinationName: "Event Grid",
+                destinationUri: new Uri($"eventgrid://topics/{typeof(TEvent).Name}"),
+                payload: @event);
+        }
+    }
+}
+```
+
+### Step 3: Register the Decorator
+
+```csharp
+builder.ConfigureTestServices(services =>
+{
+    // ... other setup ...
+
+    // Wrap IOutboxWriter with the tracking decorator
+    services.AddDecorator<IOutboxWriter>((sp, inner) =>
+        new TrackedOutboxWriter(inner, sp.GetRequiredService<MessageTracker>()));
+});
+```
+
+### Why This Works
+
+| Aspect | Explanation |
+|---|---|
+| **Test identity** | `UseHttpContextCorrelation = true` reads `X-TTD-TestName` / `X-TTD-TestId` headers from the current `HttpContext`, which are present because `TestTrackingMessageHandler` injected them when the test client sent the request. |
+| **Correct timing** | `IOutboxWriter.WriteAsync()` runs inside the HTTP request pipeline — `HttpContext` is guaranteed available. The background `OutboxProcessor` runs later with no `HttpContext`. |
+| **Event styling** | `MessageTracker` automatically marks entries with `RequestResponseMetaType.Event`, producing the light-blue event-styled diagram arrows. |
+| **Phase-aware** | If [[Phase-Aware Tracking]] is enabled, `MessageTracker` respects `TrackDuringSetup` / `TrackDuringAction` settings. |
+
+> **Common mistake:** Wrapping `IOutboxDispatcher` or `IEventPublisher<T>` instead of `IOutboxWriter`. If `IEventPublisher<T>` is never registered in DI (because the app uses the outbox pattern exclusively), the tracking decorator has nothing to wrap and silently does nothing. Similarly, `IOutboxDispatcher.DispatchAsync()` runs inside a `BackgroundService` where `HttpContext` is `null`.
 
 ---
 

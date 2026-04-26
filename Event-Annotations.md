@@ -12,6 +12,8 @@ This is useful for distinguishing **genuinely asynchronous or non-HTTP interacti
 
 The `MessageTracker` class makes it easy to log non-HTTP interactions — such as events, messages, or commands sent via Kafka, EventGrid, RabbitMQ, SNS, or any other transport — so they appear in the generated sequence diagrams alongside regular HTTP traffic.
 
+> **Outbox pattern?** If your service publishes events through an outbox (e.g. writing to Cosmos DB and dispatching via a background service), you need to track at the outbox **write** point — not the background dispatcher. See [[Tracking Custom Dependencies#tracking-outbox-event-publishing]] for a complete guide with `UseHttpContextCorrelation = true`.
+
 `MessageTracker` implements `ITrackingComponent`, so it automatically registers with the `TrackingComponentRegistry` and participates in [[unused-component diagnostics|Diagnostics-and-Debugging#unused-component-warnings]]. If you register a `MessageTracker` but no messages are tracked during a test, the report will flag it as unused.
 
 ### Registration (Recommended)
