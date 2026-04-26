@@ -86,7 +86,6 @@ internal class ConfiguredLightBddScopeAttribute : LightBddScopeAttribute
 
         // Wire up TestTrackingDiagrams report generation into LightBDD's report pipeline
         configuration.ReportWritersConfiguration().CreateStandardReportsWithDiagrams(
-            testAssembly,
             new ReportConfigurationOptions
             {
                 SpecificationsTitle = "My API Specifications"
