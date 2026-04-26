@@ -99,13 +99,7 @@ builder.ConfigureTestServices(services =>
                     Verbosity = CosmosTrackingVerbosity.Detailed,
                     // xUnit v3: Xunit.TestContext — ambient, always available during test execution
                     // For other frameworks, see 'CurrentTestInfoFetcher by Framework' below
-                    CurrentTestInfoFetcher = () =>
-                    {
-                        var test = TestContext.Current.Test;
-                        return test is not null
-                            ? (test.TestDisplayName, test.UniqueID)
-                            : ("Unknown", "unknown");
-                    }
+                    CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
                 },
                 fakeHandler)));
 });
@@ -129,13 +123,7 @@ var trackingOptions = new CosmosTrackingMessageHandlerOptions
     ServiceName = "CosmosDB",
     CallingServiceName = "My API",
     Verbosity = CosmosTrackingVerbosity.Detailed,
-    CurrentTestInfoFetcher = () =>
-    {
-        var test = TestContext.Current.Test;
-        return test is not null
-            ? (test.TestDisplayName, test.UniqueID)
-            : ("Unknown", "unknown");
-    }
+    CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
 };
 
 using var cosmos = InMemoryCosmos.Create("orders", "/customerId",
@@ -155,13 +143,7 @@ var trackingOptions = new CosmosTrackingMessageHandlerOptions
     ServiceName = "CosmosDB",
     CallingServiceName = "My API",
     Verbosity = CosmosTrackingVerbosity.Detailed,
-    CurrentTestInfoFetcher = () =>
-    {
-        var test = TestContext.Current.Test;
-        return test is not null
-            ? (test.TestDisplayName, test.UniqueID)
-            : ("Unknown", "unknown");
-    }
+    CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
 };
 
 using var cosmos = InMemoryCosmos.Builder()
@@ -197,13 +179,7 @@ var trackingOptions = new CosmosTrackingMessageHandlerOptions
     ServiceName = "CosmosDB",
     CallingServiceName = "My API",
     Verbosity = CosmosTrackingVerbosity.Detailed,
-    CurrentTestInfoFetcher = () =>
-    {
-        var test = TestContext.Current.Test;
-        return test is not null
-            ? (test.TestDisplayName, test.UniqueID)
-            : ("Unknown", "unknown");
-    }
+    CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
 };
 
 var clientOptions = new CosmosClientOptions();
@@ -271,13 +247,7 @@ The `CurrentTestInfoFetcher` delegate must return the current test's name and un
 `TestContext` here is `Xunit.TestContext` — it's ambient in xUnit v3, so `TestContext.Current` is always available during test execution without any constructor injection or attribute. It's `null` only outside test execution (e.g. during app startup).
 
 ```csharp
-CurrentTestInfoFetcher = () =>
-{
-    var test = TestContext.Current.Test;
-    return test is not null
-        ? (test.TestDisplayName, test.UniqueID)
-        : ("Unknown", "unknown");
-}
+CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
 ```
 
 > **Why the null guard?** `TestContext.Current.Test` is `null` when the Cosmos SDK makes HTTP calls outside of test execution (e.g. during startup, hosted service warm-up, or `CosmosClient` initialisation). Without the guard, projects with `<TreatWarningsAsErrors>true</TreatWarningsAsErrors>` will get CS8602. The tracking handler already handles a `null` fetcher result gracefully — it forwards the request without logging.
@@ -337,13 +307,12 @@ CurrentTestInfoFetcher = () =>
 
 **ReqNRoll:**
 
-ReqNRoll users don't need to set `CurrentTestInfoFetcher` manually — the library's `[BeforeScenario]` hook sets it automatically via `ReqNRollTestContext`. Just use the built-in context:
+ReqNRoll users don't need to set `CurrentTestInfoFetcher` manually — the library's `[BeforeScenario]` hook sets it automatically via `ReqNRollTestContext`. Just use the static fetcher:
 
 ```csharp
 using TestTrackingDiagrams.ReqNRoll;
 
-CurrentTestInfoFetcher = () => ReqNRollTestContext.CurrentTestInfo
-    ?? ("Unknown", "unknown")
+CurrentTestInfoFetcher = ReqNRollTestTrackingMessageHandlerOptions.TestInfoFetcher
 ```
 
 > **Note:** If you're already using `ReqNRollTestTrackingMessageHandlerOptions` for your main HTTP tracking, `CurrentTestInfoFetcher` is wired automatically — you only need the snippet above for standalone extensions like CosmosDB that use their own options class.

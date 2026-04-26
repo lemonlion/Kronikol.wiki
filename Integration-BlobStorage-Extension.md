@@ -83,13 +83,7 @@ var trackingOptions = new BlobTrackingMessageHandlerOptions
     ServiceName = "BlobStorage",
     CallingServiceName = "My API",
     Verbosity = BlobTrackingVerbosity.Detailed,
-    CurrentTestInfoFetcher = () =>
-    {
-        var test = TestContext.Current.Test;
-        return test is not null
-            ? (test.TestDisplayName, test.UniqueID)
-            : ("Unknown", "unknown");
-    }
+    CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
 };
 
 var clientOptions = new BlobClientOptions();
@@ -110,13 +104,7 @@ var trackingOptions = new BlobTrackingMessageHandlerOptions
     ServiceName = "BlobStorage",
     CallingServiceName = "My API",
     Verbosity = BlobTrackingVerbosity.Detailed,
-    CurrentTestInfoFetcher = () =>
-    {
-        var test = TestContext.Current.Test;
-        return test is not null
-            ? (test.TestDisplayName, test.UniqueID)
-            : ("Unknown", "unknown");
-    }
+    CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
 };
 
 var trackingHandler = new BlobTrackingMessageHandler(trackingOptions);
@@ -144,13 +132,7 @@ builder.ConfigureTestServices(services =>
             ServiceName = "BlobStorage",
             CallingServiceName = "My API",
             Verbosity = BlobTrackingVerbosity.Detailed,
-            CurrentTestInfoFetcher = () =>
-            {
-                var test = TestContext.Current.Test;
-                return test is not null
-                    ? (test.TestDisplayName, test.UniqueID)
-                    : ("Unknown", "unknown");
-            }
+            CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
         };
 
         var clientOptions = new BlobClientOptions();
@@ -211,13 +193,7 @@ The `CurrentTestInfoFetcher` delegate must return the current test's name and un
 
 **xUnit v3:**
 ```csharp
-CurrentTestInfoFetcher = () =>
-{
-    var test = TestContext.Current.Test;
-    return test is not null
-        ? (test.TestDisplayName, test.UniqueID)
-        : ("Unknown", "unknown");
-}
+CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
 ```
 
 **xUnit v2 (with TestTrackingDiagrams.xUnit2):**
@@ -229,11 +205,7 @@ CurrentTestInfoFetcher = () => XUnit2TestTrackingContext.GetCurrentTestInfo()
 
 **NUnit:**
 ```csharp
-CurrentTestInfoFetcher = () =>
-{
-    var test = TestContext.CurrentContext.Test;
-    return (test.FullName, test.ID);
-}
+CurrentTestInfoFetcher = NUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
 ```
 
 ---

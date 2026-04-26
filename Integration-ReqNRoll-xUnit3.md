@@ -222,7 +222,7 @@ Scenario: Calling Create Cake Endpoint Without Eggs
 | Tag | Purpose |
 |-----|---------|
 | `@endpoint:/cake` | Sets the endpoint label on the feature in the report |
-| `@happy-path` | Marks the scenario as a "happy path" (highlighted in reports, filterable) |
+| `@happy-path` | Marks the scenario as a "happy path" (sorted first within the feature, displays a badge, filterable via "Happy Paths Only" toggle) |
 | `@category:MyCategory` | Assigns the scenario to a named category for grouping/filtering in reports |
 
 ---

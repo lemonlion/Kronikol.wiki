@@ -133,13 +133,7 @@ var factory = new WebApplicationFactory<Program>()
                         ServiceName = "Database",
                         CallingServiceName = "My API",
                         Verbosity = SqlTrackingVerbosity.Detailed,
-                        CurrentTestInfoFetcher = () =>
-                        {
-                            var test = TestContext.Current.Test;
-                            return test is not null
-                                ? (test.TestDisplayName, test.UniqueID)
-                                : ("Unknown", "unknown");
-                        }
+                        CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
                     });
             });
         });
@@ -158,13 +152,7 @@ var optionsBuilder = new DbContextOptionsBuilder<MyDbContext>()
         ServiceName = "SQLite DB",
         CallingServiceName = "My API",
         Verbosity = SqlTrackingVerbosity.Detailed,
-        CurrentTestInfoFetcher = () =>
-        {
-            var test = TestContext.Current.Test;
-            return test is not null
-                ? (test.TestDisplayName, test.UniqueID)
-                : ("Unknown", "unknown");
-        }
+        CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
     });
 
 using var context = new MyDbContext(optionsBuilder.Options);
@@ -180,13 +168,7 @@ var interceptor = new SqlTrackingInterceptor(new SqlTrackingInterceptorOptions
     ServiceName = "Database",
     CallingServiceName = "My API",
     Verbosity = SqlTrackingVerbosity.Summarised,
-    CurrentTestInfoFetcher = () =>
-    {
-        var test = TestContext.Current.Test;
-        return test is not null
-            ? (test.TestDisplayName, test.UniqueID)
-            : ("Unknown", "unknown");
-    }
+    CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
 });
 
 var optionsBuilder = new DbContextOptionsBuilder<MyDbContext>()
@@ -220,16 +202,10 @@ The `CurrentTestInfoFetcher` delegate must return the current test's name and un
 
 **xUnit v3:**
 ```csharp
-CurrentTestInfoFetcher = () =>
-{
-    var test = TestContext.Current.Test;
-    return test is not null
-        ? (test.TestDisplayName, test.UniqueID)
-        : ("Unknown", "unknown");
-}
+CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
 ```
 
-> **Why the null guard?** `TestContext.Current.Test` is `null` when EF Core executes commands outside of test execution (e.g. during startup, migration, or `DbContext` initialisation). Without the guard, projects with `<TreatWarningsAsErrors>true</TreatWarningsAsErrors>` will get CS8602. The tracking interceptor already handles a `null` fetcher result gracefully — it executes the command without logging.
+> Each framework adapter exposes a static `TestInfoFetcher` property. If the test context is unavailable (e.g. during startup, migration, or `DbContext` initialisation), the fetcher may throw — but `TestInfoResolver` catches this internally and simply skips logging for that command. No null guard is needed.
 
 **xUnit v2 (with TestTrackingDiagrams.xUnit2):**
 ```csharp
@@ -242,20 +218,12 @@ CurrentTestInfoFetcher = () =>
 
 **NUnit:**
 ```csharp
-CurrentTestInfoFetcher = () =>
-{
-    var test = TestContext.CurrentContext.Test;
-    return (test.FullName, test.ID);
-}
+CurrentTestInfoFetcher = NUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
 ```
 
 **LightBDD:**
 ```csharp
-CurrentTestInfoFetcher = () =>
-{
-    var ctx = ScenarioExecutionContext.CurrentScenario;
-    return (ctx.Info.Name.ToString(), ctx.Info.RuntimeId);
-}
+CurrentTestInfoFetcher = LightBddTestTrackingMessageHandlerOptions.TestInfoFetcher
 ```
 
 ---
@@ -304,7 +272,7 @@ var sqlOptions = new SqlTrackingInterceptorOptions
 {
     ServiceName = "Identity Database",
     Verbosity = SqlTrackingVerbosity.Detailed,
-    CurrentTestInfoFetcher = () => (TestContext.Current.Test!.TestDisplayName, TestContext.Current.Test.UniqueID)
+    CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
 };
 services.AddSqlTestTracking(sqlOptions);
 
@@ -447,13 +415,7 @@ If `CurrentTestInfoFetcher` is `null` or returns `null`, commands execute normal
 ```csharp
 var options = new SqlTrackingInterceptorOptions
 {
-    CurrentTestInfoFetcher = () =>
-    {
-        var test = TestContext.Current.Test;
-        return test is not null
-            ? (test.TestDisplayName, test.UniqueID)
-            : ("Unknown", "unknown");
-    }
+    CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
 };
 ```
 

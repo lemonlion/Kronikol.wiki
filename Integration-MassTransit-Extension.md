@@ -70,13 +70,7 @@ services.AddMassTransit(cfg =>
             ServiceName = "RabbitMQ",
             CallingServiceName = "My API",
             Verbosity = MassTransitTrackingVerbosity.Detailed,
-            CurrentTestInfoFetcher = () =>
-            {
-                var test = TestContext.Current.Test;
-                return test is not null
-                    ? (test.TestDisplayName, test.UniqueID)
-                    : ("Unknown", "unknown");
-            }
+            CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
         });
 
         rabbit.ConfigureEndpoints(ctx);

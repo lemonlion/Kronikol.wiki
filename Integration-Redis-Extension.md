@@ -113,13 +113,7 @@ var options = new RedisTrackingDatabaseOptions
     ServiceName = "Redis",
     CallingServiceName = "My API",
     Verbosity = RedisTrackingVerbosity.Detailed,
-    CurrentTestInfoFetcher = () =>
-    {
-        var test = TestContext.Current.Test;
-        return test is not null
-            ? (test.TestDisplayName, test.UniqueID)
-            : ("Unknown", "unknown");
-    }
+    CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
 };
 
 // Wrap any IDatabase instance
@@ -156,13 +150,7 @@ builder.ConfigureTestServices(services =>
             ServiceName = "Redis",
             CallingServiceName = "My API",
             Verbosity = RedisTrackingVerbosity.Detailed,
-            CurrentTestInfoFetcher = () =>
-            {
-                var test = TestContext.Current.Test;
-                return test is not null
-                    ? (test.TestDisplayName, test.UniqueID)
-                    : ("Unknown", "unknown");
-            }
+            CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
         });
     });
 });
@@ -187,10 +175,13 @@ The `CurrentTestInfoFetcher` delegate tells the tracker which test is currently 
 
 | Framework | CurrentTestInfoFetcher |
 |---|---|
-| **xUnit v3** | `() => { var t = TestContext.Current.Test; return t is not null ? (t.TestDisplayName, t.UniqueID) : ("Unknown", "unknown"); }` |
-| **xUnit v2** | `() => (TestContext.Current.TestName, TestContext.Current.TestId)` (via TestTrackingDiagrams.xUnit2) |
-| **NUnit** | `() => (NUnit.Framework.TestContext.CurrentContext.Test.FullName, NUnit.Framework.TestContext.CurrentContext.Test.ID)` |
-| **MSTest** | `() => (TestContext.TestName, TestContext.FullyQualifiedTestClassName + "." + TestContext.TestName)` |
+| **xUnit v3** | `XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher` |
+| **xUnit v2** | `() => XUnit2TestTrackingContext.GetCurrentTestInfo()` |
+| **NUnit** | `NUnitTestTrackingMessageHandlerOptions.TestInfoFetcher` |
+| **MSTest** | `MSTestTestTrackingMessageHandlerOptions.TestInfoFetcher` |
+| **TUnit** | `TUnitTestTrackingMessageHandlerOptions.TestInfoFetcher` |
+| **LightBDD** | `LightBddTestTrackingMessageHandlerOptions.TestInfoFetcher` |
+| **ReqNRoll** | `ReqNRollTestTrackingMessageHandlerOptions.TestInfoFetcher` |
 
 ---
 

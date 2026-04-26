@@ -85,13 +85,7 @@ var trackingOptions = new DynamoDbTrackingMessageHandlerOptions
     ServiceName = "DynamoDB",
     CallingServiceName = "My API",
     Verbosity = DynamoDbTrackingVerbosity.Detailed,
-    CurrentTestInfoFetcher = () =>
-    {
-        var test = TestContext.Current.Test;
-        return test is not null
-            ? (test.TestDisplayName, test.UniqueID)
-            : ("Unknown", "unknown");
-    }
+    CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
 };
 
 var config = new AmazonDynamoDBConfig
@@ -115,13 +109,7 @@ var trackingOptions = new DynamoDbTrackingMessageHandlerOptions
     ServiceName = "DynamoDB",
     CallingServiceName = "My API",
     Verbosity = DynamoDbTrackingVerbosity.Detailed,
-    CurrentTestInfoFetcher = () =>
-    {
-        var test = TestContext.Current.Test;
-        return test is not null
-            ? (test.TestDisplayName, test.UniqueID)
-            : ("Unknown", "unknown");
-    }
+    CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
 };
 
 var trackingHandler = new DynamoDbTrackingMessageHandler(trackingOptions);
@@ -140,13 +128,7 @@ builder.ConfigureTestServices(services =>
             ServiceName = "DynamoDB",
             CallingServiceName = "My API",
             Verbosity = DynamoDbTrackingVerbosity.Detailed,
-            CurrentTestInfoFetcher = () =>
-            {
-                var test = TestContext.Current.Test;
-                return test is not null
-                    ? (test.TestDisplayName, test.UniqueID)
-                    : ("Unknown", "unknown");
-            }
+            CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
         };
 
         var config = new AmazonDynamoDBConfig

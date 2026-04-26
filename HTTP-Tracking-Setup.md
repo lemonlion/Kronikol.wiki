@@ -52,21 +52,14 @@ This registers:
 
 > **⚠️ Startup HTTP calls:** `XUnitTestTrackingMessageHandlerOptions` (and `XUnit2TestTrackingMessageHandlerOptions`) set `CurrentTestInfoFetcher` to read from the test context. If your SUT makes HTTP calls **during startup** — e.g. hosted services fetching configuration, health checks, warm-up requests — the fetcher will execute when no test is active, causing a `NullReferenceException` (because `TestContext.Current.Test` is `null` outside of test execution). The exception is caught internally by the tracking handler, so **tests still pass** but the affected tests produce **no diagrams**.
 >
-> If this affects you, use the base `TestTrackingMessageHandlerOptions` with a null-safe delegate instead:
+> If this affects you, use the base `TestTrackingMessageHandlerOptions` with `XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher` instead — `TestInfoResolver` gracefully handles the case where the test context is unavailable (e.g. during startup):
 >
 > ```csharp
 > services.TrackDependenciesForDiagrams(new TestTrackingMessageHandlerOptions
 > {
 >     CallingServiceName = "My API",
 >     PortsToServiceNames = { { 80, "My API" }, { 5001, "Auth Service" } },
->     CurrentTestInfoFetcher = () =>
->     {
->         var testContext = TestContext.Current;
->         var test = testContext?.Test;
->         if (test is null)
->             return ("Unknown", "Unknown");
->         return (test.TestDisplayName, test.UniqueID);
->     },
+>     CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher,
 > });
 > ```
 >
@@ -138,10 +131,7 @@ For more complex handler chaining scenarios (named clients, typed clients, exist
 
 When your SUT processes a request inside `WebApplicationFactory`, the code runs on the server's thread pool — **not** on the test thread. This means `AsyncLocal<T>`-based test context (used by xUnit, NUnit, LightBDD, ReqNRoll, etc.) is **not available** inside the SUT's request pipeline.
 
-This affects all tracking extensions that run inside the pipeline. For example, if your API produces a Kafka message, writes to Cosmos DB, or logs to Redis as part of handling a request, the extension's `CurrentTestInfoFetcher` delegate will either:
-
-- Return `("Unknown", "unknown")` (if you wrote a null-safe fallback)
-- Throw an exception (caught internally, so tests still pass — but the operation is logged with no test identity and won't appear in diagrams)
+This affects all tracking extensions that run inside the pipeline. For example, if your API produces a Kafka message, writes to Cosmos DB, or logs to Redis as part of handling a request, the extension's `CurrentTestInfoFetcher` delegate will throw an exception (caught internally by `TestInfoResolver`, so tests still pass — but the operation is logged with no test identity and won't appear in diagrams).
 
 The standard HTTP tracking (`TestTrackingMessageHandler`) never had this problem because it propagates test identity via **HTTP headers** (`X-TTD-TestName`, `X-TTD-TestId`) on the incoming request. But non-HTTP extensions (Kafka, Cosmos DB, Redis, EF Core, Service Bus, etc.) had no way to read those headers — until now.
 
@@ -171,13 +161,7 @@ builder.ConfigureTestServices(services =>
         {
             ServiceName = "Kafka",
             CallingServiceName = "My API",
-            CurrentTestInfoFetcher = () =>
-            {
-                var test = TestContext.Current.Test;
-                return test is not null
-                    ? (test.TestDisplayName, test.UniqueID)
-                    : ("Unknown", "unknown");
-            }
+            CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
         };
         return new KafkaTracker(
             options,

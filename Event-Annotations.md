@@ -29,13 +29,7 @@ builder.ConfigureTestServices(services =>
     {
         CallingServiceName = "My API",
         ServiceName = "Kafka",   // appears in diagram participant name & component diagnostics
-        CurrentTestInfoFetcher = () =>
-        {
-            var test = TestContext.Current.Test;
-            return test is not null
-                ? (test.TestDisplayName, test.UniqueID)
-                : ("Unknown", "unknown");
-        }
+        CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
     });
 });
 ```
@@ -87,13 +81,7 @@ services.TrackMessagesForDiagrams(new MessageTrackerOptions
 > {
 >     CallingServiceName = "My API",
 >     UseHttpContextCorrelation = true,
->     CurrentTestInfoFetcher = () =>
->     {
->         var test = TestContext.Current.Test;
->         return test is not null
->             ? (test.TestDisplayName, test.UniqueID)
->             : ("Unknown", "unknown");
->     }
+>     CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
 > });
 > ```
 >
@@ -209,13 +197,7 @@ services.TrackMessagesForDiagrams(new MessageTrackerOptions
 {
     CallingServiceName = "My API",
     Verbosity = MessageTrackerVerbosity.Summarised,
-    CurrentTestInfoFetcher = () =>
-    {
-        var test = TestContext.Current.Test;
-        return test is not null
-            ? (test.TestDisplayName, test.UniqueID)
-            : ("Unknown", "unknown");
-    }
+    CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
 });
 ```
 
@@ -230,13 +212,7 @@ services.TrackMessagesForDiagrams(new MessageTrackerOptions
 {
     CallingServiceName = "My API",
     SerializerOptions = new JsonSerializerOptions { WriteIndented = true },
-    CurrentTestInfoFetcher = () =>
-    {
-        var test = TestContext.Current.Test;
-        return test is not null
-            ? (test.TestDisplayName, test.UniqueID)
-            : ("Unknown", "unknown");
-    }
+    CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
 });
 ```
 
@@ -267,13 +243,7 @@ builder.ConfigureTestServices(services =>
     services.TrackDependenciesForDiagrams(new XUnitTestTrackingMessageHandlerOptions { ... });
     services.TrackMessagesForDiagrams(
         callingServiceName: "My API",
-        testInfoFallback: () =>
-        {
-            var test = TestContext.Current.Test;
-            return test is not null
-                ? (test.TestDisplayName, test.UniqueID)
-                : ("Unknown", "unknown");
-        });
+        testInfoFallback: XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher);
 });
 ```
 

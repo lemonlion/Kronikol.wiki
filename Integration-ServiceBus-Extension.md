@@ -88,13 +88,7 @@ var trackingOptions = new ServiceBusTrackingOptions
     ServiceName = "ServiceBus",
     CallingServiceName = "My API",
     Verbosity = ServiceBusTrackingVerbosity.Detailed,
-    CurrentTestInfoFetcher = () =>
-    {
-        var test = TestContext.Current.Test;
-        return test is not null
-            ? (test.TestDisplayName, test.UniqueID)
-            : ("Unknown", "unknown");
-    }
+    CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
 };
 
 var realClient = new ServiceBusClient("your-connection-string");
@@ -119,7 +113,7 @@ services.AddServiceBusTestTracking(new ServiceBusTrackingOptions
     ServiceName = "ServiceBus",
     CallingServiceName = "OrdersApi",
     Verbosity = ServiceBusTrackingVerbosity.Detailed,
-    CurrentTestInfoFetcher = () => (TestContext.Current.Test.TestDisplayName, TestContext.Current.Test.UniqueID)
+    CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
 });
 ```
 

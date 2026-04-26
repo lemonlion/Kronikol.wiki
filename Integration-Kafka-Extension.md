@@ -69,13 +69,7 @@ var options = new KafkaTrackingOptions
     ServiceName = "Kafka",
     CallingServiceName = "My API",
     Verbosity = KafkaTrackingVerbosity.Detailed,
-    CurrentTestInfoFetcher = () =>
-    {
-        var test = TestContext.Current.Test;
-        return test is not null
-            ? (test.TestDisplayName, test.UniqueID)
-            : ("Unknown", "unknown");
-    }
+    CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
 };
 
 var tracker = new KafkaTracker(options);

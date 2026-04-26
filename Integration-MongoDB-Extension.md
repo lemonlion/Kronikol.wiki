@@ -68,13 +68,7 @@ var trackingOptions = new MongoDbTrackingOptions
     ServiceName = "MongoDB",
     CallingServiceName = "My API",
     Verbosity = MongoDbTrackingVerbosity.Detailed,
-    CurrentTestInfoFetcher = () =>
-    {
-        var test = TestContext.Current.Test;
-        return test is not null
-            ? (test.TestDisplayName, test.UniqueID)
-            : ("Unknown", "unknown");
-    }
+    CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
 };
 
 var settings = MongoClientSettings.FromConnectionString("mongodb://localhost:27017");
@@ -95,13 +89,7 @@ var trackingOptions = new MongoDbTrackingOptions
     ServiceName = "MongoDB",
     CallingServiceName = "My API",
     Verbosity = MongoDbTrackingVerbosity.Detailed,
-    CurrentTestInfoFetcher = () =>
-    {
-        var test = TestContext.Current.Test;
-        return test is not null
-            ? (test.TestDisplayName, test.UniqueID)
-            : ("Unknown", "unknown");
-    }
+    CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
 };
 
 var subscriber = new MongoDbTrackingSubscriber(trackingOptions);
@@ -124,13 +112,7 @@ builder.ConfigureTestServices(services =>
             ServiceName = "MongoDB",
             CallingServiceName = "My API",
             Verbosity = MongoDbTrackingVerbosity.Detailed,
-            CurrentTestInfoFetcher = () =>
-            {
-                var test = TestContext.Current.Test;
-                return test is not null
-                    ? (test.TestDisplayName, test.UniqueID)
-                    : ("Unknown", "unknown");
-            }
+            CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
         };
 
         var settings = MongoClientSettings.FromConnectionString("mongodb://localhost:27017");

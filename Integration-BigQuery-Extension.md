@@ -97,13 +97,7 @@ var trackingOptions = new BigQueryTrackingMessageHandlerOptions
     ServiceName = "BigQuery",
     CallingServiceName = "My API",
     Verbosity = BigQueryTrackingVerbosity.Detailed,
-    CurrentTestInfoFetcher = () =>
-    {
-        var test = TestContext.Current.Test;
-        return test is not null
-            ? (test.TestDisplayName, test.UniqueID)
-            : ("Unknown", "unknown");
-    }
+    CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
 };
 
 var client = new BigQueryClientBuilder
@@ -140,13 +134,7 @@ builder.ConfigureTestServices(services =>
             ServiceName = "BigQuery",
             CallingServiceName = "My API",
             Verbosity = BigQueryTrackingVerbosity.Detailed,
-            CurrentTestInfoFetcher = () =>
-            {
-                var test = TestContext.Current.Test;
-                return test is not null
-                    ? (test.TestDisplayName, test.UniqueID)
-                    : ("Unknown", "unknown");
-            }
+            CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
         };
 
         return new BigQueryClientBuilder

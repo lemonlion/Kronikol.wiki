@@ -348,20 +348,14 @@ The BDDfy HTML report enhancement requires `BDDfyDiagramsConfigurator.Configure(
 
 This typically manifests as `NullReferenceException` at `BDDfyTestTrackingMessageHandlerOptions.<>c.<.ctor>b__2_0()`.
 
-**This is expected behaviour**, not a bug. The `TestTrackingMessageHandler` catches this exception internally, so tests still pass — but the affected HTTP call produces **no diagram entry**. If you need tracking on both sides, use the base `TestTrackingMessageHandlerOptions` with a null-safe delegate:
+**This is expected behaviour**, not a bug. The `TestTrackingMessageHandler` catches this exception internally, so tests still pass — but the affected HTTP call produces **no diagram entry**. If you need tracking on both sides, use the base `TestTrackingMessageHandlerOptions` with the static `TestInfoFetcher`:
 
 ```csharp
 services.TrackDependenciesForDiagrams(new TestTrackingMessageHandlerOptions
 {
     CallingServiceName = "My API",
     PortsToServiceNames = { { 80, "My API" }, { 5001, "Auth Service" } },
-    CurrentTestInfoFetcher = () =>
-    {
-        var test = Xunit.TestContext.Current?.Test;
-        return test is not null
-            ? (test.TestDisplayName, test.UniqueID)
-            : ("Unknown", Guid.NewGuid().ToString());
-    },
+    CurrentTestInfoFetcher = BDDfyTestTrackingMessageHandlerOptions.TestInfoFetcher,
 });
 ```
 

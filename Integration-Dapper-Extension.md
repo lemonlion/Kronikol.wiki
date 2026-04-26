@@ -81,13 +81,7 @@ var trackingOptions = new DapperTrackingOptions
     ServiceName = "UserDB",
     CallingServiceName = "My API",
     Verbosity = DapperTrackingVerbosity.Detailed,
-    CurrentTestInfoFetcher = () =>
-    {
-        var test = TestContext.Current.Test;
-        return test is not null
-            ? (test.TestDisplayName, test.UniqueID)
-            : ("Unknown", "unknown");
-    }
+    CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
 };
 
 // Wrap any DbConnection
@@ -122,13 +116,7 @@ builder.ConfigureTestServices(services =>
             ServiceName = "Database",
             CallingServiceName = "My API",
             Verbosity = DapperTrackingVerbosity.Detailed,
-            CurrentTestInfoFetcher = () =>
-            {
-                var test = TestContext.Current.Test;
-                return test is not null
-                    ? (test.TestDisplayName, test.UniqueID)
-                    : ("Unknown", "unknown");
-            }
+            CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
         };
 
         var inner = new SqlConnection(connectionString);
@@ -179,13 +167,7 @@ transaction.Commit(); // Logged as "Commit"
 
 **xUnit v3:**
 ```csharp
-CurrentTestInfoFetcher = () =>
-{
-    var test = TestContext.Current.Test;
-    return test is not null
-        ? (test.TestDisplayName, test.UniqueID)
-        : ("Unknown", "unknown");
-}
+CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
 ```
 
 **xUnit v2 (with TestTrackingDiagrams.xUnit2):**
@@ -197,11 +179,7 @@ CurrentTestInfoFetcher = () => XUnit2TestTrackingContext.GetCurrentTestInfo()
 
 **NUnit:**
 ```csharp
-CurrentTestInfoFetcher = () =>
-{
-    var test = TestContext.CurrentContext.Test;
-    return (test.FullName, test.ID);
-}
+CurrentTestInfoFetcher = NUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
 ```
 
 ---

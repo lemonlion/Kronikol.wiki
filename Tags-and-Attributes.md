@@ -13,7 +13,7 @@ Mark a scenario as a "happy path" to support filtering in the HTML reports.
 | **LightBDD** | `[HappyPath]` attribute on the scenario method (from `TestTrackingDiagrams.LightBDD.Core` — extends `LabelAttribute`) |
 | **ReqNRoll** | `@happy-path` tag on the Gherkin scenario |
 
-In the HTML reports, use the **"Show only happy paths"** toggle to filter the view.
+In the HTML reports, happy path scenarios are **sorted first** within each feature and display a "Happy Path" badge. Use the **"Happy Paths Only"** toggle in the filtering toolbar to show only happy path scenarios.
 
 ## Endpoint
 
