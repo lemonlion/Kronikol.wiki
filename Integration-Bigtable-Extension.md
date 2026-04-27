@@ -109,6 +109,7 @@ Then inject `BigtableTracker` where needed.
 | `ServiceName` | `string` | `"Bigtable"` | Display name in diagrams for the Bigtable service |
 | `CallingServiceName` | `string` | `"Caller"` | Calling service name in diagrams |
 | `Verbosity` | `BigtableTrackingVerbosity` | `Detailed` | Verbosity level (`Raw`, `Detailed`, `Summarised`) |
+| `ExcludedOperations` | `HashSet<BigtableOperation>` | `[]` | Operations to suppress entirely (e.g. `[BigtableOperation.SampleRowKeys]`) |
 | `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Required: provides test context for log correlation |
 | `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Optional — returns the current BDD step type |
 | `SetupVerbosity` | `BigtableTrackingVerbosity?` | `null` | Verbosity override for the Setup phase. See [[Phase-Aware Tracking]] |
