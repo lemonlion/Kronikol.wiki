@@ -218,7 +218,30 @@ This is the same pattern used by `CosmosTrackingMessageHandler`, which checks `C
 
 When tracking dependencies that handle large payloads (e.g. blob storage uploads containing entire JSON files, large Cosmos DB documents), the tracked content can significantly increase report size and reduce diagram readability.
 
-Unlike `CosmosTrackingMessageHandler` (which provides a `Verbosity` setting — use `CosmosTrackingVerbosity.Summarised` to suppress response bodies), `RequestResponseLogger.Log()` has no built-in truncation. The caller must handle it:
+### Global Content Truncation (v2.25.0+)
+
+Set `RequestResponseLogger.MaxContentLength` to automatically truncate all logged content at capture time. This applies to **every** extension — HTTP, BigQuery, Spanner, Bigtable, Cosmos, Redis, gRPC, etc. — because truncation happens in the core `Log()` method.
+
+```csharp
+// In your test fixture or assembly-level setup:
+RequestResponseLogger.MaxContentLength = 2000;  // chars
+```
+
+Content exceeding the limit is trimmed and a marker is appended:
+
+```
+{first 2000 characters of the original content}
+
+…truncated (8472 chars total)
+```
+
+Set to `null` (the default) to disable truncation.
+
+> **Tip:** This combines well with per-extension `Verbosity` settings. For example, use `Summarised` on noisy extensions to suppress content entirely, and `MaxContentLength` as a safety net for the rest.
+
+### Manual Truncation
+
+For per-call control, truncate before logging:
 
 ```csharp
 const int MaxPayloadLength = 1000;
