@@ -110,6 +110,20 @@ Schema/database prefixes (e.g. `dbo.`, `public.`, `mydb.`) are stripped — only
 
 ## Setup
 
+> **⚠️ Important:** Registering the interceptor in DI with `services.AddSqlTestTracking(options)` is **not enough** on its own. You must also attach it to your `DbContext` by calling `.WithSqlTestTracking(sp)` (or `.WithSqlTestTracking(options)`) on the `DbContextOptionsBuilder` inside your `AddDbContext` callback. EF Core does not auto-discover interceptors from DI — they must be explicitly added to the DbContext's options pipeline.
+>
+> ```csharp
+> // Step 1: Register the interceptor in DI
+> services.AddSqlTestTracking(sqlOptions);
+>
+> // Step 2: Attach it to the DbContext (REQUIRED — without this, no SQL is tracked)
+> services.AddDbContext<MyDbContext>((sp, builder) =>
+> {
+>     builder.UseSqlServer(connectionString)
+>            .WithSqlTestTracking(sp);  // ← resolves interceptor from DI
+> });
+> ```
+
 ### Option A: EF Core DI with `DbContextOptions` (Recommended)
 
 If your SUT registers a `DbContext` via DI (the standard EF Core pattern), use `ConfigureTestServices` to add the interceptor:
