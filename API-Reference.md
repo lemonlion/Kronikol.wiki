@@ -209,6 +209,25 @@ See [[Integration DispatchProxy Extension]] for setup and configuration.
 
 See [[Integration MediatR Extension]] for setup and configuration.
 
+## gRPC Extension (`TestTrackingDiagrams.Extensions.Grpc`)
+
+| Class / Record | Description |
+|---|---|
+| `GrpcTrackingInterceptor` | `Grpc.Core.Interceptors.Interceptor` subclass that records all 5 gRPC call types. Implements `ITrackingComponent`. Constructor: `(GrpcTrackingOptions, IHttpContextAccessor?)`. |
+| `GrpcTrackingOptions` | Record: `ServiceName`, `CallingServiceName`, `Verbosity`, `CurrentTestInfoFetcher?`, `CurrentStepTypeFetcher?`, `UseProtoServiceNameInDiagram`, `HttpContextAccessor?`, phase-aware properties. |
+| `GrpcTrackingChannel` | Static factory; `Create(handler, baseAddress, options)` and `CreateWithChannel(...)`. Builds `CallInvoker` with tracking. |
+| `GrpcTrackingHttpHandlerExtensions` | Extension method; `AsGrpcTrackingCallInvoker(handler, baseAddress, options)`. |
+| `GrpcChannelExtensions` | Extension method; `WithTestTracking(channel, options)` wraps a `GrpcChannel` with tracking. |
+| `GrpcWebApplicationFactoryExtensions` | `CreateTestTrackingGrpcClient<TEntryPoint,TClient>(options)` and `WithChannel` variant. Auto-resolves `IHttpContextAccessor` from `factory.Services` (v2.26.0+). |
+| `GrpcServiceCollectionExtensions` | Static class; `AddTrackedGrpcClient<TClient>(handler, baseAddress, configure?)` registers a singleton tracked gRPC client. Auto-resolves `IHttpContextAccessor` from DI (v2.26.0+). |
+| `GrpcResponseVersionHandler` | `DelegatingHandler` that fixes HTTP/1.1 → HTTP/2 response version for `TestServer`. |
+| `GrpcOperationClassifier` | Classifies method names and streaming types for diagram labels. |
+| `GrpcOperationInfo` | Record: `Operation`, `ServiceName?`, `MethodName?`, `FullMethodName?`. |
+| `GrpcOperation` | Enum: `UnaryCall`, `ServerStreamingCall`, `ClientStreamingCall`, `DuplexStreamingCall`. |
+| `GrpcTrackingVerbosity` | Enum: `Raw`, `Detailed`, `Summarised`. |
+
+See [[Integration Grpc Extension]] for setup and configuration.
+
 ## Kafka Extension (`TestTrackingDiagrams.Extensions.Kafka`)
 
 | Class / Record | Description |

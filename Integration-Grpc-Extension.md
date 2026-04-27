@@ -52,29 +52,29 @@ public class GreetingService
 
 ### Adding tracking in your tests
 
-In your test setup, replace the production gRPC client registration with a tracked version. The `WithTestTracking` extension wraps the channel with a `GrpcTrackingInterceptor` that records all gRPC calls for sequence diagrams:
+In your test setup, replace the production gRPC client registration with a tracked version. The simplest approach uses the `AddTrackedGrpcClient<TClient>()` DI extension, which handles channel creation, the tracking interceptor, and **auto-resolves `IHttpContextAccessor` from DI** so test identity propagation works out of the box:
 
 ```csharp
 // TestSetupHooks.cs or WebApplicationFactory setup
 builder.ConfigureTestServices(services =>
 {
     // Replace the production client with a tracked one
-    services.AddSingleton(sp =>
-    {
-        var channel = GrpcChannel.ForAddress("https://localhost:5001");
-        var invoker = channel.WithTestTracking(new GrpcTrackingOptions
+    services.RemoveAll<Greeter.GreeterClient>();
+    services.AddTrackedGrpcClient<Greeter.GreeterClient>(
+        handler, // HttpMessageHandler for the downstream service
+        new Uri("https://localhost:5001"),
+        opts =>
         {
-            ServiceName = "GreeterService",
-            CallingServiceName = "MyApi",
-            Verbosity = GrpcTrackingVerbosity.Detailed,
-            CurrentTestInfoFetcher = () => (TestContext.CurrentTestName, TestContext.CurrentTestId)
+            opts.ServiceName = "GreeterService";
+            opts.CallingServiceName = "MyApi";
+            opts.Verbosity = GrpcTrackingVerbosity.Detailed;
+            opts.CurrentTestInfoFetcher = () => (TestContext.CurrentTestName, TestContext.CurrentTestId);
+            // IHttpContextAccessor is auto-resolved from DI — no manual wiring needed
         });
-        return new Greeter.GreeterClient(invoker);
-    });
 });
 ```
 
-Or use the interceptor directly if you prefer:
+Or use the channel extension directly if you prefer more control:
 
 ```csharp
 var interceptor = new GrpcTrackingInterceptor(new GrpcTrackingOptions
@@ -91,7 +91,7 @@ var client = new Greeter.GreeterClient(invoker);
 
 > **Key point:** Your production code (controllers, services, etc.) stays unchanged. The only difference is _how_ the gRPC client is constructed — tests wrap the channel with the tracking interceptor via DI replacement.
 
-> **⚠️ SUT → downstream gRPC:** The examples above work when the **test thread** creates and uses the gRPC client directly. If your **SUT** calls a downstream gRPC service during request processing (e.g. your API calls a notification service via gRPC), the client runs on the SUT's worker thread where `CurrentTestInfoFetcher` cannot access the test framework context. You **must** also set `HttpContextAccessor` on `GrpcTrackingOptions` — see [Dual-Resolution Test Identity](#dual-resolution-test-identity-httpcontextaccessor) below.
+> **SUT → downstream gRPC:** When your SUT calls a downstream gRPC service during request processing, the client runs on the SUT's worker thread where `CurrentTestInfoFetcher` cannot access the test framework context. **v2.26.0+:** `AddTrackedGrpcClient<TClient>()` and `CreateTestTrackingGrpcClient` auto-resolve `IHttpContextAccessor` from DI, so test identity flows through HTTP context headers automatically. See [Dual-Resolution Test Identity](#dual-resolution-test-identity-httpcontextaccessor) and [DI Extension](#di-extension-addtrackedgrpcclient) below.
 
 ## Tracking Incoming gRPC Calls (Test → SUT)
 
@@ -295,7 +295,8 @@ new GrpcTrackingOptions
     UseProtoServiceNameInDiagram = false,
 
     // Resolves test identity from HTTP context headers when running inside
-    // the SUT's request pipeline (default: null). See dual-resolution below.
+    // the SUT's request pipeline. Auto-resolved from DI by AddTrackedGrpcClient
+    // and CreateTestTrackingGrpcClient (v2.26.0+). Manual override still supported.
     HttpContextAccessor = sp.GetRequiredService<IHttpContextAccessor>()
 }
 ```
@@ -309,7 +310,7 @@ new GrpcTrackingOptions
 | `Verbosity` | `GrpcTrackingVerbosity` | `Detailed` | Verbosity level (`Raw`, `Detailed`, `Summarised`) |
 | `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Required: provides test context |
 | `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Optional — returns the current BDD step type (Given/When/Then) |
-| `HttpContextAccessor` | `IHttpContextAccessor?` | `null` | Resolves test identity from HTTP context headers when running inside the SUT's request pipeline. See dual-resolution below. |
+| `HttpContextAccessor` | `IHttpContextAccessor?` | `null` | Resolves test identity from HTTP context headers when running inside the SUT's request pipeline. **Auto-resolved from DI** by `AddTrackedGrpcClient` and `CreateTestTrackingGrpcClient` (v2.26.0+). |
 | `UseProtoServiceNameInDiagram` | `bool` | `false` | Use proto service name instead of `ServiceName` |
 | `SetupVerbosity` | `GrpcTrackingVerbosity?` | `null` | Verbosity override for the Setup phase. See [[Phase-Aware Tracking]] |
 | `ActionVerbosity` | `GrpcTrackingVerbosity?` | `null` | Verbosity override for the Action phase. See [[Phase-Aware Tracking]] |
@@ -324,7 +325,29 @@ When `true`, the proto service name from the method definition (e.g. `greet.Gree
 
 When tracking gRPC calls made **by the SUT** to a downstream gRPC service (SUT-to-downstream direction), the gRPC client runs inside the SUT's request pipeline on a worker thread — not on the test thread. The `CurrentTestInfoFetcher` delegate typically fails here because test framework execution context (e.g. `ScenarioExecutionContext.CurrentScenario`) is not available on the SUT's worker thread.
 
-**v2.25.2+:** Set `HttpContextAccessor` on `GrpcTrackingOptions` to enable dual-resolution. The interceptor first checks HTTP request headers (`test-tracking-current-test-name` / `test-tracking-current-test-id`) propagated by `TestTrackingMessageHandler`, then falls back to `CurrentTestInfoFetcher`:
+**v2.26.0+:** `AddTrackedGrpcClient<TClient>()` and `CreateTestTrackingGrpcClient` **auto-resolve** `IHttpContextAccessor` from DI when it is not explicitly set. This means test identity flows through HTTP context headers automatically — no manual wiring required:
+
+```csharp
+// v2.26.0+ — IHttpContextAccessor is auto-resolved from DI
+services.RemoveAll<NotificationGrpc.NotificationGrpcClient>();
+services.AddTrackedGrpcClient<NotificationGrpc.NotificationGrpcClient>(
+    new GrpcResponseVersionHandler(testServerHandler),
+    new Uri("http://localhost"),
+    opts =>
+    {
+        opts.ServiceName = "Notification Service (gRPC)";
+        opts.CallingServiceName = "MyApi";
+        opts.CurrentTestInfoFetcher = () => GetCurrentTestInfo();
+        // HttpContextAccessor auto-resolved — no need to set it manually
+    });
+```
+
+The interceptor first checks HTTP request headers (`test-tracking-current-test-name` / `test-tracking-current-test-id`) propagated by `TestTrackingMessageHandler`, then falls back to `CurrentTestInfoFetcher`.
+
+<details>
+<summary>Manual wiring (v2.25.2 — still supported but no longer necessary)</summary>
+
+If you prefer explicit control, you can still set `HttpContextAccessor` manually:
 
 ```csharp
 services.AddSingleton(sp =>
@@ -345,7 +368,45 @@ services.AddSingleton(sp =>
 });
 ```
 
-> **Important:** Without `HttpContextAccessor`, gRPC calls made inside the SUT's request pipeline will not appear in per-test reports because `CurrentTestInfoFetcher` cannot resolve test identity on the SUT's worker thread. The calls will still be intercepted but logged with "Unknown" test identity.
+</details>
+
+> **Important:** Without `HttpContextAccessor` (either auto-resolved or manual), gRPC calls made inside the SUT's request pipeline will not appear in per-test reports because `CurrentTestInfoFetcher` cannot resolve test identity on the SUT's worker thread. The calls will still be intercepted but logged with "Unknown" test identity.
+
+## DI Extension: `AddTrackedGrpcClient<TClient>()`
+
+**v2.26.0+** — The `AddTrackedGrpcClient<TClient>()` extension method on `IServiceCollection` provides a one-liner for registering tracked gRPC clients via DI, matching the pattern used by other TestTrackingDiagrams extensions (BigQuery, Bigtable, MongoDB, etc.). It:
+
+1. Creates the `GrpcChannel` with the provided handler
+2. Installs a `GrpcTrackingInterceptor`
+3. Constructs the typed gRPC client
+4. **Auto-resolves `IHttpContextAccessor`** from DI when not explicitly set
+
+```csharp
+using TestTrackingDiagrams.Extensions.Grpc;
+
+// In ConfigureTestServices:
+services.RemoveAll<Greeter.GreeterClient>();
+services.AddTrackedGrpcClient<Greeter.GreeterClient>(
+    new GrpcResponseVersionHandler(testServerHandler),
+    new Uri("http://localhost"),
+    opts =>
+    {
+        opts.ServiceName = "Greeter Service";
+        opts.CallingServiceName = "My API";
+        opts.Verbosity = GrpcTrackingVerbosity.Detailed;
+        opts.CurrentTestInfoFetcher = () => GetCurrentTestInfo();
+    });
+```
+
+The `configure` callback is optional — defaults produce a `GrpcTrackingVerbosity.Detailed` interceptor with `ServiceName = "GrpcService"`:
+
+```csharp
+services.AddTrackedGrpcClient<Greeter.GreeterClient>(handler, baseAddress);
+```
+
+The client is registered as a **singleton**, consistent with typical gRPC client lifetimes. If you need to replace an existing production registration, call `services.RemoveAll<TClient>()` first.
+
+> **When to use this vs `CreateTestTrackingGrpcClient`:** Use `AddTrackedGrpcClient<TClient>()` when the SUT calls a **downstream** gRPC service (SUT → downstream). Use `CreateTestTrackingGrpcClient` when the **test** calls the SUT via gRPC (test → SUT).
 
 ## ITrackingComponent
 

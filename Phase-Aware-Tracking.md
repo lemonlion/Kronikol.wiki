@@ -137,7 +137,7 @@ The following extensions support both the enable/disable toggle (`TrackDuringSet
 | Kafka | `KafkaTrackingOptions` | `KafkaTrackingVerbosity` |
 | gRPC | `GrpcTrackingOptions` | `GrpcTrackingVerbosity` |
 
-> **gRPC note:** If your gRPC calls run inside the SUT's request pipeline (SUT → downstream), phase-aware tracking will only work if test identity can be resolved. Set `HttpContextAccessor` on `GrpcTrackingOptions` (v2.25.2+) — without it, calls on the SUT's worker thread are logged as "Unknown" and effectively invisible regardless of phase settings. See [[Integration Grpc Extension#Dual-Resolution Test Identity (HttpContextAccessor)]].
+> **gRPC note:** If your gRPC calls run inside the SUT's request pipeline (SUT → downstream), phase-aware tracking will only work if test identity can be resolved. **v2.26.0+:** `AddTrackedGrpcClient<TClient>()` auto-resolves `IHttpContextAccessor` from DI. For older versions, set `HttpContextAccessor` on `GrpcTrackingOptions` manually. See [[Integration Grpc Extension#Dual-Resolution Test Identity (HttpContextAccessor)]].
 
 | MassTransit | `MassTransitTrackingOptions` | `MassTransitTrackingVerbosity` |
 | MongoDB | `MongoDbTrackingOptions` | `MongoDbTrackingVerbosity` |

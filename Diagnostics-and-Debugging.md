@@ -213,7 +213,23 @@ public interface ITrackingComponent
 
 **Cause:** The gRPC client runs inside the SUT's request pipeline (on a worker thread), and `CurrentTestInfoFetcher` cannot resolve the test framework's execution context from that thread. Without `HttpContextAccessor`, the interceptor falls back to the delegate, which throws → caught internally → logged as "Unknown" → filtered out of per-test reports.
 
-**Fix (v2.25.2+):** Set `HttpContextAccessor` on `GrpcTrackingOptions`:
+**Fix (v2.26.0+):** Use `AddTrackedGrpcClient<TClient>()` which **auto-resolves** `IHttpContextAccessor` from DI:
+
+```csharp
+services.RemoveAll<MyGrpcClient>();
+services.AddTrackedGrpcClient<MyGrpcClient>(
+    handler,
+    new Uri("http://localhost"),
+    opts =>
+    {
+        opts.ServiceName = "My gRPC Service";
+        opts.CallingServiceName = "My API";
+        opts.CurrentTestInfoFetcher = () => GetCurrentTestInfo();
+        // HttpContextAccessor auto-resolved from DI — no manual wiring needed
+    });
+```
+
+**Fix (v2.25.2):** Set `HttpContextAccessor` manually on `GrpcTrackingOptions`:
 
 ```csharp
 services.AddSingleton(sp =>
