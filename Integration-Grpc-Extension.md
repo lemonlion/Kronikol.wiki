@@ -95,14 +95,47 @@ var client = new Greeter.GreeterClient(invoker);
 
 If your SUT **exposes** a gRPC service (i.e. the test calls the SUT via gRPC), you can get rich gRPC-aware diagrams for the incoming leg too — with protobuf message deserialization, operation classification, and `grpc://` URIs. Without this, incoming gRPC calls would appear as raw HTTP/2 `POST` requests with binary bodies.
 
-Use `GrpcTrackingChannel.Create()` to build a tracked `CallInvoker` from the test server's handler:
+### One-liner: `CreateTestTrackingGrpcClient` (recommended)
+
+The simplest approach mirrors the HTTP convenience API. This single call handles everything — `ResponseVersionHandler` (HTTP/2 fix), channel creation, tracking interceptor, and client construction:
+
+```csharp
+using TestTrackingDiagrams.Extensions.Grpc;
+
+var client = factory.CreateTestTrackingGrpcClient<Program, Greeter.GreeterClient>(
+    new GrpcTrackingOptions
+    {
+        ServiceName = "My API",
+        CallingServiceName = "Test",
+        CurrentTestInfoFetcher = () => (testName, testId)
+    });
+```
+
+If you need to dispose the underlying `GrpcChannel` cleanly (e.g. in `[AfterScenario]`), use the `WithChannel` variant:
+
+```csharp
+var (client, channel) = factory.CreateTestTrackingGrpcClientWithChannel<Program, Greeter.GreeterClient>(
+    new GrpcTrackingOptions
+    {
+        ServiceName = "My API",
+        CallingServiceName = "Test",
+        CurrentTestInfoFetcher = () => (testName, testId)
+    });
+
+// Later, in cleanup:
+channel.Dispose();
+```
+
+### Manual: `GrpcTrackingChannel.Create()`
+
+For more control (e.g. when you need a custom handler chain), use `GrpcTrackingChannel.Create()` directly. When testing against `TestServer`, wrap the handler with `GrpcResponseVersionHandler` to fix the HTTP/1.1 → HTTP/2 version mismatch:
 
 ```csharp
 using TestTrackingDiagrams.Extensions.Grpc;
 
 // In your test setup (e.g. constructor, [BeforeScenario], etc.)
 var invoker = GrpcTrackingChannel.Create(
-    factory.Server.CreateHandler(),
+    new GrpcResponseVersionHandler(factory.Server.CreateHandler()),
     factory.Server.BaseAddress,
     new GrpcTrackingOptions
     {
@@ -126,7 +159,7 @@ If you need to dispose the underlying `GrpcChannel` cleanly (e.g. in `[AfterScen
 
 ```csharp
 var (invoker, channel) = GrpcTrackingChannel.CreateWithChannel(
-    factory.Server.CreateHandler(),
+    new GrpcResponseVersionHandler(factory.Server.CreateHandler()),
     factory.Server.BaseAddress,
     new GrpcTrackingOptions
     {
@@ -298,6 +331,29 @@ When `true`, the proto service name from the method definition (e.g. `greet.Gree
 | Summarised | `grpc:///ServiceName/` | `grpc:///greet.Greeter/` |
 | Detailed | `grpc:///ServiceName/MethodName` | `grpc:///greet.Greeter/SayHello` |
 | Raw | `grpc:///FullMethodPath` | `grpc:////greet.Greeter/SayHello` |
+
+## GrpcResponseVersionHandler
+
+When testing gRPC services in-process via `TestServer` (e.g. from `WebApplicationFactory`), `TestServer` returns HTTP/1.1 responses, but gRPC requires HTTP/2. Without fixing this, the gRPC client throws `RpcException` with status `Internal`.
+
+`GrpcResponseVersionHandler` is a `DelegatingHandler` that copies the request version onto the response, resolving the mismatch:
+
+```csharp
+// Wrap TestServer's handler for gRPC compatibility
+var handler = new GrpcResponseVersionHandler(factory.Server.CreateHandler());
+```
+
+> **Note:** You do not need to use `GrpcResponseVersionHandler` directly if you use `CreateTestTrackingGrpcClient` — it is applied automatically.
+
+## Activity Diagrams & Flamecharts
+
+As of v2.23.8, gRPC calls tracked by `GrpcTrackingInterceptor` automatically appear in Activity Diagrams and Flamecharts. The interceptor:
+
+1. Creates a `System.Diagnostics.Activity` span (via `ActivitySource("TestTrackingDiagrams.Grpc")`) around each gRPC call
+2. Populates `ActivityTraceId`, `ActivitySpanId`, and `Timestamp` on all logged request/response entries
+3. Lazily starts the `InternalFlowActivityListener` to capture spans into the span store
+
+No additional configuration is required — if your report includes Activity Diagrams or Flamecharts, gRPC calls will appear alongside HTTP calls automatically.
 
 ## See Also
 
