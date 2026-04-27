@@ -94,6 +94,8 @@
 | `PendingLogEntry` | Record: `ServiceName`, `CallerName`, `Method`, `RequestContent?`, `ResponseContent?`, `Uri`, `StatusCode`, `ActivityTraceId?`, `ActivitySpanId?`. Queue entry for deferred logging. |
 | `DeferredLogFlushHandler` | `DelegatingHandler` that calls `PendingRequestResponseLogs.FlushAll()` after each HTTP response. Use with `CreateTestTrackingClient(options, new DeferredLogFlushHandler(options))`. |
 | `TestTrackingServerBridge` | Static class; `GetCurrentTestInfo(IHttpContextAccessor)` reads test name and ID from HTTP headers on the server thread. Returns `(string Name, string Id)?`. |
+| `TestInfoResolver` | Static class; `Resolve(IHttpContextAccessor?, Func<(string,string)>?)` resolves test identity with httpContext-first + delegate fallback. `CreateHttpFallbackFetcher(IHttpContextAccessor?, Func<(string,string)>)` returns a `Func<(string Name, string Id)>` delegate encapsulating the dual-resolution pattern — eliminates the boilerplate httpContext dance when setting `CurrentTestInfoFetcher`. |
+| `ServiceCollectionDecoratorExtensions` | Extension methods; `DecorateAll<TService>(Func<IServiceProvider, TService, TService>)` wraps all registrations of `TService` with a decorator (removes original, adds decorated, preserves lifetime). `DecorateAllOpen(Type openGenericServiceType, Type openGenericDecoratorType)` scans for all closed-generic registrations matching an open generic type and replaces each with a decorator type, resolving additional constructor args from DI. |
 
 ## Integration Libraries
 
@@ -206,6 +208,36 @@ See [[Integration DispatchProxy Extension]] for setup and configuration.
 | `MediatorTrackingOptions` | Record: `ServiceName` ("Application"), `CallingServiceName` ("Caller"), `ActivitySourceName?`, `LogMode`, `CurrentTestInfoFetcher?`, `SerializerOptions?`. |
 
 See [[Integration MediatR Extension]] for setup and configuration.
+
+## Kafka Extension (`TestTrackingDiagrams.Extensions.Kafka`)
+
+| Class / Record | Description |
+|---|---|
+| `KafkaTracker` | Central logging helper for Kafka operations. Implements `ITrackingComponent`. Constructor: `(KafkaTrackingOptions, IHttpContextAccessor?)`. |
+| `KafkaTrackingOptions` | Record: `ServiceName`, `CallingServiceName`, `Verbosity`, `CurrentTestInfoFetcher?`, `CurrentStepTypeFetcher?`, `TrackProduce`, `TrackConsume`, `TrackSubscribe`, `TrackCommit`, `LogMessageKey`, `LogMessageValue`, phase-aware properties. |
+| `TrackingKafkaProducer<TKey,TValue>` | Decorator implementing `IProducer<TKey,TValue>`. Wraps produce calls and delegates to `KafkaTracker`. |
+| `TrackingKafkaConsumer<TKey,TValue>` | Decorator implementing `IConsumer<TKey,TValue>`. Wraps consume/subscribe calls and delegates to `KafkaTracker`. |
+| `KafkaServiceCollectionExtensions` | Static class; `AddKafkaProducerTestTracking<TKey,TValue>(options?)` decorates all `IProducer<TKey,TValue>` registrations with tracking wrappers. `AddKafkaConsumerTestTracking<TKey,TValue>(options?)` decorates `IConsumer<TKey,TValue>`. Both auto-resolve `IHttpContextAccessor` from DI. |
+| `KafkaOperationInfo` | Record: `Operation`, `Topic?`, `Partition?`, `Offset?`. |
+| `KafkaOperation` | Enum: `Produce`, `ProduceAsync`, `Consume`, `Subscribe`, `Unsubscribe`, `Commit`, `Flush`, `Other`. |
+| `KafkaTrackingVerbosity` | Enum: `Raw`, `Detailed`, `Summarised`. |
+
+See [[Integration Kafka Extension]] for setup and configuration.
+
+## Google Cloud Pub/Sub Extension (`TestTrackingDiagrams.Extensions.PubSub`)
+
+| Class / Record | Description |
+|---|---|
+| `PubSubTracker` | Central logging helper for Pub/Sub operations. Implements `ITrackingComponent`. Constructor: `(PubSubTrackingOptions, IHttpContextAccessor?)`. |
+| `PubSubTrackingOptions` | Record: `ServiceName`, `CallingServiceName`, `Verbosity`, `CurrentTestInfoFetcher?`, `CurrentStepTypeFetcher?`, phase-aware properties. |
+| `TrackingPublisherClient` | Wrapper around `PublisherClient`. Intercepts publish operations and delegates to `PubSubTracker`. |
+| `TrackingSubscriberClient` | Wrapper around `SubscriberClient`. Intercepts message handler callback and delegates to `PubSubTracker`. |
+| `PubSubServiceCollectionExtensions` | Static class; `AddPubSubTestTracking(options?)` registers a singleton `PubSubTracker` in DI with `IHttpContextAccessor` auto-resolved. |
+| `PubSubOperationInfo` | Record: `Operation`, `TopicName?`, `SubscriptionName?`, `MessageCount?`. |
+| `PubSubOperation` | Enum: `Publish`, `PublishBatch`, `Pull`, `Acknowledge`, `ModifyAckDeadline`, `Receive`, `StartSubscriber`, `StopSubscriber`, `Other`. |
+| `PubSubTrackingVerbosity` | Enum: `Raw`, `Detailed`, `Summarised`. |
+
+See [[Integration PubSub Extension]] for setup and configuration.
 
 **LightBDD-specific:**
 

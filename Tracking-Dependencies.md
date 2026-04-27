@@ -1192,3 +1192,58 @@ This keeps the SUT's own service client code in the loop (serialisation, error h
 - [[HTTP Tracking Setup]] — core tracking configuration reference
 - [[Event & Message Tracking|Event-Annotations]] — tracking non-HTTP interactions (Kafka, EventGrid, etc.)
 - [[Example Project]] — working example using Pattern 1
+
+---
+
+## DI Decorator Helpers (v2.23.11+)
+
+The core library provides two generic DI helper methods for decorating existing service registrations. These are used internally by the Kafka extension's `AddKafkaProducerTestTracking` / `AddKafkaConsumerTestTracking`, but are also available for custom decoration patterns.
+
+### `DecorateAll<TService>`
+
+Wraps **all** existing registrations of `TService` with a decorator. Removes the original registration and adds the decorated version, preserving the original service lifetime.
+
+```csharp
+// Wrap all IProducerFactory registrations with a tracking decorator:
+services.DecorateAll<IProducerFactory>((sp, inner) =>
+{
+    var tracker = new KafkaTracker(options, sp.GetService<IHttpContextAccessor>());
+    return new TrackingProducerFactory(inner, tracker);
+});
+```
+
+- Handles all descriptor types: `ImplementationFactory`, `ImplementationInstance`, `ImplementationType`
+- No-op when no matching registrations exist
+- Does **not** duplicate registrations (removes original before adding decorated)
+
+### `DecorateAllOpen`
+
+Scans the `IServiceCollection` for all closed-generic registrations matching an open generic type, and replaces each with a decorator type.
+
+```csharp
+// Find all PubSubEventPublisher<T> registrations and wrap with TrackedPubSubEventPublisher<T>:
+services.DecorateAllOpen(
+    typeof(PubSubEventPublisher<>),           // open generic service type to find
+    typeof(TrackedPubSubEventPublisher<>)      // open generic decorator type to create
+);
+```
+
+The decorator's constructor must accept the inner service as its first parameter. Additional constructor parameters are resolved from DI via `ActivatorUtilities`.
+
+### `TestInfoResolver.CreateHttpFallbackFetcher`
+
+Creates a `Func<(string Name, string Id)>` that encapsulates the dual-resolution pattern: tries HTTP request headers first (from `IHttpContextAccessor`), then falls back to the provided delegate.
+
+```csharp
+var httpContextAccessor = sp.GetService<IHttpContextAccessor>();
+var fetcher = TestInfoResolver.CreateHttpFallbackFetcher(
+    httpContextAccessor, 
+    () => (TestContext.Current!.Test.TestDisplayName, TestContext.Current.Test.UniqueID));
+
+var options = new KafkaTrackingOptions
+{
+    CurrentTestInfoFetcher = fetcher
+};
+```
+
+> **Note:** Most tracking extension types (`KafkaTracker`, `PubSubTracker`, `MessageTracker`, etc.) already perform this dual-resolution internally when given an `IHttpContextAccessor`. Use `CreateHttpFallbackFetcher` only when you need to set `CurrentTestInfoFetcher` on options for a component that does **not** accept `IHttpContextAccessor` in its constructor, or when building custom tracking wrappers.

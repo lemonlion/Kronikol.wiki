@@ -106,6 +106,47 @@ A single `KafkaTracker` instance can be shared across multiple producers and con
 
 ### Option D: DI Registration
 
+> **v2.23.11+ Recommended:** Use the built-in DI extension methods shown below. They automatically resolve `IHttpContextAccessor` from DI and handle the dual-resolution test identity pattern.
+
+```csharp
+// In your test's ConfigureTestServices:
+
+// Decorate existing IProducer<TKey,TValue> registrations with tracking:
+services.AddKafkaProducerTestTracking<string, string>(options =>
+{
+    options.ServiceName = "Kafka";
+    options.CallingServiceName = "My API";
+    options.Verbosity = KafkaTrackingVerbosity.Detailed;
+    options.CurrentTestInfoFetcher = () => (TestContext.Current!.Test.TestDisplayName, TestContext.Current.Test.UniqueID);
+});
+
+// Decorate existing IConsumer<TKey,TValue> registrations with tracking:
+services.AddKafkaConsumerTestTracking<string, string>(options =>
+{
+    options.ServiceName = "Kafka";
+    options.CallingServiceName = "My API";
+    options.CurrentTestInfoFetcher = () => (TestContext.Current!.Test.TestDisplayName, TestContext.Current.Test.UniqueID);
+});
+```
+
+These methods use `DecorateAll<T>` internally — they find all existing registrations of `IProducer<TKey,TValue>` (or `IConsumer<TKey,TValue>`), replace each with a tracking wrapper, and preserve the original service lifetime. No-op if no matching registrations exist.
+
+**Tip:** If your service code runs inside the SUT's request pipeline (via `WebApplicationFactory`), the tracker automatically resolves test identity from HTTP request headers first, then falls back to `CurrentTestInfoFetcher`. You can simplify this with `TestInfoResolver.CreateHttpFallbackFetcher()`:
+
+```csharp
+services.AddKafkaProducerTestTracking<string, string>(options =>
+{
+    options.ServiceName = "Kafka";
+    options.CallingServiceName = "My API";
+    // No need for manual httpContext dance — the tracker handles this automatically
+    options.CurrentTestInfoFetcher = () => (TestContext.Current!.Test.TestDisplayName, TestContext.Current.Test.UniqueID);
+});
+```
+
+#### Manual DI Registration (Advanced)
+
+If you need more control (e.g. shared trackers, custom wiring), you can register manually:
+
 ```csharp
 // In your test's ConfigureTestServices:
 services.AddSingleton(sp =>
@@ -116,14 +157,14 @@ services.AddSingleton(sp =>
         CallingServiceName = "My API",
         CurrentTestInfoFetcher = () => /* ... */
     };
-    return new KafkaTracker(options);
+    return new KafkaTracker(options, sp.GetService<IHttpContextAccessor>());
 });
 
 services.AddSingleton<IProducer<string, string>>(sp =>
 {
     var tracker = sp.GetRequiredService<KafkaTracker>();
     var inner = new ProducerBuilder<string, string>(config).Build();
-    return new TrackingKafkaProducer<string, string>(inner, tracker, tracker.Options);
+    return new TrackingKafkaProducer<string, string>(inner, tracker, new KafkaTrackingOptions());
 });
 ```
 

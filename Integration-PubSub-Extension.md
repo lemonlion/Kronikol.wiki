@@ -99,6 +99,36 @@ GCP Pub/Sub uses full resource paths like `projects/my-project/topics/my-topic`.
 
 ## Configuration
 
+### DI Registration (v2.23.11+)
+
+> **Recommended.** Registers a singleton `PubSubTracker` in DI with `IHttpContextAccessor` automatically resolved. Consumers can then inject `PubSubTracker` when constructing wrapper clients.
+
+```csharp
+// In your test's ConfigureTestServices:
+services.AddPubSubTestTracking(options =>
+{
+    options.ServiceName = "PubSub";
+    options.CallingServiceName = "OrdersApi";
+    options.CurrentTestInfoFetcher = () => (TestContext.Current!.Test.TestDisplayName, TestContext.Current.Test.UniqueID);
+});
+```
+
+Then use the tracker when creating wrapper clients:
+
+```csharp
+// Resolve from DI:
+var tracker = sp.GetRequiredService<PubSubTracker>();
+var publisher = await PublisherClient.CreateAsync(topicName);
+var trackingPublisher = new TrackingPublisherClient(publisher, new PubSubTrackingOptions
+{
+    ServiceName = "PubSub",
+    CallingServiceName = "OrdersApi",
+    CurrentTestInfoFetcher = /* same as above */
+});
+```
+
+### Manual Configuration
+
 ```csharp
 new PubSubTrackingOptions
 {
@@ -119,9 +149,7 @@ new PubSubTrackingOptions
 | `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Required: provides test context for log correlation |
 | `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Optional — returns the current BDD step type (Given/When/Then) |
 
-> **v2.23.0+ Dual-Resolution:** `PubSubTracker` accepts an optional `IHttpContextAccessor? httpContextAccessor` constructor parameter for resolving test identity from HTTP request headers when running inside the SUT's request pipeline. See [[HTTP Tracking Setup#Dual-Resolution Test Identity (v2.23.0+)]] for details.
-
-> **v2.23.0+ Dual-Resolution:** `PubSubTracker` accepts an optional `IHttpContextAccessor? httpContextAccessor` constructor parameter for resolving test identity from HTTP request headers when running inside the SUT's request pipeline. See [[HTTP Tracking Setup#Dual-Resolution Test Identity (v2.23.0+)]] for details.
+> **v2.23.0+ Dual-Resolution:** `PubSubTracker` accepts an optional `IHttpContextAccessor? httpContextAccessor` constructor parameter for resolving test identity from HTTP request headers when running inside the SUT's request pipeline. See [[HTTP Tracking Setup#Dual-Resolution Test Identity (v2.23.0+)]] for details. The `AddPubSubTestTracking()` DI helper (v2.23.11+) resolves this automatically.
 | `SetupVerbosity` | `PubSubTrackingVerbosity?` | `null` | Verbosity override for the Setup phase. See [[Phase-Aware Tracking]] |
 | `ActionVerbosity` | `PubSubTrackingVerbosity?` | `null` | Verbosity override for the Action phase. See [[Phase-Aware Tracking]] |
 | `TrackDuringSetup` | `bool` | `true` | When `false`, tracking is suppressed during Setup. See [[Phase-Aware Tracking]] |
