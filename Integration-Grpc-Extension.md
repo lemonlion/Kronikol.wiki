@@ -290,7 +290,11 @@ new GrpcTrackingOptions
     CurrentTestInfoFetcher = () => (testName, testId),
 
     // Use proto service name instead of ServiceName (default: false)
-    UseProtoServiceNameInDiagram = false
+    UseProtoServiceNameInDiagram = false,
+
+    // Resolves test identity from HTTP context headers when running inside
+    // the SUT's request pipeline (default: null). See dual-resolution below.
+    HttpContextAccessor = sp.GetRequiredService<IHttpContextAccessor>()
 }
 ```
 
@@ -303,9 +307,7 @@ new GrpcTrackingOptions
 | `Verbosity` | `GrpcTrackingVerbosity` | `Detailed` | Verbosity level (`Raw`, `Detailed`, `Summarised`) |
 | `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Required: provides test context |
 | `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Optional — returns the current BDD step type (Given/When/Then) |
-
-> **v2.23.0+ Dual-Resolution:** `GrpcTrackingInterceptor` accepts an optional `IHttpContextAccessor? httpContextAccessor` constructor parameter for resolving test identity from HTTP request headers when running inside the SUT's request pipeline. See [[HTTP Tracking Setup#Dual-Resolution Test Identity (v2.23.0+)]] for details.
-
+| `HttpContextAccessor` | `IHttpContextAccessor?` | `null` | Resolves test identity from HTTP context headers when running inside the SUT's request pipeline. See dual-resolution below. |
 | `UseProtoServiceNameInDiagram` | `bool` | `false` | Use proto service name instead of `ServiceName` |
 | `SetupVerbosity` | `GrpcTrackingVerbosity?` | `null` | Verbosity override for the Setup phase. See [[Phase-Aware Tracking]] |
 | `ActionVerbosity` | `GrpcTrackingVerbosity?` | `null` | Verbosity override for the Action phase. See [[Phase-Aware Tracking]] |
@@ -315,6 +317,33 @@ new GrpcTrackingOptions
 ### UseProtoServiceNameInDiagram
 
 When `true`, the proto service name from the method definition (e.g. `greet.Greeter`) is used as the service name in diagrams instead of the configured `ServiceName`. Useful when tracking multiple gRPC services through a single interceptor.
+
+### Dual-Resolution Test Identity (HttpContextAccessor)
+
+When tracking gRPC calls made **by the SUT** to a downstream gRPC service (SUT-to-downstream direction), the gRPC client runs inside the SUT's request pipeline on a worker thread — not on the test thread. The `CurrentTestInfoFetcher` delegate typically fails here because test framework execution context (e.g. `ScenarioExecutionContext.CurrentScenario`) is not available on the SUT's worker thread.
+
+**v2.25.2+:** Set `HttpContextAccessor` on `GrpcTrackingOptions` to enable dual-resolution. The interceptor first checks HTTP request headers (`test-tracking-current-test-name` / `test-tracking-current-test-id`) propagated by `TestTrackingMessageHandler`, then falls back to `CurrentTestInfoFetcher`:
+
+```csharp
+services.AddSingleton(sp =>
+{
+    var options = new GrpcTrackingOptions
+    {
+        ServiceName = "Notification Service (gRPC)",
+        CallingServiceName = "MyApi",
+        Verbosity = GrpcTrackingVerbosity.Detailed,
+        CurrentTestInfoFetcher = () => GetCurrentTestInfo(),
+        HttpContextAccessor = sp.GetRequiredService<IHttpContextAccessor>()
+    };
+
+    var invoker = new GrpcResponseVersionHandler(testServerHandler)
+        .AsGrpcTrackingCallInvoker(new Uri("http://localhost"), options);
+
+    return new NotificationGrpc.NotificationGrpcClient(invoker);
+});
+```
+
+> **Important:** Without `HttpContextAccessor`, gRPC calls made inside the SUT's request pipeline will not appear in per-test reports because `CurrentTestInfoFetcher` cannot resolve test identity on the SUT's worker thread. The calls will still be intercepted but logged with "Unknown" test identity.
 
 ## ITrackingComponent
 
