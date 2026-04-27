@@ -57,7 +57,8 @@ new ReportConfigurationOptions
     DiagnosticMode = false,                // Generate DiagnosticReport.html with debug info
     GroupParameterizedTests = true,        // Group parameterized tests into tables
     MaxParameterColumns = 10,             // Max columns before falling back to list view
-    TitleizeParameterNames = true         // Titleize parameter names in column headers (e.g. "region" → "Region")
+    TitleizeParameterNames = true,        // Titleize parameter names in column headers (e.g. "region" → "Region")
+    GraphQlBodyFormat = GraphQlBodyFormat.FormattedWithMetadata // Default: auto-format GraphQL queries — see Content Formatting
 }
 ```
 
@@ -126,6 +127,7 @@ The `SpecificationsDataFormat` controls the format of the machine-readable speci
 | `SequenceDiagramParticipantColors` | `bool` | `false` | When `true`, sequence diagram participant declarations include a background colour matching their dependency type. |
 | `DependencyColors` | `Dictionary<string, string>?` | `null` | Per-category color overrides for dependency-type arrow/participant colouring. Key is the category string (e.g. `"CosmosDB"`, `"Redis"`), value is a hex colour (e.g. `"#FF0000"`). Applies to both sequence and component diagrams. |
 | `ServiceTypeOverrides` | `Dictionary<string, string>?` | `null` | Override the auto-detected dependency type for specific service names. Key is the service name, value is the category (e.g. `"Database"`, `"Cache"`). |
+| `GraphQlBodyFormat` | `GraphQlBodyFormat` | `FormattedWithMetadata` | Controls how GraphQL request bodies are displayed in sequence diagram notes. `Json` = previous behaviour (JSON pretty-print, query stays single-line). `FormattedQueryOnly` = formatted query only, no headers or metadata. `Formatted` = formatted query with headers. `FormattedWithMetadata` = formatted query with headers, variables, and extensions. When `FocusFields` are in use, automatically falls back to `Json`. See [[Content Formatting#GraphQL Body Formatting]]. |
 | `WriteCiSummary` | `bool` | `false` | When `true`, generates a Markdown CI summary and writes it to the detected CI platform (GitHub Actions or Azure DevOps). The summary is also saved to `Reports/CiSummary.md`. See [[CI Summary Integration]]. |
 | `MaxCiSummaryDiagrams` | `int` | `10` | Maximum number of sequence diagrams to include in the CI summary. When failing: caps the number of failed scenarios shown. When passing: caps the number of showcase diagrams. See [[CI Summary Integration]]. |
 | `FixedNameForReceivingService` | `string?` | `null` | When set, overrides the receiving service name in all diagram arrows. Useful when the target service name is dynamic or when you want a consistent name. Also configurable on `TestTrackingMessageHandlerOptions`. See [[HTTP Tracking Setup]]. |

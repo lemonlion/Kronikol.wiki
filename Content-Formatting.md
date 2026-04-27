@@ -908,6 +908,77 @@ new ReportConfigurationOptions
 
 ---
 
+## GraphQL Body Formatting
+
+When a request body is a GraphQL JSON payload (i.e. contains a top-level `"query"` string key with a valid GraphQL operation), the library can automatically format the query with proper indentation — replacing the default single-line JSON string representation with a readable, multi-line GraphQL layout.
+
+### Display Modes
+
+The `GraphQlBodyFormat` property on `ReportConfigurationOptions` controls how GraphQL request bodies appear in sequence diagram notes:
+
+| Value | Description |
+|---|---|
+| `Json` | Previous behaviour — the full JSON body is pretty-printed; the `query` value stays as a single-line string. |
+| `FormattedQueryOnly` | Only the formatted GraphQL query is shown. HTTP headers **and** JSON metadata (`variables`, `extensions`) are suppressed. |
+| `Formatted` | The formatted GraphQL query is shown with HTTP headers above (matching the standard request note layout). |
+| `FormattedWithMetadata` | **(Default)** The formatted GraphQL query is shown with HTTP headers, plus `variables` and `extensions` sections rendered below when present. |
+
+### Configuration
+
+```csharp
+new ReportConfigurationOptions
+{
+    GraphQlBodyFormat = GraphQlBodyFormat.FormattedWithMetadata // default
+}
+```
+
+### Before / After
+
+**`Json` mode** (previous behaviour) — the query value is a raw single-line string inside JSON:
+
+```
+{
+  "query": "query GetOrders($status: String!) { orderSummaries(where: { status: { eq: $status } }) { orderId customerName status } }",
+  "variables": {
+    "status": "Completed"
+  }
+}
+```
+
+**`FormattedWithMetadata` mode** (new default) — the query is formatted with indentation, and variables appear in a separate section:
+
+```
+query GetOrders($status: String!) {
+  orderSummaries(where: { status: { eq: $status } }) {
+    orderId
+    customerName
+    status
+  }
+}
+
+variables:
+{
+  "status": "Completed"
+}
+```
+
+### Formatting Rules
+
+- **Brace-depth indentation**: Each `{` increases indent by 2 spaces; each `}` decreases it. Fields within a selection set appear on separate lines.
+- **Arguments stay inline**: Content inside parentheses `(...)` is kept on one line — this preserves readability for HotChocolate `where`/`order` filter arguments and variable declarations.
+- **Fragments separated by blank lines**: `fragment` definitions are separated from the main operation by a blank line.
+- **Aliases and directives stay attached**: Field aliases (`completed: orderSummaries(...)`) and directives (`@include(if: $flag)`) stay on the same line as their field.
+
+### Interaction with FocusFields
+
+When `FocusFields` are in use on a request, GraphQL formatting automatically falls back to `Json` mode — because field highlighting requires the JSON structure to identify and style individual keys. This is transparent and requires no extra configuration.
+
+### Interaction with Pre-/Mid-/Post-Processors
+
+GraphQL formatting runs as the **first** body-formatting step — before `TryFormatAsJson`, before mid-processors, and before FocusFields. If the body is detected as GraphQL and a non-`Json` format is configured, the formatted output replaces the normal JSON pretty-print. Pre-processors still run before this step, and mid-/post-processors still run after.
+
+---
+
 ## Order of Operations
 
 The order you chain redaction steps matters. Recommended order:
