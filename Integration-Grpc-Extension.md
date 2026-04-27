@@ -106,7 +106,7 @@ var client = factory.CreateTestTrackingGrpcClient<Program, Greeter.GreeterClient
     new GrpcTrackingOptions
     {
         ServiceName = "My API",
-        CallingServiceName = "Test",
+        CallingServiceName = "Caller",
         CurrentTestInfoFetcher = () => (testName, testId)
     });
 ```
@@ -118,7 +118,7 @@ var (client, channel) = factory.CreateTestTrackingGrpcClientWithChannel<Program,
     new GrpcTrackingOptions
     {
         ServiceName = "My API",
-        CallingServiceName = "Test",
+        CallingServiceName = "Caller",
         CurrentTestInfoFetcher = () => (testName, testId)
     });
 
@@ -140,7 +140,7 @@ var invoker = GrpcTrackingChannel.Create(
     new GrpcTrackingOptions
     {
         ServiceName = "My API",
-        CallingServiceName = "Test",
+        CallingServiceName = "Caller",
         Verbosity = GrpcTrackingVerbosity.Detailed,
         CurrentTestInfoFetcher = () =>
         {
@@ -164,7 +164,7 @@ var (invoker, channel) = GrpcTrackingChannel.CreateWithChannel(
     new GrpcTrackingOptions
     {
         ServiceName = "My API",
-        CallingServiceName = "Test",
+        CallingServiceName = "Caller",
         CurrentTestInfoFetcher = () => (TestContext.Current.Test!.TestDisplayName, TestContext.Current.Test!.UniqueID)
     });
 
