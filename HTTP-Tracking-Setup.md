@@ -47,6 +47,7 @@ This registers:
 | `InternalFlowActivitySources` | `string[]?` | `null` | Additional `ActivitySource` names to capture for [[Internal Flow Tracking]]. The handler auto-starts a listener for well-known sources (ASP.NET Core, HttpClient, EF Core, etc.). Add your custom source names here to include them in internal flow diagrams. See [[Internal Flow Tracking#Span Granularity]] for the full list of well-known sources and granularity modes. |
 | `TrackDuringSetup` | `bool` | `true` | When `false`, HTTP requests made during the Setup phase are not tracked. See [[Phase-Aware Tracking]]. |
 | `TrackDuringAction` | `bool` | `true` | When `false`, HTTP requests made during the Action phase are not tracked. See [[Phase-Aware Tracking]]. |
+| `HttpContextAccessor` | `IHttpContextAccessor?` | `null` | Optional — enables dual-resolution of test identity from HTTP headers. Auto-resolved by `CreateTestTrackingClient()` (v2.26.3+). See [[#Dual-Resolution Test Identity (v2.23.0+)]]. |
 
 > **Framework-specific options classes** (`XUnitTestTrackingMessageHandlerOptions`, `NUnitTestTrackingMessageHandlerOptions`, `BDDfyTestTrackingMessageHandlerOptions`, `LightBddTestTrackingMessageHandlerOptions`, `ReqNRollTestTrackingMessageHandlerOptions`) extend `TestTrackingMessageHandlerOptions` and auto-populate `CurrentTestInfoFetcher` from the framework's test context. Each framework package also provides a `CurrentTestInfo` static class with a `Fetcher` property — use `CurrentTestInfo.Fetcher` when you need to set `CurrentTestInfoFetcher` on extension options.
 
@@ -147,50 +148,63 @@ This is fully **backward-compatible**. The `httpContextAccessor` parameter defau
 
 ### How to Use It
 
-Pass `IHttpContextAccessor` when constructing any extension tracker inside `ConfigureTestServices`:
+**v2.26.3+:** All extension options classes now have an `HttpContextAccessor` property. Convenience methods, DI extensions, and `CreateTestTrackingClient()` **auto-resolve** `IHttpContextAccessor` from DI when available — no manual wiring needed for the standard setup paths:
 
 ```csharp
 builder.ConfigureTestServices(services =>
 {
-    // Register IHttpContextAccessor if not already registered
+    // TrackDependenciesForDiagrams() registers IHttpContextAccessor automatically
+    services.TrackDependenciesForDiagrams(new XUnitTestTrackingMessageHandlerOptions { ... });
+
+    // ServiceBus — AddServiceBusTestTracking auto-resolves IHttpContextAccessor from DI
+    services.AddServiceBusTestTracking(new ServiceBusTrackingOptions
+    {
+        ServiceName = "ServiceBus",
+        CallingServiceName = "My API",
+        CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
+    });
+
+    // gRPC — AddTrackedGrpcClient auto-resolves IHttpContextAccessor from DI
+    services.AddTrackedGrpcClient<MyGrpcClient>(handler, uri, opts => { ... });
+});
+```
+
+If you construct trackers manually (not via DI extensions), you can set `HttpContextAccessor` on the options:
+
+```csharp
+builder.ConfigureTestServices(services =>
+{
     services.AddHttpContextAccessor();
 
-    // Kafka example
     services.AddSingleton(sp =>
     {
         var options = new KafkaTrackingOptions
         {
             ServiceName = "Kafka",
             CallingServiceName = "My API",
-            CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
+            CurrentTestInfoFetcher = CurrentTestInfo.Fetcher,
+            HttpContextAccessor = sp.GetRequiredService<IHttpContextAccessor>()
         };
-        return new KafkaTracker(
-            options,
-            httpContextAccessor: sp.GetRequiredService<IHttpContextAccessor>());
+        return new KafkaTracker(options);
     });
-
-    // CosmosDB example
-    services.UseInMemoryCosmosDB(options => options
-        .WithHttpMessageHandlerWrapper((fakeHandler, sp) =>
-            new CosmosTrackingMessageHandler(
-                new CosmosTrackingMessageHandlerOptions
-                {
-                    ServiceName = "CosmosDB",
-                    CallingServiceName = "My API",
-                    CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
-                },
-                fakeHandler,
-                httpContextAccessor: sp.GetService<IHttpContextAccessor>())));
 });
 ```
 
-### MediatR Auto-Resolution
+> The constructor `httpContextAccessor` parameter still works and takes precedence over the options property.
 
-The MediatR extension (`TrackMediatorForDiagrams`) **automatically resolves** `IHttpContextAccessor` from DI — no explicit parameter needed. If `IHttpContextAccessor` is available in DI (e.g. via `AddHttpContextAccessor()` or `TrackDependenciesForDiagrams()`), it is automatically passed to the underlying `TrackingProxy<IMediator>`.
+### Auto-Resolution (v2.26.3+)
+
+All DI extensions and convenience methods **auto-resolve** `IHttpContextAccessor` from the service provider when it's available in DI. This covers:
+
+- **Core:** `CreateTestTrackingClient()` (both overloads)
+- **ServiceBus:** `AddServiceBusTestTracking()`
+- **gRPC:** `AddTrackedGrpcClient<TClient>()`, `CreateTestTrackingGrpcClient()`
+- **MediatR:** `TrackMediatorForDiagrams()` (auto-resolved since v2.23.0)
+- **All other extensions:** Set `HttpContextAccessor` on the options class — the tracker reads it via `?? options.HttpContextAccessor`
 
 ### When Do You Need This?
 
-You need to pass `IHttpContextAccessor` if **all** of these are true:
+You need dual-resolution (via auto-resolve or manual `HttpContextAccessor`) if **all** of these are true:
 
 1. Your extension tracker runs **inside the SUT's request pipeline** (not on the test thread)
 2. The SUT is hosted via `WebApplicationFactory` (in-process)
@@ -198,7 +212,7 @@ You need to pass `IHttpContextAccessor` if **all** of these are true:
 
 If your extension only runs on the test thread (e.g. in `[BeforeScenario]` / `[AfterScenario]` hooks, or in step definitions that call the SDK directly without going through the SUT), the delegate alone is sufficient.
 
-> **gRPC note:** **v2.26.0+:** `AddTrackedGrpcClient<TClient>()` and `CreateTestTrackingGrpcClient` auto-resolve `IHttpContextAccessor` from DI, so this pitfall no longer applies when using the recommended API. If you register the interceptor manually, ensure `HttpContextAccessor` is set on `GrpcTrackingOptions` for SUT → downstream calls. See [[Integration Grpc Extension#Dual-Resolution Test Identity (HttpContextAccessor)]].
+> **Note:** If you register trackers manually via `services.AddSingleton(sp => new XxxTracker(options, sp.GetService<IHttpContextAccessor>()))`, the explicit constructor parameter takes precedence over the options property.
 
 ### How It Works Internally
 
@@ -211,12 +225,13 @@ All extensions delegate to `TestInfoResolver.Resolve(httpContextAccessor, curren
 
 ### Extensions Supporting Dual-Resolution
 
-All 22 tracking extensions support the optional `IHttpContextAccessor` parameter as of v2.23.0:
+All 22 tracking extensions support the optional `IHttpContextAccessor` parameter as of v2.23.0. **v2.26.3+:** All options classes now expose an `HttpContextAccessor` property, and convenience methods / DI extensions auto-resolve it from DI:
 
-| Category | Extensions |
-|---|---|
-| **Messaging** | Kafka, ServiceBus, EventHubs, EventBridge, SQS, SNS, MassTransit, PubSub, StorageQueues |
-| **Databases** | CosmosDB, MongoDB, DynamoDB, Redis, EF Core (Dapper), BigQuery, Elasticsearch |
-| **Storage** | BlobStorage, S3, CloudStorage |
-| **RPC** | gRPC (auto-resolved v2.26.0+ via `AddTrackedGrpcClient` / `CreateTestTrackingGrpcClient`) |
-| **Proxy-based** | DispatchProxy (`TrackingProxyOptions.HttpContextAccessor`), MediatR (auto-resolved) |
+| Category | Extensions | Auto-resolved since |
+|---|---|---|
+| **Core** | `CreateTestTrackingClient()` | v2.26.2 |
+| **Messaging** | Kafka, ServiceBus, EventHubs, EventBridge, SQS, SNS, MassTransit, PubSub, StorageQueues | v2.26.2 (ServiceBus DI extension); others via options property |
+| **Databases** | CosmosDB, MongoDB, DynamoDB, Redis, EF Core (Dapper), BigQuery, Elasticsearch | v2.26.2 via options property; MongoDB/BigQuery/Bigtable/Spanner/EF Core/PubSub/Kafka already auto-resolved |
+| **Storage** | BlobStorage, S3, CloudStorage | v2.26.2 via options property |
+| **RPC** | gRPC | v2.26.1 (`AddTrackedGrpcClient` / `CreateTestTrackingGrpcClient`) |
+| **Proxy-based** | DispatchProxy, MediatR | MediatR auto-resolved since v2.23.0; DispatchProxy v2.26.2 via `ReplaceWithTrackingProxy` overload |

@@ -213,7 +213,7 @@ public interface ITrackingComponent
 
 **Cause:** The gRPC client runs inside the SUT's request pipeline (on a worker thread), and `CurrentTestInfoFetcher` cannot resolve the test framework's execution context from that thread. Without `HttpContextAccessor`, the interceptor falls back to the delegate, which throws → caught internally → logged as "Unknown" → filtered out of per-test reports.
 
-**Fix (v2.26.0+):** Use `AddTrackedGrpcClient<TClient>()` which **auto-resolves** `IHttpContextAccessor` from DI:
+**Fix (v2.26.1+):** Use `AddTrackedGrpcClient<TClient>()` which **auto-resolves** `IHttpContextAccessor` from DI:
 
 ```csharp
 services.RemoveAll<MyGrpcClient>();
@@ -247,4 +247,28 @@ services.AddSingleton(sp =>
 
 See [[Integration Grpc Extension#Dual-Resolution Test Identity (HttpContextAccessor)]] for the full explanation.
 
-> **Tip:** This issue affects any extension tracker running inside the SUT's request pipeline, not just gRPC. If other dependencies (Kafka, CosmosDB, Redis, etc.) are also missing, check that they pass `IHttpContextAccessor` too. See [[HTTP Tracking Setup#Dual-Resolution Test Identity (v2.23.0+)]].
+### Other dependencies not appearing in per-test reports
+
+**Symptom:** An extension tracker is registered and `WasInvoked` is `true`, but calls don't appear in per-test diagrams. The diagnostic report may show logs with "Unknown" test identity.
+
+**Cause:** Same as gRPC above — the tracker runs inside the SUT's request pipeline (on a worker thread), and `CurrentTestInfoFetcher` cannot resolve the test framework's execution context from that thread.
+
+**Fix (v2.26.3+):** All extension options classes now have an `HttpContextAccessor` property, and DI extensions / convenience methods auto-resolve it from DI. If you use `AddServiceBusTestTracking()`, `AddTrackedGrpcClient<T>()`, `CreateTestTrackingClient()`, or similar DI conveniences, this is handled automatically.
+
+If you construct trackers manually, set `HttpContextAccessor` on the options object:
+
+```csharp
+services.AddSingleton(sp =>
+{
+    var options = new KafkaTrackingOptions
+    {
+        ServiceName = "Kafka",
+        CallingServiceName = "My API",
+        CurrentTestInfoFetcher = CurrentTestInfo.Fetcher,
+        HttpContextAccessor = sp.GetRequiredService<IHttpContextAccessor>()
+    };
+    return new KafkaTracker(options);
+});
+```
+
+See [[HTTP Tracking Setup#Dual-Resolution Test Identity (v2.23.0+)]] for details.
