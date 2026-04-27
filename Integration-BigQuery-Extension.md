@@ -209,6 +209,52 @@ new BigQueryTrackingMessageHandlerOptions
 
 ---
 
+## Option D: Direct Tracker Usage (v2.24.0+)
+
+If you don't need HTTP-level interception — for example, you want to log BigQuery operations from a gRPC-based pipeline, a shared data layer, or a custom abstraction — use `BigQueryTracker` directly:
+
+```csharp
+using TestTrackingDiagrams.Extensions.BigQuery;
+
+var tracker = new BigQueryTracker(new BigQueryTrackingMessageHandlerOptions
+{
+    ServiceName = "BigQuery",
+    CallingServiceName = "OrdersApi",
+    Verbosity = BigQueryTrackingVerbosity.Detailed,
+    CurrentTestInfoFetcher = () => (TestContext.Current!.Test.TestDisplayName, TestContext.Current.Test.UniqueID)
+});
+
+// Classify and log
+var op = BigQueryOperationClassifier.Classify(HttpMethod.Post, "/bigquery/v2/projects/my-project/queries");
+var (reqId, traceId) = tracker.LogRequest(op, "SELECT * FROM dataset.table");
+
+// ... execute BigQuery operation ...
+
+tracker.LogResponse(op, reqId, traceId, "42 rows returned");
+```
+
+`BigQueryTracker` implements `ITrackingComponent`, supports phase-aware tracking, and uses the same `BigQueryTrackingMessageHandlerOptions` as the handler.
+
+### Option E: DI Registration (v2.24.0+)
+
+Register a `BigQueryTracker` instance in your DI container:
+
+```csharp
+services.AddBigQueryTestTracking(options =>
+{
+    options.ServiceName = "BigQuery";
+    options.CallingServiceName = "OrdersApi";
+    options.Verbosity = BigQueryTrackingVerbosity.Detailed;
+    options.CurrentTestInfoFetcher = () => (TestContext.Current!.Test.TestDisplayName, TestContext.Current.Test.UniqueID);
+});
+```
+
+Then inject `BigQueryTracker` where needed in your test setup or custom middleware.
+
+> **Note:** Options D and E are complementary to Options A–C. The HTTP handler (Options A–C) intercepts all BigQuery SDK traffic automatically. The direct tracker (Options D–E) is for scenarios where you intercept at a different layer or want to log custom BigQuery-related events.
+
+---
+
 ## Bridging Test Info From HTTP Tracking
 
 If you already use `TestTrackingMessageHandlerOptions` for HTTP tracking and want to share the same test info fetchers with BigQuery tracking:

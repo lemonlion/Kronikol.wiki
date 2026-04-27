@@ -27,6 +27,7 @@
 
 **Extensions**
 * [[Integration BigQuery Extension]]
+* [[Integration Bigtable Extension]]
 * [[Integration BlobStorage Extension]]
 * [[Integration CloudStorage Extension]]
 * [[Integration CosmosDB Extension]]
@@ -45,6 +46,7 @@
 * [[Integration S3 Extension]]
 * [[Integration ServiceBus Extension]]
 * [[Integration SNS Extension]]
+* [[Integration Spanner Extension]]
 * [[Integration SQS Extension]]
 * [[Integration StorageQueues Extension]]
 * [[Integration OpenTelemetry Extension]]
