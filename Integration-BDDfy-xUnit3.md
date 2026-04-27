@@ -355,7 +355,7 @@ services.TrackDependenciesForDiagrams(new TestTrackingMessageHandlerOptions
 {
     CallingServiceName = "My API",
     PortsToServiceNames = { { 80, "My API" }, { 5001, "Auth Service" } },
-    CurrentTestInfoFetcher = BDDfyTestTrackingMessageHandlerOptions.TestInfoFetcher,
+    CurrentTestInfoFetcher = CurrentTestInfo.Fetcher,
 });
 ```
 

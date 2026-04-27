@@ -86,7 +86,7 @@ var trackingConnection = connection.WithTestTracking(new SpannerTrackingOptions
 {
     ServiceName = "Spanner",
     CallingServiceName = "OrdersApi",
-    CurrentTestInfoFetcher = () => (TestContext.Current!.Test.TestDisplayName, TestContext.Current.Test.UniqueID)
+    CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
 });
 
 // Use trackingConnection in place of connection
@@ -127,7 +127,7 @@ services.AddSpannerTestTracking(options =>
 {
     options.ServiceName = "Spanner";
     options.CallingServiceName = "OrdersApi";
-    options.CurrentTestInfoFetcher = () => (TestContext.Current!.Test.TestDisplayName, TestContext.Current.Test.UniqueID);
+    options.CurrentTestInfoFetcher = CurrentTestInfo.Fetcher;
 });
 ```
 

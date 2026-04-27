@@ -21,7 +21,7 @@ var config = new AmazonEventBridgeConfig
 
 config.WithTestTracking(new EventBridgeTrackingMessageHandlerOptions
 {
-    CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
+    CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
 });
 
 var client = new AmazonEventBridgeClient(credentials, config);
@@ -50,7 +50,7 @@ var options = new EventBridgeTrackingMessageHandlerOptions
     ServiceName = "EventBridge",
     CallingServiceName = "OrderService",
     Verbosity = EventBridgeTrackingVerbosity.Detailed,
-    CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
+    CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
 };
 
 config.WithTestTracking(options);
@@ -68,7 +68,7 @@ public class MyWebAppFactory : WebApplicationFactory<Program>
         {
             services.PostConfigure<EventBridgeTrackingMessageHandlerOptions>(opts =>
             {
-                opts.CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher;
+                opts.CurrentTestInfoFetcher = CurrentTestInfo.Fetcher;
             });
         });
     }

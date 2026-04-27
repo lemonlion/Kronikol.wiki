@@ -83,7 +83,7 @@ var trackingOptions = new MongoDbTrackingOptions
     ServiceName = "MongoDB",
     CallingServiceName = "My API",
     Verbosity = MongoDbTrackingVerbosity.Detailed,
-    CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
+    CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
 };
 
 var settings = MongoClientSettings.FromConnectionString("mongodb://localhost:27017");
@@ -104,7 +104,7 @@ var trackingOptions = new MongoDbTrackingOptions
     ServiceName = "MongoDB",
     CallingServiceName = "My API",
     Verbosity = MongoDbTrackingVerbosity.Detailed,
-    CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
+    CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
 };
 
 var subscriber = new MongoDbTrackingSubscriber(trackingOptions);
@@ -127,7 +127,7 @@ builder.ConfigureTestServices(services =>
             ServiceName = "MongoDB",
             CallingServiceName = "My API",
             Verbosity = MongoDbTrackingVerbosity.Detailed,
-            CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
+            CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
         };
 
         var settings = MongoClientSettings.FromConnectionString("mongodb://localhost:27017");

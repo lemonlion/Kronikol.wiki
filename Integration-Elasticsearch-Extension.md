@@ -84,7 +84,7 @@ var settings = new ElasticsearchClientSettings(new Uri("http://localhost:9200"))
         ServiceName = "Elasticsearch",
         CallingServiceName = "My API",
         Verbosity = ElasticsearchTrackingVerbosity.Detailed,
-        CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
+        CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
     });
 
 var client = new ElasticsearchClient(settings);

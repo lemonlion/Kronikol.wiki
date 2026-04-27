@@ -99,7 +99,7 @@ builder.ConfigureTestServices(services =>
                     Verbosity = CosmosTrackingVerbosity.Detailed,
                     // xUnit v3: Xunit.TestContext — ambient, always available during test execution
                     // For other frameworks, see 'CurrentTestInfoFetcher by Framework' below
-                    CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
+                    CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
                 },
                 fakeHandler)));
 });
@@ -123,7 +123,7 @@ var trackingOptions = new CosmosTrackingMessageHandlerOptions
     ServiceName = "CosmosDB",
     CallingServiceName = "My API",
     Verbosity = CosmosTrackingVerbosity.Detailed,
-    CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
+    CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
 };
 
 using var cosmos = InMemoryCosmos.Create("orders", "/customerId",
@@ -143,7 +143,7 @@ var trackingOptions = new CosmosTrackingMessageHandlerOptions
     ServiceName = "CosmosDB",
     CallingServiceName = "My API",
     Verbosity = CosmosTrackingVerbosity.Detailed,
-    CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
+    CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
 };
 
 using var cosmos = InMemoryCosmos.Builder()
@@ -179,7 +179,7 @@ var trackingOptions = new CosmosTrackingMessageHandlerOptions
     ServiceName = "CosmosDB",
     CallingServiceName = "My API",
     Verbosity = CosmosTrackingVerbosity.Detailed,
-    CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
+    CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
 };
 
 var clientOptions = new CosmosClientOptions();
@@ -240,82 +240,24 @@ new CosmosTrackingMessageHandlerOptions
 
 ### `CurrentTestInfoFetcher` by Framework
 
-The `CurrentTestInfoFetcher` delegate must return the current test's name and unique ID. How you obtain this depends on your test framework:
-
-**xUnit v3:**
-
-`TestContext` here is `Xunit.TestContext` — it's ambient in xUnit v3, so `TestContext.Current` is always available during test execution without any constructor injection or attribute. It's `null` only outside test execution (e.g. during app startup).
+Every framework package provides a `CurrentTestInfo` static class with a `Fetcher` property. The syntax is identical regardless of framework — just make sure you have the correct `using` directive for your framework package:
 
 ```csharp
-CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
+CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
 ```
 
-> **Why the null guard?** `TestContext.Current.Test` is `null` when the Cosmos SDK makes HTTP calls outside of test execution (e.g. during startup, hosted service warm-up, or `CosmosClient` initialisation). Without the guard, projects with `<TreatWarningsAsErrors>true</TreatWarningsAsErrors>` will get CS8602. The tracking handler already handles a `null` fetcher result gracefully — it forwards the request without logging.
+| Framework | Package / `using` directive |
+|---|---|
+| **xUnit v3** | `using TestTrackingDiagrams.xUnit3;` |
+| **xUnit v2** | `using TestTrackingDiagrams.xUnit2;` |
+| **NUnit 4** | `using TestTrackingDiagrams.NUnit4;` |
+| **MSTest** | `using TestTrackingDiagrams.MSTest;` |
+| **TUnit** | `using TestTrackingDiagrams.TUnit;` |
+| **LightBDD** | `using TestTrackingDiagrams.LightBDD;` |
+| **ReqNRoll** | `using TestTrackingDiagrams.ReqNRoll;` |
+| **BDDfy** | `using TestTrackingDiagrams.BDDfy.xUnit3;` |
 
-**xUnit v2 (with TestTrackingDiagrams.xUnit2):**
-```csharp
-using TestTrackingDiagrams.xUnit2;
-
-CurrentTestInfoFetcher = () => XUnit2TestTrackingContext.GetCurrentTestInfo()
-```
-
-**NUnit:**
-
-`TestContext` here is `NUnit.Framework.TestContext`.
-
-```csharp
-CurrentTestInfoFetcher = () =>
-{
-    var test = TestContext.CurrentContext.Test;
-    return (test.FullName, test.ID);
-}
-```
-
-**LightBDD:**
-```csharp
-CurrentTestInfoFetcher = () =>
-{
-    var ctx = ScenarioExecutionContext.CurrentScenario;
-    return (ctx.Info.Name.ToString(), ctx.Info.RuntimeId);
-}
-```
-
-**TUnit:**
-
-`TestContext` here is `TUnit.Core.TestContext`.
-
-```csharp
-CurrentTestInfoFetcher = () =>
-{
-    var ctx = TestContext.Current!;
-    return (ctx.Metadata.DisplayName, ctx.Id);
-}
-```
-
-**MSTest:**
-
-MSTest injects `TestContext` as a property on the test class (`Microsoft.VisualStudio.TestTools.UnitTesting.TestContext`). You'll need to capture it so the delegate can access it:
-
-```csharp
-// In your test class:
-public TestContext TestContext { get; set; }
-
-// Then in setup:
-CurrentTestInfoFetcher = () =>
-    (TestContext.TestName!, TestContext.FullyQualifiedTestClassName + "." + TestContext.TestName)
-```
-
-**ReqNRoll:**
-
-ReqNRoll users don't need to set `CurrentTestInfoFetcher` manually — the library's `[BeforeScenario]` hook sets it automatically via `ReqNRollTestContext`. Just use the static fetcher:
-
-```csharp
-using TestTrackingDiagrams.ReqNRoll;
-
-CurrentTestInfoFetcher = ReqNRollTestTrackingMessageHandlerOptions.TestInfoFetcher
-```
-
-> **Note:** If you're already using `ReqNRollTestTrackingMessageHandlerOptions` for your main HTTP tracking, `CurrentTestInfoFetcher` is wired automatically — you only need the snippet above for standalone extensions like CosmosDB that use their own options class.
+> **Note:** If you're already using a framework-specific options class (e.g. `XUnitTestTrackingMessageHandlerOptions`) for your main HTTP tracking, `CurrentTestInfoFetcher` is wired automatically — you only need `CurrentTestInfo.Fetcher` for standalone extensions like CosmosDB that use their own options class.
 
 ---
 

@@ -147,7 +147,7 @@ var factory = new WebApplicationFactory<Program>()
                         ServiceName = "Database",
                         CallingServiceName = "My API",
                         Verbosity = SqlTrackingVerbosity.Detailed,
-                        CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
+                        CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
                     });
             });
         });
@@ -166,7 +166,7 @@ var optionsBuilder = new DbContextOptionsBuilder<MyDbContext>()
         ServiceName = "SQLite DB",
         CallingServiceName = "My API",
         Verbosity = SqlTrackingVerbosity.Detailed,
-        CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
+        CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
     });
 
 using var context = new MyDbContext(optionsBuilder.Options);
@@ -182,7 +182,7 @@ var interceptor = new SqlTrackingInterceptor(new SqlTrackingInterceptorOptions
     ServiceName = "Database",
     CallingServiceName = "My API",
     Verbosity = SqlTrackingVerbosity.Summarised,
-    CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
+    CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
 });
 
 var optionsBuilder = new DbContextOptionsBuilder<MyDbContext>()
@@ -212,33 +212,24 @@ var optionsBuilder = new DbContextOptionsBuilder<MyDbContext>()
 
 ### `CurrentTestInfoFetcher` by Framework
 
-The `CurrentTestInfoFetcher` delegate must return the current test's name and unique ID. How you obtain this depends on your test framework:
+Every framework package provides a `CurrentTestInfo` static class with a `Fetcher` property. The syntax is identical regardless of framework — just ensure you have the correct `using` directive:
 
-**xUnit v3:**
 ```csharp
-CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
+CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
 ```
 
-> Each framework adapter exposes a static `TestInfoFetcher` property. If the test context is unavailable (e.g. during startup, migration, or `DbContext` initialisation), the fetcher may throw — but `TestInfoResolver` catches this internally and simply skips logging for that command. No null guard is needed.
+| Framework | `using` directive |
+|---|---|
+| **xUnit v3** | `using TestTrackingDiagrams.xUnit3;` |
+| **xUnit v2** | `using TestTrackingDiagrams.xUnit2;` |
+| **NUnit 4** | `using TestTrackingDiagrams.NUnit4;` |
+| **MSTest** | `using TestTrackingDiagrams.MSTest;` |
+| **TUnit** | `using TestTrackingDiagrams.TUnit;` |
+| **LightBDD** | `using TestTrackingDiagrams.LightBDD;` |
+| **ReqNRoll** | `using TestTrackingDiagrams.ReqNRoll;` |
+| **BDDfy** | `using TestTrackingDiagrams.BDDfy.xUnit3;` |
 
-**xUnit v2 (with TestTrackingDiagrams.xUnit2):**
-```csharp
-CurrentTestInfoFetcher = () =>
-{
-    var (name, id) = XUnit2TestAccessor.GetCurrentTest();
-    return (name, id);
-}
-```
-
-**NUnit:**
-```csharp
-CurrentTestInfoFetcher = NUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
-```
-
-**LightBDD:**
-```csharp
-CurrentTestInfoFetcher = LightBddTestTrackingMessageHandlerOptions.TestInfoFetcher
-```
+> If the test context is unavailable (e.g. during startup, migration, or `DbContext` initialisation), the fetcher may throw — but `TestInfoResolver` catches this internally and simply skips logging for that command. No null guard is needed.
 
 ---
 
@@ -286,7 +277,7 @@ var sqlOptions = new SqlTrackingInterceptorOptions
 {
     ServiceName = "Identity Database",
     Verbosity = SqlTrackingVerbosity.Detailed,
-    CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
+    CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
 };
 services.AddSqlTestTracking(sqlOptions);
 
@@ -429,7 +420,7 @@ If `CurrentTestInfoFetcher` is `null` or returns `null`, commands execute normal
 ```csharp
 var options = new SqlTrackingInterceptorOptions
 {
-    CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
+    CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
 };
 ```
 

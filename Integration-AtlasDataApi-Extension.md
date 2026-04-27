@@ -77,7 +77,7 @@ var options = new AtlasDataApiTrackingMessageHandlerOptions
     ServiceName = "Atlas Data API",
     CallingServiceName = "My API",
     Verbosity = AtlasDataApiTrackingVerbosity.Detailed,
-    CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
+    CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
 };
 
 var handler = new AtlasDataApiTrackingMessageHandler(options, new HttpClientHandler());
@@ -108,7 +108,7 @@ builder.ConfigureTestServices(services =>
     var trackingOptions = new AtlasDataApiTrackingMessageHandlerOptions
     {
         ServiceName = "Atlas Data API",
-        CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
+        CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
     };
 
     services.AddHttpClient("AtlasDataApi")

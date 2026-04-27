@@ -31,7 +31,7 @@ builder.ConfigureTestServices(services =>
     {
         CallingServiceName = "My API",
         ServiceName = "Kafka",   // appears in diagram participant name & component diagnostics
-        CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
+        CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
     });
 });
 ```
@@ -43,7 +43,7 @@ builder.ConfigureTestServices(services =>
 services.TrackMessagesForDiagrams(new MessageTrackerOptions
 {
     CallingServiceName = "My API",
-    CurrentTestInfoFetcher = () => XUnit2TestTrackingContext.GetCurrentTestInfo()
+    CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
 });
 ```
 
@@ -83,7 +83,7 @@ services.TrackMessagesForDiagrams(new MessageTrackerOptions
 > {
 >     CallingServiceName = "My API",
 >     UseHttpContextCorrelation = true,
->     CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
+>     CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
 > });
 > ```
 >
@@ -199,7 +199,7 @@ services.TrackMessagesForDiagrams(new MessageTrackerOptions
 {
     CallingServiceName = "My API",
     Verbosity = MessageTrackerVerbosity.Summarised,
-    CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
+    CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
 });
 ```
 
@@ -214,7 +214,7 @@ services.TrackMessagesForDiagrams(new MessageTrackerOptions
 {
     CallingServiceName = "My API",
     SerializerOptions = new JsonSerializerOptions { WriteIndented = true },
-    CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
+    CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
 });
 ```
 
@@ -245,7 +245,7 @@ builder.ConfigureTestServices(services =>
     services.TrackDependenciesForDiagrams(new XUnitTestTrackingMessageHandlerOptions { ... });
     services.TrackMessagesForDiagrams(
         callingServiceName: "My API",
-        testInfoFallback: XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher);
+        testInfoFallback: CurrentTestInfo.Fetcher);
 });
 ```
 
@@ -256,7 +256,7 @@ using TestTrackingDiagrams.xUnit2;
 
 services.TrackMessagesForDiagrams(
     callingServiceName: "My API",
-    testInfoFallback: () => XUnit2TestTrackingContext.GetCurrentTestInfo());
+    testInfoFallback: CurrentTestInfo.Fetcher);
 ```
 
 **TUnit:**

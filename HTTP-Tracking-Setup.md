@@ -48,18 +48,18 @@ This registers:
 | `TrackDuringSetup` | `bool` | `true` | When `false`, HTTP requests made during the Setup phase are not tracked. See [[Phase-Aware Tracking]]. |
 | `TrackDuringAction` | `bool` | `true` | When `false`, HTTP requests made during the Action phase are not tracked. See [[Phase-Aware Tracking]]. |
 
-> **Framework-specific options classes** (`XUnitTestTrackingMessageHandlerOptions`, `NUnitTestTrackingMessageHandlerOptions`, `BDDfyTestTrackingMessageHandlerOptions`, `LightBddTestTrackingMessageHandlerOptions`, `ReqNRollTestTrackingMessageHandlerOptions`) extend `TestTrackingMessageHandlerOptions` and auto-populate `CurrentTestInfoFetcher` from the framework's test context.
+> **Framework-specific options classes** (`XUnitTestTrackingMessageHandlerOptions`, `NUnitTestTrackingMessageHandlerOptions`, `BDDfyTestTrackingMessageHandlerOptions`, `LightBddTestTrackingMessageHandlerOptions`, `ReqNRollTestTrackingMessageHandlerOptions`) extend `TestTrackingMessageHandlerOptions` and auto-populate `CurrentTestInfoFetcher` from the framework's test context. Each framework package also provides a `CurrentTestInfo` static class with a `Fetcher` property — use `CurrentTestInfo.Fetcher` when you need to set `CurrentTestInfoFetcher` on extension options.
 
 > **⚠️ Startup HTTP calls:** `XUnitTestTrackingMessageHandlerOptions` (and `XUnit2TestTrackingMessageHandlerOptions`) set `CurrentTestInfoFetcher` to read from the test context. If your SUT makes HTTP calls **during startup** — e.g. hosted services fetching configuration, health checks, warm-up requests — the fetcher will execute when no test is active, causing a `NullReferenceException` (because `TestContext.Current.Test` is `null` outside of test execution). The exception is caught internally by the tracking handler, so **tests still pass** but the affected tests produce **no diagrams**.
 >
-> If this affects you, use the base `TestTrackingMessageHandlerOptions` with `XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher` instead — `TestInfoResolver` gracefully handles the case where the test context is unavailable (e.g. during startup):
+> If this affects you, use the base `TestTrackingMessageHandlerOptions` with `CurrentTestInfo.Fetcher` instead — `TestInfoResolver` gracefully handles the case where the test context is unavailable (e.g. during startup):
 >
 > ```csharp
 > services.TrackDependenciesForDiagrams(new TestTrackingMessageHandlerOptions
 > {
 >     CallingServiceName = "My API",
 >     PortsToServiceNames = { { 80, "My API" }, { 5001, "Auth Service" } },
->     CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher,
+>     CurrentTestInfoFetcher = CurrentTestInfo.Fetcher,
 > });
 > ```
 >
@@ -162,7 +162,7 @@ builder.ConfigureTestServices(services =>
         {
             ServiceName = "Kafka",
             CallingServiceName = "My API",
-            CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
+            CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
         };
         return new KafkaTracker(
             options,
@@ -177,7 +177,7 @@ builder.ConfigureTestServices(services =>
                 {
                     ServiceName = "CosmosDB",
                     CallingServiceName = "My API",
-                    CurrentTestInfoFetcher = () => /* ... */
+                    CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
                 },
                 fakeHandler,
                 httpContextAccessor: sp.GetService<IHttpContextAccessor>())));

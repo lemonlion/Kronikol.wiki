@@ -85,7 +85,7 @@ var trackingOptions = new DynamoDbTrackingMessageHandlerOptions
     ServiceName = "DynamoDB",
     CallingServiceName = "My API",
     Verbosity = DynamoDbTrackingVerbosity.Detailed,
-    CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
+    CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
 };
 
 var config = new AmazonDynamoDBConfig
@@ -109,7 +109,7 @@ var trackingOptions = new DynamoDbTrackingMessageHandlerOptions
     ServiceName = "DynamoDB",
     CallingServiceName = "My API",
     Verbosity = DynamoDbTrackingVerbosity.Detailed,
-    CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
+    CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
 };
 
 var trackingHandler = new DynamoDbTrackingMessageHandler(trackingOptions);
@@ -128,7 +128,7 @@ builder.ConfigureTestServices(services =>
             ServiceName = "DynamoDB",
             CallingServiceName = "My API",
             Verbosity = DynamoDbTrackingVerbosity.Detailed,
-            CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
+            CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
         };
 
         var config = new AmazonDynamoDBConfig

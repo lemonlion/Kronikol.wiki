@@ -109,7 +109,7 @@ services.AddPubSubTestTracking(options =>
 {
     options.ServiceName = "PubSub";
     options.CallingServiceName = "OrdersApi";
-    options.CurrentTestInfoFetcher = () => (TestContext.Current!.Test.TestDisplayName, TestContext.Current.Test.UniqueID);
+    options.CurrentTestInfoFetcher = CurrentTestInfo.Fetcher;
 });
 ```
 

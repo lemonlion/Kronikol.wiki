@@ -351,7 +351,7 @@ builder.ConfigureTestServices(services =>
         CallingServiceName = "My API",
         ServiceName = "Event Grid",
         UseHttpContextCorrelation = true,
-        CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
+        CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
     });
 });
 ```

@@ -69,7 +69,7 @@ var options = new KafkaTrackingOptions
     ServiceName = "Kafka",
     CallingServiceName = "My API",
     Verbosity = KafkaTrackingVerbosity.Detailed,
-    CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
+    CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
 };
 
 var tracker = new KafkaTracker(options);
@@ -117,7 +117,7 @@ services.AddKafkaProducerTestTracking<string, string>(options =>
     options.ServiceName = "Kafka";
     options.CallingServiceName = "My API";
     options.Verbosity = KafkaTrackingVerbosity.Detailed;
-    options.CurrentTestInfoFetcher = () => (TestContext.Current!.Test.TestDisplayName, TestContext.Current.Test.UniqueID);
+    options.CurrentTestInfoFetcher = CurrentTestInfo.Fetcher;
 });
 
 // Decorate existing IConsumer<TKey,TValue> registrations with tracking:
@@ -125,7 +125,7 @@ services.AddKafkaConsumerTestTracking<string, string>(options =>
 {
     options.ServiceName = "Kafka";
     options.CallingServiceName = "My API";
-    options.CurrentTestInfoFetcher = () => (TestContext.Current!.Test.TestDisplayName, TestContext.Current.Test.UniqueID);
+    options.CurrentTestInfoFetcher = CurrentTestInfo.Fetcher;
 });
 ```
 
@@ -139,7 +139,7 @@ services.AddKafkaProducerTestTracking<string, string>(options =>
     options.ServiceName = "Kafka";
     options.CallingServiceName = "My API";
     // No need for manual httpContext dance — the tracker handles this automatically
-    options.CurrentTestInfoFetcher = () => (TestContext.Current!.Test.TestDisplayName, TestContext.Current.Test.UniqueID);
+    options.CurrentTestInfoFetcher = CurrentTestInfo.Fetcher;
 });
 ```
 

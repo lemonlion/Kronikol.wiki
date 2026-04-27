@@ -89,7 +89,7 @@ var trackingOptions = new S3TrackingMessageHandlerOptions
     ServiceName = "S3",
     CallingServiceName = "My API",
     Verbosity = S3TrackingVerbosity.Detailed,
-    CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
+    CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
 };
 
 var config = new AmazonS3Config
@@ -113,7 +113,7 @@ var trackingOptions = new S3TrackingMessageHandlerOptions
     ServiceName = "S3",
     CallingServiceName = "My API",
     Verbosity = S3TrackingVerbosity.Detailed,
-    CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
+    CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
 };
 
 var trackingHandler = new S3TrackingMessageHandler(trackingOptions);
@@ -132,7 +132,7 @@ builder.ConfigureTestServices(services =>
             ServiceName = "S3",
             CallingServiceName = "My API",
             Verbosity = S3TrackingVerbosity.Detailed,
-            CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
+            CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
         };
 
         var config = new AmazonS3Config
@@ -193,25 +193,22 @@ new S3TrackingMessageHandlerOptions
 
 ### `CurrentTestInfoFetcher` by Framework
 
-The `CurrentTestInfoFetcher` delegate must return the current test's name and unique ID. How you obtain this depends on your test framework:
+Every framework package provides a `CurrentTestInfo` static class with a `Fetcher` property. The syntax is identical regardless of framework - just ensure you have the correct `using` directive:
 
-**xUnit v3:**
 ```csharp
-CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
+CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
 ```
 
-**xUnit v2 (with TestTrackingDiagrams.xUnit2):**
-```csharp
-using TestTrackingDiagrams.xUnit2;
-
-CurrentTestInfoFetcher = () => XUnit2TestTrackingContext.GetCurrentTestInfo()
-```
-
-**NUnit:**
-```csharp
-CurrentTestInfoFetcher = NUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
-```
-
+| Framework | `using` directive |
+|---|---|
+| **xUnit v3** | `using TestTrackingDiagrams.xUnit3;` |
+| **xUnit v2** | `using TestTrackingDiagrams.xUnit2;` |
+| **NUnit 4** | `using TestTrackingDiagrams.NUnit4;` |
+| **MSTest** | `using TestTrackingDiagrams.MSTest;` |
+| **TUnit** | `using TestTrackingDiagrams.TUnit;` |
+| **LightBDD** | `using TestTrackingDiagrams.LightBDD;` |
+| **ReqNRoll** | `using TestTrackingDiagrams.ReqNRoll;` |
+| **BDDfy** | `using TestTrackingDiagrams.BDDfy.xUnit3;` |
 ---
 
 ## Extension Methods

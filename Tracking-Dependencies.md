@@ -1240,7 +1240,7 @@ Creates a `Func<(string Name, string Id)>` that encapsulates the dual-resolution
 var httpContextAccessor = sp.GetService<IHttpContextAccessor>();
 var fetcher = TestInfoResolver.CreateHttpFallbackFetcher(
     httpContextAccessor, 
-    () => (TestContext.Current!.Test.TestDisplayName, TestContext.Current.Test.UniqueID));
+    CurrentTestInfo.Fetcher);
 
 var options = new KafkaTrackingOptions
 {

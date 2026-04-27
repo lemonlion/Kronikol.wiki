@@ -104,6 +104,7 @@ Each integration package provides the same set of framework-specific types:
 | Type | Purpose |
 |---|---|
 | `[Framework]TestTrackingMessageHandlerOptions` | Extends `TestTrackingMessageHandlerOptions` with auto-populated `CurrentTestInfoFetcher`. |
+| `CurrentTestInfo` | Static class with a `Fetcher` property (`Func<(string Name, string Id)>`) — the standard way to set `CurrentTestInfoFetcher` on any tracking options class. One per framework package. |
 | `ServiceCollectionExtensions.TrackDependenciesForDiagrams()` | Registers tracking services in DI. |
 | `WebApplicationFactoryExtensions.CreateTestTrackingClient()` | Creates an `HttpClient` with the tracking handler attached. Also supports `params DelegatingHandler[] additionalHandlers` overload for chaining extra handlers (e.g. `DeferredLogFlushHandler`). |
 | `TrackingDiagramOverride` | Framework-specific wrapper that auto-resolves the test ID from the current test context. |

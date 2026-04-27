@@ -97,7 +97,7 @@ var trackingOptions = new BigQueryTrackingMessageHandlerOptions
     ServiceName = "BigQuery",
     CallingServiceName = "My API",
     Verbosity = BigQueryTrackingVerbosity.Detailed,
-    CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
+    CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
 };
 
 var client = new BigQueryClientBuilder
@@ -134,7 +134,7 @@ builder.ConfigureTestServices(services =>
             ServiceName = "BigQuery",
             CallingServiceName = "My API",
             Verbosity = BigQueryTrackingVerbosity.Detailed,
-            CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
+            CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
         };
 
         return new BigQueryClientBuilder
@@ -221,7 +221,7 @@ var tracker = new BigQueryTracker(new BigQueryTrackingMessageHandlerOptions
     ServiceName = "BigQuery",
     CallingServiceName = "OrdersApi",
     Verbosity = BigQueryTrackingVerbosity.Detailed,
-    CurrentTestInfoFetcher = () => (TestContext.Current!.Test.TestDisplayName, TestContext.Current.Test.UniqueID)
+    CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
 });
 
 // Classify and log
@@ -245,7 +245,7 @@ services.AddBigQueryTestTracking(options =>
     options.ServiceName = "BigQuery";
     options.CallingServiceName = "OrdersApi";
     options.Verbosity = BigQueryTrackingVerbosity.Detailed;
-    options.CurrentTestInfoFetcher = () => (TestContext.Current!.Test.TestDisplayName, TestContext.Current.Test.UniqueID);
+    options.CurrentTestInfoFetcher = CurrentTestInfo.Fetcher;
 });
 ```
 

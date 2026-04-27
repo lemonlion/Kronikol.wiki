@@ -73,7 +73,7 @@ var tracker = new BigtableTracker(new BigtableTrackingOptions
 {
     ServiceName = "Bigtable",
     CallingServiceName = "OrdersApi",
-    CurrentTestInfoFetcher = () => (TestContext.Current!.Test.TestDisplayName, TestContext.Current.Test.UniqueID)
+    CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
 });
 
 // Classify and log
@@ -92,7 +92,7 @@ services.AddBigtableTestTracking(options =>
 {
     options.ServiceName = "Bigtable";
     options.CallingServiceName = "OrdersApi";
-    options.CurrentTestInfoFetcher = () => (TestContext.Current!.Test.TestDisplayName, TestContext.Current.Test.UniqueID);
+    options.CurrentTestInfoFetcher = CurrentTestInfo.Fetcher;
 });
 ```
 

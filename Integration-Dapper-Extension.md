@@ -81,7 +81,7 @@ var trackingOptions = new DapperTrackingOptions
     ServiceName = "UserDB",
     CallingServiceName = "My API",
     Verbosity = DapperTrackingVerbosity.Detailed,
-    CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
+    CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
 };
 
 // Wrap any DbConnection
@@ -116,7 +116,7 @@ builder.ConfigureTestServices(services =>
             ServiceName = "Database",
             CallingServiceName = "My API",
             Verbosity = DapperTrackingVerbosity.Detailed,
-            CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
+            CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
         };
 
         var inner = new SqlConnection(connectionString);
@@ -165,23 +165,22 @@ transaction.Commit(); // Logged as "Commit"
 
 ### `CurrentTestInfoFetcher` by Framework
 
-**xUnit v3:**
+Every framework package provides a `CurrentTestInfo` static class with a `Fetcher` property. The syntax is identical regardless of framework - just ensure you have the correct `using` directive:
+
 ```csharp
-CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
+CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
 ```
 
-**xUnit v2 (with TestTrackingDiagrams.xUnit2):**
-```csharp
-using TestTrackingDiagrams.xUnit2;
-
-CurrentTestInfoFetcher = () => XUnit2TestTrackingContext.GetCurrentTestInfo()
-```
-
-**NUnit:**
-```csharp
-CurrentTestInfoFetcher = NUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
-```
-
+| Framework | `using` directive |
+|---|---|
+| **xUnit v3** | `using TestTrackingDiagrams.xUnit3;` |
+| **xUnit v2** | `using TestTrackingDiagrams.xUnit2;` |
+| **NUnit 4** | `using TestTrackingDiagrams.NUnit4;` |
+| **MSTest** | `using TestTrackingDiagrams.MSTest;` |
+| **TUnit** | `using TestTrackingDiagrams.TUnit;` |
+| **LightBDD** | `using TestTrackingDiagrams.LightBDD;` |
+| **ReqNRoll** | `using TestTrackingDiagrams.ReqNRoll;` |
+| **BDDfy** | `using TestTrackingDiagrams.BDDfy.xUnit3;` |
 ---
 
 ## Extension Methods

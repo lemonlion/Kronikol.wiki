@@ -167,7 +167,7 @@ var (invoker, channel) = GrpcTrackingChannel.CreateWithChannel(
     {
         ServiceName = "My API",
         CallingServiceName = "Caller",
-        CurrentTestInfoFetcher = () => (TestContext.Current.Test!.TestDisplayName, TestContext.Current.Test!.UniqueID)
+        CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
     });
 
 var client = new Greeter.GreeterClient(invoker);

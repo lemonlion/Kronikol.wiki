@@ -113,7 +113,7 @@ var options = new RedisTrackingDatabaseOptions
     ServiceName = "Redis",
     CallingServiceName = "My API",
     Verbosity = RedisTrackingVerbosity.Detailed,
-    CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
+    CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
 };
 
 // Wrap any IDatabase instance
@@ -150,7 +150,7 @@ builder.ConfigureTestServices(services =>
             ServiceName = "Redis",
             CallingServiceName = "My API",
             Verbosity = RedisTrackingVerbosity.Detailed,
-            CurrentTestInfoFetcher = XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher
+            CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
         });
     });
 });
@@ -171,18 +171,22 @@ The tracking decorator wraps any `IDatabase` — it doesn't care whether the und
 
 ## CurrentTestInfoFetcher by Framework
 
-The `CurrentTestInfoFetcher` delegate tells the tracker which test is currently running. Set it based on your test framework:
+Every framework package provides a `CurrentTestInfo` static class with a `Fetcher` property. The syntax is identical regardless of framework — just ensure you have the correct `using` directive:
 
-| Framework | CurrentTestInfoFetcher |
+```csharp
+CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
+```
+
+| Framework | `using` directive |
 |---|---|
-| **xUnit v3** | `XUnitTestTrackingMessageHandlerOptions.TestInfoFetcher` |
-| **xUnit v2** | `() => XUnit2TestTrackingContext.GetCurrentTestInfo()` |
-| **NUnit** | `NUnitTestTrackingMessageHandlerOptions.TestInfoFetcher` |
-| **MSTest** | `MSTestTestTrackingMessageHandlerOptions.TestInfoFetcher` |
-| **TUnit** | `TUnitTestTrackingMessageHandlerOptions.TestInfoFetcher` |
-| **LightBDD** | `LightBddTestTrackingMessageHandlerOptions.TestInfoFetcher` |
-| **ReqNRoll** | `ReqNRollTestTrackingMessageHandlerOptions.TestInfoFetcher` |
-
+| **xUnit v3** | `using TestTrackingDiagrams.xUnit3;` |
+| **xUnit v2** | `using TestTrackingDiagrams.xUnit2;` |
+| **NUnit 4** | `using TestTrackingDiagrams.NUnit4;` |
+| **MSTest** | `using TestTrackingDiagrams.MSTest;` |
+| **TUnit** | `using TestTrackingDiagrams.TUnit;` |
+| **LightBDD** | `using TestTrackingDiagrams.LightBDD;` |
+| **ReqNRoll** | `using TestTrackingDiagrams.ReqNRoll;` |
+| **BDDfy** | `using TestTrackingDiagrams.BDDfy.xUnit3;` |
 ---
 
 ## Tracked vs Untracked Methods
