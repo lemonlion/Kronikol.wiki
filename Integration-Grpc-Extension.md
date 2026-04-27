@@ -347,11 +347,14 @@ var handler = new GrpcResponseVersionHandler(factory.Server.CreateHandler());
 
 ## Activity Diagrams & Flamecharts
 
-As of v2.23.8, gRPC calls tracked by `GrpcTrackingInterceptor` automatically appear in Activity Diagrams and Flamecharts. The interceptor:
+gRPC calls tracked by `GrpcTrackingInterceptor` automatically appear in Activity Diagrams and Flamecharts. The interceptor:
 
-1. Creates a `System.Diagnostics.Activity` span (via `ActivitySource("TestTrackingDiagrams.Grpc")`) around each gRPC call
+1. Creates a `System.Diagnostics.Activity` span (via `ActivitySource("TestTrackingDiagrams.Grpc")`) around each gRPC call — for async unary calls, the span covers the full call duration from request to response
 2. Populates `ActivityTraceId`, `ActivitySpanId`, and `Timestamp` on all logged request/response entries
 3. Lazily starts the `InternalFlowActivityListener` to capture spans into the span store
+4. Injects a `traceparent` metadata header into outgoing gRPC calls so server-side ASP.NET Core spans share the same TraceId — this connects the client-side gRPC span to the server-side processing span in Activity Diagrams
+
+The `"TestTrackingDiagrams.Grpc"` and `"Grpc.Net.Client"` activity sources are included in `WellKnownAutoInstrumentationSources`, so gRPC spans are captured automatically under the default `AutoInstrumentation` granularity — no extra configuration required.
 
 No additional configuration is required — if your report includes Activity Diagrams or Flamecharts, gRPC calls will appear alongside HTTP calls automatically.
 
