@@ -44,10 +44,25 @@ The default is **Detailed**.
 | **Aggregation** | `Aggregate`, `Count`, `Distinct` |
 | **Atomic** | `FindAndModify` |
 | **Batch** | `BulkWrite` |
-| **DDL** | `CreateIndex`, `DropIndex`, `CreateCollection`, `DropCollection` |
-| **Metadata** | `ListCollections`, `ListDatabases` |
+| **DDL** | `CreateIndex`, `DropIndex`, `CreateCollection`, `DropCollection`, `RenameCollection` |
+| **Metadata** | `ListCollections`, `ListDatabases`, `ListIndexes` |
+| **Change Streams** | `Watch` (detected via `$changeStream` in aggregate pipeline) |
+| **Transactions** | `CommitTransaction`, `AbortTransaction` |
+| **Admin** | `DropDatabase`, `ServerStatus`, `DbStats`, `CollStats` |
+| **Legacy** | `MapReduce` |
 | **Cursor** | `GetMore` (disabled by default) |
 | **Fallback** | `Other` (unrecognised commands) |
+
+### Directional Arrows
+
+In **Detailed** verbosity, labels include directional arrows indicating the data flow:
+
+| Direction | Arrow | Examples |
+|---|---|---|
+| Read | `←` | `Find ← users`, `Aggregate ← orders`, `Count ← items` |
+| Write | `→` | `Insert (×5) → users`, `Delete → orders`, `DropCollection → temp` |
+| Read-modify-write | `↔` | `FindAndModify ↔ users`, `Update ↔ orders` |
+| Schema / Admin | _(none)_ | `CreateIndex`, `ServerStatus`, `CommitTransaction` |
 
 ### Collection Name Extraction
 
@@ -123,6 +138,21 @@ builder.ConfigureTestServices(services =>
 });
 ```
 
+### Option D: DI Extension Method (v2.26.0+)
+
+The simplest approach — registers a `MongoDbTrackingSubscriber` singleton with `IHttpContextAccessor` auto-resolved from DI:
+
+```csharp
+builder.ConfigureTestServices(services =>
+{
+    services.AddMongoDbTestTracking(options =>
+    {
+        options.ServiceName = "MongoDB";
+        options.Verbosity = MongoDbTrackingVerbosity.Detailed;
+    });
+});
+```
+
 ---
 
 ## Configuration Reference
@@ -136,10 +166,11 @@ builder.ConfigureTestServices(services =>
 | `Verbosity` | `MongoDbTrackingVerbosity` | `Detailed` | Controls how much detail appears in the diagram (`Raw`, `Detailed`, `Summarised`) |
 | `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Returns the current test's name and ID. **Required** — if `null`, commands are monitored but not logged |
 | `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Optional — returns the current BDD step type (Given/When/Then) |
+| `ExcludedOperations` | `HashSet<MongoDbOperation>` | `[]` | Operations to suppress from tracking entirely (e.g. suppress `ListDatabases` or `ServerStatus` noise) |
+| `LogFilterText` | `bool` | `true` | When `true`, includes the filter document text in **Detailed** mode request content |
 
 > **v2.23.0+ Dual-Resolution:** `MongoDbTrackingSubscriber` accepts an optional `IHttpContextAccessor? httpContextAccessor` constructor parameter for resolving test identity from HTTP request headers when running inside the SUT's request pipeline. See [[HTTP Tracking Setup#Dual-Resolution Test Identity (v2.23.0+)]] for details.
 
-> **v2.23.0+ Dual-Resolution:** `MongoDbTrackingSubscriber` accepts an optional `IHttpContextAccessor? httpContextAccessor` constructor parameter for resolving test identity from HTTP request headers when running inside the SUT's request pipeline. See [[HTTP Tracking Setup#Dual-Resolution Test Identity (v2.23.0+)]] for details.
 | `IgnoredCommands` | `HashSet<string>` | See below | Commands to ignore entirely (not logged even when test info is available) |
 | `TrackGetMore` | `bool` | `false` | Whether to track `getMore` cursor continuation commands |
 | `SetupVerbosity` | `MongoDbTrackingVerbosity?` | `null` | Verbosity override for the Setup phase. See [[Phase-Aware Tracking]] |
@@ -157,6 +188,7 @@ These MongoDB internal/handshake commands are ignored by default:
 - `buildInfo` — server metadata
 - `getLastError` — legacy error check
 - `killCursors` — cursor cleanup
+- `endSessions` — session cleanup
 
 Override `IgnoredCommands` to customise:
 

@@ -26,6 +26,7 @@
 * [[Integration ReqNRoll TUnit]]
 
 **Extensions**
+* [[Integration AtlasDataApi Extension]]
 * [[Integration BigQuery Extension]]
 * [[Integration Bigtable Extension]]
 * [[Integration BlobStorage Extension]]
