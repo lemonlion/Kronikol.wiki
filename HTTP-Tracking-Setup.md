@@ -71,7 +71,7 @@ Not all dependencies use `IHttpClientFactory`. For dependencies with their own H
 
 - **Azure Cosmos DB SDK** — Uses its own `HttpClient` internally. Use `TestTrackingDiagrams.Extensions.CosmosDB` which provides `CosmosTrackingMessageHandler`. See [[Integration CosmosDB Extension]].
 - **EF Core / Relational databases** — EF Core uses ADO.NET `DbCommand` internally, not `HttpClient`. Use `TestTrackingDiagrams.Extensions.EfCore.Relational` which provides `SqlTrackingInterceptor` — a `DbCommandInterceptor` that classifies SQL operations and shows them as `Select: /ordersdb/Users`, `Insert: /ordersdb/Orders`, etc. Works with SQL Server, PostgreSQL, MySQL, SQLite, Oracle, and Spanner. See [[Integration EF Core Relational Extension]].
-- **gRPC services** — gRPC clients use `GrpcChannel`, not `IHttpClientFactory`. Use `TestTrackingDiagrams.Extensions.Grpc` which provides `GrpcTrackingInterceptor` for outgoing calls and `GrpcTrackingChannel.Create()` for incoming (test → SUT) calls. Produces protobuf-aware labels like `SayHello: grpc:///greet.Greeter/SayHello` instead of raw HTTP/2 binary traffic. See [[Integration Grpc Extension]].
+- **gRPC services** — gRPC clients use `GrpcChannel`, not `IHttpClientFactory`. Use `TestTrackingDiagrams.Extensions.Grpc` which provides `GrpcTrackingInterceptor` for outgoing calls and `GrpcTrackingChannel.Create()` for incoming (test → SUT) calls. Produces protobuf-aware labels like `SayHello: grpc:///greet.Greeter/SayHello` instead of raw HTTP/2 binary traffic. **Important:** If your SUT makes gRPC calls to downstream services during request processing, you must set `HttpContextAccessor` on `GrpcTrackingOptions` — otherwise those calls will be logged with "Unknown" test identity and won't appear in per-test reports. See [[Integration Grpc Extension]] for the full setup guide.
 - **Non-HTTP interactions** (Kafka, Service Bus, etc.) — Use `MessageTracker`. See [[Event & Message Tracking|Event-Annotations]].
 
 ## Creating a Tracking Client
@@ -198,6 +198,8 @@ You need to pass `IHttpContextAccessor` if **all** of these are true:
 
 If your extension only runs on the test thread (e.g. in `[BeforeScenario]` / `[AfterScenario]` hooks, or in step definitions that call the SDK directly without going through the SUT), the delegate alone is sufficient.
 
+> **⚠️ Common pitfall — gRPC:** This is especially easy to miss with gRPC because the `GrpcTrackingInterceptor` is typically registered via DI replacement and runs inside the SUT's request pipeline when the API calls a downstream gRPC service. Without `HttpContextAccessor` set on `GrpcTrackingOptions`, those calls will be intercepted but logged with "Unknown" test identity — so they silently disappear from per-test reports. See [[Integration Grpc Extension#Dual-Resolution Test Identity (HttpContextAccessor)]] for the fix.
+
 ### How It Works Internally
 
 All extensions delegate to `TestInfoResolver.Resolve(httpContextAccessor, currentTestInfoFetcher)` which:
@@ -216,5 +218,5 @@ All 22 tracking extensions support the optional `IHttpContextAccessor` parameter
 | **Messaging** | Kafka, ServiceBus, EventHubs, EventBridge, SQS, SNS, MassTransit, PubSub, StorageQueues |
 | **Databases** | CosmosDB, MongoDB, DynamoDB, Redis, EF Core (Dapper), BigQuery, Elasticsearch |
 | **Storage** | BlobStorage, S3, CloudStorage |
-| **RPC** | gRPC |
+| **RPC** | gRPC (`GrpcTrackingOptions.HttpContextAccessor` — v2.25.2+) |
 | **Proxy-based** | DispatchProxy (`TrackingProxyOptions.HttpContextAccessor`), MediatR (auto-resolved) |

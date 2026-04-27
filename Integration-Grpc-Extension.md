@@ -91,6 +91,8 @@ var client = new Greeter.GreeterClient(invoker);
 
 > **Key point:** Your production code (controllers, services, etc.) stays unchanged. The only difference is _how_ the gRPC client is constructed — tests wrap the channel with the tracking interceptor via DI replacement.
 
+> **⚠️ SUT → downstream gRPC:** The examples above work when the **test thread** creates and uses the gRPC client directly. If your **SUT** calls a downstream gRPC service during request processing (e.g. your API calls a notification service via gRPC), the client runs on the SUT's worker thread where `CurrentTestInfoFetcher` cannot access the test framework context. You **must** also set `HttpContextAccessor` on `GrpcTrackingOptions` — see [Dual-Resolution Test Identity](#dual-resolution-test-identity-httpcontextaccessor) below.
+
 ## Tracking Incoming gRPC Calls (Test → SUT)
 
 If your SUT **exposes** a gRPC service (i.e. the test calls the SUT via gRPC), you can get rich gRPC-aware diagrams for the incoming leg too — with protobuf message deserialization, operation classification, and `grpc://` URIs. Without this, incoming gRPC calls would appear as raw HTTP/2 `POST` requests with binary bodies.

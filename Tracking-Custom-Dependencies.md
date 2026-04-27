@@ -12,7 +12,7 @@ TestTrackingDiagrams provides several tracking APIs, each suited to a different 
 | Cosmos DB (via CosmosDB.InMemoryEmulator) | `CosmosTrackingMessageHandler` | Pre-built extension; uses `RequestResponseLogger.Log()` internally |
 | EF Core / relational database | `SqlTrackingInterceptor` | Pre-built extension; intercepts `DbCommand` |
 | Redis (StackExchange.Redis) | `RedisTrackingDatabase` | Pre-built extension; decorates `IDatabase` |
-| gRPC service (outgoing or incoming) | `GrpcTrackingInterceptor` / `GrpcTrackingChannel.Create()` | Pre-built extension; intercepts `CallInvoker`, deserializes protobuf, classifies operations. See [[Integration Grpc Extension]] |
+| gRPC service (outgoing or incoming) | `GrpcTrackingInterceptor` / `GrpcTrackingChannel.Create()` | Pre-built extension; intercepts `CallInvoker`, deserializes protobuf, classifies operations. **Note:** For SUT → downstream gRPC calls, set `HttpContextAccessor` on `GrpcTrackingOptions` (v2.25.2+) to resolve test identity. See [[Integration Grpc Extension]] |
 | Any interface-based dependency (SDK fakes, gateways) | `TrackingProxy<T>` / `ReplaceWithTracked<T>()` | Zero-code tracking via DispatchProxy; see [[Integration DispatchProxy Extension]] |
 | MediatR / CQRS handlers | `TrackMediatorForDiagrams()` | **Optional.** In-process dispatch — not needed for most projects. Only use when you want CQRS commands/queries as separate diagram arrows. See [[Integration MediatR Extension]] |
 | An async message broker (Service Bus, Kafka, RabbitMQ) | `MessageTracker` | Designed for fire-and-forget or pub/sub messaging; produces event-styled arrows |

@@ -202,3 +202,33 @@ public interface ITrackingComponent
     int InvocationCount { get; }      // total requests/commands processed
 }
 ```
+
+---
+
+## Common Issues: Missing Dependencies in Diagrams
+
+### gRPC dependency not appearing in per-test reports
+
+**Symptom:** `GrpcTrackingInterceptor` is registered and `WasInvoked` is `true`, but gRPC calls don't appear in per-test diagrams. The diagnostic report may show logs with "Unknown" test identity.
+
+**Cause:** The gRPC client runs inside the SUT's request pipeline (on a worker thread), and `CurrentTestInfoFetcher` cannot resolve the test framework's execution context from that thread. Without `HttpContextAccessor`, the interceptor falls back to the delegate, which throws → caught internally → logged as "Unknown" → filtered out of per-test reports.
+
+**Fix (v2.25.2+):** Set `HttpContextAccessor` on `GrpcTrackingOptions`:
+
+```csharp
+services.AddSingleton(sp =>
+{
+    var options = new GrpcTrackingOptions
+    {
+        ServiceName = "My gRPC Service",
+        CallingServiceName = "My API",
+        CurrentTestInfoFetcher = () => GetCurrentTestInfo(),
+        HttpContextAccessor = sp.GetRequiredService<IHttpContextAccessor>()
+    };
+    // ...
+});
+```
+
+See [[Integration Grpc Extension#Dual-Resolution Test Identity (HttpContextAccessor)]] for the full explanation.
+
+> **Tip:** This issue affects any extension tracker running inside the SUT's request pipeline, not just gRPC. If other dependencies (Kafka, CosmosDB, Redis, etc.) are also missing, check that they pass `IHttpContextAccessor` too. See [[HTTP Tracking Setup#Dual-Resolution Test Identity (v2.23.0+)]].
