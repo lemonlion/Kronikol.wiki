@@ -247,6 +247,26 @@ services.AddSingleton(sp =>
 
 See [[Integration Grpc Extension#Dual-Resolution Test Identity (HttpContextAccessor)]] for the full explanation.
 
+### Spanner gRPC interceptor not appearing in per-test reports
+
+**Symptom:** `WithTestTracking()` is called on `SpannerConnectionStringBuilder` and the interceptor fires (Spanner operations execute successfully), but they don't appear in per-test diagrams.
+
+**Cause:** The Spanner gRPC interceptor runs inside the SUT's request pipeline (on a thread spawned by the TestServer), and `AsyncLocal`-based `CurrentTestInfoFetcher` cannot resolve test identity from that thread. This is particularly common with `WebApplicationFactory` scenarios using `Spanner.InMemoryEmulator`.
+
+**Fix (v2.27.3+):** Pass `IHttpContextAccessor` to the `WithTestTracking()` overload. Create the builder inside a DI factory lambda so the accessor is available:
+
+```csharp
+services.AddSingleton<ISpannerConnectionFactory>(sp =>
+{
+    var httpContextAccessor = sp.GetService<IHttpContextAccessor>();
+    var builder = new SpannerConnectionStringBuilder { DataSource = "..." }
+        .WithTestTracking(trackingOptions, httpContextAccessor);
+    return new MyConnectionFactory(builder);
+});
+```
+
+See [[Integration Spanner Extension#DI Setup (WebApplicationFactory)]] for the full example.
+
 ### Other dependencies not appearing in per-test reports
 
 **Symptom:** An extension tracker is registered and `WasInvoked` is `true`, but calls don't appear in per-test diagrams. The diagnostic report may show logs with "Unknown" test identity.

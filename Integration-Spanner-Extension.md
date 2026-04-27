@@ -25,7 +25,7 @@ This extension provides three interception paths:
 - `TrackingSpannerConnection` wraps `DbConnection` and intercepts SQL commands created via `CreateCommand()` only.
 - `SpannerTracker` provides direct `LogRequest`/`LogResponse` pairing for manual logging, or server-side observation via `CreateServerObservers()`.
 
-All paths use `SpannerOperationClassifier` to classify operations and `SpannerTracker` to log to `RequestResponseLogger` with `RequestResponseMetaType.Event` and `DependencyCategory: "Database"`.
+All paths use `SpannerOperationClassifier` to classify operations and `SpannerTracker` to log to `RequestResponseLogger` with `RequestResponseMetaType.Event` and `DependencyCategory: "Spanner"`.
 
 ---
 
@@ -194,20 +194,29 @@ var connection = new SpannerConnection(builder);
 
 ##### DI Setup (WebApplicationFactory)
 
-```csharp
-services.AddSpannerTestTracking(options =>
-{
-    options.ServiceName = "Spanner";
-    options.CallingServiceName = "OrdersApi";
-    options.CurrentTestInfoFetcher = CurrentTestInfo.Fetcher;
-});
+> ⚠️ **Important:** In `WebApplicationFactory` / `TestServer` scenarios, `AsyncLocal`-based test identity (e.g. `CurrentTestInfo.Fetcher`) does **not** propagate through the TestServer's HTTP request pipeline to the gRPC interceptor. You **must** pass `IHttpContextAccessor` so the interceptor reads test identity from HTTP headers (propagated by `TestTrackingMessageHandler`). Without this, the interceptor fires but silently skips all operations because it cannot determine which test is running.
 
-// Then replace the connection factory in ConfigureTestServices:
-var builder = new SpannerConnectionStringBuilder { DataSource = "..." }
-    .WithTestTracking(trackingOptions);
-services.AddSingleton<ISpannerConnectionFactory>(
-    new TrackedFactory(() => new SpannerConnection(builder)));
+```csharp
+var trackingOptions = new SpannerTrackingOptions
+{
+    ServiceName = "Spanner",
+    CallingServiceName = "OrdersApi",
+    CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
+};
+
+// Create the builder inside the DI factory so IHttpContextAccessor is available
+services.AddSingleton<ISpannerConnectionFactory>(sp =>
+{
+    var httpContextAccessor = sp.GetService<IHttpContextAccessor>();
+    var builder = new SpannerConnectionStringBuilder { DataSource = "..." }
+        .WithTestTracking(trackingOptions, httpContextAccessor);
+    return new TrackedFactory(() => new SpannerConnection(builder));
+});
 ```
+
+The `IHttpContextAccessor` overload (v2.27.3+) resolves test identity in this order:
+1. `IHttpContextAccessor` → reads `X-Test-Name` / `X-Test-Id` headers set by `TestTrackingMessageHandler`
+2. Falls back to `CurrentTestInfoFetcher` (AsyncLocal) — works when called from the test thread directly
 
 ##### With Spanner.InMemoryEmulator
 

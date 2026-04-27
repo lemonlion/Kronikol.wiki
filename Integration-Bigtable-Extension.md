@@ -14,7 +14,7 @@ dotnet add package TestTrackingDiagrams.Extensions.Bigtable
 
 Google Cloud Bigtable uses gRPC internally, so `DelegatingHandler` interception is not viable. Instead, this extension uses a **tracker/classifier pattern**:
 
-- `BigtableTracker` implements `ITrackingComponent` and handles request/response logging with `RequestResponseMetaType.Event` and `DependencyCategory: "Database"`
+- `BigtableTracker` implements `ITrackingComponent` and handles request/response logging with `RequestResponseMetaType.Event` and `DependencyCategory: "Bigtable"`
 - `BigtableOperationClassifier` classifies method calls into operation types and generates diagram labels
 
 ---

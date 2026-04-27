@@ -159,7 +159,7 @@ Participants are automatically classified based on their role in the tracked int
 |----------------|-----------|---------------------|------|
 | **Person** | `Person(alias, "Name")` | `rectangle <<person>>` | The participant **only appears as a `CallerName`** and never as a `ServiceName` in any tracked log. This is typically your test client / SUT caller. |
 | **HTTP API** | `System(alias, "Name")` | `rectangle <<system>>` | Default for services with no `DependencyCategory` or HTTP-based dependencies. |
-| **Database** | `SystemDb(alias, "Name")` | `database` | Services with `DependencyCategory` of `"CosmosDB"`, `"SQL"`, or `"BigQuery"`. |
+| **Database** | `SystemDb(alias, "Name")` | `database` | Services with `DependencyCategory` of `"CosmosDB"`, `"SQL"`, `"BigQuery"`, `"MongoDB"`, `"DynamoDB"`, `"Elasticsearch"`, `"Spanner"`, `"Bigtable"`, or `"Database"`. |
 | **Cache** | `System(alias, "Name")` | `collections` | Services with `DependencyCategory` of `"Redis"`. |
 | **Message Queue** | `SystemQueue(alias, "Name")` | `queue` | Services with `DependencyCategory` of `"ServiceBus"`. |
 | **Storage** | `SystemDb(alias, "Name")` | `database` | Services with `DependencyCategory` of `"BlobStorage"`. |
