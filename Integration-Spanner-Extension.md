@@ -1,8 +1,8 @@
-Track **Google Cloud Spanner** operations in your test diagrams using the `TestTrackingDiagrams.Extensions.Spanner` NuGet package. This extension supports three interception strategies: **gRPC interception** (recommended), **ADO.NET wrapping**, and **server-side observation** (for `Spanner.InMemoryEmulator` users).
+Track **Google Cloud Spanner** operations in your test diagrams using the `TestTrackingDiagrams.Extensions.Spanner` NuGet package. This extension supports **gRPC interception** (recommended), **ADO.NET wrapping**, and **manual tracking**.
 
 > **Using a shared library or abstraction layer?** If your code doesn't use the Spanner SDK directly — e.g. it goes through a shared data-access library, wrapper, or custom abstraction — this extension won't be able to intercept the underlying calls. See [[Tracking Custom Dependencies]] for alternative approaches including `RequestResponseLogger.LogPair()`, `TrackingProxy<T>`, and `MessageTracker`.
 
-> **Using Spanner-specific methods like `CreateInsertCommand`, `CreateSelectCommand`, `CreateInsertOrUpdateCommand`?** Option A (ADO.NET Wrapping) only intercepts commands created via `DbConnection.CreateCommand()` with raw SQL. Spanner-specific factory methods bypass `CreateDbCommand()` and will **not** be tracked. Use **Option D** (gRPC Interception) or **Option E** (Server-Side Observation) instead — these track all operations regardless of which `SpannerConnection` method was used.
+> **Using Spanner-specific methods like `CreateInsertCommand`, `CreateSelectCommand`, `CreateInsertOrUpdateCommand`?** Option A (ADO.NET Wrapping) only intercepts commands created via `DbConnection.CreateCommand()` with raw SQL. Spanner-specific factory methods bypass `CreateDbCommand()` and will **not** be tracked. Use **Option D** (gRPC Interception) instead — it tracks all operations regardless of which `SpannerConnection` method was used.
 
 ### Installation
 
@@ -19,11 +19,12 @@ Google Cloud Spanner has two .NET client libraries:
 1. **ADO.NET** (`Google.Cloud.Spanner.Data`) — `SpannerConnection`, `SpannerCommand`, standard `DbCommand.ExecuteReader()` etc.
 2. **Low-level gRPC** (`Google.Cloud.Spanner.V1`) — `SpannerClient`, direct RPC calls like `ExecuteSql`, `Read`, `Commit`.
 
-This extension provides three interception paths:
+This extension provides two interception paths:
 
 - **`SpannerTrackingInterceptor`** (v2.27.0+) intercepts at the gRPC transport layer via `SpannerSettings.Interceptor`. Captures **all** operations including Spanner-specific methods. **Recommended.**
 - `TrackingSpannerConnection` wraps `DbConnection` and intercepts SQL commands created via `CreateCommand()` only.
-- `SpannerTracker` provides direct `LogRequest`/`LogResponse` pairing for manual logging, or server-side observation via `CreateServerObservers()`.
+
+`SpannerTracker` provides direct `LogRequest`/`LogResponse` pairing for manual logging when needed.
 
 All paths use `SpannerOperationClassifier` to classify operations and `SpannerTracker` to log to `RequestResponseLogger` with `RequestResponseMetaType.Event` and `DependencyCategory: "Spanner"`.
 
@@ -81,9 +82,8 @@ All paths use `SpannerOperationClassifier` to classify operations and `SpannerTr
 |--------|----------|------|------|------|------|------|
 | **A** | ADO.NET wrapping | No — only `CreateCommand()` with raw SQL | Yes | Yes | Yes (return `DbConnection`) | Code using raw SQL via `DbCommand` |
 | **B** | Manual tracker | Yes (you log manually) | Yes | Yes | No | Full control, custom logging |
-| **C** | DI registration | Registers tracker only | Yes | Yes | No | Used with B, D, or E |
+| **C** | DI registration | Registers tracker only | Yes | Yes | No | Used with B or D |
 | **D** ⭐ | gRPC interception | **Yes — all operations** | **Yes** | **Yes** (with `IHttpContextAccessor`) | **No** | **Recommended for most users** |
-| **E** | Server-side observation | **Yes — all operations** | No (test only) | **No** ⚠️ | **No** | Direct tests only (not WAF) |
 
 ---
 
@@ -116,7 +116,7 @@ The tracking connection creates `TrackingSpannerCommand` wrappers that intercept
 
 #### Option B: Direct Tracker Usage (gRPC / manual)
 
-> **Prefer Option D or E** for automatic tracking. Use Option B when you need full control over what is logged, or when integrating with a custom gRPC client.
+> **Prefer Option D** for automatic tracking. Use Option B when you need full control over what is logged, or when integrating with a custom gRPC client.
 
 For low-level `SpannerClient` usage or manual logging:
 
@@ -141,7 +141,7 @@ tracker.LogResponse(op, reqId, traceId, "5 rows returned");
 
 #### Option C: DI Registration
 
-> This registers `SpannerTracker` in DI. Combine with **Option D** (gRPC interception) or **Option E** (server-side observation) to enable automatic operation capture.
+> This registers `SpannerTracker` in DI. Combine with **Option D** (gRPC interception) to enable automatic operation capture.
 
 ```csharp
 services.AddSpannerTestTracking(options =>
@@ -298,81 +298,6 @@ options.ExcludedOperations = new HashSet<SpannerOperation>
 
 `WithTestTracking` creates a custom `SessionPoolManager` via `SessionPoolManager.CreateWithSettings(new SessionPoolOptions(), settings)` where `settings.Interceptor` is set to a `SpannerTrackingInterceptor`. This is the documented public API of the Spanner SDK — not a hack or reflection. The `SessionPoolManager` is assigned to `builder.SessionPoolManager`, which `SpannerConnection` uses to create its internal `SpannerClient`.
 
-#### Option E: Server-Side Observation (Spanner.InMemoryEmulator) — v2.27.0+
-
-If you're already using `Spanner.InMemoryEmulator`'s `FakeSpannerServer`, you can observe all operations at the server level. The server sees every gRPC call regardless of which client API was used. Simpler setup than Option D, but **only works with the in-memory emulator** — not with real Spanner or the Docker emulator.
-
-> **Requires** `Spanner.InMemoryEmulator` v1.1.0+ which adds `OnRequestReceived` / `OnResponseSent` callbacks.
-
-> ⚠️ **WebApplicationFactory limitation:** Option E **does not work** in `WebApplicationFactory` / `TestServer` scenarios. The server-side callbacks fire on the gRPC server thread — a completely separate thread from the HTTP request pipeline. Neither `AsyncLocal`-based `CurrentTestInfoFetcher` nor `IHttpContextAccessor` can resolve test identity from that thread. The interceptor will fire but silently discard all operations. **Use Option D instead** for WebApplicationFactory scenarios.
->
-> This is a fundamental limitation: the gRPC server has no knowledge of which HTTP request (and therefore which test) triggered the Spanner call. A future version of `Spanner.InMemoryEmulator` could address this by exposing `ServerCallContext` metadata in the callback events, which would allow a client-side metadata-injecting interceptor to propagate test identity through gRPC headers. See [GitHub issue](https://github.com/lemonlion/Spanner.InMemoryEmulator/issues) for tracking.
-
-##### Setup
-
-```csharp
-using TestTrackingDiagrams.Extensions.Spanner;
-
-var server = new FakeSpannerServer();
-server.Start();
-
-var tracker = new SpannerTracker(new SpannerTrackingOptions
-{
-    ServiceName = "Spanner",
-    CallingServiceName = "OrdersApi",
-    CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
-});
-
-// Wire server callbacks to tracker using TTD's helper factory
-var (onRequest, onResponse) = SpannerTracker.CreateServerObservers(tracker);
-server.OnRequestReceived = e => onRequest(e.MethodName, e.Request, e.Timestamp);
-server.OnResponseSent = e => onResponse(e.MethodName, e.Request, e.Response, e.Duration, e.StatusCode, e.Timestamp);
-
-// Use the server's connection as normal — all operations are tracked
-var connection = server.CreateConnection();
-```
-
-##### How It Works
-
-```
-SpannerConnection (unchanged)
-  └── gRPC calls
-       └── FakeSpannerServer (in-process gRPC server)
-            ├── OnRequestReceived → SpannerTracker.LogRequest()
-            ├── Executes operation against InMemorySpannerDatabase
-            └── OnResponseSent → SpannerTracker.LogResponse()
-```
-
-##### DI Setup
-
-> ⚠️ **This does not work with `WebApplicationFactory` / `TestServer`.** See the warning above. Use **Option D** instead for WebApplicationFactory scenarios.
-
-For **non-WebApplicationFactory** test setups (e.g. direct integration tests that call Spanner from the test thread):
-
-```csharp
-// In test setup:
-var tracker = new SpannerTracker(trackingOptions);
-var (onRequest, onResponse) = SpannerTracker.CreateServerObservers(tracker);
-server.OnRequestReceived = e => onRequest(e.MethodName, e.Request, e.Timestamp);
-server.OnResponseSent = e => onResponse(e.MethodName, e.Request, e.Response, e.Duration, e.StatusCode, e.Timestamp);
-
-var connection = server.CreateConnection();
-```
-
-With server-side observation, you don't need to modify the connection builder — the server captures everything. However, `CurrentTestInfoFetcher` must be able to resolve test identity from the calling thread (which it can when called directly from the test, but not through a TestServer pipeline).
-
-##### Option D vs Option E
-
-| | Option D (gRPC Interceptor) | Option E (Server-Side) |
-|---|---|---|
-| Works with real Spanner | Yes | No |
-| Works with Docker emulator | Yes | No |
-| Works with FakeSpannerServer | Yes | Yes |
-| **Works with WebApplicationFactory** | **Yes** (with `IHttpContextAccessor`) | **No** |
-| Requires connection builder changes | Yes (`WithTestTracking`) | No |
-| Sees internal session/transaction gRPC | Yes | Yes |
-| Setup complexity | Medium | Low |
-
 ---
 
 ### Configuration
@@ -429,4 +354,4 @@ Use the Spanner extension when you want Spanner-specific operation visibility. U
 - [[Integration Bigtable Extension]]
 - [[Integration CosmosDB Extension]]
 - [[Phase-Aware Tracking]] — per-phase verbosity overrides
-- [Spanner.InMemoryEmulator](https://github.com/lemonlion/Spanner.InMemoryEmulator) — in-memory fake for Option E
+- [Spanner.InMemoryEmulator](https://github.com/lemonlion/Spanner.InMemoryEmulator) — in-memory fake for testing
