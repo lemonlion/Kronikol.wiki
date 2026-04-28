@@ -12,6 +12,34 @@ dotnet add package TestTrackingDiagrams.Extensions.EventHubs
 
 ## Quick Start
 
+### DI Decoration (Recommended — Zero Prod Changes)
+
+> **v2.27.14+** Use the built-in DI extension methods. They automatically resolve `IHttpContextAccessor` from DI.
+
+```csharp
+// In your test's ConfigureTestServices:
+services.AddEventHubsTestTracking(options =>
+{
+    options.ServiceName = "EventHubs";
+    options.CallingServiceName = "OrdersApi";
+    options.Verbosity = EventHubsTrackingVerbosity.Detailed;
+    options.CurrentTestInfoFetcher = CurrentTestInfo.Fetcher;
+});
+```
+
+This decorates both `EventHubProducerClient` and `EventHubConsumerClient` registrations. You can also decorate them individually:
+
+```csharp
+services.AddEventHubsProducerTestTracking(options => { /* ... */ });
+services.AddEventHubsConsumerTestTracking(options => { /* ... */ });
+```
+
+Uses `DecorateAll<EventHubProducerClient>` / `DecorateAll<EventHubConsumerClient>` internally and preserves the original service lifetime. **No changes to production code required.**
+
+> **Note:** `TrackingEventHubProducerClient` now inherits from `EventHubProducerClient`. The base class properties (`EventHubName`, `FullyQualifiedNamespace`, `IsClosed`) are not virtual in the Azure SDK and are accessed via `new` shadowing — they work correctly when accessed through the tracking type directly, but may throw if accessed through a polymorphic `EventHubProducerClient` reference with no underlying connection. The virtual methods (`SendAsync`, `CreateBatchAsync`, `CloseAsync`, etc.) work correctly in all scenarios.
+
+### Manual Wrapping
+
 ```csharp
 using Azure.Messaging.EventHubs.Producer;
 using TestTrackingDiagrams.Extensions.EventHubs;

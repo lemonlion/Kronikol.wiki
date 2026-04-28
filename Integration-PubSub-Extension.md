@@ -99,9 +99,27 @@ GCP Pub/Sub uses full resource paths like `projects/my-project/topics/my-topic`.
 
 ## Configuration
 
-### DI Registration (v2.23.11+)
+### DI Decoration (v2.27.14+ — Zero Prod Changes)
 
-> **Recommended.** Registers a singleton `PubSubTracker` in DI with `IHttpContextAccessor` automatically resolved. Consumers can then inject `PubSubTracker` when constructing wrapper clients.
+> **Recommended.** Decorates all existing `PublisherClient` and `SubscriberClient` registrations with tracking wrappers, and registers a singleton `PubSubTracker`. `IHttpContextAccessor` is automatically resolved from DI.
+
+```csharp
+// In your test's ConfigureTestServices:
+services.AddPubSubTestTracking(options =>
+{
+    options.ServiceName = "PubSub";
+    options.CallingServiceName = "OrdersApi";
+    options.CurrentTestInfoFetcher = CurrentTestInfo.Fetcher;
+});
+```
+
+This uses `DecorateAll<PublisherClient>` and `DecorateAll<SubscriberClient>` internally — production code that resolves `PublisherClient` or `SubscriberClient` from DI will receive the tracking subclass transparently. **No changes to production code required.**
+
+> **v2.27.14 Breaking Change:** `TrackingPublisherClient` now inherits from `PublisherClient` (previously a composition wrapper). `TrackingSubscriberClient` now inherits from `SubscriberClient`. The `Inner` property and existing API remain available.
+
+### DI Registration — Tracker Only (v2.23.11+)
+
+> Registers a singleton `PubSubTracker` without decorating client registrations. Use this if you manually construct wrapper clients.
 
 ```csharp
 // In your test's ConfigureTestServices:

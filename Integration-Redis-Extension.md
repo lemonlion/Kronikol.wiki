@@ -101,7 +101,24 @@ In **Summarised** mode, `Other` operations are silently skipped.
 
 ## Setup
 
-### Option A: IDatabase Decorator (recommended)
+### Option A: DI Decoration (Recommended — Zero Prod Changes)
+
+> **v2.27.14+** Use the built-in DI extension method. It automatically resolves `IHttpContextAccessor` from DI and handles the dual-resolution test identity pattern.
+
+```csharp
+// In your test's ConfigureTestServices:
+services.AddRedisTestTracking(options =>
+{
+    options.ServiceName = "Redis";
+    options.CallingServiceName = "My API";
+    options.Verbosity = RedisTrackingVerbosity.Detailed;
+    options.CurrentTestInfoFetcher = CurrentTestInfo.Fetcher;
+});
+```
+
+This uses `DecorateAll<IDatabase>` internally — it finds all existing `IDatabase` registrations, replaces each with a `RedisTrackingDatabase` proxy wrapper, and preserves the original service lifetime. No-op if no `IDatabase` registrations exist. **No changes to production code required.**
+
+### Option B: IDatabase Decorator
 
 The simplest approach — wrap your `IDatabase` with the tracking decorator using the `WithRedisTestTracking()` extension method:
 
@@ -125,7 +142,7 @@ var value = trackedDb.StringGet("user:123"); // logs Get (Hit) or Get (Miss)
 trackedDb.StringSet("user:123", "John");     // logs Set
 ```
 
-### Option B: Extension Method on IConnectionMultiplexer
+### Option C: Extension Method on IConnectionMultiplexer
 
 Shorthand to get a tracked database directly from a multiplexer:
 
@@ -135,7 +152,7 @@ IDatabase db = multiplexer.GetTrackedDatabase(options);
 
 This calls `multiplexer.GetDatabase(db)` internally and wraps the result.
 
-### Option C: DI Registration in Test Setup
+### Option D: Manual DI Registration
 
 For ASP.NET Core integration tests using `WebApplicationFactory`, replace the `IDatabase` registration:
 
@@ -156,7 +173,7 @@ builder.ConfigureTestServices(services =>
 });
 ```
 
-### Option D: With a Fake/In-Memory Redis
+### Option E: With a Fake/In-Memory Redis
 
 If you use a fake Redis implementation for unit tests, wrap the fake's `IDatabase`:
 

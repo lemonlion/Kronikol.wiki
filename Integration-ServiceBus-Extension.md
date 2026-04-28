@@ -78,7 +78,26 @@ The classifier recognises these Service Bus operations:
 
 ## Setup
 
-### Option A: With TrackingServiceBusClient (recommended)
+### Option A: DI Decoration (Recommended — Zero Prod Changes)
+
+> **v2.27.14+** Use the built-in DI extension method. It automatically resolves `IHttpContextAccessor` from DI and handles the dual-resolution test identity pattern.
+
+```csharp
+// In your test's ConfigureTestServices:
+services.AddServiceBusTestTracking(options =>
+{
+    options.ServiceName = "ServiceBus";
+    options.CallingServiceName = "OrdersApi";
+    options.Verbosity = ServiceBusTrackingVerbosity.Detailed;
+    options.CurrentTestInfoFetcher = CurrentTestInfo.Fetcher;
+});
+```
+
+This uses `DecorateAll<ServiceBusClient>` internally — it finds all existing `ServiceBusClient` registrations, replaces each with a `TrackingServiceBusClient` (which inherits from `ServiceBusClient`), and preserves the original service lifetime. No-op if no `ServiceBusClient` registrations exist. **No changes to production code required.**
+
+> **v2.27.14 Breaking Change:** `TrackingServiceBusClient` now inherits from `ServiceBusClient` (previously a composition wrapper). The `Inner` property and existing API remain available, but the service is now registered as `ServiceBusClient` (not as `TrackingServiceBusClient`). Code that resolves `ServiceBusClient` from DI will receive the tracking subclass transparently.
+
+### Option B: With TrackingServiceBusClient
 
 Create a `TrackingServiceBusClient` that wraps your existing `ServiceBusClient`:
 
@@ -102,9 +121,9 @@ var receiver = trackedClient.CreateReceiver("orders-queue");
 var message = await receiver.ReceiveMessageAsync();
 ```
 
-### Option B: With DI integration
+### Option C: Legacy DI (pre-v2.27.14)
 
-Use `AddServiceBusTestTracking()` to replace an existing `ServiceBusClient` registration:
+Use `AddServiceBusTestTracking()` with a pre-constructed options object:
 
 ```csharp
 // In your test WebApplicationFactory or DI setup:
@@ -117,7 +136,7 @@ services.AddServiceBusTestTracking(new ServiceBusTrackingOptions
 });
 ```
 
-This finds the existing `ServiceBusClient` registration, wraps it with `TrackingServiceBusClient`, and registers the tracked version. Your code that resolves `TrackingServiceBusClient` from DI will get the tracked wrapper.
+This overload is preserved for backward compatibility and uses the same `DecorateAll<ServiceBusClient>` pattern internally.
 
 ---
 

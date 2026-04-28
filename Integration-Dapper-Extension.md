@@ -73,7 +73,24 @@ Stored procedures are also detected when `CommandType.StoredProcedure` is set on
 
 ## Setup
 
-### Option A: Extension Method (Recommended)
+### Option A: DI Decoration (Recommended — Zero Prod Changes)
+
+> **v2.27.14+** Use the built-in DI extension method. It automatically resolves `IHttpContextAccessor` from DI and handles the dual-resolution test identity pattern.
+
+```csharp
+// In your test's ConfigureTestServices:
+services.AddDapperTestTracking(options =>
+{
+    options.ServiceName = "UserDB";
+    options.CallingServiceName = "My API";
+    options.Verbosity = DapperTrackingVerbosity.Detailed;
+    options.CurrentTestInfoFetcher = CurrentTestInfo.Fetcher;
+});
+```
+
+This uses `DecorateAll<DbConnection>` internally — it finds all existing `DbConnection` registrations, replaces each with a `TrackingDbConnection` wrapper, and preserves the original service lifetime. No-op if no `DbConnection` registrations exist. **No changes to production code required.**
+
+### Option B: Extension Method
 
 ```csharp
 var trackingOptions = new DapperTrackingOptions
@@ -92,7 +109,7 @@ using var connection = new SqlConnection(connectionString)
 var users = await connection.QueryAsync<User>("SELECT * FROM Users");
 ```
 
-### Option B: Direct Construction
+### Option C: Direct Construction
 
 ```csharp
 using var inner = new SqlConnection(connectionString);
@@ -104,7 +121,7 @@ var user = await connection.QuerySingleAsync<User>(
     new { Id = 42 });
 ```
 
-### Option C: In DI-based Tests (WebApplicationFactory)
+### Option D: Manual DI Registration
 
 ```csharp
 builder.ConfigureTestServices(services =>
