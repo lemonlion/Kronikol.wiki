@@ -9,7 +9,9 @@ Every tracking extension reads the current **test phase** from an ambient `Async
 1. **Whether to track at all** — `TrackDuringSetup` / `TrackDuringAction` (default: both `true`)
 2. **What verbosity to use** — `SetupVerbosity` / `ActionVerbosity` override the default `Verbosity` during that phase
 
-If no phase is set (the default for non-BDD frameworks that don't call `StartSetup()`), the phase is `Unknown` and all phase-specific overrides are ignored — tracking behaves exactly as before.
+If no phase is set (the default for non-BDD frameworks that don't call `StartSetup()`), the phase is `Unknown`. In this case, the `TrackDuringSetup` / `TrackDuringAction` toggles have no effect, and `GetEffectiveVerbosity` returns the base `Verbosity`.
+
+However, **verbosity overrides still work for non-BDD users** via a deferred variant mechanism (see [Non-BDD Phase-Aware Verbosity](#non-bdd-phase-aware-verbosity) below). When overrides are configured and the phase is `Unknown`, each tracker captures both a Setup and an Action variant at log time. The diagram renderer then picks the correct variant based on the position of `StartAction()` — entries before that boundary use the Setup variant, entries after use the Action variant.
 
 ### Phase Detection
 
@@ -18,7 +20,7 @@ If no phase is set (the default for non-BDD frameworks that don't call `StartSet
 | **BDDfy** | Automatically from `ExecutionOrder` — `SetupState`/`ConsecutiveSetupState`/`Assertion` → Setup; others → Action |
 | **LightBDD** | Automatically from `GetTopLevelStepType()` — Given/And/But → Setup; When/Then → Action |
 | **ReqNRoll** | Automatically in `BeforeStep` hook — Given/And/But → Setup; When/Then → Action |
-| **Non-BDD** | Manually via `TrackingDiagramOverride.StartSetup()` and `TrackingDiagramOverride.StartAction()` |
+| **Non-BDD** | Call `TrackingDiagramOverride.StartAction()` to define the boundary. `StartSetup()` is also available but optional. Verbosity overrides work via deferred variants when only `StartAction()` is used. |
 
 ---
 
@@ -61,12 +63,12 @@ services.TrackDependenciesForDiagrams(
 
 ### Non-BDD: Explicit phase boundaries
 
+For non-BDD tests, you only need `StartAction()` to define the boundary between setup and action. Everything before that call is treated as setup; everything after is treated as action.
+
 ```csharp
 [Fact]
 public async Task Create_order_stores_in_database()
 {
-    TrackingDiagramOverride.StartSetup();
-
     // Setup phase — seeding, config, etc.
     await client.PostAsync("/api/seed-data", seedContent);
 
@@ -78,7 +80,81 @@ public async Task Create_order_stores_in_database()
 }
 ```
 
+You can optionally call `StartSetup()` first if you want explicit control, but it is not required:
+
+```csharp
+[Fact]
+public async Task Create_order_stores_in_database()
+{
+    TrackingDiagramOverride.StartSetup();
+
+    // Explicit setup phase
+    await client.PostAsync("/api/seed-data", seedContent);
+
+    TrackingDiagramOverride.StartAction();
+
+    // Action phase
+    var response = await client.PostAsync("/api/orders", orderContent);
+    response.StatusCode.Should().Be(HttpStatusCode.Created);
+}
+```
+
 > **BDD frameworks:** You don't need to call `StartSetup()` or `StartAction()` — phase detection is automatic based on the step keyword.
+
+---
+
+## Non-BDD Phase-Aware Verbosity
+
+**v2.27.5+** — Verbosity overrides (`SetupVerbosity` / `ActionVerbosity`) now work correctly for non-BDD test frameworks that don't use `StartSetup()`.
+
+### How It Works
+
+When the test phase is `Unknown` (the normal state for non-BDD tests) **and** at least one verbosity override is configured, each tracker captures two **phase variants** alongside the main log entry:
+
+- **SetupVariant** — the log entry as it would look at `SetupVerbosity`
+- **ActionVariant** — the log entry as it would look at `ActionVerbosity`
+
+The diagram renderer then uses `StartAction()` as the boundary: entries logged before `StartAction()` render using their SetupVariant; entries logged after render using their ActionVariant.
+
+This happens automatically — no additional configuration is needed. The only requirement is a call to `StartAction()` in your test to define the boundary.
+
+### Zero Overhead
+
+Variants are **only** computed when:
+1. The test phase is `Unknown` at capture time, **and**
+2. At least one of `SetupVerbosity` / `ActionVerbosity` is set
+
+For BDD frameworks (where the phase is always `Setup` or `Action`), or when no verbosity overrides are configured, there is zero additional overhead.
+
+### Example
+
+```csharp
+// Configure SQL tracking with different verbosity per phase
+var options = new SqlTrackingInterceptorOptions
+{
+    ServiceName = "OrdersDb",
+    Verbosity = SqlTrackingVerbosity.Detailed,
+    SetupVerbosity = SqlTrackingVerbosity.Other,   // suppress setup SQL from diagram
+    ActionVerbosity = SqlTrackingVerbosity.Raw      // full SQL detail during action
+};
+
+[Fact]
+public async Task Create_order_stores_in_database()
+{
+    // These SQL calls will use SetupVerbosity (suppressed)
+    await SeedTestData();
+
+    TrackingDiagramOverride.StartAction();
+
+    // These SQL calls will use ActionVerbosity (raw detail)
+    var order = await CreateOrder();
+    order.Should().NotBeNull();
+}
+```
+
+### Variant Skip Behaviour
+
+If a variant's verbosity resolves to a level that would normally suppress the log entry (e.g. `Other` for SQL), the variant is marked with `Skip = true`. The renderer will omit that entry entirely for that phase. This means you can use verbosity to suppress specific log entries in one phase while showing them in another.
 
 ---
 
@@ -191,8 +267,10 @@ Test Step Executes
     │       └── Sets TestPhaseContext.Current = Setup
     │
     ├── OR: Non-BDD test
-    │   └── Calls TrackingDiagramOverride.StartSetup() / StartAction()
-    │       └── Sets TestPhaseContext.Current = Setup / Action
+    │   └── Optionally calls TrackingDiagramOverride.StartSetup()
+    │   └── Calls TrackingDiagramOverride.StartAction()
+    │       └── Sets TestPhaseContext.Current = Action
+    │       └── Inserts IsActionStart marker into log queue
     │
     ▼
 Tracker intercepts operation (SQL, Redis, HTTP, etc.)
@@ -203,9 +281,27 @@ Tracker intercepts operation (SQL, Redis, HTTP, etc.)
     │
     ├── PhaseConfiguration.GetEffectiveVerbosity(default, setupOverride, actionOverride)
     │   └── Reads TestPhaseContext.Current
-    │   └── Returns phase-appropriate verbosity
+    │   └── Known phase → returns phase-appropriate verbosity
+    │   └── Unknown phase → returns default verbosity
+    │
+    ├── [If phase is Unknown AND overrides configured]
+    │   └── AttachVariants() computes SetupVariant + ActionVariant
+    │       └── Each variant captures method, URI, content, headers, skip flag
+    │       └── Variant verbosity determines content shaping and skip
     │
     └── Logs with Phase = TestPhaseContext.Current on RequestResponseLog
+    
+    ▼
+Renderer (PlantUmlCreator) processes log entries
+    │
+    ├── Tracks isInActionPhase (starts false, set true at IsActionStart)
+    │
+    ├── If entry has variants:
+    │   └── Before IsActionStart → use SetupVariant
+    │   └── After IsActionStart → use ActionVariant
+    │   └── If active variant has Skip = true → omit entry
+    │
+    └── Renders with effective method, URI, content, headers
 ```
 
 ### Step Type to Phase Mapping
