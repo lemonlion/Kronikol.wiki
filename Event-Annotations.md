@@ -64,6 +64,7 @@ services.TrackMessagesForDiagrams(new MessageTrackerOptions
 |---|---|---|
 | `ServiceName` | `"MessageBus"` | The participant name for the messaging service. Appears in diagram labels and `ComponentName` for diagnostics (`"MessageTracker (Kafka)"`). |
 | `CallingServiceName` | `"Caller"` | The participant name for the service sending messages. |
+| `CallerDependencyCategory` | `null` | The dependency category for the `CallingServiceName` participant. Controls the PlantUML shape of the caller independently of `DependencyCategory`. For example, set to `"MessageQueue"` to render a broker caller as a `queue`. See [DependencyCategory Reference](#dependencycategory-reference) below. |
 | `Verbosity` | `Detailed` | Controls how much detail is logged. See [Verbosity](#verbosity) below. |
 | `CurrentTestInfoFetcher` | `null` | Delegate returning the current test name and ID. **Required** — when `null`, tracking calls are silently skipped. When the delegate throws (e.g. outside test context), the exception is caught and the call is silently skipped. All framework `CurrentTestInfo.Fetcher` implementations are null-safe (v2.27.10+). |
 | `CurrentStepTypeFetcher` | `null` | Optional BDD step type fetcher for framework integration. |
@@ -179,6 +180,150 @@ public class FakeEventPublisher : IEventPublisher
 | `payload` | The message payload — serialised to JSON and shown in the diagram note. |
 | `requestResponseId` | The correlation ID returned by `TrackMessageRequest`, used to pair the request and response. |
 | `responsePayload` | Optional response payload for `TrackMessageResponse` (e.g. an acknowledgement). |
+
+### Tracking Message Consumption (TrackConsumeEvent)
+
+> **Added in v2.27.19.**
+
+`TrackConsumeEvent()` models the "broker delivers an event to the SUT" pattern — producing a correctly directed arrow (broker → consumer) with the event payload on the delivery arrow and a clean acknowledgement on the return.
+
+```csharp
+_tracker.TrackConsumeEvent(
+    protocol: "Consume (Kafka)",
+    consumerName: "Breakfast Provider",
+    sourceUri: new Uri("kafka:///breakfast_recipe_logs"),
+    payload: message);
+```
+
+This is the mirror image of `TrackSendEvent()`:
+
+| Method | Arrow Direction | Payload On | Response Label |
+|---|---|---|---|
+| `TrackSendEvent` | `CallingServiceName` → `destinationName` (SUT → broker) | Request arrow | `"Responded"` |
+| `TrackConsumeEvent` | `CallingServiceName` → `consumerName` (broker → SUT) | Request arrow | `"Ack"` (customisable) |
+
+#### Registration for Consumption
+
+When tracking consumption, set `CallingServiceName` to the **broker** (arrow source) and use `CallerDependencyCategory` to give it the correct shape:
+
+```csharp
+services.TrackMessagesForDiagrams(new MessageTrackerOptions
+{
+    CallingServiceName = "Kafka Broker",         // Arrow source (broker delivers)
+    ServiceName = "Kafka Broker",                // For component diagnostics
+    DependencyCategory = "",                      // SUT stays as entity (not queue)
+    CallerDependencyCategory = "MessageQueue",   // Broker gets queue shape
+    UseHttpContextCorrelation = true,
+    CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
+});
+```
+
+#### TrackConsumeEvent Parameters
+
+| Parameter | Default | Description |
+|---|---|---|
+| `protocol` | — | Transport label (e.g. `"Consume (Kafka)"`, `"Consume (Pub/Sub)"`). |
+| `consumerName` | — | The consuming service name (arrow target). |
+| `sourceUri` | — | URI of the topic/subscription (e.g. `new Uri("kafka:///my_topic")`). |
+| `payload` | `null` | The consumed event payload. Serialised to JSON in the diagram note. |
+| `ackLabel` | `"Ack"` | The label for the acknowledgement (return) arrow. |
+
+#### Arrow Direction Convention
+
+Publishing arrows go SUT → broker (outward). Consumption arrows go broker → SUT (inward):
+
+```
+Publishing (TrackSendEvent):
+  SUT ──────────── payload ──────────►  Broker
+  SUT ◄──────────────────────────────  Broker  (Responded)
+
+Consumption (TrackConsumeEvent):
+  Broker ────────── payload ─────────►  SUT
+  Broker ◄──────────────────────────  SUT     (Ack)
+```
+
+### DependencyCategory Reference
+
+The `DependencyCategory` property on `MessageTrackerOptions` determines the PlantUML participant shape for the **`ServiceName`** participant. The `CallerDependencyCategory` property controls the shape of the **`CallingServiceName`** participant.
+
+> **⚠️ Important:** `DependencyCategory` is applied to the `ServiceName` participant, NOT to `CallingServiceName` or the per-call `destinationName`. If your `ServiceName` is the SUT (e.g. in consumption), setting `DependencyCategory = "MessageQueue"` will cause the SUT to render as a `queue`. Use `CallerDependencyCategory` instead when the broker is the caller.
+
+| DependencyCategory Value | DependencyType | PlantUML Shape | Colour | When to Use |
+|---|---|---|---|---|
+| `"MessageQueue"` | MessageQueue | `queue` | `#9B59B6` (purple) | Kafka, RabbitMQ, SQS, etc. |
+| `"ServiceBus"` | MessageQueue | `queue` | `#9B59B6` (purple) | Azure Service Bus |
+| `"Database"` | Database | `database` | `#E74C3C` (red) | SQL Server, PostgreSQL, etc. |
+| `"CosmosDB"` | Database | `database` | `#E74C3C` (red) | Azure Cosmos DB |
+| `"MongoDB"` | Database | `database` | `#E74C3C` (red) | MongoDB |
+| `"DynamoDB"` | Database | `database` | `#E74C3C` (red) | AWS DynamoDB |
+| `"Elasticsearch"` | Database | `database` | `#E74C3C` (red) | Elasticsearch |
+| `"Spanner"` | Database | `database` | `#E74C3C` (red) | Google Cloud Spanner |
+| `"Bigtable"` | Database | `database` | `#E74C3C` (red) | Google Cloud Bigtable |
+| `"SQL"` | Database | `database` | `#E74C3C` (red) | SQL operations |
+| `"BigQuery"` | Database | `database` | `#E74C3C` (red) | Google BigQuery |
+| `"Redis"` | Cache | `collections` | `#F39C12` (orange) | Redis, Memcached |
+| `"S3"` | Storage | `database` | `#2ECC71` (green) | AWS S3 |
+| `"CloudStorage"` | Storage | `database` | `#2ECC71` (green) | GCS, Azure Blob |
+| `"BlobStorage"` | Storage | `database` | `#2ECC71` (green) | Azure Blob Storage |
+| `"HTTP"` | HttpApi | `entity` | `#438DD5` (blue) | REST APIs, microservices |
+| `"gRPC"` | HttpApi | `entity` | `#438DD5` (blue) | gRPC services |
+| `"MediatR"` | HttpApi | `entity` | `#438DD5` (blue) | MediatR handlers |
+| `""` or `null` | HttpApi | `entity` | `#438DD5` (blue) | Default / fallback |
+
+### Participant Naming and Arrow Direction
+
+The `MessageTracker` has three "name" concepts that control arrow direction and participant rendering:
+
+```
+              CallingServiceName              destinationName / consumerName
+                     │                               │
+                     ▼                               ▼
+                ┌─────────┐    protocol: ...    ┌─────────┐
+                │ Source   │ ──────────────────► │  Dest   │
+                │ (left)   │                    │ (right)  │
+                └─────────┘ ◄────────────────── └─────────┘
+                                 Responded / Ack
+
+ServiceName: used for ComponentName display and DependencyCategory association.
+             NOT used for arrow direction. Usually same as destinationName.
+```
+
+| Rule | Guideline |
+|---|---|
+| `CallingServiceName` must differ from `destinationName`/`consumerName` | Same value = self-loop in diagram |
+| `DependencyCategory` applies to `ServiceName` participant | Use `CallerDependencyCategory` for the `CallingServiceName` participant |
+| For **publishing**: `CallingServiceName = SUT`, `destinationName = broker` | SUT calls outward to broker |
+| For **consumption**: `CallingServiceName = broker`, `consumerName = SUT` | Broker delivers inward to SUT |
+
+> **⚠️ Common Mistake:** Setting `CallingServiceName` and passing `destinationName` with the same value produces a self-loop in the diagram. These must be different service names.
+
+### Cross-Host Duplicate Consume Guard (IsCurrentRequestFromMyHost)
+
+> **Added in v2.27.19.**
+
+When multiple `WebApplicationFactory` instances share a global in-memory message store, each factory's consumer service subscribes to the same events. This causes duplicate tracking — every consumer fires for every message, even if the producing request belongs to a different factory.
+
+`IsCurrentRequestFromMyHost()` checks whether the current `HttpContext` belongs to the same DI container that created this `MessageTracker` instance:
+
+```csharp
+public class InMemoryKafkaConsumerService(
+    ConsumedKafkaMessageStore store,
+    MessageTracker tracker) : IHostedService
+{
+    private void HandleMessage(string eventType, string key, string json)
+    {
+        if (!tracker.IsCurrentRequestFromMyHost()) return;  // Skip if not our host
+
+        tracker.TrackConsumeEvent(
+            protocol: "Consume (Kafka)",
+            consumerName: "My API",
+            sourceUri: new Uri("kafka:///my_topic"),
+            payload: JsonSerializer.Deserialize<MyEvent>(json));
+    }
+}
+```
+
+> **Requirements:** The tracker must have been created with `UseHttpContextCorrelation = true` and an `IHttpContextAccessor`. Returns `false` when `HttpContext` is null or when the tracker is from a different DI container.
 
 ### Verbosity
 
