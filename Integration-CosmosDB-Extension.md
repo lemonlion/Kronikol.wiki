@@ -78,6 +78,10 @@ In **Summarised** mode, `Other` operations (SDK metadata) are silently skipped.
 
 > **Which `TestContext`?** The examples below use **xUnit v3's** `Xunit.TestContext` — it's ambient, so `TestContext.Current` is always available during test execution with no extra setup. If you're using a different framework (xUnit v2, NUnit, MSTest, TUnit, LightBDD), see [`CurrentTestInfoFetcher` by Framework](#currenttestinfofetcher-by-framework) below for the equivalent snippet.
 
+`CosmosTrackingMessageHandler` is a standard `DelegatingHandler` — it works with **any** Cosmos DB backend: [CosmosDB.InMemoryEmulator](https://github.com/lemonlion/CosmosDB.InMemoryEmulator), the [Microsoft Azure Cosmos DB Emulator](https://learn.microsoft.com/en-us/azure/cosmos-db/emulator), a [Testcontainers](https://testcontainers.com/modules/azure-cosmos-db/) instance, or a real Azure Cosmos DB account. Choose the setup option that matches your test infrastructure.
+
+> **Recommendation:** [CosmosDB.InMemoryEmulator](https://github.com/lemonlion/CosmosDB.InMemoryEmulator) gives you the fastest feedback loop — instant startup, no Docker, no network, and sub-millisecond operations. It also has first-class integration with this tracking extension via `WithHttpMessageHandlerWrapper` / `WrapHandler`. That said, the tracking handler itself is backend-agnostic and works identically regardless of what's behind it.
+
 ### Option A: With CosmosDB.InMemoryEmulator — DI (recommended)
 
 If you use [CosmosDB.InMemoryEmulator](https://github.com/lemonlion/CosmosDB.InMemoryEmulator) with the `UseInMemoryCosmosDB()` DI extension, use `WithHttpMessageHandlerWrapper` to insert the tracking handler:
@@ -169,9 +173,9 @@ CosmosClient → CosmosTrackingMessageHandler → RoutingHandler → FakeCosmosH
 
 > **Key point:** `.WrapHandler()` wraps the internal routing handler, not individual `FakeCosmosHandler` instances. This means all container traffic flows through a single tracking handler and appears in the diagrams with the correct container name in the label (e.g. `Create: /colls/orders`, `Query: /customers`).
 
-### Option D: With CosmosClientOptions Extension (Real Cosmos or Emulator)
+### Option D: Real Cosmos DB or Microsoft Emulator — Manual Client
 
-For use against a real Cosmos DB instance or the Microsoft Cosmos DB Emulator:
+For use against a real Azure Cosmos DB account or the [Microsoft Cosmos DB Emulator](https://learn.microsoft.com/en-us/azure/cosmos-db/emulator):
 
 ```csharp
 var trackingOptions = new CosmosTrackingMessageHandlerOptions
@@ -185,15 +189,110 @@ var trackingOptions = new CosmosTrackingMessageHandlerOptions
 var clientOptions = new CosmosClientOptions();
 clientOptions.WithTestTracking(trackingOptions);
 
-// Or, for the emulator with self-signed certs:
+var client = new CosmosClient(connectionString, clientOptions);
+```
+
+For the Microsoft Cosmos DB Emulator (which uses self-signed certificates):
+
+```csharp
+var clientOptions = new CosmosClientOptions();
 clientOptions.WithTestTrackingAndCustomSslValidation(trackingOptions);
 
-var client = new CosmosClient(connectionString, clientOptions);
+var client = new CosmosClient(
+    "AccountEndpoint=https://localhost:8081/;AccountKey=C2y6yDjf5/R+ob0N8A7Cgv30VRDJIWEHLM+4QDU5DE2nQ9nDuVTqobD4b8mGGyPMbIZnqyMsEcaGQy67XIw/Jw==",
+    clientOptions);
 ```
 
 `WithTestTracking` forces `ConnectionMode.Gateway` because Direct mode bypasses `HttpMessageHandler`.
 
-`WithTestTrackingAndCustomSslValidation` additionally configures `ServerCertificateCustomValidationCallback` to accept self-signed certificates (useful for the local Microsoft Cosmos DB Emulator).
+`WithTestTrackingAndCustomSslValidation` additionally configures `ServerCertificateCustomValidationCallback` to accept self-signed certificates.
+
+The pipeline becomes:
+
+```
+CosmosClient → CosmosTrackingMessageHandler → HttpClientHandler → Azure Cosmos DB (or Emulator)
+```
+
+### Option E: Real Cosmos DB or Microsoft Emulator — DI with `WebApplicationFactory`
+
+If your production code registers `CosmosClient` in DI and you're using `WebApplicationFactory`, replace the client registration in `ConfigureTestServices`:
+
+```csharp
+builder.ConfigureTestServices(services =>
+{
+    // Remove the existing CosmosClient registration
+    var descriptor = services.SingleOrDefault(d => d.ServiceType == typeof(CosmosClient));
+    if (descriptor is not null) services.Remove(descriptor);
+
+    var trackingOptions = new CosmosTrackingMessageHandlerOptions
+    {
+        ServiceName = "CosmosDB",
+        CallingServiceName = "My API",
+        Verbosity = CosmosTrackingVerbosity.Detailed,
+        CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
+    };
+
+    // Option 1: Against a real Azure Cosmos DB account
+    services.AddSingleton(_ =>
+    {
+        var clientOptions = new CosmosClientOptions();
+        clientOptions.WithTestTracking(trackingOptions);
+        return new CosmosClient(connectionString, clientOptions);
+    });
+
+    // Option 2: Against the Microsoft Cosmos DB Emulator (self-signed certs)
+    services.AddSingleton(_ =>
+    {
+        var clientOptions = new CosmosClientOptions();
+        clientOptions.WithTestTrackingAndCustomSslValidation(trackingOptions);
+        return new CosmosClient(
+            "AccountEndpoint=https://localhost:8081/;AccountKey=C2y6yDjf5/R+ob0N8A7Cgv30VRDJIWEHLM+4QDU5DE2nQ9nDuVTqobD4b8mGGyPMbIZnqyMsEcaGQy67XIw/Jw==",
+            clientOptions);
+    });
+});
+```
+
+> **Tip:** If you're using Testcontainers to spin up the Cosmos emulator, use the container's connection string in place of the hardcoded emulator endpoint above. The tracking integration is identical.
+
+### Option F: Testcontainers Cosmos DB Emulator
+
+If you use [Testcontainers](https://testcontainers.com/modules/azure-cosmos-db/) to manage a Cosmos DB emulator container per test run:
+
+```csharp
+public class CosmosFixture : IAsyncLifetime
+{
+    private readonly CosmosDbEmulatorContainer _container =
+        new CosmosDbEmulatorBuilder().Build();
+
+    public CosmosClient Client { get; private set; } = null!;
+
+    public async ValueTask InitializeAsync()
+    {
+        await _container.StartAsync();
+
+        var trackingOptions = new CosmosTrackingMessageHandlerOptions
+        {
+            ServiceName = "CosmosDB",
+            CallingServiceName = "My API",
+            Verbosity = CosmosTrackingVerbosity.Detailed,
+            CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
+        };
+
+        var clientOptions = new CosmosClientOptions();
+        clientOptions.WithTestTrackingAndCustomSslValidation(trackingOptions);
+
+        Client = new CosmosClient(_container.GetConnectionString(), clientOptions);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        Client.Dispose();
+        await _container.DisposeAsync();
+    }
+}
+```
+
+Then share it across tests via xUnit's `IClassFixture<CosmosFixture>` or `ICollectionFixture<CosmosFixture>`.
 
 ---
 
