@@ -318,6 +318,130 @@ In Summarised mode, these appear as shortened labels: `Init Txn`, `Begin Txn`, `
 
 ---
 
+## Internally-Built Consumers and Producers
+
+Many Kafka consumers are built inside `BackgroundService.ExecuteAsync()` using `new ConsumerBuilder<TKey,TValue>(...).Build()` rather than resolved from DI. The standard `AddKafkaConsumerTestTracking` cannot decorate these because there is no `IConsumer` registration in the service collection.
+
+Two additional approaches are provided for this scenario:
+
+### Option E: Static Interceptor (`BuildTracked()` / `Tracked()`)
+
+> **v2.27.9+** Built-in static interceptor with minimal production code change.
+
+The `KafkaTrackingInterceptor` provides a global interception mechanism. In your test setup, enable tracking for the relevant type combination. In production code, replace `.Build()` with `.BuildTracked()` (one-token change per consumer creation site).
+
+**Production code change** (one token):
+
+```csharp
+// Before:
+using var consumer = new ConsumerBuilder<string, string>(consumerConfig)
+    .SetKeyDeserializer(Deserializers.Utf8)
+    .SetValueDeserializer(Deserializers.Utf8)
+    .Build();
+
+// After:
+using var consumer = new ConsumerBuilder<string, string>(consumerConfig)
+    .SetKeyDeserializer(Deserializers.Utf8)
+    .SetValueDeserializer(Deserializers.Utf8)
+    .BuildTracked();   // ← only change; no-op when interceptor is not active
+```
+
+**Test setup:**
+
+```csharp
+// In your test fixture or ConfigureTestServices:
+KafkaTrackingInterceptor.EnableConsumerTracking<string, string>(options =>
+{
+    options.ServiceName = "Kafka Broker";
+    options.CallingServiceName = "My API";
+    options.CurrentTestInfoFetcher = CurrentTestInfo.Fetcher;
+});
+```
+
+The same pattern works for producers:
+
+```csharp
+// Production code:
+using var producer = new ProducerBuilder<string, string>(config).BuildTracked();
+
+// Test setup:
+KafkaTrackingInterceptor.EnableProducerTracking<string, string>(options => { /* ... */ });
+```
+
+**Alternatively**, if you cannot change the `.Build()` call, you can wrap an already-built consumer or producer using the `.Tracked()` extension method:
+
+```csharp
+var consumer = existingConsumerBuilder.Build().Tracked();
+```
+
+**Cleanup:** Call `KafkaTrackingInterceptor.Reset()` in test teardown (e.g. `Dispose()`) to clear all global state between tests.
+
+> **Note:** `BuildTracked()` / `Tracked()` are no-ops when the interceptor is not active — in production there is zero overhead. The interceptor prevents double-wrapping: calling `.Tracked()` on an already-tracked consumer returns the same instance.
+
+### Option F: Consumer / Producer Factory
+
+> **v2.27.9+** Factory interfaces for DI-based consumer/producer creation.
+
+If you prefer a clean DI-based approach, the extension provides factory interfaces that standardise how consumers and producers are created:
+
+- `IKafkaConsumerFactory<TKey, TValue>` — creates `IConsumer<TKey, TValue>` from a `ConsumerConfig` configuration action
+- `IKafkaProducerFactory<TKey, TValue>` — creates `IProducer<TKey, TValue>` from a `ProducerConfig` configuration action
+
+**Production code change** (inject factory):
+
+```csharp
+public class ReportingKafkaConsumerService(
+    IKafkaConsumerFactory<string, string> consumerFactory, // ← inject factory
+    IOptions<KafkaConfig> kafkaOptions) : BackgroundService
+{
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        // ... build config ...
+
+        using var consumer = consumerFactory.Create(config =>
+        {
+            config.BootstrapServers = kafkaConfig.BootstrapServers;
+            config.GroupId = "my-group";
+            // ... other config ...
+        });
+
+        consumer.Subscribe(topic);
+        // ... consume loop unchanged ...
+    }
+}
+```
+
+**Test setup:**
+
+```csharp
+// In your test's ConfigureTestServices:
+services.AddKafkaConsumerFactoryTestTracking<string, string>(options =>
+{
+    options.ServiceName = "Kafka Broker";
+    options.CallingServiceName = "My API";
+    options.CurrentTestInfoFetcher = CurrentTestInfo.Fetcher;
+});
+```
+
+This method:
+1. Registers a default `KafkaConsumerFactory<TKey,TValue>` if none exists
+2. Decorates it with `TrackingKafkaConsumerFactory<TKey,TValue>` (via `DecorateAll`)
+3. Every consumer created through the factory is automatically a `TrackingKafkaConsumer`
+
+The equivalent producer factory method is `AddKafkaProducerFactoryTestTracking<TKey, TValue>()`.
+
+> **Tip:** If your code already has its own factory (e.g. `IProducerFactory`), you can keep using it and `DecorateAll` to wrap it with tracking — the built-in factory is just a convenience for codebases that don't have one yet.
+
+### Choosing an Approach
+
+| Approach | Production Code Change | DI Required | Best For |
+|---|---|---|---|
+| **Option D** (DI Decoration) | None | `IConsumer`/`IProducer` must be in DI | Standard DI-registered consumers |
+| **Option E** (Static Interceptor) | `.Build()` → `.BuildTracked()` | Not required | `BackgroundService` consumers, test-side consumers |
+| **Option F** (Factory) | Inject `IKafkaConsumerFactory` | Factory in DI | Clean architecture, multiple consumer creation sites |
+
+---
+
 ## Wrapper Transparency
 
 Both `TrackingKafkaProducer<TKey,TValue>` and `TrackingKafkaConsumer<TKey,TValue>` fully implement the `IProducer<TKey,TValue>` and `IConsumer<TKey,TValue>` interfaces respectively. All non-tracked methods are delegated directly to the inner instance, making them fully transparent drop-in replacements.
