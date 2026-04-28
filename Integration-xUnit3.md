@@ -455,9 +455,9 @@ public class MyExistingBaseFixture : IAsyncLifetime
 - Make sure each test class inherits from `DiagrammedComponentTest` (directly or via `BaseFixture`). The base class calls `DiagrammedTestRun.TestContexts.Enqueue(TestContext.Current)` on `Dispose()`.
 
 ### Most diagrams are missing / only a few scenarios appear in the report
-If your SUT makes HTTP calls during startup (hosted services, health probes, warm-up requests), `XUnitTestTrackingMessageHandlerOptions` will throw `NullReferenceException` because `TestContext.Current.Test` is `null` outside of test execution. The exception is caught internally — tests still pass, but the tracking handler stops working for the affected request pipeline, causing most or all diagrams to be silently missing.
+If your SUT makes HTTP calls during startup (hosted services, health probes, warm-up requests), `XUnitTestTrackingMessageHandlerOptions` sets `CurrentTestInfoFetcher` to read from `TestContext.Current.Test`, which is `null` outside of test execution. As of **v2.27.10**, `CurrentTestInfo.Fetcher` is null-safe and returns a fallback value in this case. If you are on an older version, the fetcher threw a `NullReferenceException` that was caught internally — tests still passed, but the tracking handler stopped working for the affected request pipeline.
 
-**Fix:** Use the base `TestTrackingMessageHandlerOptions` with a null-safe `CurrentTestInfoFetcher` delegate instead. See [[HTTP Tracking Setup]] for the pattern.
+**Fix (v2.27.9 and earlier):** Upgrade to v2.27.10+. If you can't upgrade, use the base `TestTrackingMessageHandlerOptions` with a null-safe `CurrentTestInfoFetcher` delegate instead. See [[HTTP Tracking Setup]] for the pattern.
 
 ### Empty specifications HTML / YAML
 If any test has failed, the specifications files will be blank by design. The `TestRunReport.html` will still be generated.

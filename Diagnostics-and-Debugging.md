@@ -292,3 +292,13 @@ services.AddSingleton(sp =>
 ```
 
 See [[HTTP Tracking Setup#Dual-Resolution Test Identity (v2.23.0+)]] for details.
+
+### `CurrentTestInfo.Fetcher` throws `NullReferenceException` on background threads (fixed in v2.27.10)
+
+**Symptom:** Tests fail with `NullReferenceException` when `CurrentTestInfo.Fetcher` is invoked outside of a test execution context — e.g. during hosted service processing, background threads, or Service Bus message handlers. This could crash event handlers (like `BeforePublish`/`AfterPublish` on `MessageTracker`), causing downstream assertion failures.
+
+**Cause (v2.27.9 and earlier):** `CurrentTestInfo.Fetcher` directly accessed `TestContext.Current.Test` without a null check. Additionally, `MessageTracker.GetTestInfo()` invoked the delegate without exception handling (unlike all other extensions, which route through `TestInfoResolver.Resolve()`).
+
+**Fix:** Upgrade to **v2.27.10+**. Both issues are resolved:
+1. All 8 framework `CurrentTestInfo.Fetcher` implementations now return `("Unknown", "unknown")` when the test context is unavailable
+2. `MessageTracker.GetTestInfo()` wraps the delegate call in a try-catch, matching all other extensions

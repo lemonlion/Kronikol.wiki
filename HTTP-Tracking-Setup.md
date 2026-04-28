@@ -51,9 +51,9 @@ This registers:
 
 > **Framework-specific options classes** (`XUnitTestTrackingMessageHandlerOptions`, `NUnitTestTrackingMessageHandlerOptions`, `BDDfyTestTrackingMessageHandlerOptions`, `LightBddTestTrackingMessageHandlerOptions`, `ReqNRollTestTrackingMessageHandlerOptions`) extend `TestTrackingMessageHandlerOptions` and auto-populate `CurrentTestInfoFetcher` from the framework's test context. Each framework package also provides a `CurrentTestInfo` static class with a `Fetcher` property — use `CurrentTestInfo.Fetcher` when you need to set `CurrentTestInfoFetcher` on extension options.
 
-> **⚠️ Startup HTTP calls:** `XUnitTestTrackingMessageHandlerOptions` (and `XUnit2TestTrackingMessageHandlerOptions`) set `CurrentTestInfoFetcher` to read from the test context. If your SUT makes HTTP calls **during startup** — e.g. hosted services fetching configuration, health checks, warm-up requests — the fetcher will execute when no test is active, causing a `NullReferenceException` (because `TestContext.Current.Test` is `null` outside of test execution). The exception is caught internally by the tracking handler, so **tests still pass** but the affected tests produce **no diagrams**.
+> **⚠️ Startup HTTP calls:** `XUnitTestTrackingMessageHandlerOptions` (and `XUnit2TestTrackingMessageHandlerOptions`) set `CurrentTestInfoFetcher` to read from the test context. If your SUT makes HTTP calls **during startup** — e.g. hosted services fetching configuration, health checks, warm-up requests — the fetcher will execute when no test is active. As of **v2.27.10**, `CurrentTestInfo.Fetcher` is **null-safe** and returns `("Unknown", "unknown")` when the test context is unavailable. The tracking handler catches this and the startup call is either logged with "Unknown" identity or silently skipped — **tests still pass** and diagrams for actual tests are unaffected.
 >
-> If this affects you, use the base `TestTrackingMessageHandlerOptions` with `CurrentTestInfo.Fetcher` instead — `TestInfoResolver` gracefully handles the case where the test context is unavailable (e.g. during startup):
+> If you want explicit control, use the base `TestTrackingMessageHandlerOptions` with `CurrentTestInfo.Fetcher`:
 >
 > ```csharp
 > services.TrackDependenciesForDiagrams(new TestTrackingMessageHandlerOptions

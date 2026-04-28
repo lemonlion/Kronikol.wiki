@@ -65,7 +65,7 @@ services.TrackMessagesForDiagrams(new MessageTrackerOptions
 | `ServiceName` | `"MessageBus"` | The participant name for the messaging service. Appears in diagram labels and `ComponentName` for diagnostics (`"MessageTracker (Kafka)"`). |
 | `CallingServiceName` | `"Caller"` | The participant name for the service sending messages. |
 | `Verbosity` | `Detailed` | Controls how much detail is logged. See [Verbosity](#verbosity) below. |
-| `CurrentTestInfoFetcher` | `null` | Delegate returning the current test name and ID. **Required** — when `null`, tracking calls are silently skipped. |
+| `CurrentTestInfoFetcher` | `null` | Delegate returning the current test name and ID. **Required** — when `null`, tracking calls are silently skipped. When the delegate throws (e.g. outside test context), the exception is caught and the call is silently skipped. All framework `CurrentTestInfo.Fetcher` implementations are null-safe (v2.27.10+). |
 | `CurrentStepTypeFetcher` | `null` | Optional BDD step type fetcher for framework integration. |
 | `SerializerOptions` | `null` | `JsonSerializerOptions` for serialising payloads. Uses default options when `null`. |
 | `UseHttpContextCorrelation` | `false` | When `true`, reads test info from `IHttpContextAccessor` request headers first (same dual-layer correlation as the legacy constructor), falling back to `CurrentTestInfoFetcher` when `HttpContext` is null. See [Migrating from Legacy Registration](#migrating-from-legacy-registration) below. |
