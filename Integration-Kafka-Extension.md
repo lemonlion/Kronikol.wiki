@@ -439,6 +439,90 @@ The equivalent producer factory method is `AddKafkaProducerFactoryTestTracking<T
 | **Option D** (DI Decoration) | None | `IConsumer`/`IProducer` must be in DI | Standard DI-registered consumers |
 | **Option E** (Static Interceptor) | `.Build()` → `.BuildTracked()` | Not required | `BackgroundService` consumers, test-side consumers |
 | **Option F** (Factory) | Inject `IKafkaConsumerFactory` | Factory in DI | Clean architecture, multiple consumer creation sites |
+| **Option G** (Build Interception) | **None** | Not required | Zero-change tracking of internally-built consumers/producers |
+
+### Option G: Automatic Build() Interception (Zero Production Changes)
+
+> **v2.27.16+** Requires the addon package `TestTrackingDiagrams.Extensions.Kafka.BuildInterception`.
+
+This approach intercepts `ConsumerBuilder<TKey,TValue>.Build()` and `ProducerBuilder<TKey,TValue>.Build()` at runtime using [Harmony](https://github.com/pardeike/Harmony). When enabled, any call to `.Build()` — anywhere in the process — automatically returns a `TrackingKafkaConsumer` / `TrackingKafkaProducer` wrapping the real instance. **No production code changes, no DI changes, no `.BuildTracked()` needed.**
+
+This is ideal when your SUT builds consumers inside `BackgroundService.ExecuteAsync()` and you cannot modify the production code:
+
+```csharp
+// Production code — completely untouched
+public class ReportingKafkaConsumerService : BackgroundService
+{
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        using var consumer = new ConsumerBuilder<string, string>(config)
+            .SetKeyDeserializer(Deserializers.Utf8)
+            .SetValueDeserializer(Deserializers.Utf8)
+            .Build();  // ← Automatically tracked when interceptor is active
+
+        consumer.Subscribe(topic);
+        // ... consume loop ...
+    }
+}
+```
+
+**Install:**
+
+```bash
+dotnet add package TestTrackingDiagrams.Extensions.Kafka.BuildInterception
+```
+
+> This package is **test-only** — add it to your test project, never to the production API project. The Harmony dependency is isolated in this addon and does not affect the core `TestTrackingDiagrams.Extensions.Kafka` package.
+
+**Test setup:**
+
+```csharp
+using TestTrackingDiagrams.Extensions.Kafka.BuildInterception;
+
+// Enable both consumer and producer tracking + patch both Build() methods:
+KafkaBuildInterceptor.EnableTracking<string, string>(options =>
+{
+    options.ServiceName = "Kafka Broker";
+    options.CallingServiceName = "My API";
+    options.CurrentTestInfoFetcher = CurrentTestInfo.Fetcher;
+});
+```
+
+Or enable them individually:
+
+```csharp
+// Consumer only:
+KafkaBuildInterceptor.EnableConsumerTracking<string, string>(options => { /* ... */ });
+
+// Producer only:
+KafkaBuildInterceptor.EnableProducerTracking<string, string>(options => { /* ... */ });
+```
+
+**Disable / cleanup:**
+
+```csharp
+// Disable a specific type pair (patch remains but becomes a no-op):
+KafkaBuildInterceptor.DisableConsumerTracking<string, string>();
+KafkaBuildInterceptor.DisableProducerTracking<string, string>();
+
+// Full cleanup — clears all tracking state and removes all Harmony patches:
+KafkaBuildInterceptor.Reset();
+```
+
+> **Important:** Always call `KafkaBuildInterceptor.Reset()` in test teardown (e.g. `Dispose()`) to clean up Harmony patches between tests.
+
+**How it works internally:**
+
+1. `EnableConsumerTracking<TKey,TValue>()` registers tracking state in the base `KafkaTrackingInterceptor` (same as Option E)
+2. It then applies a Harmony postfix patch on `ConsumerBuilder<TKey,TValue>.Build()` specifically for that generic type combination
+3. The postfix calls `KafkaTrackingInterceptor.WrapConsumer()` on the build result — the same wrapping logic used by `.BuildTracked()`
+4. `WrapConsumer()` checks for double-wrapping, so using `KafkaBuildInterceptor` together with `.BuildTracked()` is harmless
+
+**Compatibility:**
+
+- `.BuildTracked()` and `.Tracked()` continue to work as before — they are redundant when the Harmony patch is active but cause no harm
+- Different `<TKey, TValue>` combinations are independent — patching `<string, string>` does not affect `<Guid, string>`
+- `DisableConsumerTracking`/`DisableProducerTracking` are independent — disabling consumer tracking does not affect producer tracking
 
 ---
 
