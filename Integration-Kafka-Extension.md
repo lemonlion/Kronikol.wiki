@@ -38,21 +38,23 @@ The default is **Detailed**.
 | Produce (sync) | `Produce → orders-topic partition[0]@10` | `Produce → orders-topic` | `Produce` |
 | Consume | `Consume ← orders-topic partition[0]@42` | `Consume ← orders-topic` | `Consume` |
 | Subscribe | `Subscribe orders-topic` | `Subscribe orders-topic` | `Subscribe` |
+| Unsubscribe | `Unsubscribe` | `Unsubscribe` | `Unsubscribe` |
+| Commit | `Commit` | `Commit` | `Commit` |
 | Flush | `Flush` | `Flush` | `Flush` |
 
 ---
 
 ## Classified Operations
 
-| Operation | Trigger |
-|---|---|
-| `ProduceAsync` | `IProducer.ProduceAsync` |
-| `Produce` | `IProducer.Produce` (with delivery handler) |
-| `Consume` | `IConsumer.Consume` (non-null, non-EOF result) |
-| `Subscribe` | `IConsumer.Subscribe` |
-| `Unsubscribe` | `IConsumer.Unsubscribe` |
-| `Commit` | `IConsumer.Commit` |
-| `Flush` | `IProducer.Flush` |
+| Operation | Trigger | Default |
+|---|---|---|
+| `ProduceAsync` | `IProducer.ProduceAsync` | Tracked |
+| `Produce` | `IProducer.Produce` (with delivery handler) | Tracked |
+| `Consume` | `IConsumer.Consume` (non-null, non-EOF result) | Tracked |
+| `Subscribe` | `IConsumer.Subscribe` | Opt-in (`TrackSubscribe`) |
+| `Unsubscribe` | `IConsumer.Unsubscribe` | Opt-in (`TrackUnsubscribe`) |
+| `Commit` | `IConsumer.Commit` (all 3 overloads) | Opt-in (`TrackCommit`) |
+| `Flush` | `IProducer.Flush` (both overloads) | Opt-in (`TrackFlush`) |
 
 ---
 
@@ -185,8 +187,10 @@ services.AddSingleton<IProducer<string, string>>(sp =>
 > **v2.23.0+ Dual-Resolution:** `KafkaTracker` accepts an optional `IHttpContextAccessor? httpContextAccessor` constructor parameter. When provided, the tracker resolves test identity from HTTP request headers first (propagated by `TestTrackingMessageHandler` through the SUT pipeline), then falls back to `CurrentTestInfoFetcher`. This is essential when Kafka produce/consume operations are triggered inside the SUT's request pipeline via `WebApplicationFactory`, where the test framework's `AsyncLocal<T>` context is not available. See [[HTTP Tracking Setup#Dual-Resolution Test Identity (v2.23.0+)]] for full details and examples.
 | `TrackProduce` | `bool` | `true` | Whether to track produce operations |
 | `TrackConsume` | `bool` | `true` | Whether to track consume operations |
-| `TrackSubscribe` | `bool` | `false` | Whether to track subscribe/unsubscribe operations |
+| `TrackSubscribe` | `bool` | `false` | Whether to track subscribe operations |
+| `TrackUnsubscribe` | `bool` | `false` | Whether to track unsubscribe operations |
 | `TrackCommit` | `bool` | `false` | Whether to track commit operations |
+| `TrackFlush` | `bool` | `false` | Whether to track flush operations |
 | `LogMessageKey` | `bool` | `true` | Whether to include the message key in diagram content |
 | `LogMessageValue` | `bool` | `true` | Whether to include the message value in diagram content |
 | `SetupVerbosity` | `KafkaTrackingVerbosity?` | `null` | Verbosity override for the Setup phase. See [[Phase-Aware Tracking]] |
@@ -203,9 +207,11 @@ new KafkaTrackingOptions
 {
     TrackProduce = true,
     TrackConsume = true,
-    TrackSubscribe = true,   // Also show subscribe events
-    TrackCommit = false,     // Don't track commits
-    LogMessageKey = false    // Only show values, not keys
+    TrackSubscribe = true,     // Also show subscribe events
+    TrackUnsubscribe = true,   // Also show unsubscribe events
+    TrackCommit = true,        // Show offset commits
+    TrackFlush = false,        // Don't track producer flushes
+    LogMessageKey = false      // Only show values, not keys
 }
 ```
 
@@ -219,6 +225,62 @@ The extension correctly models message direction in diagrams:
 - **Consume** — Shown as incoming: caller and service names are swapped so the arrow points from the Kafka broker to the consuming service
 
 This means a produce followed by a consume will show the correct bidirectional flow in the sequence diagram.
+
+---
+
+## Consumer Content
+
+Both the producer and consumer wrappers build diagram content consistently:
+
+- **Key** — Included when `LogMessageKey = true` (default). Shown as `Key: <value>`
+- **Value** — Included when `LogMessageValue = true` (default). Shown as `Value: <value>`
+- **Summarised mode** — Content is suppressed entirely regardless of key/value settings
+
+Example content at Detailed verbosity with both enabled: `Key: order-123, Value: {"amount":99}`
+
+---
+
+## Consumer Patterns
+
+The extension supports all common Kafka consumer patterns:
+
+### Simple Poll Loop
+
+The most common pattern — call `Consume()` in a loop:
+
+```csharp
+while (!cancellationToken.IsCancellationRequested)
+{
+    var result = consumer.Consume(cancellationToken);
+    // process result...
+}
+```
+
+All three `Consume()` overloads (`int`, `TimeSpan`, `CancellationToken`) are tracked. Null results and partition EOF markers are automatically skipped.
+
+### Consumer Group Lifecycle
+
+Enable `TrackSubscribe`, `TrackUnsubscribe`, and `TrackCommit` to see the full consumer group lifecycle in your diagrams:
+
+```csharp
+new KafkaTrackingOptions
+{
+    TrackSubscribe = true,
+    TrackUnsubscribe = true,
+    TrackCommit = true,
+    // ...
+}
+```
+
+This will show:
+1. `Subscribe orders-topic` — when the consumer joins the group
+2. `Consume ← orders-topic` — for each message consumed
+3. `Commit` — when offsets are committed
+4. `Unsubscribe` — when the consumer leaves the group
+
+### Manual Partition Assignment
+
+If your code uses `Assign()` / `Seek()` instead of `Subscribe()`, the consume tracking still works. `Assign()`, `Seek()`, `Pause()`, and `Resume()` are delegated directly to the inner consumer without tracking (they are partition management, not message operations).
 
 ---
 
