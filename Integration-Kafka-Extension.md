@@ -41,6 +41,11 @@ The default is **Detailed**.
 | Unsubscribe | `Unsubscribe` | `Unsubscribe` | `Unsubscribe` |
 | Commit | `Commit` | `Commit` | `Commit` |
 | Flush | `Flush` | `Flush` | `Flush` |
+| InitTransactions | `InitTransactions` | `InitTransactions` | `Init Txn` |
+| BeginTransaction | `BeginTransaction` | `BeginTransaction` | `Begin Txn` |
+| CommitTransaction | `CommitTransaction` | `CommitTransaction` | `Commit Txn` |
+| AbortTransaction | `AbortTransaction` | `AbortTransaction` | `Abort Txn` |
+| SendOffsetsToTransaction | `SendOffsetsToTransaction` | `SendOffsetsToTransaction` | `Send Offsets` |
 
 ---
 
@@ -55,6 +60,11 @@ The default is **Detailed**.
 | `Unsubscribe` | `IConsumer.Unsubscribe` | Opt-in (`TrackUnsubscribe`) |
 | `Commit` | `IConsumer.Commit` (all 3 overloads) | Opt-in (`TrackCommit`) |
 | `Flush` | `IProducer.Flush` (both overloads) | Opt-in (`TrackFlush`) |
+| `InitTransactions` | `IProducer.InitTransactions` | Opt-in (`TrackTransactions`) |
+| `BeginTransaction` | `IProducer.BeginTransaction` | Opt-in (`TrackTransactions`) |
+| `CommitTransaction` | `IProducer.CommitTransaction` (both overloads) | Opt-in (`TrackTransactions`) |
+| `AbortTransaction` | `IProducer.AbortTransaction` (both overloads) | Opt-in (`TrackTransactions`) |
+| `SendOffsetsToTransaction` | `IProducer.SendOffsetsToTransaction` | Opt-in (`TrackTransactions`) |
 
 ---
 
@@ -191,6 +201,7 @@ services.AddSingleton<IProducer<string, string>>(sp =>
 | `TrackUnsubscribe` | `bool` | `false` | Whether to track unsubscribe operations |
 | `TrackCommit` | `bool` | `false` | Whether to track commit operations |
 | `TrackFlush` | `bool` | `false` | Whether to track flush operations |
+| `TrackTransactions` | `bool` | `false` | Whether to track transactional producer operations (`InitTransactions`, `BeginTransaction`, `CommitTransaction`, `AbortTransaction`, `SendOffsetsToTransaction`) |
 | `LogMessageKey` | `bool` | `true` | Whether to include the message key in diagram content |
 | `LogMessageValue` | `bool` | `true` | Whether to include the message value in diagram content |
 | `SetupVerbosity` | `KafkaTrackingVerbosity?` | `null` | Verbosity override for the Setup phase. See [[Phase-Aware Tracking]] |
@@ -207,11 +218,12 @@ new KafkaTrackingOptions
 {
     TrackProduce = true,
     TrackConsume = true,
-    TrackSubscribe = true,     // Also show subscribe events
-    TrackUnsubscribe = true,   // Also show unsubscribe events
-    TrackCommit = true,        // Show offset commits
-    TrackFlush = false,        // Don't track producer flushes
-    LogMessageKey = false      // Only show values, not keys
+    TrackSubscribe = true,       // Also show subscribe events
+    TrackUnsubscribe = true,     // Also show unsubscribe events
+    TrackCommit = true,          // Show offset commits
+    TrackFlush = false,          // Don't track producer flushes
+    TrackTransactions = true,    // Show exactly-once transaction lifecycle
+    LogMessageKey = false        // Only show values, not keys
 }
 ```
 
@@ -281,6 +293,28 @@ This will show:
 ### Manual Partition Assignment
 
 If your code uses `Assign()` / `Seek()` instead of `Subscribe()`, the consume tracking still works. `Assign()`, `Seek()`, `Pause()`, and `Resume()` are delegated directly to the inner consumer without tracking (they are partition management, not message operations).
+
+### Transactional Producer (Exactly-Once Semantics)
+
+Enable `TrackTransactions` to see the full transactional lifecycle in your diagrams:
+
+```csharp
+new KafkaTrackingOptions
+{
+    TrackTransactions = true,
+    // ...
+}
+```
+
+This tracks all five transactional producer methods:
+
+1. `InitTransactions` — initialises the transactional producer
+2. `BeginTransaction` — starts a new transaction
+3. `Produce → orders-topic` — messages within the transaction (always tracked via `TrackProduce`)
+4. `SendOffsetsToTransaction` — commits consumer offsets as part of the transaction
+5. `CommitTransaction` or `AbortTransaction` — completes the transaction
+
+In Summarised mode, these appear as shortened labels: `Init Txn`, `Begin Txn`, `Commit Txn`, `Abort Txn`, `Send Offsets`.
 
 ---
 
