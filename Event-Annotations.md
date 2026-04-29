@@ -324,6 +324,8 @@ public class InMemoryKafkaConsumerService(
 ```
 
 > **Requirements:** The tracker must have been created with `UseHttpContextCorrelation = true` and an `IHttpContextAccessor`. Returns `false` when `HttpContext` is null or when the tracker is from a different DI container.
+>
+> **Keyed DI support (v2.27.20+):** The method works correctly with keyed singletons (`AddKeyedSingleton("Kafka", ...)`), non-keyed singletons, and manually constructed trackers. Internally it compares `IHttpContextAccessor` references — each DI container has its own singleton accessor instance, so the comparison identifies the hosting container regardless of how the `MessageTracker` was registered.
 
 ### Verbosity
 

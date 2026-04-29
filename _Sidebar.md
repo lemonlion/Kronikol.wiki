@@ -84,6 +84,9 @@
 * [[Excluded Headers]]
 * [[Event & Message Tracking|Event-Annotations]]
   * [MessageTracker](Event-Annotations#messagetracker)
+  * [TrackConsumeEvent](Event-Annotations#tracking-message-consumption-trackconsumeevent)
+  * [DependencyCategory Reference](Event-Annotations#dependencycategory-reference)
+  * [Cross-Host Duplicate Guard](Event-Annotations#cross-host-duplicate-consume-guard-iscurrentrequestfrommyhost)
   * [When to Use MessageTracker vs TestTrackingMessageHandler](Event-Annotations#when-to-use-messagetracker-vs-testtrackingemessagehandler)
 * [[Large Response and Diagram Handling]]
 * [[Diagnostics and Debugging]]
