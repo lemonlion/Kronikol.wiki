@@ -68,7 +68,7 @@ services.AddMassTransit(cfg =>
         rabbit.WithTestTracking(new MassTransitTrackingOptions
         {
             ServiceName = "RabbitMQ",
-            CallingServiceName = "My API",
+            CallerName = "My API",
             Verbosity = MassTransitTrackingVerbosity.Detailed,
             CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
         });
@@ -90,7 +90,7 @@ services.AddMassTransit(cfg =>
         sb.WithTestTracking(new MassTransitTrackingOptions
         {
             ServiceName = "ServiceBus",
-            CallingServiceName = "My API",
+            CallerName = "My API",
             CurrentTestInfoFetcher = () => /* ... */
         });
 
@@ -109,7 +109,7 @@ services.AddMassTransit(cfg =>
         mem.WithTestTracking(new MassTransitTrackingOptions
         {
             ServiceName = "MessageBus",
-            CallingServiceName = "My API",
+            CallerName = "My API",
             CurrentTestInfoFetcher = () => /* ... */
         });
 
@@ -126,7 +126,7 @@ If you need more control:
 var tracker = new MassTransitTracker(new MassTransitTrackingOptions
 {
     ServiceName = "RabbitMQ",
-    CallingServiceName = "My API",
+    CallerName = "My API",
     CurrentTestInfoFetcher = () => /* ... */
 });
 
@@ -152,7 +152,7 @@ services.AddMassTransit(cfg =>
 | Property | Type | Default | Description |
 |---|---|---|---|
 | `ServiceName` | `string` | `"MassTransit"` | The participant name shown in the diagram for the message bus |
-| `CallingServiceName` | `string` | `"Caller"` | The participant name shown for the service making/receiving messages |
+| `CallerName` | `string` | `"Caller"` | The participant name shown for the service making/receiving messages |
 | `Verbosity` | `MassTransitTrackingVerbosity` | `Detailed` | Controls how much detail appears in the diagram (`Raw`, `Detailed`, `Summarised`) |
 | `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Returns the current test's name and ID. **Required** — if `null`, messages are not logged |
 | `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Optional — returns the current BDD step type (Given/When/Then) |
@@ -189,7 +189,7 @@ new MassTransitTrackingOptions
 
 The extension correctly models message direction in diagrams:
 
-- **Send/Publish** — Shown as outgoing from `CallingServiceName` to `ServiceName`
+- **Send/Publish** — Shown as outgoing from `CallerName` to `ServiceName`
 - **Consume** — Shown as incoming: caller and service names are swapped so the arrow points from the bus to the consuming service
 
 This means a publish followed by a consume will show the correct bidirectional flow in the sequence diagram.

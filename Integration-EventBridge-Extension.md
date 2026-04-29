@@ -48,7 +48,7 @@ var config = new AmazonEventBridgeConfig
 var options = new EventBridgeTrackingMessageHandlerOptions
 {
     ServiceName = "EventBridge",
-    CallingServiceName = "OrderService",
+    CallerName = "OrderService",
     Verbosity = EventBridgeTrackingVerbosity.Detailed,
     CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
 };
@@ -82,7 +82,7 @@ public class MyWebAppFactory : WebApplicationFactory<Program>
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
 | `ServiceName` | `string` | `"EventBridge"` | Name shown in diagrams for the EventBridge service |
-| `CallingServiceName` | `string` | `"Caller"` | Name shown for the calling service |
+| `CallerName` | `string` | `"Caller"` | Name shown for the calling service |
 | `Verbosity` | `EventBridgeTrackingVerbosity` | `Detailed` | Level of detail in logged entries |
 | `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Required — provides current test context |
 | `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Optional step type for BDD frameworks |

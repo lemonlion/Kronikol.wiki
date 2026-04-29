@@ -54,7 +54,7 @@ NpgsqlTestTracking.Reset();
 | Property | Default | Description |
 |---|---|---|
 | `ServiceName` | `"PostgreSQL"` | The participant name shown in diagrams |
-| `CallingServiceName` | `null` | The caller participant (defaults to SUT name) |
+| `CallerName` | `null` | The caller participant (defaults to SUT name) |
 | `Verbosity` | `Detailed` | `Raw`, `Detailed`, or `Summarised` |
 | `LogSqlText` | `false` | Include full SQL text in Detailed mode |
 | `LogParameters` | `false` | Include parameter values |

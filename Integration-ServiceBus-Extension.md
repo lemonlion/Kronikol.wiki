@@ -87,7 +87,7 @@ The classifier recognises these Service Bus operations:
 services.AddServiceBusTestTracking(options =>
 {
     options.ServiceName = "ServiceBus";
-    options.CallingServiceName = "OrdersApi";
+    options.CallerName = "OrdersApi";
     options.Verbosity = ServiceBusTrackingVerbosity.Detailed;
     options.CurrentTestInfoFetcher = CurrentTestInfo.Fetcher;
 });
@@ -105,7 +105,7 @@ Create a `TrackingServiceBusClient` that wraps your existing `ServiceBusClient`:
 var trackingOptions = new ServiceBusTrackingOptions
 {
     ServiceName = "ServiceBus",
-    CallingServiceName = "My API",
+    CallerName = "My API",
     Verbosity = ServiceBusTrackingVerbosity.Detailed,
     CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
 };
@@ -130,7 +130,7 @@ Use `AddServiceBusTestTracking()` with a pre-constructed options object:
 services.AddServiceBusTestTracking(new ServiceBusTrackingOptions
 {
     ServiceName = "ServiceBus",
-    CallingServiceName = "OrdersApi",
+    CallerName = "OrdersApi",
     Verbosity = ServiceBusTrackingVerbosity.Detailed,
     CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
 });
@@ -147,7 +147,7 @@ This overload is preserved for backward compatibility and uses the same `Decorat
 | Property | Type | Default | Description |
 |---|---|---|---|
 | `ServiceName` | `string` | `"ServiceBus"` | Display name in diagrams for the Service Bus |
-| `CallingServiceName` | `string` | `"Caller"` | Calling service name in diagrams |
+| `CallerName` | `string` | `"Caller"` | Calling service name in diagrams |
 | `Verbosity` | `ServiceBusTrackingVerbosity` | `Detailed` | Verbosity level (`Raw`, `Detailed`, `Summarised`) |
 | `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Required: provides test context for log correlation |
 | `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Optional — returns the current BDD step type (Given/When/Then) |

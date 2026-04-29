@@ -66,7 +66,7 @@ builder.ConfigureTestServices(services =>
         opts =>
         {
             opts.ServiceName = "GreeterService";
-            opts.CallingServiceName = "MyApi";
+            opts.CallerName = "MyApi";
             opts.Verbosity = GrpcTrackingVerbosity.Detailed;
             opts.CurrentTestInfoFetcher = () => (TestContext.CurrentTestName, TestContext.CurrentTestId);
             // IHttpContextAccessor is auto-resolved from DI — no manual wiring needed
@@ -80,7 +80,7 @@ Or use the channel extension directly if you prefer more control:
 var interceptor = new GrpcTrackingInterceptor(new GrpcTrackingOptions
 {
     ServiceName = "GreeterService",
-    CallingServiceName = "MyApi",
+    CallerName = "MyApi",
     CurrentTestInfoFetcher = () => (TestContext.CurrentTestName, TestContext.CurrentTestId)
 });
 
@@ -108,7 +108,7 @@ var client = factory.CreateTestTrackingGrpcClient<Program, Greeter.GreeterClient
     new GrpcTrackingOptions
     {
         ServiceName = "My API",
-        CallingServiceName = "Caller",
+        CallerName = "Caller",
         CurrentTestInfoFetcher = () => (testName, testId)
     });
 ```
@@ -120,7 +120,7 @@ var (client, channel) = factory.CreateTestTrackingGrpcClientWithChannel<Program,
     new GrpcTrackingOptions
     {
         ServiceName = "My API",
-        CallingServiceName = "Caller",
+        CallerName = "Caller",
         CurrentTestInfoFetcher = () => (testName, testId)
     });
 
@@ -142,7 +142,7 @@ var invoker = GrpcTrackingChannel.Create(
     new GrpcTrackingOptions
     {
         ServiceName = "My API",
-        CallingServiceName = "Caller",
+        CallerName = "Caller",
         Verbosity = GrpcTrackingVerbosity.Detailed,
         CurrentTestInfoFetcher = () =>
         {
@@ -166,7 +166,7 @@ var (invoker, channel) = GrpcTrackingChannel.CreateWithChannel(
     new GrpcTrackingOptions
     {
         ServiceName = "My API",
-        CallingServiceName = "Caller",
+        CallerName = "Caller",
         CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
     });
 
@@ -283,7 +283,7 @@ new GrpcTrackingOptions
     ServiceName = "GreeterService",
 
     // Calling service name in diagrams (default: "Caller")
-    CallingServiceName = "MyApi",
+    CallerName = "MyApi",
 
     // Verbosity level (default: Detailed)
     Verbosity = GrpcTrackingVerbosity.Detailed,
@@ -306,7 +306,7 @@ new GrpcTrackingOptions
 | Property | Type | Default | Description |
 |---|---|---|---|
 | `ServiceName` | `string` | `"GrpcService"` | Display name in diagrams for the gRPC service |
-| `CallingServiceName` | `string` | `"Caller"` | Calling service name in diagrams |
+| `CallerName` | `string` | `"Caller"` | Calling service name in diagrams |
 | `Verbosity` | `GrpcTrackingVerbosity` | `Detailed` | Verbosity level (`Raw`, `Detailed`, `Summarised`) |
 | `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Required: provides test context |
 | `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Optional — returns the current BDD step type (Given/When/Then) |
@@ -336,7 +336,7 @@ services.AddTrackedGrpcClient<NotificationGrpc.NotificationGrpcClient>(
     opts =>
     {
         opts.ServiceName = "Notification Service (gRPC)";
-        opts.CallingServiceName = "MyApi";
+        opts.CallerName = "MyApi";
         opts.CurrentTestInfoFetcher = () => GetCurrentTestInfo();
         // HttpContextAccessor auto-resolved — no need to set it manually
     });
@@ -355,7 +355,7 @@ services.AddSingleton(sp =>
     var options = new GrpcTrackingOptions
     {
         ServiceName = "Notification Service (gRPC)",
-        CallingServiceName = "MyApi",
+        CallerName = "MyApi",
         Verbosity = GrpcTrackingVerbosity.Detailed,
         CurrentTestInfoFetcher = () => GetCurrentTestInfo(),
         HttpContextAccessor = sp.GetRequiredService<IHttpContextAccessor>()
@@ -392,7 +392,7 @@ services.AddTrackedGrpcClient<Greeter.GreeterClient>(
     opts =>
     {
         opts.ServiceName = "Greeter Service";
-        opts.CallingServiceName = "My API";
+        opts.CallerName = "My API";
         opts.Verbosity = GrpcTrackingVerbosity.Detailed;
         opts.CurrentTestInfoFetcher = () => GetCurrentTestInfo();
     });

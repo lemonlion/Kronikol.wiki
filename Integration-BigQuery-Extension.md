@@ -95,7 +95,7 @@ Use the `WithTestTracking()` extension method on `BigQueryClientBuilder`:
 var trackingOptions = new BigQueryTrackingMessageHandlerOptions
 {
     ServiceName = "BigQuery",
-    CallingServiceName = "My API",
+    CallerName = "My API",
     Verbosity = BigQueryTrackingVerbosity.Detailed,
     CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
 };
@@ -132,7 +132,7 @@ builder.ConfigureTestServices(services =>
         var trackingOptions = new BigQueryTrackingMessageHandlerOptions
         {
             ServiceName = "BigQuery",
-            CallingServiceName = "My API",
+            CallerName = "My API",
             Verbosity = BigQueryTrackingVerbosity.Detailed,
             CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
         };
@@ -155,7 +155,7 @@ If you need full control over the HTTP pipeline, use `BigQueryTrackingMessageHan
 var trackingOptions = new BigQueryTrackingMessageHandlerOptions
 {
     ServiceName = "BigQuery",
-    CallingServiceName = "My API",
+    CallerName = "My API",
     Verbosity = BigQueryTrackingVerbosity.Detailed,
     CurrentTestInfoFetcher = () => ("My Test", testId)
 };
@@ -173,7 +173,7 @@ var handler = new BigQueryTrackingMessageHandler(trackingOptions, new HttpClient
 | Property | Type | Default | Description |
 |---|---|---|---|
 | `ServiceName` | `string` | `"BigQuery"` | The participant name shown in the diagram for the BigQuery service |
-| `CallingServiceName` | `string` | `"Caller"` | The participant name shown for the service making BigQuery calls |
+| `CallerName` | `string` | `"Caller"` | The participant name shown for the service making BigQuery calls |
 | `Verbosity` | `BigQueryTrackingVerbosity` | `Detailed` | Controls how much detail appears in the diagram (`Raw`, `Detailed`, `Summarised`) |
 | `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Returns the current test's name and ID. **Required** — if `null`, requests are forwarded but not logged |
 | `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Optional — returns the current BDD step type (Given/When/Then) |
@@ -219,7 +219,7 @@ using TestTrackingDiagrams.Extensions.BigQuery;
 var tracker = new BigQueryTracker(new BigQueryTrackingMessageHandlerOptions
 {
     ServiceName = "BigQuery",
-    CallingServiceName = "OrdersApi",
+    CallerName = "OrdersApi",
     Verbosity = BigQueryTrackingVerbosity.Detailed,
     CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
 });
@@ -243,7 +243,7 @@ Register a `BigQueryTracker` instance in your DI container:
 services.AddBigQueryTestTracking(options =>
 {
     options.ServiceName = "BigQuery";
-    options.CallingServiceName = "OrdersApi";
+    options.CallerName = "OrdersApi";
     options.Verbosity = BigQueryTrackingVerbosity.Detailed;
     options.CurrentTestInfoFetcher = CurrentTestInfo.Fetcher;
 });
@@ -264,13 +264,13 @@ var httpOptions = new TestTrackingMessageHandlerOptions
 {
     CurrentTestInfoFetcher = () => (testName, testId),
     CurrentStepTypeFetcher = () => currentStepType,
-    CallingServiceName = "My API"
+    CallerName = "My API"
 };
 
 var bqOptions = new BigQueryTrackingMessageHandlerOptions
 {
     ServiceName = "BigQuery",
-    CallingServiceName = httpOptions.CallingServiceName,
+    CallerName = httpOptions.CallerName,
     CurrentTestInfoFetcher = httpOptions.CurrentTestInfoFetcher,
     CurrentStepTypeFetcher = httpOptions.CurrentStepTypeFetcher,
     Verbosity = BigQueryTrackingVerbosity.Detailed

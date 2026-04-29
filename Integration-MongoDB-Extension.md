@@ -81,7 +81,7 @@ The collection name is extracted from the first element of the BsonDocument comm
 var trackingOptions = new MongoDbTrackingOptions
 {
     ServiceName = "MongoDB",
-    CallingServiceName = "My API",
+    CallerName = "My API",
     Verbosity = MongoDbTrackingVerbosity.Detailed,
     CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
 };
@@ -102,7 +102,7 @@ If you need more control:
 var trackingOptions = new MongoDbTrackingOptions
 {
     ServiceName = "MongoDB",
-    CallingServiceName = "My API",
+    CallerName = "My API",
     Verbosity = MongoDbTrackingVerbosity.Detailed,
     CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
 };
@@ -125,7 +125,7 @@ builder.ConfigureTestServices(services =>
         var trackingOptions = new MongoDbTrackingOptions
         {
             ServiceName = "MongoDB",
-            CallingServiceName = "My API",
+            CallerName = "My API",
             Verbosity = MongoDbTrackingVerbosity.Detailed,
             CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
         };
@@ -162,7 +162,7 @@ builder.ConfigureTestServices(services =>
 | Property | Type | Default | Description |
 |---|---|---|---|
 | `ServiceName` | `string` | `"MongoDB"` | The participant name shown in the diagram for the MongoDB service |
-| `CallingServiceName` | `string` | `"Caller"` | The participant name shown for the service making MongoDB calls |
+| `CallerName` | `string` | `"Caller"` | The participant name shown for the service making MongoDB calls |
 | `Verbosity` | `MongoDbTrackingVerbosity` | `Detailed` | Controls how much detail appears in the diagram (`Raw`, `Detailed`, `Summarised`) |
 | `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Returns the current test's name and ID. **Required** — if `null`, commands are monitored but not logged |
 | `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Optional — returns the current BDD step type (Given/When/Then) |

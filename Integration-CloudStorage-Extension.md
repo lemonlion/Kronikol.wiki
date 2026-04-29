@@ -20,7 +20,7 @@ var client = new StorageClientBuilder()
     .WithTestTracking(new CloudStorageTrackingMessageHandlerOptions
     {
         ServiceName = "CloudStorage",
-        CallingServiceName = "OrdersApi",
+        CallerName = "OrdersApi",
         Verbosity = CloudStorageTrackingVerbosity.Detailed,
         CurrentTestInfoFetcher = () => (TestContext.CurrentTestName, TestContext.CurrentTestId)
     })
@@ -115,7 +115,7 @@ new CloudStorageTrackingMessageHandlerOptions
     ServiceName = "CloudStorage",
 
     // Calling service name in diagrams
-    CallingServiceName = "OrdersApi",
+    CallerName = "OrdersApi",
 
     // Verbosity level (default: Detailed)
     Verbosity = CloudStorageTrackingVerbosity.Detailed,
@@ -136,7 +136,7 @@ new CloudStorageTrackingMessageHandlerOptions
 | Property | Type | Default | Description |
 |---|---|---|---|
 | `ServiceName` | `string` | `"CloudStorage"` | Display name in diagrams for the Cloud Storage service |
-| `CallingServiceName` | `string` | `"Caller"` | Calling service name in diagrams |
+| `CallerName` | `string` | `"Caller"` | Calling service name in diagrams |
 | `Verbosity` | `CloudStorageTrackingVerbosity` | `Detailed` | Verbosity level (`Raw`, `Detailed`, `Summarised`) |
 | `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Required: provides test context for log correlation |
 | `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Optional — returns the current BDD step type (Given/When/Then) |

@@ -43,7 +43,7 @@ This replaces the `IMediator` and `ISender` registrations with `TrackingProxy` w
 services.TrackMediatorForDiagrams(new MediatorTrackingOptions
 {
     ServiceName = "Application",          // Participant name in diagrams (default: "Application")
-    CallingServiceName = "API",           // Caller participant name (default: "Caller")
+    CallerName = "API",           // Caller participant name (default: "Caller")
     ActivitySourceName = "MyApi.CQRS",    // Optional: creates OTel spans for internal flow
     LogMode = TrackingLogMode.Deferred,   // Immediate or Deferred (default: Immediate)
     CurrentTestInfoFetcher = () => ...,   // Test context fetcher
@@ -65,7 +65,7 @@ services.TrackMediatorForDiagrams(new MediatorTrackingOptions
 | Property | Type | Default | Description |
 |---|---|---|---|
 | `ServiceName` | `string` | `"Application"` | Target participant name in diagrams |
-| `CallingServiceName` | `string` | `"Caller"` | Calling participant name in diagrams |
+| `CallerName` | `string` | `"Caller"` | Calling participant name in diagrams |
 | `ActivitySourceName` | `string?` | `null` | When set, creates OTel `Activity` spans for each mediator call |
 | `LogMode` | `TrackingLogMode` | `Immediate` | `Immediate` for test-thread calls; `Deferred` for SUT-thread calls |
 | `CurrentTestInfoFetcher` | `Func<(string, string)>?` | `null` | Provides current test name and ID. Required for `Immediate` mode. |

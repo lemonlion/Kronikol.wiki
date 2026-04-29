@@ -4,6 +4,8 @@ Requests can be marked with `RequestResponseMetaType.Event` to give them special
 - **Smaller font size** (11px)
 - **Rounded corners**
 
+> **Deprecation (v2.28.1):** `CallingServiceName` has been renamed to `CallerName` on `MessageTrackerOptions` and all extension options classes. The old property still works but produces a compile warning.
+
 This is useful for distinguishing **genuinely asynchronous or non-HTTP interactions** — such as Kafka events, EventGrid notifications, RabbitMQ messages, SNS/SQS, or webhooks — from standard HTTP request/response flows.
 
 > **⚠️ Important: Do NOT use `MessageTracker` for HTTP-based dependencies.** If the real production interaction between your SUT and a dependency is HTTP, you must route it through `TestTrackingMessageHandler` instead. Using `MessageTracker` for HTTP calls produces event-style diagram arrows (blue notes, no HTTP method, no status code, no headers) that are misleading and inconsistent with the rest of the diagram. See [[Tracking Dependencies#faking-dependencies-getting-proper-http-tracking]] for the correct approaches to faking HTTP dependencies (WireMock, JustEat HttpClient Interception, in-memory fake APIs, etc.).
@@ -29,7 +31,7 @@ builder.ConfigureTestServices(services =>
     services.TrackDependenciesForDiagrams(new XUnitTestTrackingMessageHandlerOptions { ... });
     services.TrackMessagesForDiagrams(new MessageTrackerOptions
     {
-        CallingServiceName = "My API",
+        CallerName = "My API",
         ServiceName = "Kafka",   // appears in diagram participant name & component diagnostics
         CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
     });
@@ -42,7 +44,7 @@ builder.ConfigureTestServices(services =>
 ```csharp
 services.TrackMessagesForDiagrams(new MessageTrackerOptions
 {
-    CallingServiceName = "My API",
+    CallerName = "My API",
     CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
 });
 ```
@@ -51,7 +53,7 @@ services.TrackMessagesForDiagrams(new MessageTrackerOptions
 ```csharp
 services.TrackMessagesForDiagrams(new MessageTrackerOptions
 {
-    CallingServiceName = "My API",
+    CallerName = "My API",
     CurrentTestInfoFetcher = () => (
         TestContext.Current!.Metadata.DisplayName,
         TestContext.Current.Id)
@@ -63,8 +65,8 @@ services.TrackMessagesForDiagrams(new MessageTrackerOptions
 | Property | Default | Description |
 |---|---|---|
 | `ServiceName` | `"MessageBus"` | The participant name for the messaging service. Appears in diagram labels and `ComponentName` for diagnostics (`"MessageTracker (Kafka)"`). |
-| `CallingServiceName` | `"Caller"` | The participant name for the service sending messages. |
-| `CallerDependencyCategory` | `null` | The dependency category for the `CallingServiceName` participant. Controls the PlantUML shape of the caller independently of `DependencyCategory`. For example, set to `"MessageQueue"` to render a broker caller as a `queue`. See [DependencyCategory Reference](#dependencycategory-reference) below. |
+| `CallerName` | `"Caller"` | The participant name for the service sending messages. |
+| `CallerDependencyCategory` | `null` | The dependency category for the `CallerName` participant. Controls the PlantUML shape of the caller independently of `DependencyCategory`. For example, set to `"MessageQueue"` to render a broker caller as a `queue`. See [DependencyCategory Reference](#dependencycategory-reference) below. |
 | `Verbosity` | `Detailed` | Controls how much detail is logged. See [Verbosity](#verbosity) below. |
 | `CurrentTestInfoFetcher` | `null` | Delegate returning the current test name and ID. **Required** — when `null`, tracking calls are silently skipped. When the delegate throws (e.g. outside test context), the exception is caught and the call is silently skipped. All framework `CurrentTestInfo.Fetcher` implementations are null-safe (v2.27.10+). |
 | `CurrentStepTypeFetcher` | `null` | Optional BDD step type fetcher for framework integration. |
@@ -82,7 +84,7 @@ services.TrackMessagesForDiagrams(new MessageTrackerOptions
 > ```csharp
 > services.TrackMessagesForDiagrams(new MessageTrackerOptions
 > {
->     CallingServiceName = "My API",
+>     CallerName = "My API",
 >     UseHttpContextCorrelation = true,
 >     CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
 > });
@@ -199,17 +201,17 @@ This is the mirror image of `TrackSendEvent()`:
 
 | Method | Arrow Direction | Payload On | Response Label |
 |---|---|---|---|
-| `TrackSendEvent` | `CallingServiceName` → `destinationName` (SUT → broker) | Request arrow | `"Responded"` |
-| `TrackConsumeEvent` | `CallingServiceName` → `consumerName` (broker → SUT) | Request arrow | `"Ack"` (customisable) |
+| `TrackSendEvent` | `CallerName` → `destinationName` (SUT → broker) | Request arrow | `"Responded"` |
+| `TrackConsumeEvent` | `CallerName` → `consumerName` (broker → SUT) | Request arrow | `"Ack"` (customisable) |
 
 #### Registration for Consumption
 
-When tracking consumption, set `CallingServiceName` to the **broker** (arrow source) and use `CallerDependencyCategory` to give it the correct shape:
+When tracking consumption, set `CallerName` to the **broker** (arrow source) and use `CallerDependencyCategory` to give it the correct shape:
 
 ```csharp
 services.TrackMessagesForDiagrams(new MessageTrackerOptions
 {
-    CallingServiceName = "Kafka Broker",         // Arrow source (broker delivers)
+    CallerName = "Kafka Broker",         // Arrow source (broker delivers)
     ServiceName = "Kafka Broker",                // For component diagnostics
     DependencyCategory = "",                      // SUT stays as entity (not queue)
     CallerDependencyCategory = "MessageQueue",   // Broker gets queue shape
@@ -244,9 +246,9 @@ Consumption (TrackConsumeEvent):
 
 ### DependencyCategory Reference
 
-The `DependencyCategory` property on `MessageTrackerOptions` determines the PlantUML participant shape for the **`ServiceName`** participant. The `CallerDependencyCategory` property controls the shape of the **`CallingServiceName`** participant.
+The `DependencyCategory` property on `MessageTrackerOptions` determines the PlantUML participant shape for the **`ServiceName`** participant. The `CallerDependencyCategory` property controls the shape of the **`CallerName`** participant.
 
-> **⚠️ Important:** `DependencyCategory` is applied to the `ServiceName` participant, NOT to `CallingServiceName` or the per-call `destinationName`. If your `ServiceName` is the SUT (e.g. in consumption), setting `DependencyCategory = "MessageQueue"` will cause the SUT to render as a `queue`. Use `CallerDependencyCategory` instead when the broker is the caller.
+> **⚠️ Important:** `DependencyCategory` is applied to the `ServiceName` participant, NOT to `CallerName` or the per-call `destinationName`. If your `ServiceName` is the SUT (e.g. in consumption), setting `DependencyCategory = "MessageQueue"` will cause the SUT to render as a `queue`. Use `CallerDependencyCategory` instead when the broker is the caller.
 
 | DependencyCategory Value | DependencyType | PlantUML Shape | Colour | When to Use |
 |---|---|---|---|---|
@@ -275,7 +277,7 @@ The `DependencyCategory` property on `MessageTrackerOptions` determines the Plan
 The `MessageTracker` has three "name" concepts that control arrow direction and participant rendering:
 
 ```
-              CallingServiceName              destinationName / consumerName
+              CallerName              destinationName / consumerName
                      │                               │
                      ▼                               ▼
                 ┌─────────┐    protocol: ...    ┌─────────┐
@@ -290,12 +292,12 @@ ServiceName: used for ComponentName display and DependencyCategory association.
 
 | Rule | Guideline |
 |---|---|
-| `CallingServiceName` must differ from `destinationName`/`consumerName` | Same value = self-loop in diagram |
-| `DependencyCategory` applies to `ServiceName` participant | Use `CallerDependencyCategory` for the `CallingServiceName` participant |
-| For **publishing**: `CallingServiceName = SUT`, `destinationName = broker` | SUT calls outward to broker |
-| For **consumption**: `CallingServiceName = broker`, `consumerName = SUT` | Broker delivers inward to SUT |
+| `CallerName` must differ from `destinationName`/`consumerName` | Same value = self-loop in diagram |
+| `DependencyCategory` applies to `ServiceName` participant | Use `CallerDependencyCategory` for the `CallerName` participant |
+| For **publishing**: `CallerName = SUT`, `destinationName = broker` | SUT calls outward to broker |
+| For **consumption**: `CallerName = broker`, `consumerName = SUT` | Broker delivers inward to SUT |
 
-> **⚠️ Common Mistake:** Setting `CallingServiceName` and passing `destinationName` with the same value produces a self-loop in the diagram. These must be different service names.
+> **⚠️ Common Mistake:** Setting `CallerName` and passing `destinationName` with the same value produces a self-loop in the diagram. These must be different service names.
 
 ### Cross-Host Duplicate Consume Guard (IsCurrentRequestFromMyHost)
 
@@ -344,7 +346,7 @@ Set the verbosity via `MessageTrackerOptions`:
 ```csharp
 services.TrackMessagesForDiagrams(new MessageTrackerOptions
 {
-    CallingServiceName = "My API",
+    CallerName = "My API",
     Verbosity = MessageTrackerVerbosity.Summarised,
     CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
 });
@@ -359,7 +361,7 @@ If your payloads require specific serialisation settings, pass `JsonSerializerOp
 ```csharp
 services.TrackMessagesForDiagrams(new MessageTrackerOptions
 {
-    CallingServiceName = "My API",
+    CallerName = "My API",
     SerializerOptions = new JsonSerializerOptions { WriteIndented = true },
     CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
 });

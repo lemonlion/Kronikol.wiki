@@ -223,7 +223,7 @@ services.AddTrackedGrpcClient<MyGrpcClient>(
     opts =>
     {
         opts.ServiceName = "My gRPC Service";
-        opts.CallingServiceName = "My API";
+        opts.CallerName = "My API";
         opts.CurrentTestInfoFetcher = () => GetCurrentTestInfo();
         // HttpContextAccessor auto-resolved from DI — no manual wiring needed
     });
@@ -237,7 +237,7 @@ services.AddSingleton(sp =>
     var options = new GrpcTrackingOptions
     {
         ServiceName = "My gRPC Service",
-        CallingServiceName = "My API",
+        CallerName = "My API",
         CurrentTestInfoFetcher = () => GetCurrentTestInfo(),
         HttpContextAccessor = sp.GetRequiredService<IHttpContextAccessor>()
     };
@@ -283,7 +283,7 @@ services.AddSingleton(sp =>
     var options = new KafkaTrackingOptions
     {
         ServiceName = "Kafka",
-        CallingServiceName = "My API",
+        CallerName = "My API",
         CurrentTestInfoFetcher = CurrentTestInfo.Fetcher,
         HttpContextAccessor = sp.GetRequiredService<IHttpContextAccessor>()
     };

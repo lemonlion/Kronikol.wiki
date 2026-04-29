@@ -82,7 +82,7 @@ var settings = new ElasticsearchClientSettings(new Uri("http://localhost:9200"))
     .WithTestTracking(new ElasticsearchTrackingOptions
     {
         ServiceName = "Elasticsearch",
-        CallingServiceName = "My API",
+        CallerName = "My API",
         Verbosity = ElasticsearchTrackingVerbosity.Detailed,
         CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
     });
@@ -98,7 +98,7 @@ var client = new ElasticsearchClient(settings);
 var handler = new ElasticsearchTrackingCallbackHandler(new ElasticsearchTrackingOptions
 {
     ServiceName = "Elasticsearch",
-    CallingServiceName = "My API",
+    CallerName = "My API",
     CurrentTestInfoFetcher = () => /* ... */
 });
 
@@ -116,7 +116,7 @@ var settings = new ElasticsearchClientSettings(new Uri("http://localhost:9200"))
 | Property | Type | Default | Description |
 |---|---|---|---|
 | `ServiceName` | `string` | `"Elasticsearch"` | The participant name shown in the diagram for the Elasticsearch cluster |
-| `CallingServiceName` | `string` | `"Caller"` | The participant name shown for the service making requests |
+| `CallerName` | `string` | `"Caller"` | The participant name shown for the service making requests |
 | `Verbosity` | `ElasticsearchTrackingVerbosity` | `Detailed` | Controls how much detail appears in the diagram (`Raw`, `Detailed`, `Summarised`) |
 | `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Returns the current test's name and ID. **Required** — if `null`, operations are not logged |
 | `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Optional — returns the current BDD step type (Given/When/Then) |

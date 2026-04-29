@@ -145,7 +145,7 @@ var factory = new WebApplicationFactory<Program>()
                     .WithSqlTestTracking(new SqlTrackingInterceptorOptions
                     {
                         ServiceName = "Database",
-                        CallingServiceName = "My API",
+                        CallerName = "My API",
                         Verbosity = SqlTrackingVerbosity.Detailed,
                         CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
                     });
@@ -164,7 +164,7 @@ var optionsBuilder = new DbContextOptionsBuilder<MyDbContext>()
     .WithSqlTestTracking(new SqlTrackingInterceptorOptions
     {
         ServiceName = "SQLite DB",
-        CallingServiceName = "My API",
+        CallerName = "My API",
         Verbosity = SqlTrackingVerbosity.Detailed,
         CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
     });
@@ -180,7 +180,7 @@ If you need more control, create the interceptor directly and add it to the opti
 var interceptor = new SqlTrackingInterceptor(new SqlTrackingInterceptorOptions
 {
     ServiceName = "Database",
-    CallingServiceName = "My API",
+    CallerName = "My API",
     Verbosity = SqlTrackingVerbosity.Summarised,
     CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
 });
@@ -199,7 +199,7 @@ var optionsBuilder = new DbContextOptionsBuilder<MyDbContext>()
 | Property | Type | Default | Description |
 |---|---|---|---|
 | `ServiceName` | `string` | `"Database"` | The participant name shown in the diagram for the database service |
-| `CallingServiceName` | `string` | `"Caller"` | The participant name shown for the service making database calls |
+| `CallerName` | `string` | `"Caller"` | The participant name shown for the service making database calls |
 | `Verbosity` | `SqlTrackingVerbosity` | `Detailed` | Controls how much detail appears in the diagram (`Raw`, `Detailed`, `Summarised`) |
 | `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Returns the current test's name and ID. **Required** — if `null`, commands are executed but not logged |
 | `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Optional — returns the current BDD step type (Given/When/Then) |
@@ -307,7 +307,7 @@ If you already have a `TestTrackingMessageHandlerOptions` (or a framework-specif
 // HTTP tracking options (already configured with framework-specific fetchers)
 var httpOptions = new LightBddTestTrackingMessageHandlerOptions
 {
-    CallingServiceName = "My API",
+    CallerName = "My API",
     PortsToServiceNames = { { 5001, "External Service" } }
 };
 
@@ -322,7 +322,7 @@ var sqlOptions = new SqlTrackingInterceptorOptions
 This copies three properties from the HTTP options:
 - `CurrentTestInfoFetcher` — the test name/ID delegate
 - `CurrentStepTypeFetcher` — the BDD step type delegate (Given/When/Then)
-- `CallingServiceName` — the calling service display name
+- `CallerName` — the calling service display name
 
 `ServiceName` and `Verbosity` are **not** copied — these are SQL-specific settings that should differ from HTTP tracking.
 

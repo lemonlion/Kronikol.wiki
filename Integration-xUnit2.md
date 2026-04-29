@@ -160,7 +160,7 @@ public abstract class BaseFixture : DiagrammedComponentTest
             {
                 services.TrackDependenciesForDiagrams(new XUnit2TestTrackingMessageHandlerOptions
                 {
-                    CallingServiceName = ServiceUnderTestName,
+                    CallerName = ServiceUnderTestName,
                     PortsToServiceNames =
                     {
                         { 80, ServiceUnderTestName },
@@ -408,7 +408,7 @@ For this approach, do **not** add the `[assembly: TestFramework(...)]` attribute
 
 | Property | Description |
 |----------|-------------|
-| `CallingServiceName` | Display name for the service making outgoing HTTP calls |
+| `CallerName` | Display name for the service making outgoing HTTP calls |
 | `FixedNameForReceivingService` | Display name for the service receiving requests |
 | `PortsToServiceNames` | Dictionary mapping port numbers to friendly service names. Unmapped ports appear as `localhost_80`, `localhost_5001`, etc. |
 

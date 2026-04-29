@@ -23,7 +23,7 @@ var config = new AmazonSQSConfig
 .WithTestTracking(new SqsTrackingMessageHandlerOptions
 {
     ServiceName = "SQS",
-    CallingServiceName = "OrdersApi",
+    CallerName = "OrdersApi",
     Verbosity = SqsTrackingVerbosity.Detailed,
     CurrentTestInfoFetcher = () => (TestContext.CurrentTestName, TestContext.CurrentTestId)
 });
@@ -119,7 +119,7 @@ new SqsTrackingMessageHandlerOptions
     ServiceName = "SQS",
 
     // Name of the calling service in diagrams
-    CallingServiceName = "OrdersApi",
+    CallerName = "OrdersApi",
 
     // Verbosity level (default: Detailed)
     Verbosity = SqsTrackingVerbosity.Detailed,
@@ -142,7 +142,7 @@ new SqsTrackingMessageHandlerOptions
 | Property | Type | Default | Description |
 |---|---|---|---|
 | `ServiceName` | `string` | `"SQS"` | Display name in diagrams for the SQS service |
-| `CallingServiceName` | `string` | `"Caller"` | Calling service name in diagrams |
+| `CallerName` | `string` | `"Caller"` | Calling service name in diagrams |
 | `Verbosity` | `SqsTrackingVerbosity` | `Detailed` | Verbosity level (`Raw`, `Detailed`, `Summarised`) |
 | `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Required: provides test context for log correlation |
 | `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Optional — returns the current BDD step type (Given/When/Then) |

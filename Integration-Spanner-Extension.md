@@ -102,7 +102,7 @@ var connection = new SpannerConnection(connectionString);
 var trackingConnection = connection.WithTestTracking(new SpannerTrackingOptions
 {
     ServiceName = "Spanner",
-    CallingServiceName = "OrdersApi",
+    CallerName = "OrdersApi",
     CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
 });
 
@@ -126,7 +126,7 @@ using TestTrackingDiagrams.Extensions.Spanner;
 var tracker = new SpannerTracker(new SpannerTrackingOptions
 {
     ServiceName = "Spanner",
-    CallingServiceName = "OrdersApi",
+    CallerName = "OrdersApi",
     CurrentTestInfoFetcher = () => (testName, testId)
 });
 
@@ -147,7 +147,7 @@ tracker.LogResponse(op, reqId, traceId, "5 rows returned");
 services.AddSpannerTestTracking(options =>
 {
     options.ServiceName = "Spanner";
-    options.CallingServiceName = "OrdersApi";
+    options.CallerName = "OrdersApi";
     options.CurrentTestInfoFetcher = CurrentTestInfo.Fetcher;
 });
 ```
@@ -184,7 +184,7 @@ var builder = new SpannerConnectionStringBuilder
 builder.WithTestTracking(new SpannerTrackingOptions
 {
     ServiceName = "Spanner",
-    CallingServiceName = "OrdersApi",
+    CallerName = "OrdersApi",
     CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
 });
 
@@ -200,7 +200,7 @@ var connection = new SpannerConnection(builder);
 var trackingOptions = new SpannerTrackingOptions
 {
     ServiceName = "Spanner",
-    CallingServiceName = "OrdersApi",
+    CallerName = "OrdersApi",
     CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
 };
 
@@ -232,7 +232,7 @@ Environment.SetEnvironmentVariable("SPANNER_EMULATOR_HOST", $"localhost:{server.
 var trackingOptions = new SpannerTrackingOptions
 {
     ServiceName = "Spanner",
-    CallingServiceName = "OrdersApi",
+    CallerName = "OrdersApi",
     CurrentTestInfoFetcher = CurrentTestInfo.Fetcher,
     ExcludedOperations =
     {
@@ -307,7 +307,7 @@ options.ExcludedOperations = new HashSet<SpannerOperation>
 | Property | Type | Default | Description |
 |---|---|---|---|
 | `ServiceName` | `string` | `"Spanner"` | Display name in diagrams for the Spanner service |
-| `CallingServiceName` | `string` | `"Caller"` | Calling service name in diagrams |
+| `CallerName` | `string` | `"Caller"` | Calling service name in diagrams |
 | `Verbosity` | `SpannerTrackingVerbosity` | `Detailed` | Verbosity level (`Raw`, `Detailed`, `Summarised`) |
 | `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Required: provides test context for log correlation |
 | `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Optional — returns the current BDD step type |

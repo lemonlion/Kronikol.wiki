@@ -55,7 +55,7 @@ new SqlTrackingInterceptorOptions
 services.TrackDependenciesForDiagrams(
     new XUnitTestTrackingMessageHandlerOptions
     {
-        CallingServiceName = "My API",
+        CallerName = "My API",
         PortsToServiceNames = { { 80, "My API" } },
         TrackDuringSetup = false  // ← no HTTP tracking during setup
     });

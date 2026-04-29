@@ -99,7 +99,7 @@ builder.ConfigureTestServices(services =>
                 new CosmosTrackingMessageHandlerOptions
                 {
                     ServiceName = "CosmosDB",
-                    CallingServiceName = "My API",
+                    CallerName = "My API",
                     Verbosity = CosmosTrackingVerbosity.Detailed,
                     // xUnit v3: Xunit.TestContext — ambient, always available during test execution
                     // For other frameworks, see 'CurrentTestInfoFetcher by Framework' below
@@ -125,7 +125,7 @@ If you use `InMemoryCosmos` directly with a single container, use the `wrapHandl
 var trackingOptions = new CosmosTrackingMessageHandlerOptions
 {
     ServiceName = "CosmosDB",
-    CallingServiceName = "My API",
+    CallerName = "My API",
     Verbosity = CosmosTrackingVerbosity.Detailed,
     CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
 };
@@ -145,7 +145,7 @@ For enterprise codebases with multiple Cosmos containers, use the `InMemoryCosmo
 var trackingOptions = new CosmosTrackingMessageHandlerOptions
 {
     ServiceName = "CosmosDB",
-    CallingServiceName = "My API",
+    CallerName = "My API",
     Verbosity = CosmosTrackingVerbosity.Detailed,
     CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
 };
@@ -181,7 +181,7 @@ For use against a real Azure Cosmos DB account or the [Microsoft Cosmos DB Emula
 var trackingOptions = new CosmosTrackingMessageHandlerOptions
 {
     ServiceName = "CosmosDB",
-    CallingServiceName = "My API",
+    CallerName = "My API",
     Verbosity = CosmosTrackingVerbosity.Detailed,
     CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
 };
@@ -227,7 +227,7 @@ builder.ConfigureTestServices(services =>
     var trackingOptions = new CosmosTrackingMessageHandlerOptions
     {
         ServiceName = "CosmosDB",
-        CallingServiceName = "My API",
+        CallerName = "My API",
         Verbosity = CosmosTrackingVerbosity.Detailed,
         CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
     };
@@ -273,7 +273,7 @@ public class CosmosFixture : IAsyncLifetime
         var trackingOptions = new CosmosTrackingMessageHandlerOptions
         {
             ServiceName = "CosmosDB",
-            CallingServiceName = "My API",
+            CallerName = "My API",
             Verbosity = CosmosTrackingVerbosity.Detailed,
             CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
         };
@@ -303,7 +303,7 @@ Then share it across tests via xUnit's `IClassFixture<CosmosFixture>` or `IColle
 | Property | Type | Default | Description |
 |---|---|---|---|
 | `ServiceName` | `string` | `"CosmosDB"` | The participant name shown in the diagram for the Cosmos DB service |
-| `CallingServiceName` | `string` | `"Caller"` | The participant name shown for the service making Cosmos calls |
+| `CallerName` | `string` | `"Caller"` | The participant name shown for the service making Cosmos calls |
 | `Verbosity` | `CosmosTrackingVerbosity` | `Detailed` | Controls how much detail appears in the diagram (`Raw`, `Detailed`, `Summarised`) |
 | `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Returns the current test's name and ID. **Required** — if `null`, requests are forwarded but not logged |
 | `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Optional — returns the current BDD step type (Given/When/Then) |

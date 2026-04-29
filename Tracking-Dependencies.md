@@ -131,7 +131,7 @@ var factory = new WebApplicationFactory<Program>()
             services.TrackDependenciesForDiagrams(
                 new XUnitTestTrackingMessageHandlerOptions
                 {
-                    CallingServiceName = "My API",
+                    CallerName = "My API",
                     PortsToServiceNames =
                     {
                         { 80, "My API" },
@@ -157,7 +157,7 @@ var factory = new WebApplicationFactory<Program>()
 
 `TrackDependenciesForDiagrams()` replaces the entire `IHttpClientFactory` with `TestTrackingHttpClientFactory`, which returns `HttpClient` instances that use `TestTrackingMessageHandler` as their handler — so every outgoing call is automatically tracked.
 
-For a full description of all the options (`PortsToServiceNames`, `FixedNameForReceivingService`, `CallingServiceName`, `HeadersToForward`, etc.), see the [[HTTP Tracking Setup]] reference.
+For a full description of all the options (`PortsToServiceNames`, `FixedNameForReceivingService`, `CallerName`, `HeadersToForward`, etc.), see the [[HTTP Tracking Setup]] reference.
 
 > **This is the approach used in the [Example.Api](Example-Project) project.** It's the recommended starting point.
 
@@ -207,7 +207,7 @@ Named clients are configured once at startup— `AddHttpClient("name", ...)` —
 services.TrackDependenciesForDiagrams(
     new XUnitTestTrackingMessageHandlerOptions
     {
-        CallingServiceName = "My API",
+        CallerName = "My API",
         PortsToServiceNames =
         {
             { 80, "My API" },
@@ -228,7 +228,7 @@ builder.ConfigureTestServices(services =>
 {
     var trackingOptions = new XUnitTestTrackingMessageHandlerOptions
     {
-        CallingServiceName = "My API",
+        CallerName = "My API",
         PortsToServiceNames =
         {
             { 80, "My API" },
@@ -263,7 +263,7 @@ services.ConfigureHttpClientDefaults(httpClientBuilder =>
         new TestTrackingMessageHandler(
             new XUnitTestTrackingMessageHandlerOptions
             {
-                CallingServiceName = "My API",
+                CallerName = "My API",
                 PortsToServiceNames =
                 {
                     { 80, "My API" },
@@ -281,7 +281,7 @@ services.AddHttpClient("PaymentService")
         new TestTrackingMessageHandler(
             new XUnitTestTrackingMessageHandlerOptions
             {
-                CallingServiceName = "My API",
+                CallerName = "My API",
                 FixedNameForReceivingService = "Payment Service"
             },
             sp.GetRequiredService<IHttpContextAccessor>()));
@@ -325,7 +325,7 @@ builder.ConfigureTestServices(services =>
 {
     var trackingOptions = new XUnitTestTrackingMessageHandlerOptions
     {
-        CallingServiceName = "My API",
+        CallerName = "My API",
         PortsToServiceNames =
         {
             { 80, "My API" },
@@ -379,7 +379,7 @@ builder.ConfigureTestServices(services =>
         var handler = new TestTrackingMessageHandler(
             new XUnitTestTrackingMessageHandlerOptions
             {
-                CallingServiceName = "My API",
+                CallerName = "My API",
                 FixedNameForReceivingService = "External Service"
             },
             sp.GetRequiredService<IHttpContextAccessor>());
@@ -437,7 +437,7 @@ public class TestHttpClientFactory(
                 new TestTrackingMessageHandlerOptions
                 {
                     FixedNameForReceivingService = label,
-                    CallingServiceName = "My API"
+                    CallerName = "My API"
                 },
                 httpContextAccessor)
             {
@@ -482,7 +482,7 @@ builder.ConfigureTestServices(services =>
             new TestTrackingMessageHandler(
                 new XUnitTestTrackingMessageHandlerOptions
                 {
-                    CallingServiceName = "My API",
+                    CallerName = "My API",
                     PortsToServiceNames =
                     {
                         { 80, "My API" },
@@ -523,7 +523,7 @@ builder.ConfigureTestServices(services =>
             new TestTrackingMessageHandler(
                 new XUnitTestTrackingMessageHandlerOptions
                 {
-                    CallingServiceName = "My API",
+                    CallerName = "My API",
                     PortsToServiceNames =
                     {
                         { 80, "My API" },
@@ -546,7 +546,7 @@ builder.ConfigureTestServices(services =>
             new TestTrackingMessageHandler(
                 new XUnitTestTrackingMessageHandlerOptions
                 {
-                    CallingServiceName = "My API",
+                    CallerName = "My API",
                     FixedNameForReceivingService = "Merchant Service"
                 },
                 sp.GetRequiredService<IHttpContextAccessor>()));
@@ -584,7 +584,7 @@ builder.ConfigureServices(services =>
                 new TestTrackingMessageHandlerOptions
                 {
                     FixedNameForReceivingService = "External Auth Provider",
-                    CallingServiceName = "My API"
+                    CallerName = "My API"
                 },
                 services.BuildServiceProvider()
                     .GetRequiredService<IHttpContextAccessor>()));
@@ -603,7 +603,7 @@ services.PostConfigure<JwtBearerOptions>(
             new TestTrackingMessageHandlerOptions
             {
                 FixedNameForReceivingService = "Token Validation Service",
-                CallingServiceName = "My API"
+                CallerName = "My API"
             });
     });
 ```
@@ -667,7 +667,7 @@ When your project has many named clients and you need to dynamically map each cl
 > ```csharp
 > var options = new XUnitTestTrackingMessageHandlerOptions
 > {
->     CallingServiceName = "My API",
+>     CallerName = "My API",
 >     ClientNamesToServiceNames =
 >     {
 >         { "PaymentServiceClient", "Payment Service" },
@@ -711,7 +711,7 @@ public class TestTrackingBuilderFilter(
             builder.PrimaryHandler = new TestTrackingMessageHandler(
                 new TestTrackingMessageHandlerOptions
                 {
-                    CallingServiceName = baseOptions.CallingServiceName,
+                    CallerName = baseOptions.CallerName,
                     FixedNameForReceivingService = serviceName,
                     CurrentTestInfoFetcher = baseOptions.CurrentTestInfoFetcher,
                 },
@@ -731,7 +731,7 @@ builder.ConfigureTestServices(services =>
             sp.GetRequiredService<IHttpContextAccessor>(),
             new XUnitTestTrackingMessageHandlerOptions
             {
-                CallingServiceName = "My API"
+                CallerName = "My API"
             }));
 });
 ```
@@ -990,7 +990,7 @@ builder.ConfigureTestServices(services =>
 {
     services.TrackDependenciesForDiagrams(new XUnitTestTrackingMessageHandlerOptions
     {
-        CallingServiceName = "Customer Domain API",
+        CallerName = "Customer Domain API",
         PortsToServiceNames =
         {
             { 80, "Customer Domain API" },
@@ -1043,7 +1043,7 @@ builder.ConfigureTestServices(services =>
             var trackingHandler = new TestTrackingMessageHandler(
                 new XUnitTestTrackingMessageHandlerOptions
                 {
-                    CallingServiceName = "Customer Domain API",
+                    CallerName = "Customer Domain API",
                     PortsToServiceNames =
                     {
                         { 443, "Single Customer View API" }
@@ -1127,7 +1127,7 @@ builder.ConfigureTestServices(services =>
 {
     services.TrackDependenciesForDiagrams(new XUnitTestTrackingMessageHandlerOptions
     {
-        CallingServiceName = "Customer Domain API",
+        CallerName = "Customer Domain API",
         PortsToServiceNames =
         {
             { 80, "Customer Domain API" },
@@ -1165,7 +1165,7 @@ builder.ConfigureTestServices(services =>
         new TestTrackingMessageHandler(
             new XUnitTestTrackingMessageHandlerOptions
             {
-                CallingServiceName = "Customer Domain API",
+                CallerName = "Customer Domain API",
                 FixedNameForReceivingService = "Single Customer View API"
             },
             sp.GetRequiredService<IHttpContextAccessor>()));

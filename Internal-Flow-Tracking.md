@@ -35,7 +35,7 @@ To also capture your SUT's custom `ActivitySource`s, add their names to the hand
 ```csharp
 new XUnitTestTrackingMessageHandlerOptions
 {
-    CallingServiceName = "Tests",
+    CallerName = "Tests",
     PortsToServiceNames = { ... },
     InternalFlowActivitySources = ["MyApi.Services", "MyApi.Database"]  // optional
 }
@@ -214,7 +214,7 @@ This produces files like `Reports/spans/iflow-{guid}.html` that are loaded on de
 // To capture custom ActivitySources, add them to handler options:
 new XUnitTestTrackingMessageHandlerOptions
 {
-    CallingServiceName = "Tests",
+    CallerName = "Tests",
     PortsToServiceNames = { [5001] = "MyApi" },
     InternalFlowActivitySources = ["MyApi.Services", "Microsoft.EntityFrameworkCore"]
 };

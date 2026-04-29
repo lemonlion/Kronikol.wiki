@@ -82,7 +82,7 @@ Stored procedures are also detected when `CommandType.StoredProcedure` is set on
 services.AddDapperTestTracking(options =>
 {
     options.ServiceName = "UserDB";
-    options.CallingServiceName = "My API";
+    options.CallerName = "My API";
     options.Verbosity = DapperTrackingVerbosity.Detailed;
     options.CurrentTestInfoFetcher = CurrentTestInfo.Fetcher;
 });
@@ -96,7 +96,7 @@ This uses `DecorateAll<DbConnection>` internally — it finds all existing `DbCo
 var trackingOptions = new DapperTrackingOptions
 {
     ServiceName = "UserDB",
-    CallingServiceName = "My API",
+    CallerName = "My API",
     Verbosity = DapperTrackingVerbosity.Detailed,
     CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
 };
@@ -131,7 +131,7 @@ builder.ConfigureTestServices(services =>
         var trackingOptions = new DapperTrackingOptions
         {
             ServiceName = "Database",
-            CallingServiceName = "My API",
+            CallerName = "My API",
             Verbosity = DapperTrackingVerbosity.Detailed,
             CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
         };
@@ -167,7 +167,7 @@ transaction.Commit(); // Logged as "Commit"
 | Property | Type | Default | Description |
 |---|---|---|---|
 | `ServiceName` | `string` | `"Database"` | The participant name shown in the diagram for the database |
-| `CallingServiceName` | `string` | `"Caller"` | The participant name shown for the service making database calls |
+| `CallerName` | `string` | `"Caller"` | The participant name shown for the service making database calls |
 | `Verbosity` | `DapperTrackingVerbosity` | `Detailed` | Controls diagram detail level (`Raw`, `Detailed`, `Summarised`) |
 | `CurrentTestInfoFetcher` | `Func<(string Name, string Id)?>?` | `null` | Returns the current test's name and ID. **Required** — if `null`, commands execute normally but are not logged |
 | `LogParameters` | `bool` | `false` | Whether to include command parameters in the logged content |

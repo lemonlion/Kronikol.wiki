@@ -3,6 +3,8 @@ HTTP tracking is the core mechanism that captures all HTTP traffic for diagram g
 1. **Outgoing calls from the SUT** — Calls your API makes to its downstream dependencies
 2. **Incoming calls to the SUT** — Calls your test makes to the API under test
 
+> **Deprecation (v2.28.1):** `CallingServiceName` has been renamed to `CallerName` across all options classes. The old property still works but produces a compile warning. Update your code to use `CallerName` — the old name will be removed in a future major version.
+
 > This page covers the basic setup using `TrackDependenciesForDiagrams()` and the options reference. If your project uses named clients, typed clients, existing DelegatingHandler chains, or other advanced `HttpClient` patterns, see [[Tracking Dependencies]] for a step-by-step guide covering every common pattern.
 
 ## Registering Tracking in DI
@@ -17,7 +19,7 @@ builder.ConfigureServices(services =>
     services.TrackDependenciesForDiagrams(
         new XUnitTestTrackingMessageHandlerOptions
         {
-            CallingServiceName = "My API",
+            CallerName = "My API",
             PortsToServiceNames =
             {
                 { 80, "My API" },
@@ -40,7 +42,7 @@ This registers:
 | `PortsToServiceNames` | `Dictionary<int, string>` | `{}` | Maps port numbers to human-readable service names for the diagram. When the SUT makes an HTTP call to `localhost:5001`, the diagram will show the target as the mapped name. Unmapped ports will appear as `localhost_80`, `localhost_5001`, etc. |
 | `ClientNamesToServiceNames` | `Dictionary<string, string>` | `{}` | Maps `IHttpClientFactory` client names to human-readable service names. Useful when HTTP mocking makes port-based mapping unreliable. Pass the client name via the `clientName` constructor parameter: `new TestTrackingMessageHandler(options, clientName: builder.Name)`. Resolution order: `FixedNameForReceivingService` > `ClientNamesToServiceNames` > `PortsToServiceNames` > `localhost:port`. |
 | `FixedNameForReceivingService` | `string?` | `null` | If set, all requests handled by this handler are labelled with this fixed name (useful for the test-to-SUT client). |
-| `CallingServiceName` | `string` | `"Caller"` | The name shown in the diagram for the service making the call. |
+| `CallerName` | `string` | `"Caller"` | The name shown in the diagram for the service making the call. |
 | `HeadersToForward` | `IEnumerable<string>` | `[]` | Additional HTTP headers to forward from incoming requests to outgoing requests (propagated through the call chain). |
 | `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Delegate that returns the current test's name and unique ID. Each framework-specific options class sets this automatically. |
 | `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Delegate that returns the current BDD step type (e.g. `"GIVEN"`, `"WHEN"`). Used for automatic setup separation. Set automatically by BDDfy and ReqNRoll options classes. |
@@ -58,7 +60,7 @@ This registers:
 > ```csharp
 > services.TrackDependenciesForDiagrams(new TestTrackingMessageHandlerOptions
 > {
->     CallingServiceName = "My API",
+>     CallerName = "My API",
 >     PortsToServiceNames = { { 80, "My API" }, { 5001, "Auth Service" } },
 >     CurrentTestInfoFetcher = CurrentTestInfo.Fetcher,
 > });
@@ -160,7 +162,7 @@ builder.ConfigureTestServices(services =>
     services.AddServiceBusTestTracking(new ServiceBusTrackingOptions
     {
         ServiceName = "ServiceBus",
-        CallingServiceName = "My API",
+        CallerName = "My API",
         CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
     });
 
@@ -181,7 +183,7 @@ builder.ConfigureTestServices(services =>
         var options = new KafkaTrackingOptions
         {
             ServiceName = "Kafka",
-            CallingServiceName = "My API",
+            CallerName = "My API",
             CurrentTestInfoFetcher = CurrentTestInfo.Fetcher,
             HttpContextAccessor = sp.GetRequiredService<IHttpContextAccessor>()
         };

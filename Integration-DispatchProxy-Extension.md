@@ -54,7 +54,7 @@ services.ReplaceWithTracked<TService>(
     new TrackingProxyOptions
     {
         ServiceName = "Payment Gateway",
-        CallingServiceName = "My Service",   // default: "Caller"
+        CallerName = "My Service",   // default: "Caller"
         ActivitySourceName = "MyApi.Pay",    // optional: creates OTel spans
         UriScheme = "mock",                  // default: "mock"
         SerializerOptions = new TrackingSerializerOptions { MaxDepth = 5 },
@@ -71,7 +71,7 @@ services.ReplaceWithTracked<TService>(
 | Property | Type | Default | Description |
 |---|---|---|---|
 | `ServiceName` | `string` | **(required)** | Target participant name in diagrams |
-| `CallingServiceName` | `string` | `"Caller"` | Calling participant name in diagrams |
+| `CallerName` | `string` | `"Caller"` | Calling participant name in diagrams |
 | `ActivitySourceName` | `string?` | `null` | When set, creates an OTel `Activity` for each call (appears in internal flow popups) |
 | `UriScheme` | `string` | `"mock"` | URI scheme for logged entries (e.g. `mock://payment-gateway/IPaymentGateway/ChargeAsync`) |
 | `SerializerOptions` | `TrackingSerializerOptions?` | `null` | Controls how arguments/return values are serialised (max depth, indentation, type filtering) |
@@ -117,7 +117,7 @@ public class PaymentTests : IClassFixture<WebApplicationFactory<Program>>
                     new TrackingProxyOptions
                     {
                         ServiceName = "Stripe",
-                        CallingServiceName = "Order Service",
+                        CallerName = "Order Service",
                         ActivitySourceName = "Payments.Gateway",
                         LogMode = TrackingLogMode.Deferred // runs on SUT thread
                     });

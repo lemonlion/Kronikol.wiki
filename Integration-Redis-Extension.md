@@ -110,7 +110,7 @@ In **Summarised** mode, `Other` operations are silently skipped.
 services.AddRedisTestTracking(options =>
 {
     options.ServiceName = "Redis";
-    options.CallingServiceName = "My API";
+    options.CallerName = "My API";
     options.Verbosity = RedisTrackingVerbosity.Detailed;
     options.CurrentTestInfoFetcher = CurrentTestInfo.Fetcher;
 });
@@ -128,7 +128,7 @@ using TestTrackingDiagrams.Extensions.Redis;
 var options = new RedisTrackingDatabaseOptions
 {
     ServiceName = "Redis",
-    CallingServiceName = "My API",
+    CallerName = "My API",
     Verbosity = RedisTrackingVerbosity.Detailed,
     CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
 };
@@ -165,7 +165,7 @@ builder.ConfigureTestServices(services =>
         return multiplexer.GetTrackedDatabase(new RedisTrackingDatabaseOptions
         {
             ServiceName = "Redis",
-            CallingServiceName = "My API",
+            CallerName = "My API",
             Verbosity = RedisTrackingVerbosity.Detailed,
             CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
         });
@@ -266,7 +266,7 @@ Unlike the CosmosDB extension (which uses a `DelegatingHandler`) or the EF Core 
 | Property | Type | Default | Description |
 |---|---|---|---|
 | `ServiceName` | `string` | `"Redis"` | The name shown as the target participant in sequence diagrams |
-| `CallingServiceName` | `string` | `"Caller"` | The name shown as the source participant |
+| `CallerName` | `string` | `"Caller"` | The name shown as the source participant |
 | `Verbosity` | `RedisTrackingVerbosity` | `Detailed` | Controls diagram detail level (Raw / Detailed / Summarised) |
 | `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Delegate that returns the current test's name and unique ID |
 | `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Optional delegate for BDD step type detection |

@@ -61,7 +61,7 @@ public class BaseFixture : DiagrammedComponentTest
                     services.TrackDependenciesForDiagrams(
                         new XUnitTestTrackingMessageHandlerOptions
                         {
-                            CallingServiceName = "My API",
+                            CallerName = "My API",
                             PortsToServiceNames =
                             {
                                 { 80, "My API" },

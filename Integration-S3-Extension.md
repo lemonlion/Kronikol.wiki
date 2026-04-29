@@ -87,7 +87,7 @@ In **Summarised** mode, `Other` operations are silently skipped.
 var trackingOptions = new S3TrackingMessageHandlerOptions
 {
     ServiceName = "S3",
-    CallingServiceName = "My API",
+    CallerName = "My API",
     Verbosity = S3TrackingVerbosity.Detailed,
     CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
 };
@@ -111,7 +111,7 @@ If you need more control over the HTTP pipeline:
 var trackingOptions = new S3TrackingMessageHandlerOptions
 {
     ServiceName = "S3",
-    CallingServiceName = "My API",
+    CallerName = "My API",
     Verbosity = S3TrackingVerbosity.Detailed,
     CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
 };
@@ -130,7 +130,7 @@ builder.ConfigureTestServices(services =>
         var trackingOptions = new S3TrackingMessageHandlerOptions
         {
             ServiceName = "S3",
-            CallingServiceName = "My API",
+            CallerName = "My API",
             Verbosity = S3TrackingVerbosity.Detailed,
             CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
         };
@@ -156,7 +156,7 @@ builder.ConfigureTestServices(services =>
 | Property | Type | Default | Description |
 |---|---|---|---|
 | `ServiceName` | `string` | `"S3"` | The participant name shown in the diagram for the S3 service |
-| `CallingServiceName` | `string` | `"Caller"` | The participant name shown for the service making S3 calls |
+| `CallerName` | `string` | `"Caller"` | The participant name shown for the service making S3 calls |
 | `Verbosity` | `S3TrackingVerbosity` | `Detailed` | Controls how much detail appears in the diagram (`Raw`, `Detailed`, `Summarised`) |
 | `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Returns the current test's name and ID. **Required** — if `null`, requests are forwarded but not logged |
 | `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Optional — returns the current BDD step type (Given/When/Then) |

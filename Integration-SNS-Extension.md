@@ -23,7 +23,7 @@ var config = new AmazonSimpleNotificationServiceConfig
 .WithTestTracking(new SnsTrackingMessageHandlerOptions
 {
     ServiceName = "SNS",
-    CallingServiceName = "OrdersApi",
+    CallerName = "OrdersApi",
     Verbosity = SnsTrackingVerbosity.Detailed,
     CurrentTestInfoFetcher = () => (TestContext.CurrentTestName, TestContext.CurrentTestId)
 });
@@ -116,7 +116,7 @@ new SnsTrackingMessageHandlerOptions
     ServiceName = "SNS",
 
     // Name of the calling service in diagrams
-    CallingServiceName = "OrdersApi",
+    CallerName = "OrdersApi",
 
     // Verbosity level (default: Detailed)
     Verbosity = SnsTrackingVerbosity.Detailed,
@@ -139,7 +139,7 @@ new SnsTrackingMessageHandlerOptions
 | Property | Type | Default | Description |
 |---|---|---|---|
 | `ServiceName` | `string` | `"SNS"` | Display name in diagrams for the SNS service |
-| `CallingServiceName` | `string` | `"Caller"` | Calling service name in diagrams |
+| `CallerName` | `string` | `"Caller"` | Calling service name in diagrams |
 | `Verbosity` | `SnsTrackingVerbosity` | `Detailed` | Verbosity level (`Raw`, `Detailed`, `Summarised`) |
 | `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Required: provides test context for log correlation |
 | `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Optional — returns the current BDD step type (Given/When/Then) |

@@ -114,7 +114,7 @@ public class BDDfyTestSetup : IAsyncLifetime
             {
                 services.TrackDependenciesForDiagrams(new BDDfyTestTrackingMessageHandlerOptions
                 {
-                    CallingServiceName = ServiceUnderTestName,
+                    CallerName = ServiceUnderTestName,
                     PortsToServiceNames =
                     {
                         { 80, ServiceUnderTestName },
@@ -353,7 +353,7 @@ This typically manifests as `NullReferenceException` at `BDDfyTestTrackingMessag
 ```csharp
 services.TrackDependenciesForDiagrams(new TestTrackingMessageHandlerOptions
 {
-    CallingServiceName = "My API",
+    CallerName = "My API",
     PortsToServiceNames = { { 80, "My API" }, { 5001, "Auth Service" } },
     CurrentTestInfoFetcher = CurrentTestInfo.Fetcher,
 });

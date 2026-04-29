@@ -13,7 +13,7 @@ To also capture custom `ActivitySource`s, add their names to the handler options
 ```csharp
 new XUnitTestTrackingMessageHandlerOptions
 {
-    CallingServiceName = "Tests",
+    CallerName = "Tests",
     PortsToServiceNames = { [5001] = "MyApi" },
     InternalFlowActivitySources = ["MyApi.Services", "MyApi.Workers"]  // optional
 }
@@ -115,7 +115,7 @@ No setup required. The `TestTrackingMessageHandler` constructor auto-starts an `
 ```csharp
 new XUnitTestTrackingMessageHandlerOptions
 {
-    CallingServiceName = "Tests",
+    CallerName = "Tests",
     PortsToServiceNames = { [5001] = "MyApi" },
     InternalFlowActivitySources = ["MyApi.Services"]  // optional
 }

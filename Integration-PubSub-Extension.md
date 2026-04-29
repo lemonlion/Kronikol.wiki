@@ -21,7 +21,7 @@ var publisher = await PublisherClient.CreateAsync(topicName);
 var trackingPublisher = new TrackingPublisherClient(publisher, new PubSubTrackingOptions
 {
     ServiceName = "PubSub",
-    CallingServiceName = "OrdersApi",
+    CallerName = "OrdersApi",
     CurrentTestInfoFetcher = () => (TestContext.CurrentTestName, TestContext.CurrentTestId)
 });
 
@@ -35,7 +35,7 @@ var subscriber = await SubscriberClient.CreateAsync(subscriptionName);
 var trackingSubscriber = new TrackingSubscriberClient(subscriber, new PubSubTrackingOptions
 {
     ServiceName = "PubSub",
-    CallingServiceName = "WorkerService",
+    CallerName = "WorkerService",
     CurrentTestInfoFetcher = () => (TestContext.CurrentTestName, TestContext.CurrentTestId)
 });
 
@@ -108,7 +108,7 @@ GCP Pub/Sub uses full resource paths like `projects/my-project/topics/my-topic`.
 services.AddPubSubTestTracking(options =>
 {
     options.ServiceName = "PubSub";
-    options.CallingServiceName = "OrdersApi";
+    options.CallerName = "OrdersApi";
     options.CurrentTestInfoFetcher = CurrentTestInfo.Fetcher;
 });
 ```
@@ -126,7 +126,7 @@ This uses `DecorateAll<PublisherClient>` and `DecorateAll<SubscriberClient>` int
 services.AddPubSubTestTracking(options =>
 {
     options.ServiceName = "PubSub";
-    options.CallingServiceName = "OrdersApi";
+    options.CallerName = "OrdersApi";
     options.CurrentTestInfoFetcher = CurrentTestInfo.Fetcher;
 });
 ```
@@ -140,7 +140,7 @@ var publisher = await PublisherClient.CreateAsync(topicName);
 var trackingPublisher = new TrackingPublisherClient(publisher, new PubSubTrackingOptions
 {
     ServiceName = "PubSub",
-    CallingServiceName = "OrdersApi",
+    CallerName = "OrdersApi",
     CurrentTestInfoFetcher = /* same as above */
 });
 ```
@@ -151,7 +151,7 @@ var trackingPublisher = new TrackingPublisherClient(publisher, new PubSubTrackin
 new PubSubTrackingOptions
 {
     ServiceName = "PubSub",
-    CallingServiceName = "OrdersApi",
+    CallerName = "OrdersApi",
     Verbosity = PubSubTrackingVerbosity.Detailed,
     CurrentTestInfoFetcher = () => (testName, testId)
 }
@@ -162,7 +162,7 @@ new PubSubTrackingOptions
 | Property | Type | Default | Description |
 |---|---|---|---|
 | `ServiceName` | `string` | `"PubSub"` | Display name in diagrams for the Pub/Sub service |
-| `CallingServiceName` | `string` | `"Caller"` | Calling service name in diagrams |
+| `CallerName` | `string` | `"Caller"` | Calling service name in diagrams |
 | `Verbosity` | `PubSubTrackingVerbosity` | `Detailed` | Verbosity level (`Raw`, `Detailed`, `Summarised`) |
 | `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Required: provides test context for log correlation |
 | `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Optional — returns the current BDD step type (Given/When/Then) |

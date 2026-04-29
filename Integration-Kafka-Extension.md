@@ -79,7 +79,7 @@ var innerProducer = producerBuilder.Build();
 var options = new KafkaTrackingOptions
 {
     ServiceName = "Kafka",
-    CallingServiceName = "My API",
+    CallerName = "My API",
     Verbosity = KafkaTrackingVerbosity.Detailed,
     CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
 };
@@ -104,7 +104,7 @@ var consumer = new TrackingKafkaConsumer<string, string>(innerConsumer, tracker,
 var options = new KafkaTrackingOptions
 {
     ServiceName = "Kafka",
-    CallingServiceName = "My API",
+    CallerName = "My API",
     CurrentTestInfoFetcher = () => /* ... */
 };
 
@@ -127,7 +127,7 @@ A single `KafkaTracker` instance can be shared across multiple producers and con
 services.AddKafkaProducerTestTracking<string, string>(options =>
 {
     options.ServiceName = "Kafka";
-    options.CallingServiceName = "My API";
+    options.CallerName = "My API";
     options.Verbosity = KafkaTrackingVerbosity.Detailed;
     options.CurrentTestInfoFetcher = CurrentTestInfo.Fetcher;
 });
@@ -136,7 +136,7 @@ services.AddKafkaProducerTestTracking<string, string>(options =>
 services.AddKafkaConsumerTestTracking<string, string>(options =>
 {
     options.ServiceName = "Kafka";
-    options.CallingServiceName = "My API";
+    options.CallerName = "My API";
     options.CurrentTestInfoFetcher = CurrentTestInfo.Fetcher;
 });
 ```
@@ -149,7 +149,7 @@ These methods use `DecorateAll<T>` internally — they find all existing registr
 services.AddKafkaProducerTestTracking<string, string>(options =>
 {
     options.ServiceName = "Kafka";
-    options.CallingServiceName = "My API";
+    options.CallerName = "My API";
     // No need for manual httpContext dance — the tracker handles this automatically
     options.CurrentTestInfoFetcher = CurrentTestInfo.Fetcher;
 });
@@ -166,7 +166,7 @@ services.AddSingleton(sp =>
     var options = new KafkaTrackingOptions
     {
         ServiceName = "Kafka",
-        CallingServiceName = "My API",
+        CallerName = "My API",
         CurrentTestInfoFetcher = () => /* ... */
     };
     return new KafkaTracker(options, sp.GetService<IHttpContextAccessor>());
@@ -189,7 +189,7 @@ services.AddSingleton<IProducer<string, string>>(sp =>
 | Property | Type | Default | Description |
 |---|---|---|---|
 | `ServiceName` | `string` | `"Kafka"` | The participant name shown in the diagram for the Kafka broker |
-| `CallingServiceName` | `string` | `"Caller"` | The participant name shown for the service producing/consuming messages |
+| `CallerName` | `string` | `"Caller"` | The participant name shown for the service producing/consuming messages |
 | `Verbosity` | `KafkaTrackingVerbosity` | `Detailed` | Controls how much detail appears in the diagram (`Raw`, `Detailed`, `Summarised`) |
 | `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Returns the current test's name and ID. **Required** — if `null`, messages are not logged |
 | `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Optional — returns the current BDD step type (Given/When/Then) |
@@ -233,7 +233,7 @@ new KafkaTrackingOptions
 
 The extension correctly models message direction in diagrams:
 
-- **Produce** — Shown as outgoing from `CallingServiceName` to `ServiceName`
+- **Produce** — Shown as outgoing from `CallerName` to `ServiceName`
 - **Consume** — Shown as incoming: caller and service names are swapped so the arrow points from the Kafka broker to the consuming service
 
 This means a produce followed by a consume will show the correct bidirectional flow in the sequence diagram.
@@ -353,7 +353,7 @@ using var consumer = new ConsumerBuilder<string, string>(consumerConfig)
 KafkaTrackingInterceptor.EnableConsumerTracking<string, string>(options =>
 {
     options.ServiceName = "Kafka Broker";
-    options.CallingServiceName = "My API";
+    options.CallerName = "My API";
     options.CurrentTestInfoFetcher = CurrentTestInfo.Fetcher;
 });
 ```
@@ -418,7 +418,7 @@ public class ReportingKafkaConsumerService(
 services.AddKafkaConsumerFactoryTestTracking<string, string>(options =>
 {
     options.ServiceName = "Kafka Broker";
-    options.CallingServiceName = "My API";
+    options.CallerName = "My API";
     options.CurrentTestInfoFetcher = CurrentTestInfo.Fetcher;
 });
 ```
@@ -483,7 +483,7 @@ using TestTrackingDiagrams.Extensions.Kafka.BuildInterception;
 KafkaBuildInterceptor.EnableTracking<string, string>(options =>
 {
     options.ServiceName = "Kafka Broker";
-    options.CallingServiceName = "My API";
+    options.CallerName = "My API";
     options.CurrentTestInfoFetcher = CurrentTestInfo.Fetcher;
 });
 ```

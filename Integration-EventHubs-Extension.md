@@ -21,7 +21,7 @@ dotnet add package TestTrackingDiagrams.Extensions.EventHubs
 services.AddEventHubsTestTracking(options =>
 {
     options.ServiceName = "EventHubs";
-    options.CallingServiceName = "OrdersApi";
+    options.CallerName = "OrdersApi";
     options.Verbosity = EventHubsTrackingVerbosity.Detailed;
     options.CurrentTestInfoFetcher = CurrentTestInfo.Fetcher;
 });
@@ -47,7 +47,7 @@ using TestTrackingDiagrams.Extensions.EventHubs;
 var options = new EventHubsTrackingOptions
 {
     ServiceName = "EventHubs",
-    CallingServiceName = "OrdersApi",
+    CallerName = "OrdersApi",
     Verbosity = EventHubsTrackingVerbosity.Detailed,
     CurrentTestInfoFetcher = () => (TestContext.CurrentTestName, TestContext.CurrentTestId)
 };
@@ -127,7 +127,7 @@ Wraps `EventHubConsumerClient`:
 new EventHubsTrackingOptions
 {
     ServiceName = "EventHubs",
-    CallingServiceName = "OrdersApi",
+    CallerName = "OrdersApi",
     Verbosity = EventHubsTrackingVerbosity.Detailed,
     CurrentTestInfoFetcher = () => (testName, testId),
 }
@@ -138,7 +138,7 @@ new EventHubsTrackingOptions
 | Property | Type | Default | Description |
 |---|---|---|---|
 | `ServiceName` | `string` | `"EventHubs"` | Display name in diagrams for the Event Hubs service |
-| `CallingServiceName` | `string` | `"Caller"` | Calling service name in diagrams |
+| `CallerName` | `string` | `"Caller"` | Calling service name in diagrams |
 | `Verbosity` | `EventHubsTrackingVerbosity` | `Detailed` | Verbosity level (`Raw`, `Detailed`, `Summarised`) |
 | `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Required: provides test context for log correlation |
 | `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Optional — returns the current BDD step type (Given/When/Then) |

@@ -72,7 +72,7 @@ using TestTrackingDiagrams.Extensions.Bigtable;
 var tracker = new BigtableTracker(new BigtableTrackingOptions
 {
     ServiceName = "Bigtable",
-    CallingServiceName = "OrdersApi",
+    CallerName = "OrdersApi",
     CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
 });
 
@@ -91,7 +91,7 @@ tracker.LogResponse(op, reqId, traceId, "5 rows returned");
 services.AddBigtableTestTracking(options =>
 {
     options.ServiceName = "Bigtable";
-    options.CallingServiceName = "OrdersApi";
+    options.CallerName = "OrdersApi";
     options.CurrentTestInfoFetcher = CurrentTestInfo.Fetcher;
 });
 ```
@@ -107,7 +107,7 @@ Then inject `BigtableTracker` where needed.
 | Property | Type | Default | Description |
 |---|---|---|---|
 | `ServiceName` | `string` | `"Bigtable"` | Display name in diagrams for the Bigtable service |
-| `CallingServiceName` | `string` | `"Caller"` | Calling service name in diagrams |
+| `CallerName` | `string` | `"Caller"` | Calling service name in diagrams |
 | `Verbosity` | `BigtableTrackingVerbosity` | `Detailed` | Verbosity level (`Raw`, `Detailed`, `Summarised`) |
 | `ExcludedOperations` | `HashSet<BigtableOperation>` | `[]` | Operations to suppress entirely (e.g. `[BigtableOperation.SampleRowKeys]`) |
 | `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Required: provides test context for log correlation |

@@ -75,7 +75,7 @@ In **Detailed** verbosity, labels include directional arrows indicating data flo
 var options = new AtlasDataApiTrackingMessageHandlerOptions
 {
     ServiceName = "Atlas Data API",
-    CallingServiceName = "My API",
+    CallerName = "My API",
     Verbosity = AtlasDataApiTrackingVerbosity.Detailed,
     CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
 };
@@ -125,7 +125,7 @@ builder.ConfigureTestServices(services =>
 | Property | Type | Default | Description |
 |---|---|---|---|
 | `ServiceName` | `string` | `"AtlasDataApi"` | The participant name shown in the diagram |
-| `CallingServiceName` | `string` | `"Caller"` | The participant name for the calling service |
+| `CallerName` | `string` | `"Caller"` | The participant name for the calling service |
 | `Verbosity` | `AtlasDataApiTrackingVerbosity` | `Detailed` | Controls detail level (`Raw`, `Detailed`, `Summarised`) |
 | `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Returns current test name and ID |
 | `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Returns current BDD step type |

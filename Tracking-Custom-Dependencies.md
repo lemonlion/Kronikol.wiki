@@ -53,7 +53,7 @@ internal static class BlobTracker
     private const int MaxPayloadLength = 1000;
     private const string TruncationSuffix = "...(Truncated)";
     private const string ServiceName = "Blob Storage";
-    private const string CallingServiceName = "My Service";
+    private const string CallerName = "My Service";
 
     internal static void TrackBlobOperation(
         string container,
@@ -89,7 +89,7 @@ internal static class BlobTracker
                 requestUri,
                 [],
                 ServiceName,
-                CallingServiceName,
+                CallerName,
                 RequestResponseType.Request,
                 traceId,
                 requestResponseId,
@@ -104,7 +104,7 @@ internal static class BlobTracker
                 requestUri,
                 [],
                 ServiceName,
-                CallingServiceName,
+                CallerName,
                 RequestResponseType.Response,
                 traceId,
                 requestResponseId,
@@ -348,7 +348,7 @@ builder.ConfigureTestServices(services =>
 
     services.TrackMessagesForDiagrams(new MessageTrackerOptions
     {
-        CallingServiceName = "My API",
+        CallerName = "My API",
         ServiceName = "Event Grid",
         UseHttpContextCorrelation = true,
         CurrentTestInfoFetcher = CurrentTestInfo.Fetcher

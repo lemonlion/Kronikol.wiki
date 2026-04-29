@@ -117,7 +117,7 @@ public abstract class BaseFixture : DiagrammedComponentTest, IDisposable
             {
                 services.TrackDependenciesForDiagrams(new MSTestTestTrackingMessageHandlerOptions
                 {
-                    CallingServiceName = ServiceUnderTestName,
+                    CallerName = ServiceUnderTestName,
                     PortsToServiceNames =
                     {
                         { 80, ServiceUnderTestName },

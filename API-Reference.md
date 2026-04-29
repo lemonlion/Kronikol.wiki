@@ -85,7 +85,7 @@
 | `RequestResponseMetaType` | Enum: `Default`, `Event`. Logs with `Event` meta type receive special styling in diagrams (light-blue background, rounded corners). |
 | `TestTrackingHttpHeaders` | Constants for tracking HTTP headers (`test-tracking-ignore`, `test-tracking-current-test-name`, etc.). |
 | `TrackingProxy<T>` | `DispatchProxy`-based generic wrapper; `Create(target, options)` wraps any interface for diagram tracking. Handles sync/async/void methods, serialises arguments and return values, supports `ActivitySource` spans, and logs via `Immediate` or `Deferred` mode. See [[Integration DispatchProxy Extension]]. |
-| `TrackingProxyOptions` | Record: `ServiceName` (required), `CallingServiceName`, `ActivitySourceName?`, `UriScheme`, `SerializerOptions?`, `LogMode`, `CurrentTestInfoFetcher?`. Configuration for `TrackingProxy<T>`. |
+| `TrackingProxyOptions` | Record: `ServiceName` (required), `CallerName`, `ActivitySourceName?`, `UriScheme`, `SerializerOptions?`, `LogMode`, `CurrentTestInfoFetcher?`. Configuration for `TrackingProxy<T>`. |
 | `TrackingLogMode` | Enum: `Immediate`, `Deferred`. Controls whether proxy logs are emitted immediately or queued for later flush. |
 | `TrackingSafeSerializer` | Static class; `Serialize(value, options?)` safely serialises objects for diagram content. Handles circular references, `CancellationToken` filtering, mock proxy detection, `Task` unwrapping, and configurable max depth with `ToString()` fallback. |
 | `TrackingSerializerOptions` | Class: `MaxDepth` (10), `WriteIndented` (true), `UnwrapTasks` (true), `FilterCancellationTokens` (true), `SkipMockProxies` (true), `SkipTypes` ([]). |
@@ -206,7 +206,7 @@ See [[Integration DispatchProxy Extension]] for setup and configuration.
 | Class / Record | Description |
 |---|---|
 | `MediatorTrackingExtensions` | Static class; `TrackMediatorForDiagrams(services, options)` replaces `IMediator` and `ISender` registrations with `TrackingProxy` wrappers. |
-| `MediatorTrackingOptions` | Record: `ServiceName` ("Application"), `CallingServiceName` ("Caller"), `ActivitySourceName?`, `LogMode`, `CurrentTestInfoFetcher?`, `SerializerOptions?`. |
+| `MediatorTrackingOptions` | Record: `ServiceName` ("Application"), `CallerName` ("Caller"), `ActivitySourceName?`, `LogMode`, `CurrentTestInfoFetcher?`, `SerializerOptions?`. |
 
 See [[Integration MediatR Extension]] for setup and configuration.
 
@@ -215,7 +215,7 @@ See [[Integration MediatR Extension]] for setup and configuration.
 | Class / Record | Description |
 |---|---|
 | `GrpcTrackingInterceptor` | `Grpc.Core.Interceptors.Interceptor` subclass that records all 5 gRPC call types. Implements `ITrackingComponent`. Constructor: `(GrpcTrackingOptions, IHttpContextAccessor?)`. |
-| `GrpcTrackingOptions` | Record: `ServiceName`, `CallingServiceName`, `Verbosity`, `CurrentTestInfoFetcher?`, `CurrentStepTypeFetcher?`, `UseProtoServiceNameInDiagram`, `HttpContextAccessor?`, phase-aware properties. |
+| `GrpcTrackingOptions` | Record: `ServiceName`, `CallerName`, `Verbosity`, `CurrentTestInfoFetcher?`, `CurrentStepTypeFetcher?`, `UseProtoServiceNameInDiagram`, `HttpContextAccessor?`, phase-aware properties. |
 | `GrpcTrackingChannel` | Static factory; `Create(handler, baseAddress, options)` and `CreateWithChannel(...)`. Builds `CallInvoker` with tracking. |
 | `GrpcTrackingHttpHandlerExtensions` | Extension method; `AsGrpcTrackingCallInvoker(handler, baseAddress, options)`. |
 | `GrpcChannelExtensions` | Extension method; `WithTestTracking(channel, options)` wraps a `GrpcChannel` with tracking. |
@@ -234,7 +234,7 @@ See [[Integration Grpc Extension]] for setup and configuration.
 | Class / Record | Description |
 |---|---|
 | `KafkaTracker` | Central logging helper for Kafka operations. Implements `ITrackingComponent`. Constructor: `(KafkaTrackingOptions, IHttpContextAccessor?)`. |
-| `KafkaTrackingOptions` | Record: `ServiceName`, `CallingServiceName`, `Verbosity`, `CurrentTestInfoFetcher?`, `CurrentStepTypeFetcher?`, `TrackProduce`, `TrackConsume`, `TrackSubscribe`, `TrackCommit`, `LogMessageKey`, `LogMessageValue`, phase-aware properties. |
+| `KafkaTrackingOptions` | Record: `ServiceName`, `CallerName`, `Verbosity`, `CurrentTestInfoFetcher?`, `CurrentStepTypeFetcher?`, `TrackProduce`, `TrackConsume`, `TrackSubscribe`, `TrackCommit`, `LogMessageKey`, `LogMessageValue`, phase-aware properties. |
 | `TrackingKafkaProducer<TKey,TValue>` | Decorator implementing `IProducer<TKey,TValue>`. Wraps produce calls and delegates to `KafkaTracker`. |
 | `TrackingKafkaConsumer<TKey,TValue>` | Decorator implementing `IConsumer<TKey,TValue>`. Wraps consume/subscribe calls and delegates to `KafkaTracker`. |
 | `KafkaServiceCollectionExtensions` | Static class; `AddKafkaProducerTestTracking<TKey,TValue>(options?)` decorates all `IProducer<TKey,TValue>` registrations with tracking wrappers. `AddKafkaConsumerTestTracking<TKey,TValue>(options?)` decorates `IConsumer<TKey,TValue>`. Both auto-resolve `IHttpContextAccessor` from DI. |
@@ -249,7 +249,7 @@ See [[Integration Kafka Extension]] for setup and configuration.
 | Class / Record | Description |
 |---|---|
 | `PubSubTracker` | Central logging helper for Pub/Sub operations. Implements `ITrackingComponent`. Constructor: `(PubSubTrackingOptions, IHttpContextAccessor?)`. |
-| `PubSubTrackingOptions` | Record: `ServiceName`, `CallingServiceName`, `Verbosity`, `CurrentTestInfoFetcher?`, `CurrentStepTypeFetcher?`, phase-aware properties. |
+| `PubSubTrackingOptions` | Record: `ServiceName`, `CallerName`, `Verbosity`, `CurrentTestInfoFetcher?`, `CurrentStepTypeFetcher?`, phase-aware properties. |
 | `TrackingPublisherClient` | Wrapper around `PublisherClient`. Intercepts publish operations and delegates to `PubSubTracker`. |
 | `TrackingSubscriberClient` | Wrapper around `SubscriberClient`. Intercepts message handler callback and delegates to `PubSubTracker`. |
 | `PubSubServiceCollectionExtensions` | Static class; `AddPubSubTestTracking(options?)` registers a singleton `PubSubTracker` in DI with `IHttpContextAccessor` auto-resolved. |
