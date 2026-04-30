@@ -308,3 +308,118 @@ See [[HTTP Tracking Setup#Dual-Resolution Test Identity (v2.23.0+)]] for details
 **Fix:** Upgrade to **v2.27.10+**. Both issues are resolved:
 1. All 8 framework `CurrentTestInfo.Fetcher` implementations now return `("Unknown", "unknown")` when the test context is unavailable
 2. `MessageTracker.GetTestInfo()` wraps the delegate call in a try-catch, matching all other extensions
+
+---
+
+## Troubleshooting
+
+### Empty report — tests pass but no diagrams generated
+
+**Symptom:** Report HTML is generated but shows 0 scenarios, or "No test results found".
+
+**Cause:** `DiagrammedTestRun.TestContexts.Enqueue(TestContext.Current)` is not being called in the test's `DisposeAsync()`.
+
+**Fix:** Ensure every test class (or its base class) calls this in `DisposeAsync()`:
+
+```csharp
+public ValueTask DisposeAsync()
+{
+    DiagrammedTestRun.TestContexts.Enqueue(TestContext.Current);
+    return ValueTask.CompletedTask;
+}
+```
+
+**Verify (v2.28.13+):** When logs exist but no test contexts are enqueued, a prominent console warning is now emitted automatically:
+
+```
+⚠ WARNING: No test contexts were enqueued, but tracking logs exist.
+```
+
+If using `DiagnosticMode = true`, the diagnostic report is still generated even when features are empty, so you can inspect what was tracked.
+
+### Large number of "Unknown" tracking entries
+
+**Symptom:** The Diagnostic Report shows thousands of entries attributed to `Unknown / unknown`.
+
+**Root cause:** Background threads where `TestContext.Current.Test` is `null`.
+
+**Common sources:**
+- Cosmos DB Change Feed Processor (polls on a background thread)
+- Azure Functions timer triggers invoked via `HttpClient.PostAsync()` without tracking headers
+- Hosted services (`IHostedService`) running background work
+- Event handlers (e.g. `AfterPublish`) firing on thread pool threads
+- Read-through cache refresh operations
+
+**Fix:** Use `TestIdentityScope.Begin()` or an instance-scoped `ActiveTestTracker`. See [[Background Thread Correlation]].
+
+### HTTP client calls tracked as "Unknown" despite API tracking working
+
+**Symptom:** Inbound API calls show correctly in diagrams, but outgoing HTTP calls (via typed clients) show as "Unknown" or don't appear.
+
+**Root cause:** `IHttpContextAccessor` not passed to `TestTrackingMessageHandler` when constructing it inside an `IHttpMessageHandlerBuilderFilter`.
+
+**Common mistake:**
+```csharp
+// ❌ Discards service provider — IHttpContextAccessor is null
+services.AddSingleton<IHttpMessageHandlerBuilderFilter>(_ =>
+    new MyFilter(options));
+
+// ✅ Resolves IHttpContextAccessor from DI
+services.AddSingleton<IHttpMessageHandlerBuilderFilter>(sp =>
+    new MyFilter(options, sp.GetService<IHttpContextAccessor>()));
+```
+
+**Fix:** Use `sp =>` instead of `_ =>` in the factory lambda. See [[HTTP Tracking Setup#Dual-Resolution Test Identity (v2.23.0+)]].
+
+### Service Bus publishes not appearing in diagrams
+
+**Symptom:** Tests that publish Service Bus messages don't show Service Bus in their sequence diagrams.
+
+**Root cause:** Service Bus tracking requires explicit wiring — it's not automatic like HTTP tracking.
+
+**Fix:**
+1. Register `TrackMessagesForDiagrams()` in the test host's DI
+2. Create a handler that bridges publish events to `MessageTracker`
+3. Wire the handler after both hosts are initialised
+
+See [[Service Bus Tracking Patterns]] for the full setup.
+
+### Function trigger operations not attributed to the originating test
+
+**Symptom:** A test triggers an Azure Function, but the Function's Cosmos/HTTP operations show as "Unknown".
+
+**Root cause:** The function trigger call doesn't include test tracking headers, so the Function host's `IHttpContextAccessor` has no tracking context.
+
+**Fix:** Use `HttpRequestMessage` with explicit tracking headers:
+
+```csharp
+var request = new HttpRequestMessage(HttpMethod.Post, "/api/functions/MyTrigger")
+{
+    Content = new StringContent(string.Empty)
+};
+
+var (testName, testId) = CurrentTestInfo.Fetcher();
+request.Headers.Add("test-tracking-current-test-name", testName);
+request.Headers.Add("test-tracking-current-test-id", testId);
+request.Headers.Add("test-tracking-trace-id", Guid.NewGuid().ToString());
+
+await functionClient.SendAsync(request);
+```
+
+Or use `TestIdentityScope.Begin()` — see [[Background Thread Correlation]].
+
+### All CosmosDB operations show as "Unknown"
+
+**Symptom:** The diagnostic report shows CosmosDB entries but they're all attributed to "Unknown" rather than individual tests.
+
+**Cause:** The handler captured a null `HttpContextAccessor` at construction time because DI wasn't yet available.
+
+**Fix:** Use the `LazyHttpContextAccessor` pattern — assign a wrapper to `options.HttpContextAccessor` before building the Cosmos client, then wire the real `IHttpContextAccessor` after `WebApplicationFactory` initialisation. See [[Background Thread Correlation#LazyHttpContextAccessor Pattern]].
+
+### HTTP dependency tracked but with wrong service name
+
+**Symptom:** An outgoing HTTP call appears in the diagram but labelled as `localhost:5001` instead of a human-readable service name.
+
+**Cause:** `ClientNamesToServiceNames` key doesn't exactly match the HttpClient name. For typed HttpClients (`services.AddHttpClient<PaymentGatewayHttpClient>(...)`), the name is the **full type name** (`"PaymentGatewayHttpClient"`).
+
+**Fix:** Use the exact type name as the dictionary key. See [[HTTP Tracking Setup#ClientNamesToServiceNames — Matching Semantics]].

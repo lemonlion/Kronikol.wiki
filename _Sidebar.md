@@ -88,6 +88,8 @@
 * [[Excluding Requests]]
 * [[Excluded Headers]]
 * [[Multi-Host Test Architectures]]
+* [[Service Bus Tracking Patterns]]
+* [[Background Thread Correlation]]
 * [[Event & Message Tracking|Event-Annotations]]
   * [MessageTracker](Event-Annotations#messagetracker)
   * [TrackConsumeEvent](Event-Annotations#tracking-message-consumption-trackconsumeevent)

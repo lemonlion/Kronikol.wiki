@@ -81,6 +81,16 @@ public class BaseFixture : DiagrammedComponentTest
 }
 ```
 
+> **⚠️ Using a custom fixture?** If you're **not** inheriting from `DiagrammedComponentTest`, you must manually enqueue the test context in every test's `DisposeAsync()`. Without this, your report will be empty:
+>
+> ```csharp
+> public ValueTask DisposeAsync()
+> {
+>     DiagrammedTestRun.TestContexts.Enqueue(TestContext.Current);
+>     return ValueTask.CompletedTask;
+> }
+> ```
+
 ## 5. Write a Test
 
 ```csharp

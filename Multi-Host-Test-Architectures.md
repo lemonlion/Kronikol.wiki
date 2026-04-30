@@ -118,3 +118,65 @@ var host = (IHost)hostField!.GetValue(functionServer)!;
 var testServer = host.Services.GetRequiredService<TestServer>();
 var trackedClient = testServer.CreateTestTrackingClient(options);
 ```
+
+---
+
+## Consistent Test Identity Across Hosts
+
+All tracking (Cosmos, HTTP, Service Bus) must use the **same fetcher delegate** so they all resolve the same test identity:
+
+```csharp
+public class TestFixture : IAsyncLifetime
+{
+    public ActiveTestTracker TestTracker { get; } = new();
+
+    public async ValueTask InitializeAsync()
+    {
+        var fetcher = TestTracker.Fetcher;
+
+        // All tracking uses the same fetcher
+        CosmosDbFixture = new CosmosDbFixture(fetcher);
+        WebFactory = new CustomWebApplicationFactory(fetcher);
+        FunctionFixture = new FunctionFixture(fetcher);
+    }
+}
+```
+
+For background thread correlation (change feed processors, message handlers), see [[Background Thread Correlation]].
+
+---
+
+## HttpContextAccessor Wiring Order
+
+When using `CosmosTrackingMessageHandler` with a multi-host setup, `IHttpContextAccessor` is typically not available at Cosmos client construction time. The handler captures the accessor reference from options at construction time.
+
+Use the `LazyHttpContextAccessor` pattern — see [[Background Thread Correlation#LazyHttpContextAccessor Pattern]] — to provide a non-null wrapper at construction time that delegates to the real accessor once `WebApplicationFactory` is available:
+
+```csharp
+// 1. Create lazy accessor before building Cosmos client
+var lazyAccessor = new LazyHttpContextAccessor();
+cosmosTrackingOptions.HttpContextAccessor = lazyAccessor;
+
+// 2. Build Cosmos client with tracking handler
+var cosmos = InMemoryCosmos.Builder()
+    .WrapHandler(h => new CosmosTrackingMessageHandler(cosmosTrackingOptions, h))
+    .Build();
+
+// 3. After WebApplicationFactory.CreateClient(), wire the real accessor
+lazyAccessor.SetInner(factory.Services.GetRequiredService<IHttpContextAccessor>());
+```
+
+---
+
+## Initialization Order Summary
+
+```
+1. Create CosmosDbFixture (shared singleton, tracking handler wraps InMemory handler)
+2. Create API host (WebApplicationFactory) — owns MessageTracker, IHttpContextAccessor
+3. Create tracked test client (CreateTestTrackingClient)
+4. Wire CosmosTrackingMessageHandler.HttpContextAccessor (LazyHttpContextAccessor.SetInner)
+5. Create Function host — inject shared Cosmos, shared messaging, shared sender
+6. Initialize Function host
+7. Bridge MessageTracker to Function host's message sender (AfterPublish events)
+8. Wire Service Bus tracking handler
+```

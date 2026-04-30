@@ -1,0 +1,240 @@
+Background processing — change feed processors, message handlers, hosted services, timer triggers — runs on threads where the test framework's execution context is unavailable. This page explains how to correlate those operations back to the originating test.
+
+---
+
+## The Problem
+
+`CurrentTestInfo.Fetcher` (xUnit3, and equivalents in other frameworks) uses `TestContext.Current.Test` to determine the active test. This only works on the **test runner thread** — any background thread, task continuation, or callback will see `TestContext.Current.Test` as `null`, and the fetcher will return `("Unknown", "unknown")`.
+
+Common scenarios where this occurs:
+
+| Scenario | Why TestContext is null |
+|----------|----------------------|
+| Cosmos DB Change Feed Processor | Polls on a dedicated background thread |
+| Azure Functions timer triggers | Executes on a thread pool thread |
+| Hosted services (`IHostedService`) | Runs on a separate thread |
+| Event handlers (e.g. `AfterPublish`) | May fire on thread pool threads |
+| Read-through cache refresh | HTTP calls from a caching layer's background refresh |
+| `Task.Run()` / thread pool work | Any work dispatched to the thread pool |
+
+### Symptoms
+
+- Diagnostic report shows a large number of **"Unknown"** entries
+- Sequence diagrams for tests that trigger background processing are missing operations
+- Service Bus publishes triggered by change feed events don't appear in diagrams
+
+---
+
+## Solution 1: TestIdentityScope (v2.28.5+)
+
+`TestIdentityScope` is an `AsyncLocal`-based ambient scope that propagates test identity across async boundaries. It is the **recommended** approach when you control the code that dispatches background work.
+
+```csharp
+// Before dispatching background work, push the test identity into scope:
+using (TestIdentityScope.Begin(testName, testId))
+{
+    await TriggerBackgroundProcessing();
+    // All tracking within this scope (and any async continuations) will use testName/testId
+}
+```
+
+**Resolution order for all trackers:**
+1. `IHttpContextAccessor` → reads tracking headers from the current HTTP request
+2. `TestIdentityScope.Current` → reads from the ambient `AsyncLocal` scope
+3. `CurrentTestInfoFetcher` delegate → calls the framework fetcher
+4. Returns `null` → operation is not logged
+
+See [[Tracking Custom Dependencies#Tracking Background Processing with TestIdentityScope (v2.28.5+)]] for full details and examples.
+
+---
+
+## Solution 2: Instance-Scoped Test Tracker
+
+When you cannot use `TestIdentityScope` (e.g. you don't control the dispatch point), use an instance-scoped tracker that explicitly sets the active test identity on the fixture:
+
+```csharp
+public class ActiveTestTracker
+{
+    private readonly object _syncLock = new();
+    private (string Name, string Id)? _activeTest;
+
+    public void Set(string name, string id)
+    {
+        lock (_syncLock) { _activeTest = (name, id); }
+    }
+
+    public void Clear()
+    {
+        lock (_syncLock) { _activeTest = null; }
+    }
+
+    /// <summary>
+    /// Tries TestContext.Current first (works on the test thread),
+    /// falls back to the explicitly set active test (works on background threads).
+    /// </summary>
+    public (string Name, string Id) Fetcher()
+    {
+        var (name, id) = CurrentTestInfo.Fetcher();
+        if (name != "Unknown")
+            return (name, id);
+
+        lock (_syncLock)
+        {
+            return _activeTest ?? ("Unknown", "unknown");
+        }
+    }
+}
+```
+
+### Wiring It Up
+
+#### 1. Create the tracker on your fixture
+
+```csharp
+public class MyCollectionFixture : IAsyncLifetime
+{
+    public ActiveTestTracker TestTracker { get; } = new();
+
+    public async ValueTask InitializeAsync()
+    {
+        // Pass TestTracker.Fetcher to ALL tracking configuration:
+
+        // Cosmos tracking
+        var cosmosOptions = new CosmosTrackingMessageHandlerOptions
+        {
+            ServiceName = "CosmosDB",
+            CallerName = "My Service",
+            CurrentTestInfoFetcher = TestTracker.Fetcher,
+        };
+
+        // HTTP tracking
+        services.TrackDependenciesForDiagrams(new TestTrackingMessageHandlerOptions
+        {
+            CallerName = "My Service",
+            CurrentTestInfoFetcher = TestTracker.Fetcher,
+        });
+
+        // Message tracking
+        services.TrackMessagesForDiagrams(new MessageTrackerOptions
+        {
+            CallerName = "My Service",
+            ServiceName = "Service Bus",
+            CurrentTestInfoFetcher = TestTracker.Fetcher,
+        });
+    }
+
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+}
+```
+
+#### 2. Set/clear in the test lifecycle
+
+```csharp
+public class MyTestBase : IAsyncLifetime
+{
+    protected MyCollectionFixture Fixture { get; }
+
+    public ValueTask InitializeAsync()
+    {
+        // Set BEFORE test runs — background threads from here on will resolve correctly
+        var (name, id) = CurrentTestInfo.Fetcher();
+        Fixture.TestTracker.Set(name, id);
+        return ValueTask.CompletedTask;
+    }
+
+    public ValueTask DisposeAsync()
+    {
+        // Clear BEFORE logging — prevents stale attribution
+        Fixture.TestTracker.Clear();
+
+        DiagrammedTestRun.TestContexts.Enqueue(TestContext.Current);
+        return ValueTask.CompletedTask;
+    }
+}
+```
+
+### Why Instance-Scoped (Not Static)
+
+A static tracker breaks under parallel execution. Each fixture instance must own its tracker:
+
+- **Per-test fixtures**: New fixture per test → new tracker → no contention
+- **Per-class fixtures**: Tests within a class run sequentially (xUnit guarantee) → safe
+- **Per-collection fixtures**: Tests within a collection run sequentially → safe
+- **Parallel collections**: Each collection has its own fixture → own tracker → no cross-contamination
+
+---
+
+## Understanding "Unknown" Entries
+
+When a tracking handler captures an operation but cannot determine which test it belongs to, the operation is counted as **Unknown** in the diagnostic report.
+
+### Expected Unknown Entries
+
+Some Unknown entries are normal and expected:
+
+- **Background processing**: Change feed processors, message handlers, hosted services — they have no `HttpContext` or test scope
+- **Application startup/teardown**: Operations during `WebApplicationFactory` initialisation or disposal happen outside test scope
+- **Health checks and middleware**: Periodic background operations from infrastructure
+
+### Unexpected Unknown Entries
+
+If **all** entries for a component are Unknown, investigate:
+
+| Symptom | Likely Cause | Fix |
+|---------|-------------|-----|
+| All Cosmos operations are Unknown | `IHttpContextAccessor` not wired to the tracking handler | See [[Integration CosmosDB Extension#Using with CosmosDB.InMemoryEmulator]] |
+| All outgoing HTTP calls are Unknown | `IHttpContextAccessor` not passed to `TestTrackingMessageHandler` | See [[HTTP Tracking Setup#Dual-Resolution Test Identity (v2.23.0+)]] |
+| Unknown count matches total | `IHttpContextAccessor` was null at handler construction time | Use the LazyHttpContextAccessor pattern (see below) |
+
+### Healthy Benchmarks
+
+A typical diagnostic report shows:
+- **0% Unknown** for inbound HTTP handlers (API controller calls)
+- **0% Unknown** for synchronous outbound HTTP calls (typed HttpClients)
+- **30-80% Unknown** for Cosmos/Service Bus when async processing is involved
+- **100% Unknown** for components used only in background processing
+
+---
+
+## LazyHttpContextAccessor Pattern
+
+When `CosmosTrackingMessageHandler` (or any extension handler) is constructed **before** `IHttpContextAccessor` is available (common with `WebApplicationFactory` where the Cosmos client is a singleton built during DI), use a lazy wrapper:
+
+```csharp
+internal sealed class LazyHttpContextAccessor : IHttpContextAccessor
+{
+    private IHttpContextAccessor? _inner;
+
+    public HttpContext? HttpContext
+    {
+        get => _inner?.HttpContext;
+        set { if (_inner is not null) _inner.HttpContext = value; }
+    }
+
+    public void SetInner(IHttpContextAccessor inner) => _inner = inner;
+}
+```
+
+Usage:
+
+```csharp
+// 1. Create wrapper and assign to options BEFORE building the Cosmos client
+var lazyAccessor = new LazyHttpContextAccessor();
+cosmosTrackingOptions.HttpContextAccessor = lazyAccessor;
+
+// 2. Build client — handler captures the lazyAccessor reference
+var cosmos = InMemoryCosmos.Builder()
+    .WrapHandler(h => new CosmosTrackingMessageHandler(cosmosTrackingOptions, h))
+    .Build();
+
+// 3. Wire the real accessor after WebApplicationFactory is available
+lazyAccessor.SetInner(factory.Services.GetRequiredService<IHttpContextAccessor>());
+```
+
+> **Important:** The wrapper must be assigned to options **before** calling `WrapHandler`. Setting `options.HttpContextAccessor` afterwards has no effect — the handler has already captured the value at construction time.
+
+---
+
+## Verification
+
+After implementing either solution, check the Diagnostic Report with `DiagnosticMode = true`. The "Unknown" count should either disappear or be reduced to expected background operations (e.g. initial container setup before any test starts).

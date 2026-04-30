@@ -144,6 +144,39 @@ public class TestBlobClient(InMemoryBlobStorage blobStorage, string container, s
 }
 ```
 
+### Alternative: Tracking Interface-Based Fakes
+
+If your blob dependency uses a custom interface (not the Azure SDK's `BlobClient`), use `LogPair()` directly:
+
+```csharp
+internal static class BlobTracker
+{
+    internal static void TrackUpload(string container, string blobName)
+    {
+        RequestResponseLogger.LogPair(
+            method: "Blob Upload",
+            uri: new Uri($"blob://{container}/{blobName}"),
+            serviceName: "Blob Storage",
+            callerName: "Caller",
+            testInfoFetcher: CurrentTestInfo.Fetcher,
+            statusCode: HttpStatusCode.OK);
+    }
+
+    internal static void TrackDownload(string container, string blobName)
+    {
+        RequestResponseLogger.LogPair(
+            method: "Blob Download",
+            uri: new Uri($"blob://{container}/{blobName}"),
+            serviceName: "Blob Storage",
+            callerName: "Caller",
+            testInfoFetcher: CurrentTestInfo.Fetcher,
+            statusCode: HttpStatusCode.OK);
+    }
+}
+```
+
+The auto-resolving `LogPair` overload is used here — it resolves test identity from the `testInfoFetcher` delegate and falls back to `TestIdentityScope.Current`. If neither resolves, the call is silently skipped (safe during fixture setup/teardown).
+
 ---
 
 ## Key Concepts

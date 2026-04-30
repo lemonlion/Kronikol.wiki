@@ -363,3 +363,40 @@ The core API is largely backward-compatible. Key changes:
 5. **New report options** — Many new `ReportConfigurationOptions` properties with sensible defaults
 
 See [[Report Configuration]] for the full configuration reference.
+
+---
+
+## Upgrading from 2.27.x to 2.28.x
+
+### `CallingServiceName` renamed to `CallerName`
+
+The `CallingServiceName` property has been renamed to `CallerName` across all options classes for consistency. The old property still works (compiler warning CS0618) but will be removed in a future major version.
+
+**Affected classes:**
+
+| Class | Package |
+|-------|---------|
+| `TestTrackingMessageHandlerOptions` | `TestTrackingDiagrams` |
+| `XUnitTestTrackingMessageHandlerOptions` | `TestTrackingDiagrams.xUnit3` |
+| `MessageTrackerOptions` | `TestTrackingDiagrams` |
+| `CosmosTrackingMessageHandlerOptions` | `TestTrackingDiagrams.Extensions.CosmosDB` |
+
+**Migration recipe:**
+
+```
+Find:    .CallingServiceName =
+Replace: .CallerName =
+```
+
+### All packages must be upgraded simultaneously
+
+Do not upgrade individual TTD packages. Upgrading `TestTrackingDiagrams` to 2.28.x while leaving extension packages on 2.27.x (or vice versa) may cause `MissingMethodException` at runtime due to constructor signature changes.
+
+**Verify all packages are aligned:**
+
+```xml
+<PackageVersion Include="TestTrackingDiagrams.xUnit3" Version="2.28.13" />
+<PackageVersion Include="TestTrackingDiagrams.Extensions.CosmosDB" Version="2.28.13" />
+<PackageVersion Include="TestTrackingDiagrams.Extensions.Redis" Version="2.28.13" />
+<!-- All must match -->
+```

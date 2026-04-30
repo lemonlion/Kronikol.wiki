@@ -533,3 +533,48 @@ API -> CosmosDB: Query: event-stream
 API <-- CosmosDB: 429 Too Many Requests
 Test <-- API: 500 Internal Server Error
 ```
+
+To expose fault injection from a fixture, use `InMemoryCosmosResult.GetHandler()`:
+
+```csharp
+public class CosmosDbFixture
+{
+    private InMemoryCosmosResult? _cosmos;
+
+    public void SetFaultInjector(Func<HttpRequestMessage, HttpResponseMessage?>? injector)
+    {
+        // GetHandler() returns the FakeCosmosHandler directly,
+        // bypassing any tracking wrapper
+        _cosmos?.GetHandler("orders").FaultInjector = injector;
+    }
+}
+```
+
+Then in tests:
+
+```csharp
+[Fact]
+public async Task Returns_500_when_Cosmos_throttles()
+{
+    _fixture.SetFaultInjector(_ =>
+        new HttpResponseMessage((HttpStatusCode)429)
+        {
+            Content = new StringContent("{}"),
+            Headers = { RetryAfter = new RetryConditionHeaderValue(TimeSpan.FromMilliseconds(1)) }
+        });
+
+    try
+    {
+        var response = await Client.GetAsync("/api/orders/123");
+        response.StatusCode.Should().Be(HttpStatusCode.InternalServerError);
+    }
+    finally
+    {
+        _fixture.SetFaultInjector(null); // Always clear in finally
+    }
+}
+```
+
+### Background Thread Correlation
+
+If your application uses Cosmos change feed processors, the background polling generates tracking entries on threads where `TestContext.Current` is unavailable. See [[Background Thread Correlation]] for how to correctly attribute these to the originating test.

@@ -336,3 +336,92 @@ Register in `ConfigureTestServices`:
 services.AddSingleton<IHttpMessageHandlerBuilderFilter>(sp =>
     new HttpClientInterceptionFilter(interceptorOptions, sp, trackingOptions));
 ```
+
+> **Common mistake — `_ =>` vs `sp =>`:** Using `_ =>` discards the service provider, leaving `IHttpContextAccessor` null. Always use `sp =>` and resolve `IHttpContextAccessor` from it. See [[#Dual-Resolution Test Identity (v2.23.0+)]].
+
+---
+
+## Handler Pipeline Ordering
+
+When combining `TestTrackingMessageHandler` with test faking (JustEat.HttpClientInterception, WireMock, or custom handlers), the handler chain ordering is critical:
+
+```
+┌─────────────────────────────────────┐
+│ HttpClient                          │
+├─────────────────────────────────────┤
+│ TestTrackingMessageHandler          │  ← Records request + response
+│   InnerHandler ─┐                   │
+│                 ▼                    │
+│ InterceptionHandler                 │  ← Returns fake response
+│   InnerHandler ─┐                   │
+│                 ▼                    │
+│ PrimaryHandler (HttpClientHandler)  │  ← Never reached (intercepted)
+└─────────────────────────────────────┘
+```
+
+**The tracking handler must be outermost** — it wraps the interception handler, not the reverse. This way:
+1. Request flows through `TestTrackingMessageHandler` (recorded)
+2. Then through the interception handler (fake response returned)
+3. Response flows back through `TestTrackingMessageHandler` (recorded)
+
+### Why `builder.PrimaryHandler`, Not `builder.AdditionalHandlers`
+
+When implementing `IHttpMessageHandlerBuilderFilter`, replace `PrimaryHandler` with the tracking handler chained to the interceptor:
+
+```csharp
+// ❌ Wrong: AdditionalHandlers runs after PrimaryHandler interception
+builder.AdditionalHandlers.Add(trackingHandler);
+
+// ✅ Correct: tracking wraps interception as the primary handler
+var interceptionHandler = _interceptor.CreateHttpMessageHandler();
+interceptionHandler.InnerHandler = builder.PrimaryHandler;
+
+builder.PrimaryHandler = new TestTrackingMessageHandler(options, httpContextAccessor)
+{
+    InnerHandler = interceptionHandler
+};
+```
+
+### IHttpContextAccessor Timing
+
+`TestTrackingMessageHandler` needs `IHttpContextAccessor` for dual-resolution of test identity. This must be resolved from DI at handler creation time, not at registration time:
+
+```csharp
+// ❌ Wrong: HttpContextAccessor resolved at registration — HttpContext will be null
+services.AddSingleton<IHttpMessageHandlerBuilderFilter>(_ =>
+    new MyFilter(new HttpContextAccessor()));
+
+// ✅ Correct: resolved from service provider at filter creation time
+services.AddSingleton<IHttpMessageHandlerBuilderFilter>(sp =>
+    new MyFilter(sp));
+```
+
+### CreateTestTrackingClient Behaviour
+
+`CreateTestTrackingClient()` is the primary entry point for tracking **inbound** HTTP requests (test → SUT). It:
+
+1. Creates an `HttpClient` targeting the in-memory test server
+2. Inserts a `TestTrackingMessageHandler` as the outermost handler
+3. Auto-injects `test-tracking-current-test-name`, `test-tracking-current-test-id`, and `test-tracking-trace-id` headers into every request
+4. (v2.26.3+) Auto-resolves `IHttpContextAccessor` from DI
+
+These headers are how the SUT's internal tracking (CosmosDB, Redis, Service Bus, etc.) correlates operations back to the originating test.
+
+`FixedNameForReceivingService` sets the **target** service name in diagrams. It should match the `CallerName` used in outbound tracking options:
+
+```csharp
+// Inbound: "Caller" → "My Service"
+var client = factory.CreateTestTrackingClient(new XUnitTestTrackingMessageHandlerOptions
+{
+    FixedNameForReceivingService = "My Service"
+});
+
+// Outbound: "My Service" → "Downstream A"
+services.TrackDependenciesForDiagrams(new XUnitTestTrackingMessageHandlerOptions
+{
+    CallerName = "My Service",  // Must match FixedNameForReceivingService above
+    ClientNamesToServiceNames = { { "DownstreamAClient", "Downstream A" } }
+});
+```
+
+> **One client per collection:** Create one tracked client per test collection (not per test). The client is thread-safe and TTD headers are injected per-request based on the current test context.
