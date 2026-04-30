@@ -164,6 +164,56 @@ A static tracker breaks under parallel execution. Each fixture instance must own
 
 ---
 
+## Solution 3: GlobalFallback (v2.28.16+)
+
+When pre-existing background threads (Change Feed Processor polling threads, Hangfire workers, hosted service loops) were started **before** `TestIdentityScope.Begin()`, the `AsyncLocal` value never propagates to them. `GlobalFallback` is a process-wide static fallback that these threads can read.
+
+```csharp
+public class MyTestBase : IAsyncLifetime
+{
+    protected MyCollectionFixture Fixture { get; }
+
+    public ValueTask InitializeAsync()
+    {
+        var (name, id) = CurrentTestInfo.Fetcher();
+        // AsyncLocal scope for new async continuations:
+        _scope = TestIdentityScope.Begin(name, id);
+        // Static fallback for pre-existing threads:
+        TestIdentityScope.SetGlobalFallback(name, id);
+        return ValueTask.CompletedTask;
+    }
+
+    public ValueTask DisposeAsync()
+    {
+        _scope?.Dispose();
+        TestIdentityScope.ClearGlobalFallback();
+        DiagrammedTestRun.TestContexts.Enqueue(TestContext.Current);
+        return ValueTask.CompletedTask;
+    }
+
+    private IDisposable? _scope;
+}
+```
+
+**Resolution order (v2.28.16+):**
+1. HTTP request headers (from `IHttpContextAccessor`)
+2. `CurrentTestInfoFetcher` delegate (test framework AsyncLocal)
+3. `TestIdentityScope.Current` (AsyncLocal scope)
+4. `TestIdentityScope.GlobalFallback` (static, for pre-existing threads)
+
+> **⚠ Parallel execution warning:** `GlobalFallback` is a single process-wide value. It only works correctly when tests sharing the same background infrastructure run **serially** (e.g. within an xUnit collection fixture). This matches the existing `ActiveTestTracker` pattern's semantics — if your tests already run in parallel with shared infrastructure, use Solution 1 (`TestIdentityScope.Begin`) instead.
+
+### When to Use GlobalFallback vs ActiveTestTracker
+
+| Scenario | Recommended |
+|----------|------------|
+| Pre-existing Change Feed Processor threads | **GlobalFallback** — simplest, no custom tracker class needed |
+| Hosted services started before test | **GlobalFallback** — eliminates `CurrentTestInfoFetcher` boilerplate |
+| Multiple independent message trackers | **ActiveTestTracker** — each tracker can have its own fetcher |
+| Need to distinguish between "no test" and "test active" | **ActiveTestTracker** — `Fetcher()` can conditionally return Unknown |
+
+---
+
 ## Understanding "Unknown" Entries
 
 When a tracking handler captures an operation but cannot determine which test it belongs to, the operation is counted as **Unknown** in the diagnostic report.
