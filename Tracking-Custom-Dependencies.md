@@ -408,6 +408,131 @@ builder.ConfigureTestServices(services =>
 | **Event styling** | `MessageTracker` automatically marks entries with `RequestResponseMetaType.Event`, producing the light-blue event-styled diagram arrows. |
 | **Phase-aware** | If [[Phase-Aware Tracking]] is enabled, `MessageTracker` respects `TrackDuringSetup` / `TrackDuringAction` settings. |
 
+---
+
+## Avoiding the `OneOf` Type Ambiguity
+
+`RequestResponseLogger.LogPair()` and `RequestResponseLog` use `TestTrackingDiagrams.Tracking.OneOf<HttpMethod, string>` for the method parameter and `OneOf<HttpStatusCode, string>?` for status codes. If your project also references the popular [`OneOf`](https://www.nuget.org/packages/OneOf) NuGet package, you'll get:
+
+```
+error CS0104: 'OneOf<,>' is an ambiguous reference between
+'OneOf.OneOf<T0, T1>' and 'TestTrackingDiagrams.Tracking.OneOf<TOption1, TOption2>'
+```
+
+### Option 1: Use `DiagramMethod` / `DiagramStatusCode` (Recommended)
+
+TTD provides named wrapper types that are assignment-compatible everywhere `OneOf<HttpMethod, string>` or `OneOf<HttpStatusCode, string>` is expected:
+
+```csharp
+using TestTrackingDiagrams.Tracking;
+
+DiagramMethod method = "Blob Upload";            // from string
+DiagramMethod method = HttpMethod.Post;           // from HttpMethod
+DiagramStatusCode status = HttpStatusCode.OK;     // from HttpStatusCode
+DiagramStatusCode status = "Hit";                 // from string
+
+// Works everywhere OneOf is expected:
+RequestResponseLogger.LogPair(
+    testName: "Test", testId: "id",
+    method: (DiagramMethod)"Cache Get",
+    uri: new Uri("redis://cache/key"),
+    serviceName: "Redis", callerName: "API",
+    statusCode: HttpStatusCode.OK);
+```
+
+### Option 2: `using` Alias
+
+```csharp
+// Add to your file or global usings
+using TtdMethod = TestTrackingDiagrams.Tracking.OneOf<System.Net.Http.HttpMethod, string>;
+using TtdStatus = TestTrackingDiagrams.Tracking.OneOf<System.Net.HttpStatusCode, string>;
+
+TtdMethod method = "Blob Upload";
+```
+
+### Option 3: Fully Qualified Name
+
+```csharp
+TestTrackingDiagrams.Tracking.OneOf<HttpMethod, string> method = "Blob Upload";
+```
+
+---
+
+## Auto-Resolving `LogPair` (No Test Name/ID Required)
+
+If your tracking code runs in a context where `TestIdentityScope` is active or you have a `CurrentTestInfoFetcher`, you can use the auto-resolving overload that doesn't require `testName`/`testId` parameters:
+
+```csharp
+// Resolves test info from fetcher, then falls back to TestIdentityScope.Current
+RequestResponseLogger.LogPair(
+    method: "Blob Upload",
+    uri: new Uri($"https://{account}.blob.core.windows.net/{container}/{blob}"),
+    serviceName: "Blob Storage",
+    callerName: "My Service",
+    testInfoFetcher: CurrentTestInfo.Fetcher);  // optional — falls back to TestIdentityScope
+
+// Inside a TestIdentityScope, the fetcher is optional:
+using (TestIdentityScope.Begin(testName, testId))
+{
+    RequestResponseLogger.LogPair(
+        method: "Background Op",
+        uri: new Uri("custom://svc/op"),
+        serviceName: "Svc",
+        callerName: "Caller");
+}
+```
+
+---
+
+## Example: Tracking `IDistributedCache`
+
+`IDistributedCache` is a common dependency that can't use `ReplaceWithTracked<T>()` when the consuming framework caches a direct reference at startup (see [[Integration DispatchProxy Extension#when-replacewithtracked-wont-work]]). Instead, use a manual decorator:
+
+```csharp
+public class TrackingDistributedCache(
+    IDistributedCache inner,
+    IHttpContextAccessor httpContextAccessor,
+    string serviceName = "Redis",
+    string callerName = "Service") : IDistributedCache
+{
+    public byte[]? Get(string key) { var r = inner.Get(key); Log("Get", key, r != null); return r; }
+    public async Task<byte[]?> GetAsync(string key, CancellationToken t = default)
+    { var r = await inner.GetAsync(key, t); Log("Get", key, r != null); return r; }
+
+    public void Set(string key, byte[] value, DistributedCacheEntryOptions o) { inner.Set(key, value, o); Log("Set", key, null); }
+    public Task SetAsync(string key, byte[] value, DistributedCacheEntryOptions o, CancellationToken t = default)
+    { var task = inner.SetAsync(key, value, o, t); Log("Set", key, null); return task; }
+
+    public void Remove(string key) { inner.Remove(key); Log("Remove", key, null); }
+    public Task RemoveAsync(string key, CancellationToken t = default) { var task = inner.RemoveAsync(key, t); Log("Remove", key, null); return task; }
+
+    public void Refresh(string key) => inner.Refresh(key);
+    public Task RefreshAsync(string key, CancellationToken t = default) => inner.RefreshAsync(key, t);
+
+    private void Log(string op, string key, bool? hit)
+    {
+        var label = hit.HasValue ? $"{op} ({(hit.Value ? "Hit" : "Miss")})" : op;
+        var testInfo = TestInfoResolver.Resolve(httpContextAccessor, null)
+                       ?? TestIdentityScope.Current;
+        if (testInfo is null) return;
+        RequestResponseLogger.LogPair(testInfo.Value.Name, testInfo.Value.Id,
+            (DiagramMethod)label, new Uri($"redis://cache/{key}"),
+            serviceName, callerName);
+    }
+}
+```
+
+Register in your test DI:
+
+```csharp
+services.AddSingleton<IDistributedCache>(sp =>
+    new TrackingDistributedCache(
+        new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions())),
+        sp.GetRequiredService<IHttpContextAccessor>(),
+        serviceName: "Redis",
+        callerName: "My Service"));
+```
+
 > **Common mistake:** Wrapping `IOutboxDispatcher` or `IEventPublisher<T>` instead of `IOutboxWriter`. If `IEventPublisher<T>` is never registered in DI (because the app uses the outbox pattern exclusively), the tracking decorator has nothing to wrap and silently does nothing. Similarly, `IOutboxDispatcher.DispatchAsync()` runs inside a `BackgroundService` where `HttpContext` is `null`.
 
 ---

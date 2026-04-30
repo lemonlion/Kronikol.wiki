@@ -87,6 +87,7 @@
 * [[Tags and Attributes]]
 * [[Excluding Requests]]
 * [[Excluded Headers]]
+* [[Multi-Host Test Architectures]]
 * [[Event & Message Tracking|Event-Annotations]]
   * [MessageTracker](Event-Annotations#messagetracker)
   * [TrackConsumeEvent](Event-Annotations#tracking-message-consumption-trackconsumeevent)

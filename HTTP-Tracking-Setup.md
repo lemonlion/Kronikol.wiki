@@ -237,3 +237,79 @@ All 22 tracking extensions support the optional `IHttpContextAccessor` parameter
 | **Storage** | BlobStorage, S3, CloudStorage | v2.26.2 via options property |
 | **RPC** | gRPC | v2.26.1 (`AddTrackedGrpcClient` / `CreateTestTrackingGrpcClient`) |
 | **Proxy-based** | DispatchProxy, MediatR | MediatR auto-resolved since v2.23.0; DispatchProxy v2.26.2 via `ReplaceWithTrackingProxy` overload |
+
+---
+
+## Using with JustEat.HttpClientInterception
+
+When using [`JustEat.HttpClientInterception`](https://github.com/justeattakeaway/httpclient-interception) for HTTP mocking, you need a custom `IHttpMessageHandlerBuilderFilter` to insert `TestTrackingMessageHandler` before the interception handler:
+
+```csharp
+public class HttpClientInterceptionFilter(
+    HttpClientInterceptorOptions options,
+    IServiceProvider serviceProvider,
+    TestTrackingMessageHandlerOptions? trackingOptions = null) : IHttpMessageHandlerBuilderFilter
+{
+    public Action<HttpMessageHandlerBuilder> Configure(Action<HttpMessageHandlerBuilder> next) =>
+        builder =>
+        {
+            next(builder);
+
+            string? serviceName = null;
+            if (trackingOptions is not null && !string.IsNullOrEmpty(builder.Name))
+            {
+                var match = trackingOptions.ClientNamesToServiceNames
+                    .FirstOrDefault(kvp => builder.Name.Contains(kvp.Key, StringComparison.OrdinalIgnoreCase));
+                serviceName = match.Value;
+            }
+
+            if (serviceName is not null)
+            {
+                var httpContextAccessor = serviceProvider.GetRequiredService<IHttpContextAccessor>();
+                builder.PrimaryHandler = new TestTrackingMessageHandler(
+                    new TestTrackingMessageHandlerOptions
+                    {
+                        CallerName = trackingOptions!.CallerName,
+                        FixedNameForReceivingService = serviceName,
+                        CurrentTestInfoFetcher = trackingOptions.CurrentTestInfoFetcher,
+                    },
+                    httpContextAccessor)
+                {
+                    InnerHandler = new MockHttpMessageHandler(options)
+                    {
+                        InnerHandler = builder.PrimaryHandler
+                    }
+                };
+            }
+            else
+            {
+                builder.AdditionalHandlers.Add(options.CreateHttpMessageHandler());
+            }
+        };
+}
+```
+
+The `MockHttpMessageHandler` wrapper handles `GetResponseAsync` properly as a `DelegatingHandler`:
+
+```csharp
+public class MockHttpMessageHandler(HttpClientInterceptorOptions options) : DelegatingHandler
+{
+    protected override async Task<HttpResponseMessage> SendAsync(
+        HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        var response = await options.GetResponseAsync(request, cancellationToken);
+        if (response is not null) return response;
+        if (options.ThrowOnMissingRegistration)
+            throw new HttpRequestNotInterceptedException(
+                $"No HTTP response configured for {request.Method} {request.RequestUri}.", request);
+        return await base.SendAsync(request, cancellationToken);
+    }
+}
+```
+
+Register in `ConfigureTestServices`:
+
+```csharp
+services.AddSingleton<IHttpMessageHandlerBuilderFilter>(sp =>
+    new HttpClientInterceptionFilter(interceptorOptions, sp, trackingOptions));
+```

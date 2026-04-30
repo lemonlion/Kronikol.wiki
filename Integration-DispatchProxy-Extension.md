@@ -178,3 +178,35 @@ Arguments and return values are serialised using `TrackingSafeSerializer`, which
 - Task unwrapping (completed tasks → their result; pending → `<pending Task>`)
 - Configurable max depth (default 10)
 - Fallback to `ToString()` if JSON serialisation fails
+
+---
+
+## When `ReplaceWithTracked` Won't Work
+
+`ReplaceWithTracked<T>()` replaces the DI registration with a tracking proxy. This only works when the consuming code **resolves the interface from DI on every call**. It will silently produce no diagram entries when:
+
+| Scenario | Why it fails | Alternative |
+|---|---|---|
+| Framework stores a direct reference at startup | The proxy is registered in DI but the framework captured the original instance before the replacement | Manual decorator (see [[Tracking Custom Dependencies]]) |
+| Singleton consumed by another singleton | Constructor injection captures the original at build time | Pass the tracked instance explicitly |
+| Factory pattern bypasses `IServiceProvider` | The interface is never resolved from DI | Use the framework's own replacement API |
+
+**Common interfaces affected:**
+- `IDistributedCache` — ASP.NET caching middleware, Stratus caching
+- `DbContext` / `IDbConnection` — ORMs that cache connection references
+- Any singleton service consumed by other singletons at startup
+
+### How to Detect Silent Failure
+
+The **DiagnosticReport** (enabled via `DiagnosticMode = true` in `ReportConfigurationOptions`) shows all registered tracking components and their invocation counts. A proxy with **0 invocations** after a full test run indicates the proxy was bypassed:
+
+```
+Tracking Components
+┌─────────────────────────────────────────────┬─────────────┬──────────┐
+│ Component                                   │ Invocations │ Status   │
+├─────────────────────────────────────────────┼─────────────┼──────────┤
+│ TrackingProxy<IDistributedCache>            │ 0           │ ⚠ never  │
+└─────────────────────────────────────────────┴─────────────┴──────────┘
+```
+
+When you see this, switch to a manual tracking decorator. See the `IDistributedCache` example in [[Tracking Custom Dependencies#example-tracking-idistributedcache]].
