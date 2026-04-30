@@ -77,7 +77,8 @@ var options = new AtlasDataApiTrackingMessageHandlerOptions
     ServiceName = "Atlas Data API",
     CallerName = "My API",
     Verbosity = AtlasDataApiTrackingVerbosity.Detailed,
-    CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
+    CurrentTestInfoFetcher = CurrentTestInfo.Fetcher,
+    HttpContextAccessor = httpContextAccessor // optional: enables dual-resolution from HTTP headers
 };
 
 var handler = new AtlasDataApiTrackingMessageHandler(options, new HttpClientHandler());

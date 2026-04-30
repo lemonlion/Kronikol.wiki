@@ -51,6 +51,29 @@ This registers:
 | `TrackDuringAction` | `bool` | `true` | When `false`, HTTP requests made during the Action phase are not tracked. See [[Phase-Aware Tracking]]. |
 | `HttpContextAccessor` | `IHttpContextAccessor?` | `null` | Optional — enables dual-resolution of test identity from HTTP headers. Auto-resolved by `CreateTestTrackingClient()` (v2.26.3+). See [[#Dual-Resolution Test Identity (v2.23.0+)]]. |
 
+### ClientNamesToServiceNames — Matching Semantics
+
+`ClientNamesToServiceNames` uses **exact dictionary key lookup** (not substring or pattern matching). The key must exactly match the `clientName` value passed to the `TestTrackingMessageHandler` constructor.
+
+For **typed HttpClients** registered via `services.AddHttpClient<TClient>()`, `IHttpClientFactory` uses the **full type name** as the client name. For example:
+
+```csharp
+// Registration:
+services.AddHttpClient<TenantHierarchyHttpClient>(o => o.BaseAddress = ...);
+
+// In IHttpMessageHandlerBuilderFilter.Configure(), builder.Name = "TenantHierarchyHttpClient"
+// So the dictionary key must be exactly "TenantHierarchyHttpClient":
+ClientNamesToServiceNames =
+{
+    { "TenantHierarchyHttpClient", "Tenant Hierarchy Service" }  // ✅ exact match
+    // { "TenantHierarchyService", "Tenant Hierarchy Service" }  // ❌ won't match
+}
+```
+
+For **named HttpClients** registered via `services.AddHttpClient("my-client")`, the key is the string you passed.
+
+> **Diagnostic tip (v2.28.12+):** When `DiagnosticMode=true`, the diagnostic report includes an **Unmatched HTTP Client Names** section that lists all `clientName` values that didn't match any `ClientNamesToServiceNames` key, along with request counts. This makes misconfigured mappings immediately visible.
+
 > **Framework-specific options classes** (`XUnitTestTrackingMessageHandlerOptions`, `NUnitTestTrackingMessageHandlerOptions`, `BDDfyTestTrackingMessageHandlerOptions`, `LightBddTestTrackingMessageHandlerOptions`, `ReqNRollTestTrackingMessageHandlerOptions`) extend `TestTrackingMessageHandlerOptions` and auto-populate `CurrentTestInfoFetcher` from the framework's test context. Each framework package also provides a `CurrentTestInfo` static class with a `Fetcher` property — use `CurrentTestInfo.Fetcher` when you need to set `CurrentTestInfoFetcher` on extension options.
 
 > **⚠️ Startup HTTP calls:** `XUnitTestTrackingMessageHandlerOptions` (and `XUnit2TestTrackingMessageHandlerOptions`) set `CurrentTestInfoFetcher` to read from the test context. If your SUT makes HTTP calls **during startup** — e.g. hosted services fetching configuration, health checks, warm-up requests — the fetcher will execute when no test is active. As of **v2.27.10**, `CurrentTestInfo.Fetcher` is **null-safe** and returns `("Unknown", "unknown")` when the test context is unavailable. The tracking handler catches this and the startup call is either logged with "Unknown" identity or silently skipped — **tests still pass** and diagrams for actual tests are unaffected.

@@ -97,7 +97,8 @@ var trackingOptions = new BigQueryTrackingMessageHandlerOptions
     ServiceName = "BigQuery",
     CallerName = "My API",
     Verbosity = BigQueryTrackingVerbosity.Detailed,
-    CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
+    CurrentTestInfoFetcher = CurrentTestInfo.Fetcher,
+    HttpContextAccessor = httpContextAccessor // optional: enables dual-resolution from HTTP headers
 };
 
 var client = new BigQueryClientBuilder

@@ -162,7 +162,12 @@ This happens automatically — no extra code needed. The warning is informationa
 
 When `DiagnosticMode=true`, the HTML diagnostic report includes a dedicated **Tracking Components** section with:
 
-- A table of all registered components with invocation counts and active/unused status
+- A **grouped table** of all registered components — instances with the same `ComponentName` are aggregated into a single row showing total invocations, instance count, and active count. Multiple instances (common with `ICollectionFixture` patterns) are shown with an expandable `<details>` element for per-instance breakdown.
+- An **HttpContextAccessor** column showing whether each component has an accessor configured (`✓ configured`), is missing one (`⚠ null`), or is inactive (`—`).
+- **Smart "never invoked" warnings** that distinguish between:
+  - **Fully inactive types** (0 invocations across ALL instances) — likely a real misconfiguration
+  - **Partially inactive types** (some instances active, others not) — typically expected when using collection fixtures with uneven test distribution
+- **Unmatched HTTP Client Names** section — shows `clientName` values passed to `TestTrackingMessageHandler` that didn't match any key in `ClientNamesToServiceNames`, along with request counts and a fix suggestion.
 - Troubleshooting hints for common causes (EF Core `DbContextOptions<T>` mismatch, incorrect HttpClient registration, untracked Redis IDatabase)
 
 ### Inspect Programmatically
@@ -200,6 +205,7 @@ public interface ITrackingComponent
     string ComponentName { get; }     // e.g. "SqlTrackingInterceptor (Identity Database)"
     bool WasInvoked { get; }          // true after first request/command
     int InvocationCount { get; }      // total requests/commands processed
+    bool HasHttpContextAccessor => false; // true when IHttpContextAccessor is configured
 }
 ```
 
