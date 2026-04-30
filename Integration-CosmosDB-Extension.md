@@ -173,6 +173,29 @@ CosmosClient → CosmosTrackingMessageHandler → RoutingHandler → FakeCosmosH
 
 > **Key point:** `.WrapHandler()` wraps the internal routing handler, not individual `FakeCosmosHandler` instances. This means all container traffic flows through a single tracking handler and appears in the diagrams with the correct container name in the label (e.g. `Create: /colls/orders`, `Query: /customers`).
 
+> **Deferred `HttpContextAccessor` assignment (v2.26.3+):** When using `WrapHandler` inside a collection fixture constructor, DI doesn't exist yet — `IHttpContextAccessor` is only available after the `WebApplicationFactory` builds its service provider. Assign it after the factory is ready:
+>
+> ```csharp
+> // In fixture constructor — DI doesn't exist yet:
+> _trackingOptions = new CosmosTrackingMessageHandlerOptions
+> {
+>     ServiceName = "CosmosDB",
+>     CallerName = "My API",
+>     CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
+>     // HttpContextAccessor NOT set here
+> };
+>
+> _cosmos = InMemoryCosmos.Builder()
+>     .AddContainer("orders", "/id")
+>     .WrapHandler(h => new CosmosTrackingMessageHandler(_trackingOptions, h))
+>     .Build();
+>
+> // Later, after WebApplicationFactory is built:
+> _trackingOptions.HttpContextAccessor = WebFactory.Services.GetRequiredService<IHttpContextAccessor>();
+> ```
+>
+> This works because the handler reads `HttpContextAccessor` from the options object at invocation time, not at construction time.
+
 ### Option D: Real Cosmos DB or Microsoft Emulator — Manual Client
 
 For use against a real Azure Cosmos DB account or the [Microsoft Cosmos DB Emulator](https://learn.microsoft.com/en-us/azure/cosmos-db/emulator):

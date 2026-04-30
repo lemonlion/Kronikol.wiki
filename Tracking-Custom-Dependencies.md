@@ -420,3 +420,120 @@ For a complete example of building a custom tracker, see the [`CosmosTrackingMes
 - Using `OneOf<HttpMethod, string>` for custom diagram labels
 - Filtering content by verbosity level
 - Gracefully handling missing test context (`CurrentTestInfoFetcher?.Invoke()`)
+
+---
+
+## Tracking Background Processing with TestIdentityScope
+
+**v2.28.5+**
+
+When background processing is logically part of a test (e.g. change-feed subscribers, hosted service callbacks, outbox dispatchers, timer-triggered jobs), neither `HttpContext` nor the test framework's `TestContext` is available. Tracking extensions silently skip these operations.
+
+`TestIdentityScope` is an `AsyncLocal`-based ambient scope that propagates test identity into any code path:
+
+```csharp
+using TestTrackingDiagrams.Tracking;
+
+// Wrap background processing that belongs to this test:
+using (TestIdentityScope.Begin(testName, testId))
+{
+    await backgroundService.ProcessPendingEventsAsync();
+    // All tracking extensions now attribute operations to this test
+}
+```
+
+### Resolution Order
+
+All tracking extensions resolve test identity in this order:
+
+1. **HTTP request headers** — propagated by `TestTrackingMessageHandler` (for code inside the SUT's request pipeline)
+2. **`CurrentTestInfoFetcher` delegate** — test framework's AsyncLocal (for code on the test thread)
+3. **`TestIdentityScope.Current`** — explicit manual scope (for background threads)
+
+### When to Use
+
+| Scenario | Best approach |
+|---|---|
+| Background work triggered by an HTTP request (outbox dispatch, change feed) | Track at the **write** point during the HTTP request (see [Tracking Outbox Event Publishing](#tracking-outbox-event-publishing)) |
+| Background work triggered by a test directly (e.g. `await processor.RunOnceAsync()`) | Wrap with `TestIdentityScope.Begin(...)` |
+| Hosted services that poll and process (e.g. `IHostedService`) | Wrap the poll invocation in the test with `TestIdentityScope.Begin(...)` |
+
+### Example: Wrapping ForCompletion in a Fixture
+
+```csharp
+[Fact]
+public async Task Order_processing_writes_to_event_store()
+{
+    // Trigger the action
+    var response = await _client.PostAsync("/api/orders", content);
+    response.StatusCode.Should().Be(HttpStatusCode.Accepted);
+
+    // Background processing — propagate test identity
+    var testInfo = CurrentTestInfo.Fetcher();
+    using (TestIdentityScope.Begin(testInfo.Name, testInfo.Id))
+    {
+        await _fixture.WaitForEventProcessing();
+        // Cosmos/Redis/ServiceBus operations during event processing
+        // are now attributed to this test in the diagrams
+    }
+}
+```
+
+### Nesting
+
+Scopes nest correctly — disposing restores the previous identity:
+
+```csharp
+using (TestIdentityScope.Begin("OuterTest", "outer-id"))
+{
+    using (TestIdentityScope.Begin("InnerTest", "inner-id"))
+    {
+        // Current = ("InnerTest", "inner-id")
+    }
+    // Current = ("OuterTest", "outer-id")
+}
+// Current = null
+```
+
+### AsyncLocal Propagation
+
+`TestIdentityScope` uses `AsyncLocal<T>`, which propagates through:
+- `await` continuations (same logical context)
+- `Task.Run()`
+- `new Thread().Start()`
+- `ThreadPool.QueueUserWorkItem()`
+
+It does **not** propagate to threads started with `Thread.UnsafeStart()` or when `ExecutionContext.SuppressFlow()` is active.
+
+---
+
+## Suppressing Tracking During Fixture Setup
+
+If fixture operations (container clearing, database seeding) generate unwanted log entries, use `TestPhaseContext` to mark them as Setup, then set `TrackDuringSetup = false` on your tracking options:
+
+```csharp
+// In collection fixture InitializeAsync:
+public async ValueTask InitializeAsync()
+{
+    TestPhaseContext.Current = TestPhase.Setup;
+
+    await ClearMerchantsContainer();  // Not tracked (TrackDuringSetup = false)
+    await SeedTestData();             // Not tracked
+
+    TestPhaseContext.Current = TestPhase.Unknown;  // Reset for tests
+}
+```
+
+Combined with the tracking options:
+
+```csharp
+new CosmosTrackingMessageHandlerOptions
+{
+    ServiceName = "CosmosDB",
+    CallerName = "My API",
+    CurrentTestInfoFetcher = CurrentTestInfo.Fetcher,
+    TrackDuringSetup = false  // Suppresses tracking when TestPhaseContext.Current == Setup
+};
+```
+
+> **Note:** `TestPhaseContext` is `AsyncLocal`-based — it only affects the current async context. Other tests running in parallel are unaffected.
