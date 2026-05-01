@@ -247,6 +247,8 @@ The framework-specific test context (e.g. `XUnit2TestTrackingContext.GetCurrentT
 
 > **v2.28.22+:** All `CurrentTestInfo.Fetcher` implementations now **throw** `InvalidOperationException` when the test context is unavailable, rather than returning `UnknownIdentity`. This allows the resolution chain (`TestInfoResolver.Resolve()`, `MessageTracker.GetTestInfo()`, `LogPair()`) to correctly fall through to `TestIdentityScope.Current` and `GlobalFallback`. The exceptions are caught by the existing try/catch pattern in all resolvers — tracking is silently skipped (or the next fallback is tried), never crashing.
 
+> ⚠️ **Direct callers beware:** If your code calls `CurrentTestInfo.Fetcher()` directly (not as a delegate passed to `CurrentTestInfoFetcher` on an options class), you must ensure it runs on the test thread where the test context is available, or wrap the call in a try-catch. Calling it from `InitializeAsync()` / `DisposeAsync()` on the test class is safe. Calling it from a background thread, hosted service, or fixture constructor will throw `InvalidOperationException`.
+
 This is the same pattern used by `CosmosTrackingMessageHandler`, which checks `CurrentTestInfoFetcher?.Invoke()` and skips tracking entirely if the result is `null`.
 
 ---

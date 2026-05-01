@@ -137,6 +137,9 @@ public class MyTestBase : IAsyncLifetime
     public ValueTask InitializeAsync()
     {
         // Set BEFORE test runs — background threads from here on will resolve correctly
+        // ⚠️ Safe here because InitializeAsync runs on the test thread.
+        // v2.28.22+: Fetcher() throws InvalidOperationException if called
+        // outside a test context (e.g. background thread or fixture constructor).
         var (name, id) = CurrentTestInfo.Fetcher();
         Fixture.TestTracker.Set(name, id);
         return ValueTask.CompletedTask;
