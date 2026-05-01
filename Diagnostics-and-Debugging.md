@@ -114,9 +114,12 @@ RequestResponseLogger.LogPair(
     callerName: "My Service",
     requestContent: "GET my-key",
     responseContent: "{\"value\": 42}",
-    statusCode: HttpStatusCode.OK
+    statusCode: HttpStatusCode.OK,
+    dependencyCategory: DependencyCategories.Redis  // optional — controls participant shape/colour
 );
 ```
+
+The optional `dependencyCategory` parameter (v2.28.21+) accepts a value from `DependencyCategories` and controls how the target participant renders in sequence diagrams. For example, passing `DependencyCategories.Redis` renders the participant with the cache shape and colour, while omitting it (or passing `null`) renders a generic entity.
 
 This is equivalent to calling `RequestResponseLogger.Log()` twice (once for Request, once for Response) with matching identifiers and timestamps. It's the recommended approach for custom dependency tracking when you already have both the request and response data available.
 

@@ -159,7 +159,8 @@ internal static class BlobTracker
             serviceName: "Blob Storage",
             callerName: "Caller",
             testInfoFetcher: CurrentTestInfo.Fetcher,
-            statusCode: HttpStatusCode.OK);
+            statusCode: HttpStatusCode.OK,
+            dependencyCategory: DependencyCategories.BlobStorage);
     }
 
     internal static void TrackDownload(string container, string blobName)
@@ -170,10 +171,13 @@ internal static class BlobTracker
             serviceName: "Blob Storage",
             callerName: "Caller",
             testInfoFetcher: CurrentTestInfo.Fetcher,
-            statusCode: HttpStatusCode.OK);
+            statusCode: HttpStatusCode.OK,
+            dependencyCategory: DependencyCategories.BlobStorage);
     }
 }
 ```
+
+> **`dependencyCategory` parameter (v2.28.21+):** Pass a value from `DependencyCategories` to control the participant shape and colour in sequence diagrams. For example, `DependencyCategories.BlobStorage` renders the participant as `database "Blob Storage" #CC6600` instead of the default generic `entity`. If omitted, the participant renders as a plain entity.
 
 The auto-resolving `LogPair` overload is used here — it resolves test identity from the `testInfoFetcher` delegate and falls back to `TestIdentityScope.Current`. If neither resolves, the call is silently skipped (safe during fixture setup/teardown).
 
