@@ -19,6 +19,8 @@ See [[Event & Message Tracking#When to Use MessageTracker vs TestTrackingMessage
 
 ## Setup
 
+> **⚠ WebApplicationFactory threading model:** When your SUT publishes a message during request processing, the publishing code runs on the **server's thread pool** — not the test thread. `TestContext.Current` is `null` on that thread, so `CurrentTestInfo.Fetcher` alone cannot resolve test identity. Setting `UseHttpContextCorrelation = true` is **essential** — it reads test identity from HTTP request headers propagated by `TestTrackingMessageHandler`. See [[Background Thread Correlation#scenario-resolution-reference]] for the full resolution chain and scenario reference table.
+
 ### 1. Register MessageTracker
 
 ```csharp
@@ -26,7 +28,7 @@ services.TrackMessagesForDiagrams(new MessageTrackerOptions
 {
     CallerName = "My Service",
     ServiceName = "Service Bus",
-    UseHttpContextCorrelation = true,
+    UseHttpContextCorrelation = true, // Required for server-side message tracking
     CurrentTestInfoFetcher = CurrentTestInfo.Fetcher,
 });
 ```
@@ -35,8 +37,8 @@ services.TrackMessagesForDiagrams(new MessageTrackerOptions
 |----------|-------------|
 | `CallerName` | The service **publishing** the message (shown as the source in diagrams) |
 | `ServiceName` | The message broker (typically "Service Bus") |
-| `UseHttpContextCorrelation` | When `true`, reads tracking headers from `HttpContext` to correlate async messages back to the originating test |
-| `CurrentTestInfoFetcher` | Fallback when `HttpContext` is not available (e.g. timer-triggered or background publishing) |
+| `UseHttpContextCorrelation` | **Required for WebApplicationFactory scenarios.** Reads tracking headers from `HttpContext` to correlate async messages back to the originating test |
+| `CurrentTestInfoFetcher` | Fallback when `HttpContext` is not available (e.g. timer-triggered or standalone background publishing). See [[Background Thread Correlation#scenario-resolution-reference]] for when each resolution level is used |
 
 ### 2. Create a Tracking Handler
 

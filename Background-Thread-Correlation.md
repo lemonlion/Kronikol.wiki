@@ -38,11 +38,27 @@ using (TestIdentityScope.Begin(testName, testId))
 }
 ```
 
-**Resolution order for all trackers:**
-1. `IHttpContextAccessor` → reads tracking headers from the current HTTP request
-2. `TestIdentityScope.Current` → reads from the ambient `AsyncLocal` scope
-3. `CurrentTestInfoFetcher` delegate → calls the framework fetcher
-4. Returns `null` → operation is not logged
+**Resolution order for all trackers (v2.28.16+):**
+
+| Priority | Source | When Available |
+|----------|--------|----------------|
+| 1 | HTTP request headers (`IHttpContextAccessor`) | Code running inside the SUT's request pipeline (e.g. `WebApplicationFactory` scenarios) |
+| 2 | `CurrentTestInfoFetcher` delegate | Code running on the test thread where the framework's `TestContext` is accessible |
+| 3 | `TestIdentityScope.Current` | Code wrapped in `TestIdentityScope.Begin(...)` — propagates via `AsyncLocal` |
+| 4 | `TestIdentityScope.GlobalFallback` | Pre-existing background threads (Change Feed Processor, Hangfire, hosted services) |
+| 5 | Returns `null` | Operation is silently not logged |
+
+> **v2.28.22+:** Priority 2 (`CurrentTestInfoFetcher`) now **throws** `InvalidOperationException` when invoked outside a test context. The resolver catches this and falls through to priorities 3–4. See [[Tracking Custom Dependencies#Test Context Availability]] for details.
+
+### Scenario Resolution Reference
+
+| Scenario | Resolves At | Why |
+|----------|-------------|-----|
+| HTTP request inside `WebApplicationFactory` | Priority 1 | `TestTrackingMessageHandler` propagates test identity as HTTP headers |
+| Test method body (direct call) | Priority 2 | Framework `TestContext` is available on the test thread |
+| `Task.Run` / background thread wrapped in `TestIdentityScope.Begin` | Priority 3 | `AsyncLocal` propagates to async continuations |
+| Change Feed Processor / hosted service with `SetGlobalFallback` | Priority 4 | Pre-existing thread reads the static fallback |
+| Background thread with nothing configured | Priority 5 | Returns null — operation not tracked |
 
 See [[Tracking Custom Dependencies#Tracking Background Processing with TestIdentityScope (v2.28.5+)]] for full details and examples.
 
@@ -198,11 +214,7 @@ public class MyTestBase : IAsyncLifetime
 }
 ```
 
-**Resolution order (v2.28.16+):**
-1. HTTP request headers (from `IHttpContextAccessor`)
-2. `CurrentTestInfoFetcher` delegate (test framework AsyncLocal)
-3. `TestIdentityScope.Current` (AsyncLocal scope)
-4. `TestIdentityScope.GlobalFallback` (static, for pre-existing threads)
+**Resolution order (v2.28.16+):** Same as the [[#scenario-resolution-reference|table above]] — HTTP headers → delegate → scope → GlobalFallback → null.
 
 > **⚠ Parallel execution warning:** `GlobalFallback` is a single process-wide value. It only works correctly when tests sharing the same background infrastructure run **serially** (e.g. within an xUnit collection fixture). This matches the existing `ActiveTestTracker` pattern's semantics — if your tests already run in parallel with shared infrastructure, use Solution 1 (`TestIdentityScope.Begin`) instead.
 
