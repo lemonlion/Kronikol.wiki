@@ -239,13 +239,13 @@ TestTrackingDiagrams.Tracking.OneOf<HttpMethod, string> method = "Blob Upload";
 
 The framework-specific test context (e.g. `XUnit2TestTrackingContext.GetCurrentTestInfo()`) provides the test name and ID needed by `RequestResponseLog`. Behaviour varies by framework:
 
-- **xUnit 2**: `XUnit2TestTrackingContext.GetCurrentTestInfo()` returns a fallback `("Unknown Test", <new GUID>)` when no test is active (e.g. during fixture setup/teardown), rather than throwing.
+- **xUnit 2**: `XUnit2TestTrackingContext.GetCurrentTestInfo()` returns a fallback `("Unknown Test", <new GUID>)` when no test is active (e.g. during fixture setup/teardown).
 - **xUnit 3**: `TestContext.Current.Test` may be `null` outside a test context.
 - **TUnit**: `TestContext.Current` is available during test execution. Use `TestContext.Current!.Metadata.DisplayName` for the test name and `TestContext.Current.Id` for the test ID.
 - **ReqNRoll + TUnit**: Use `ReqNRollTestContext.CurrentTestInfo` which returns `(string Name, string Id)?` — `null` outside a scenario context.
 - **LightBDD + TUnit**: Use `ScenarioExecutionContext.CurrentScenario.Info` for the test name and `RuntimeId`.
 
-Even though `GetCurrentTestInfo()` won't throw, wrapping tracking calls in `try/catch` is still recommended — your own code around the tracking call (e.g. accessing test-specific state, serialising payloads) could throw during fixture setup or teardown. Tracking failures should never break tests.
+> **v2.28.22+:** All `CurrentTestInfo.Fetcher` implementations now **throw** `InvalidOperationException` when the test context is unavailable, rather than returning `UnknownIdentity`. This allows the resolution chain (`TestInfoResolver.Resolve()`, `MessageTracker.GetTestInfo()`, `LogPair()`) to correctly fall through to `TestIdentityScope.Current` and `GlobalFallback`. The exceptions are caught by the existing try/catch pattern in all resolvers — tracking is silently skipped (or the next fallback is tried), never crashing.
 
 This is the same pattern used by `CosmosTrackingMessageHandler`, which checks `CurrentTestInfoFetcher?.Invoke()` and skips tracking entirely if the result is `null`.
 
