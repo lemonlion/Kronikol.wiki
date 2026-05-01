@@ -44,6 +44,14 @@ They are **not** alternatives to each other. If your SUT has both HTTP dependenc
 
 > **⚠️ `TrackDependenciesForDiagrams` replaces `IHttpClientFactory` entirely.** This means any existing `IHttpMessageHandlerBuilderFilter` registrations (e.g. JustEat HttpClient Interception's `HttpClientInterceptionFilter`) will be bypassed — they only work with the default `IHttpClientFactory` pipeline. If your project uses handler builder filters, use Pattern 5 or Pattern 8 below instead, which inject `TestTrackingMessageHandler` into the existing pipeline without replacing the factory.
 
+> **Note (v2.28.22+):** Requests to `override.com` (ASP.NET Core TestServer's internal base address) are automatically excluded from tracking. If you see unpaired entries to `override.com` in your diagnostic report, upgrade to v2.28.22+. To customise the list of excluded hosts, set `ExcludedHosts` on your options:
+> ```csharp
+> var options = new XUnitTestTrackingMessageHandlerOptions
+> {
+>     ExcludedHosts = ["override.com", "health-check.internal"]
+> };
+> ```
+
 ### The Key Requirement: Same-Process Execution
 
 > **TestTrackingDiagrams requires that the SUT runs in the same process as the tests.** This is the standard setup when using `WebApplicationFactory<T>` from `Microsoft.AspNetCore.Mvc.Testing` — it hosts your API in-memory within the test process.

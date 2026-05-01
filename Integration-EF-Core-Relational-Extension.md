@@ -134,8 +134,8 @@ var factory = new WebApplicationFactory<Program>()
     {
         builder.ConfigureTestServices(services =>
         {
-            // Remove the existing DbContext registration
-            services.RemoveAll<DbContextOptions<MyDbContext>>();
+            // Remove ALL existing DbContext registrations (context, options, and configuration callbacks)
+            services.RemoveDbContext<MyDbContext>();
 
             // Re-register with the tracking interceptor
             services.AddDbContext<MyDbContext>((sp, options) =>
@@ -153,6 +153,8 @@ var factory = new WebApplicationFactory<Program>()
         });
     });
 ```
+
+> **⚠️ Important:** Do **not** use `services.RemoveAll<DbContextOptions<MyDbContext>>()` — this only removes the options registration but leaves `IDbContextOptionsConfiguration<TContext>` in the container. When `AddDbContext` is called again, EF Core appends the new configuration alongside the surviving production one, which can cause the interceptor to not be applied. Always use `services.RemoveDbContext<TContext>()` which removes the context type, options, and all related configuration callbacks.
 
 ### Option B: Manual `DbContext` Configuration
 
@@ -288,6 +290,32 @@ services.AddDbContext<MyDbContext>((sp, builder) =>
     builder.WithSqlTestTracking(sp);
 });
 ```
+
+### `services.RemoveDbContext<TContext>()`
+
+```csharp
+public static IServiceCollection RemoveDbContext<TContext>(
+    this IServiceCollection services) where TContext : DbContext
+```
+
+Removes **all** service registrations related to a `DbContext` type — the context itself, `DbContextOptions<TContext>`, `DbContextOptions`, and crucially `IDbContextOptionsConfiguration<TContext>` (an internal EF Core type that survives a simple `RemoveAll<DbContextOptions<T>>()`).
+
+Call this in `ConfigureTestServices` before re-registering the DbContext with a tracking interceptor:
+
+```csharp
+builder.ConfigureTestServices(services =>
+{
+    services.RemoveDbContext<MyDbContext>();
+    services.AddSqlTestTracking(sqlOptions);
+    services.AddDbContext<MyDbContext>((sp, o) =>
+    {
+        o.UseSqlServer(connectionString)
+         .WithSqlTestTracking(sp);
+    });
+});
+```
+
+> **Why not `RemoveAll<DbContextOptions<T>>()`?** EF Core's `AddDbContext<T>()` registers `IDbContextOptionsConfiguration<T>` to carry the configuration lambda. `RemoveAll<DbContextOptions<T>>()` only removes the options registration, leaving the production configuration callback in the container. When `AddDbContext` is called again, both callbacks execute, and the interceptor may not end up on the final resolved options. `RemoveDbContext<T>()` removes everything.
 
 ---
 

@@ -49,6 +49,7 @@ This registers:
 | `InternalFlowActivitySources` | `string[]?` | `null` | Additional `ActivitySource` names to capture for [[Internal Flow Tracking]]. The handler auto-starts a listener for well-known sources (ASP.NET Core, HttpClient, EF Core, etc.). Add your custom source names here to include them in internal flow diagrams. See [[Internal Flow Tracking#Span Granularity]] for the full list of well-known sources and granularity modes. |
 | `TrackDuringSetup` | `bool` | `true` | When `false`, HTTP requests made during the Setup phase are not tracked. See [[Phase-Aware Tracking]]. |
 | `TrackDuringAction` | `bool` | `true` | When `false`, HTTP requests made during the Action phase are not tracked. See [[Phase-Aware Tracking]]. |
+| `ExcludedHosts` | `IReadOnlyCollection<string>` | `["override.com"]` | Host names to exclude from tracking. Requests to these hosts are forwarded without logging. Default includes `override.com` (ASP.NET Core TestServer's internal base address in `WebApplicationFactory` scenarios). Set to an empty collection to disable host-based filtering. |
 | `HttpContextAccessor` | `IHttpContextAccessor?` | `null` | Optional — enables dual-resolution of test identity from HTTP headers. Auto-resolved by `CreateTestTrackingClient()` (v2.26.3+). See [[#Dual-Resolution Test Identity (v2.23.0+)]]. |
 
 ### ClientNamesToServiceNames — Matching Semantics
