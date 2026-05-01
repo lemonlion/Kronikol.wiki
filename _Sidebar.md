@@ -11,6 +11,14 @@
 * [[AI Integration Prompt]]
 * [[Framework Integration Guides]]
 
+**Common Tasks**
+* [[How-To Guides]]
+* [[FAQ]]
+* [[Filtering and Redacting Diagram Content]]
+  * [Tokens & Wide Diagrams](Filtering-and-Redacting-Diagram-Content#my-diagrams-are-too-wide)
+  * [Sensitive Data Redaction](Filtering-and-Redacting-Diagram-Content#i-want-to-hide-sensitive-data)
+  * [Setup Noise Reduction](Filtering-and-Redacting-Diagram-Content#i-want-less-noise-in-setup-steps)
+
 **Integration Guides**
 * [[Integration xUnit3]]
 * [[Integration xUnit2]]

@@ -4,6 +4,14 @@ For an overview of the project, see the [README](https://github.com/lemonlion/Te
 
 ---
 
+## Common Tasks
+
+- [How-To Guides](How-To-Guides) — Task-oriented recipes (redacting tokens, tracking dependencies, CI setup, etc.)
+- [FAQ](FAQ) — Quick answers to common questions
+- [Filtering and Redacting Diagram Content](Filtering-and-Redacting-Diagram-Content) — Fix wide diagrams, hide sensitive data, reduce noise
+
+---
+
 ## Contents
 
 - [Quick Start (xUnit)](Quick-Start-(xUnit))

@@ -11,3 +11,12 @@ new ReportConfigurationOptions
 ```
 
 Both sets are combined when generating diagrams.
+
+---
+
+## Related
+
+- To redact token **values** from request/response bodies (not just headers), see [Filtering and Redacting Diagram Content — I Want to Hide Sensitive Data](Filtering-and-Redacting-Diagram-Content#i-want-to-hide-sensitive-data).
+- To truncate large response bodies that make diagrams too wide, see [Filtering and Redacting Diagram Content — My Diagrams Are Too Wide](Filtering-and-Redacting-Diagram-Content#my-diagrams-are-too-wide).
+- For the full formatting pipeline (pre/mid/post processors), see [[Content Formatting]].
+- For all configuration properties, see [[Report Configuration]].

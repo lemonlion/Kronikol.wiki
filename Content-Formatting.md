@@ -1,3 +1,7 @@
+> **Quick answers:** Looking to redact tokens, trim large responses, or reduce diagram noise? See [[Filtering and Redacting Diagram Content]] for copy-paste recipes. This page is the full formatting pipeline reference.
+
+---
+
 Diagram notes can contain a lot of raw HTTP data — headers, JSON bodies, tokens, cookies, HTML responses. Without processing, this often results in diagrams that are noisy, unreadable, or too large to render. The content formatting system lets you transform, redact, and reshape this content before it appears in diagrams.
 
 There are four levels of control:

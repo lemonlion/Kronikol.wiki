@@ -1,3 +1,5 @@
+> **Note:** This page covers **diagram splitting** — when a diagram has too many interactions to fit in a single image. For truncating or redacting content **within** individual diagram notes (wide tokens, large bodies, sensitive data), see [[Filtering and Redacting Diagram Content]].
+
 The library automatically handles large content using three splitting mechanisms:
 
 ## Splitting Triggers
