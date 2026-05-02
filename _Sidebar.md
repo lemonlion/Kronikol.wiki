@@ -104,6 +104,7 @@
   * [DependencyCategory Reference](Event-Annotations#dependencycategory-reference)
   * [Cross-Host Duplicate Guard](Event-Annotations#cross-host-duplicate-consume-guard-iscurrentrequestfrommyhost)
   * [When to Use MessageTracker vs TestTrackingMessageHandler](Event-Annotations#when-to-use-messagetracker-vs-testtrackingemessagehandler)
+* [[Inline Assertion Tracking]]
 * [[Large Response and Diagram Handling]]
 * [[Diagnostics and Debugging]]
 * [[CI Summary Integration]]
