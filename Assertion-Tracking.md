@@ -1,5 +1,3 @@
-# Assertion Tracking
-
 **Added in v2.28.30**
 
 `Track.That()` captures assertion expressions and renders them as styled inline notes in your sequence diagrams. Passing assertions appear as green notes (✓), and failing assertions appear as red notes (✗) with the failure message.
