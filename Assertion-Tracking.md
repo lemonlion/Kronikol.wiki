@@ -96,7 +96,7 @@ await Track.ThatAsync(async () =>
 
 ## Expression Formatting
 
-The formatter handles common FluentAssertions patterns:
+The formatter handles common FluentAssertions/AwesomeAssertions patterns:
 
 | Raw Expression | Formatted Output |
 |---|---|
@@ -144,7 +144,7 @@ If neither is set, the assertion executes normally but **no diagram note is logg
 `Track.That()` captures the expression text regardless of which assertion library you use:
 
 ```csharp
-// FluentAssertions
+// FluentAssertions/AwesomeAssertions
 Track.That(() => result.Should().Be(42));
 
 // xUnit Assert
@@ -157,4 +157,4 @@ Track.That(() => Assert.That(result, Is.EqualTo(42)));
 Track.That(() => result.ShouldBe(42));
 ```
 
-The `AssertionExpressionFormatter` produces the best output for FluentAssertions `.Should().` patterns. For other libraries, it falls back to displaying the raw expression text (which is still readable and useful).
+The `AssertionExpressionFormatter` produces the best output for FluentAssertions/AwesomeAssertions `.Should().` patterns. For other libraries, it falls back to displaying the raw expression text (which is still readable and useful).
