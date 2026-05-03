@@ -129,11 +129,25 @@ When any test in the report uses `Track.That()`, an **Assertions: Show / Hide** 
 
 ## Prerequisites
 
-`Track.That()` resolves the current test identity via:
-1. `TestIdentityScope.Current` (AsyncLocal — set automatically by framework integrations)
-2. `TestIdentityScope.GlobalFallback` (static — useful in single-threaded test runners)
+`Track.That()` resolves the current test identity using the following priority order:
+1. `Track.TestIdResolver` (static delegate — set automatically by framework integrations: LightBDD, BDDfy, ReqNRoll)
+2. `TestIdentityScope.Current` (AsyncLocal — set via `TestIdentityScope.Begin()`)
+3. `TestIdentityScope.GlobalFallback` (static — useful in single-threaded test runners)
 
-If neither is set, the assertion executes normally but **no diagram note is logged**. This means `Track.That()` is safe to use in shared helper methods that may run outside a test context.
+If none of these resolve a test ID, the assertion executes normally but **no diagram note is logged**. This means `Track.That()` is safe to use in shared helper methods that may run outside a test context.
+
+### Framework Integration (Automatic)
+
+When using one of the framework adapter packages (`TestTrackingDiagrams.LightBDD.*`, `TestTrackingDiagrams.BDDfy.*`, `TestTrackingDiagrams.ReqNRoll.*`), `Track.TestIdResolver` is set up automatically during configuration — no manual wiring needed.
+
+### Custom Resolver
+
+If you're using a framework that doesn't have a built-in adapter, set `Track.TestIdResolver` during test setup:
+
+```csharp
+// Example: wire up xUnit v3 TestContext directly
+Track.TestIdResolver = () => Xunit.TestContext.Current.Test?.UniqueID;
+```
 
 ---
 
