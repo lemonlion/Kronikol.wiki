@@ -28,9 +28,9 @@ public async Task Creates_order_and_returns_201()
 ```
 
 This produces three green assertion notes in the sequence diagram:
-- ✓ response status code should be Created
-- ✓ order item should be Widget
-- ✓ order qty should be 3
+- ✓ Response status code should be Created
+- ✓ Order item should be Widget
+- ✓ Order qty should be 3
 
 ---
 
@@ -100,12 +100,12 @@ The formatter handles common FluentAssertions patterns:
 
 | Raw Expression | Formatted Output |
 |---|---|
-| `result.Count.Should().Be(3)` | result count should be 3 |
-| `order.Status.Should().Be(OrderStatus.Shipped)` | order status should be Shipped |
-| `items.Should().HaveCount(5)` | items should have count 5 |
-| `response.Should().BeOfType<OrderResponse>()` | response should be of type OrderResponse |
-| `list.Should().ContainSingle(x => x.IsAdmin)` | list should contain single x => x.IsAdmin |
-| `result.Should().NotBeNull()` | result should not be null |
+| `result.Count.Should().Be(3)` | Result count should be 3 |
+| `order.Status.Should().Be(OrderStatus.Shipped)` | Order status should be Shipped |
+| `items.Should().HaveCount(5)` | Items should have count 5 |
+| `response.Should().BeOfType<OrderResponse>()` | Response should be of type OrderResponse |
+| `list.Should().ContainSingle(x => x.IsAdmin)` | List should contain single x => x.IsAdmin |
+| `result.Should().NotBeNull()` | Result should not be null |
 
 **Rules applied:**
 - Splits on `.Should().` — left side becomes the subject, right side becomes the predicate
