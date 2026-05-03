@@ -1,4 +1,4 @@
-# Inline Assertion Tracking
+# Assertion Tracking
 
 **Added in v2.28.30**
 
