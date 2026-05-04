@@ -5,6 +5,7 @@ Pass a `ReportConfigurationOptions` record when generating reports to customise 
 ```csharp
 new ReportConfigurationOptions
 {
+    TestRunReportTitle = "My Service - Test Results",  // Full override for the report page title
     SpecificationsTitle = "My API Specifications",
     PlantUmlServerBaseUrl = "https://plantuml.com/plantuml",
     HtmlSpecificationsFileName = "Specifications",
@@ -84,6 +85,7 @@ The `SpecificationsDataFormat` controls the format of the machine-readable speci
 | Property | Type | Default | Description |
 |---|---|---|---|
 | `PlantUmlServerBaseUrl` | `string` | `"https://plantuml.com/plantuml"` | Base URL of the PlantUML server used to render diagrams. |
+| `TestRunReportTitle` | `string?` | `null` | Title displayed at the top of the test run report and in the browser tab. When set, used verbatim — overrides the default title derived from `ComponentDiagramOptions.Title` or `FixedNameForReceivingService`. When `null`, the title is auto-derived: `"{ComponentDiagramOptions.Title} - Test Run Report"`, or `"{FixedNameForReceivingService} - Test Run Report"`, or simply `"Test Run Report"`. |
 | `SpecificationsTitle` | `string` | `"Service Specifications"` | Title shown at the top of HTML specification reports. |
 | `HtmlSpecificationsFileName` | `string` | `"Specifications"` | File name (without extension) for the HTML specifications file. |
 | `HtmlTestRunReportFileName` | `string` | `"TestRunReport"` | File name (without extension) for the HTML test run report. |
