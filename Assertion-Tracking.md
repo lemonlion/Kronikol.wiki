@@ -14,7 +14,7 @@ The recommended approach is the `TestTrackingDiagrams.AssertionRewriter` package
 
 > **Requirements**: The AssertionRewriter only works with **FluentAssertions** or **AwesomeAssertions** (i.e. assertions using the `.Should()` API). If you use a different assertion library, see [Manual Tracking](#manual-tracking-trackthis) below.
 
-> **Source generator limitation**: Because the AssertionRewriter is implemented as a source generator, it **cannot be used alongside another source generator** in the same project. If your project already uses a source generator, use the manual `Track.That()` API instead.
+> **Source generator limitation**: Multiple source generators can coexist in one project — they run independently in the Roslyn pipeline. However, one generator **cannot see output produced by another** ([dotnet/roslyn#57239](https://github.com/dotnet/roslyn/issues/57239)). This is irrelevant for AssertionRewriter because it only transforms your hand-written `.Should()` calls (a pure syntax rewrite) and doesn't need to inspect types or members produced by other generators. It works fine alongside ReqNRoll (which uses MSBuild code-behind generation, not a source generator), Blazor Razor, `RegexGenerator`, etc.
 
 ### Quick Start
 
@@ -96,7 +96,7 @@ All [project templates](Project-Templates) ship with the `AssertionRewriter` pre
 
 ## Manual Tracking (`Track.That()`)
 
-If you can't use the AssertionRewriter (e.g. you use a different assertion library, or your project already has a source generator), you can manually wrap assertions with `Track.That()`:
+If you can't use the AssertionRewriter (e.g. you use a different assertion library that doesn't have `.Should()`), you can manually wrap assertions with `Track.That()`:
 
 ```csharp
 using TestTrackingDiagrams.Tracking;
