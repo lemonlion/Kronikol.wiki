@@ -10,27 +10,29 @@ This makes it immediately visible *what was verified* at each point in a test fl
 
 **Added in v2.29.16**
 
-The recommended approach is the `TestTrackingDiagrams.AssertionRewriter` package — a source generator that automatically wraps your `.Should()` assertions at compile time. **No changes to your test code required.**
+The recommended approach is the `TestTrackingDiagrams.AssertionRewriter` package — an MSBuild task that automatically wraps your `.Should()` assertions at compile time. **No changes to your test code required.**
 
 > **Requirements**: The AssertionRewriter only works with **FluentAssertions** or **AwesomeAssertions** (i.e. assertions using the `.Should()` API). If you use a different assertion library, see [Manual Tracking](#manual-tracking-trackthis) below.
 
-> **Source generator limitation**: Multiple source generators can coexist in one project — they run independently in the Roslyn pipeline. However, one generator **cannot see output produced by another** ([dotnet/roslyn#57239](https://github.com/dotnet/roslyn/issues/57239)). This is irrelevant for AssertionRewriter because it only transforms your hand-written `.Should()` calls (a pure syntax rewrite) and doesn't need to inspect types or members produced by other generators. It works fine alongside ReqNRoll (which uses MSBuild code-behind generation, not a source generator), Blazor Razor, `RegexGenerator`, etc.
+> **Compatibility**: The AssertionRewriter operates as an MSBuild task that rewrites source files before compilation (`BeforeTargets="CoreCompile"`). It does not participate in the Roslyn source generator pipeline, so it coexists cleanly with all source generators (ReqNRoll, Blazor Razor, `RegexGenerator`, etc.) and other MSBuild-based code generation tools.
 
 ### Quick Start
 
 1. Install the package:
 
 ```xml
-<PackageReference Include="TestTrackingDiagrams.AssertionRewriter" Version="2.29.16" />
+<PackageReference Include="TestTrackingDiagrams.AssertionRewriter" Version="2.30.0" />
 ```
 
-2. Add the assembly-level opt-in attribute (commonly in an `AssertionTracking.cs` file):
+2. Add the assembly-level opt-in attribute anywhere in your test project (commonly in a `GlobalUsings.cs` or `AssertionTracking.cs` file):
 
 ```csharp
 using TestTrackingDiagrams.Tracking;
 
 [assembly: TrackAssertions]
 ```
+
+> The `TrackAssertionsAttribute` and `SuppressAssertionTrackingAttribute` types are auto-generated into your project at build time — no manual type definitions needed.
 
 That's it. Your existing assertions now appear in diagrams automatically:
 
@@ -51,11 +53,12 @@ public async Task Creates_order_and_returns_201()
 
 ### How It Works
 
-The source generator intercepts compilation and:
-1. Scans for the `[assembly: TrackAssertions]` attribute
-2. Finds all expression statements containing `.Should()` calls
-3. Wraps them in `Track.That(() => ...)` (or `Track.ThatAsync(async () => ...)` for awaited assertions)
-4. Adds `using TestTrackingDiagrams.Tracking;` if not already present
+The MSBuild task runs before compilation (`BeforeTargets="CoreCompile"`) and:
+1. Auto-generates the `TrackAssertionsAttribute` and `SuppressAssertionTrackingAttribute` types into your project's intermediate output
+2. Scans for the `[assembly: TrackAssertions]` attribute in your source files
+3. Finds all expression statements containing `.Should()` calls
+4. Wraps them in `Track.That(() => ...)` (or `Track.ThatAsync(async () => ...)` for awaited assertions)
+5. Adds `using TestTrackingDiagrams.Tracking;` if not already present
 
 **Your source code stays unchanged** — the wrapping is only applied to the compiled output.
 
