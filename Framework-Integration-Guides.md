@@ -115,7 +115,8 @@ BDD with LightBDD's C# scenario runner (`Runner.RunScenarioAsync(given => ..., w
 BDD with LightBDD's C# scenario runner (`Runner.RunScenarioAsync(given => ..., when => ..., then => ...)`). Uses xUnit v3.
 
 **Key components:**
-- `ReportWritersConfiguration.CreateStandardReportsWithDiagrams()` — Fluent extension for LightBDD's report writer pipeline
+- `LightBddConfiguration.CreateStandardReportsWithDiagrams()` — Extension on `LightBddConfiguration` that hooks into the report pipeline **and** registers automatic raw argument capture for rich sub-table rendering of complex objects.
+- `ReportWritersConfiguration.CreateStandardReportsWithDiagrams()` — Legacy overload; hooks into the report pipeline only (no automatic argument capture).
 - `LightBddTestTrackingMessageHandlerOptions` — Auto-fetches test info from `ScenarioExecutionContext`
 - `LightBddDiagramsFetcher` — Wraps diagrams with LightBDD's `DiagramAsCode` type
 

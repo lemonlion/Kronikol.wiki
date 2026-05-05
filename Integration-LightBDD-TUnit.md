@@ -107,6 +107,8 @@ public class ConfiguredLightBddScopeAttribute : LightBddScopeAttribute
 - The scope class **extends `LightBddScopeAttribute`** (which uses TUnit's `[Before(Assembly)]`/`[After(Assembly)]` hooks internally).
 - `CreateStandardReportsWithDiagrams` hooks into LightBDD's native report pipeline, so reports are generated automatically when the test run ends.
 
+> **Note:** The xUnit v3 package offers a `LightBddConfiguration.CreateStandardReportsWithDiagrams()` overload that also registers automatic raw argument capture for rich sub-table rendering of complex objects. This feature is not yet available in the TUnit package — use `[assembly: CaptureLightBddArguments]` or call `CapturedScenarioArguments.Capture()` manually if you need rich rendering.
+
 ---
 
 ## Step 4: Create the Base Fixture

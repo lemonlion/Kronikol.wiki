@@ -263,5 +263,6 @@ See [[Integration PubSub Extension]] for setup and configuration.
 
 | Type | Purpose |
 |---|---|
-| `ReportWritersConfigurationExtensions` | `CreateStandardReportsWithDiagrams()` extension for LightBDD's report writer pipeline. |
+| `ReportWritersConfigurationExtensions` | `CreateStandardReportsWithDiagrams()` extension methods. The `LightBddConfiguration` overload (xUnit v3 only) also registers automatic raw argument capture via `ArgumentCaptureScenarioDecorator`. The `ReportWritersConfiguration` overload is legacy and does not capture arguments. |
+| `ArgumentCaptureScenarioDecorator` | `IScenarioDecorator` (xUnit v3 only) that captures raw test method arguments during scenario execution for rich sub-table rendering. Registered automatically by the `LightBddConfiguration.CreateStandardReportsWithDiagrams()` overload. |
 | `LightBddDiagramsFetcher` | Wraps diagrams for LightBDD's `DiagramAsCode` type. |

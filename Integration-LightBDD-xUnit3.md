@@ -94,8 +94,11 @@ public class ConfiguredLightBddScope : LightBddScope
 {
     protected override void OnConfigure(LightBddConfiguration configuration)
     {
-        // Wire up TestTrackingDiagrams report generation into LightBDD's report pipeline
-        configuration.ReportWritersConfiguration().CreateStandardReportsWithDiagrams(
+        // Wire up TestTrackingDiagrams report generation into LightBDD's report pipeline.
+        // This overload also registers an IScenarioDecorator that automatically captures raw
+        // test method arguments, enabling rich sub-table rendering for complex objects (records,
+        // lists, nested types) without any additional attributes.
+        configuration.CreateStandardReportsWithDiagrams(
             new ReportConfigurationOptions
             {
                 SpecificationsTitle = "My API Specifications"
@@ -115,7 +118,8 @@ public class ConfiguredLightBddScope : LightBddScope
 **Key points:**
 - `[assembly: TestPipelineStartup(typeof(ConfiguredLightBddScope))]` is required — it tells xUnit v3 to use LightBDD's test pipeline.
 - The scope class **extends `LightBddScope`** (a class, not an attribute like xUnit v2's `LightBddScopeAttribute`).
-- `CreateStandardReportsWithDiagrams` hooks into LightBDD's native report pipeline, so reports are generated automatically when the test run ends.
+- Calling `configuration.CreateStandardReportsWithDiagrams(options)` (directly on `LightBddConfiguration`) both hooks into the report pipeline **and** registers an `IScenarioDecorator` that automatically captures raw test method arguments — enabling rich sub-table and expandable rendering for complex objects such as records, lists, and nested types.
+- The legacy `configuration.ReportWritersConfiguration().CreateStandardReportsWithDiagrams(options)` overload still works but does **not** register the argument capture decorator.
 
 ---
 
