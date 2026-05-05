@@ -1,6 +1,6 @@
 # Project Templates
 
-**Added in v2.29.16**
+**Added in v2.29.17**
 
 TestTrackingDiagrams ships a `dotnet new` template pack containing 12 pre-configured project templates for all supported test frameworks. Each template creates a fully working component test project with:
 
