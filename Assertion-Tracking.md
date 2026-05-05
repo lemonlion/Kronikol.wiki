@@ -1,12 +1,102 @@
 **Added in v2.28.30**
 
-`Track.That()` captures assertion expressions and renders them as styled inline notes in your sequence diagrams. Passing assertions appear as green notes (✓), and failing assertions appear as red notes (✗) with the failure message.
+Assertion tracking renders your test assertions as styled inline notes in sequence diagrams. Passing assertions appear as green notes (✓), and failing assertions appear as red notes (✗) with the failure message.
 
 This makes it immediately visible *what was verified* at each point in a test flow — directly inside the diagram, without navigating to test code.
 
 ---
 
-## Quick Start
+## Automatic Assertion Rewriting (Recommended)
+
+**Added in v2.29.16**
+
+The recommended approach is the `TestTrackingDiagrams.AssertionRewriter` package — a source generator that automatically wraps your `.Should()` assertions at compile time. **No changes to your test code required.**
+
+> **Requirements**: The AssertionRewriter only works with **FluentAssertions** or **AwesomeAssertions** (i.e. assertions using the `.Should()` API). If you use a different assertion library, see [Manual Tracking](#manual-tracking-trackthis) below.
+
+> **Source generator limitation**: Because the AssertionRewriter is implemented as a source generator, it **cannot be used alongside another source generator** in the same project. If your project already uses a source generator, use the manual `Track.That()` API instead.
+
+### Quick Start
+
+1. Install the package:
+
+```xml
+<PackageReference Include="TestTrackingDiagrams.AssertionRewriter" Version="2.29.16" />
+```
+
+2. Add the assembly-level opt-in attribute (commonly in an `AssertionTracking.cs` file):
+
+```csharp
+using TestTrackingDiagrams.Tracking;
+
+[assembly: TrackAssertions]
+```
+
+That's it. Your existing assertions now appear in diagrams automatically:
+
+```csharp
+[Fact]
+public async Task Creates_order_and_returns_201()
+{
+    var response = await _client.PostAsJsonAsync("/orders", new { Item = "Widget", Qty = 3 });
+
+    response.StatusCode.Should().Be(HttpStatusCode.Created);  // ✓ appears in diagram
+
+    var order = await response.Content.ReadFromJsonAsync<Order>();
+
+    order!.Item.Should().Be("Widget");  // ✓ appears in diagram
+    order!.Qty.Should().Be(3);          // ✓ appears in diagram
+}
+```
+
+### How It Works
+
+The source generator intercepts compilation and:
+1. Scans for the `[assembly: TrackAssertions]` attribute
+2. Finds all expression statements containing `.Should()` calls
+3. Wraps them in `Track.That(() => ...)` (or `Track.ThatAsync(async () => ...)` for awaited assertions)
+4. Adds `using TestTrackingDiagrams.Tracking;` if not already present
+
+**Your source code stays unchanged** — the wrapping is only applied to the compiled output.
+
+**Before (your source code):**
+```csharp
+response.StatusCode.Should().Be(HttpStatusCode.OK);
+await result.Should().BeEquivalentToAsync(expected);
+```
+
+**After (at compile time):**
+```csharp
+Track.That(() => response.StatusCode.Should().Be(HttpStatusCode.OK));
+await Track.ThatAsync(async () => await result.Should().BeEquivalentToAsync(expected));
+```
+
+### Suppressing Rewriting
+
+You can selectively opt out with the `[SuppressAssertionTracking]` attribute:
+
+```csharp
+using TestTrackingDiagrams.Tracking;
+
+[SuppressAssertionTracking]
+public void HelperMethod()
+{
+    // Assertions in here won't be wrapped
+    result.Should().NotBeNull();
+}
+```
+
+The attribute can be applied to methods or classes. The rewriter also respects `#pragma warning disable` regions.
+
+### Integration with Project Templates
+
+All [project templates](Project-Templates) ship with the `AssertionRewriter` pre-configured — the `[assembly: TrackAssertions]` attribute and package reference are included by default.
+
+---
+
+## Manual Tracking (`Track.That()`)
+
+If you can't use the AssertionRewriter (e.g. you use a different assertion library, or your project already has a source generator), you can manually wrap assertions with `Track.That()`:
 
 ```csharp
 using TestTrackingDiagrams.Tracking;
@@ -30,13 +120,11 @@ This produces three green assertion notes in the sequence diagram:
 - ✓ Order item should be Widget
 - ✓ Order qty should be 3
 
----
-
-## API
+### API
 
 All methods live in the `TestTrackingDiagrams.Tracking` namespace on the static `Track` class.
 
-### `Track.That(Action)`
+#### `Track.That(Action)`
 
 ```csharp
 public static void That(
@@ -46,7 +134,7 @@ public static void That(
 
 Executes the assertion and logs an inline note. On failure, logs a red note and **re-throws** the exception.
 
-### `Track.That<T>(Func<T>)`
+#### `Track.That<T>(Func<T>)`
 
 ```csharp
 public static T That<T>(
@@ -60,7 +148,7 @@ Same as above but returns the value produced by the expression. Useful when you 
 var count = Track.That(() => items.Should().HaveCount(5).And.Subject.Count);
 ```
 
-### `Track.ThatAsync(Func<Task>)`
+#### `Track.ThatAsync(Func<Task>)`
 
 ```csharp
 public static async Task ThatAsync(
@@ -77,6 +165,26 @@ await Track.ThatAsync(async () =>
     content.Should().Contain("success");
 });
 ```
+
+### Works With Any Assertion Library
+
+`Track.That()` captures the expression text regardless of which assertion library you use:
+
+```csharp
+// FluentAssertions/AwesomeAssertions
+Track.That(() => result.Should().Be(42));
+
+// xUnit Assert
+Track.That(() => Assert.Equal(42, result));
+
+// NUnit Assert
+Track.That(() => Assert.That(result, Is.EqualTo(42)));
+
+// Shouldly
+Track.That(() => result.ShouldBe(42));
+```
+
+The `AssertionExpressionFormatter` produces the best output for FluentAssertions/AwesomeAssertions `.Should().` patterns. For other libraries, it falls back to displaying the raw expression text (which is still readable and useful).
 
 ---
 
@@ -148,89 +256,3 @@ If you're using a framework that doesn't have a built-in adapter, set `Track.Tes
 // Example: wire up xUnit v3 TestContext directly
 Track.TestIdResolver = () => Xunit.TestContext.Current.Test?.UniqueID;
 ```
-
----
-
-## Works With Any Assertion Library
-
-`Track.That()` captures the expression text regardless of which assertion library you use:
-
-```csharp
-// FluentAssertions/AwesomeAssertions
-Track.That(() => result.Should().Be(42));
-
-// xUnit Assert
-Track.That(() => Assert.Equal(42, result));
-
-// NUnit Assert
-Track.That(() => Assert.That(result, Is.EqualTo(42)));
-
-// Shouldly
-Track.That(() => result.ShouldBe(42));
-```
-
-The `AssertionExpressionFormatter` produces the best output for FluentAssertions/AwesomeAssertions `.Should().` patterns. For other libraries, it falls back to displaying the raw expression text (which is still readable and useful).
-
----
-
-## Automatic Assertion Rewriting (AssertionRewriter)
-
-**Added in v2.29.16**
-
-The `TestTrackingDiagrams.AssertionRewriter` NuGet package eliminates the need to manually wrap every assertion in `Track.That()`. It uses a Roslyn-based MSBuild task that automatically rewraps `.Should()` expression statements at compile time.
-
-### Installation
-
-```xml
-<PackageReference Include="TestTrackingDiagrams.AssertionRewriter" Version="2.29.16" />
-```
-
-Then add the assembly-level opt-in attribute in any `.cs` file in your test project (commonly `AssertionTracking.cs`):
-
-```csharp
-using TestTrackingDiagrams.Tracking;
-
-[assembly: TrackAssertions]
-```
-
-### How It Works
-
-During compilation (before `CoreCompile`), the rewriter:
-1. Scans source files for the `[assembly: TrackAssertions]` attribute
-2. Finds all expression statements containing `.Should()` calls
-3. Wraps them in `Track.That(() => ...)` (or `Track.ThatAsync(async () => ...)` for awaited assertions)
-4. Adds `using TestTrackingDiagrams.Tracking;` if not already present
-5. Outputs rewritten files to the intermediate directory
-
-**Before (your source code):**
-```csharp
-response.StatusCode.Should().Be(HttpStatusCode.OK);
-await result.Should().BeEquivalentToAsync(expected);
-```
-
-**After (at compile time):**
-```csharp
-Track.That(() => response.StatusCode.Should().Be(HttpStatusCode.OK));
-await Track.ThatAsync(async () => await result.Should().BeEquivalentToAsync(expected));
-```
-
-### Suppressing Rewriting
-
-You can selectively opt out with the `[SuppressAssertionTracking]` attribute:
-
-```csharp
-using TestTrackingDiagrams.Tracking;
-
-[SuppressAssertionTracking]
-public void HelperMethod()
-{
-    // Assertions in here won't be wrapped
-    result.Should().NotBeNull();
-}
-```
-
-The attribute can be applied to methods or classes. The rewriter also respects `#pragma warning disable` regions.
-
-### Integration with Project Templates
-
-All [project templates](Project-Templates) ship with the `AssertionRewriter` pre-configured — the `[assembly: TrackAssertions]` attribute and package reference are included by default.
