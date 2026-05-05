@@ -363,6 +363,7 @@ If you're migrating from xUnit v3, the key changes are:
 | **Test runner** | xUnit v3 (out-of-process) | TUnit (Microsoft.Testing.Platform) |
 | **Test attribute** | `[Fact]` / `[Theory]` | `[Test]` |
 | **Lifecycle** | Collection fixture (`ICollectionFixture<T>`) | `[Before(Assembly)]` / `[After(Assembly)]` hooks |
+| **Constructor safety** | Guaranteed (fixture init blocks constructors) | **Not** guaranteed — must self-initialize |
 | **Base class** | `DiagrammedComponentTest` (enqueues `TestContext` via `IDisposable.Dispose`) | `DiagrammedComponentTest` (enqueues `TestContext` via `[After(Test)]` hook) |
 | **Options type** | `XUnitTestTrackingMessageHandlerOptions` | `TUnitTestTrackingMessageHandlerOptions` |
 | **Report generator** | `XUnitReportGenerator` | `TUnitReportGenerator` |
@@ -389,4 +390,45 @@ If any test has failed, the specifications files will be blank by design. The `T
 ### Most diagrams are missing / only a few scenarios appear in the report
 If your SUT makes HTTP calls during startup (hosted services, health probes, warm-up requests), `TUnitTestTrackingMessageHandlerOptions` will throw `NullReferenceException` because `TestContext.Current` is `null` outside of test execution. The exception is caught internally — tests still pass, but the tracking handler stops working for the affected request pipeline, causing most or all diagrams to be silently missing.
 
-**Fix:** Use the base `TestTrackingMessageHandlerOptions` with a null-safe `CurrentTestInfoFetcher` delegate instead. See [[HTTP Tracking Setup]] for the pattern.
+**Fix:** Use `CurrentTestInfo.SafeFetcher` instead of the default `CurrentTestInfo.Fetcher`:
+
+```csharp
+services.TrackDependenciesForDiagrams(new TUnitTestTrackingMessageHandlerOptions
+{
+    CallerName = ServiceUnderTestName,
+    CurrentTestInfoFetcher = CurrentTestInfo.SafeFetcher,  // ← won't throw during warmup
+    PortsToServiceNames = { { 5001, "Downstream Service" } }
+});
+```
+
+`SafeFetcher` returns `("Unknown", <new-guid>)` when no test context is available, instead of throwing. Each invocation gets a unique ID so non-test traffic doesn't merge into real test data.
+
+### `[Before(Assembly)]` does not block test constructors
+
+Unlike xUnit's `ICollectionFixture<T>` (which guarantees the fixture is fully initialized before any test constructor runs), TUnit's `[Before(Assembly)]` runs before test **methods** but doesn't guarantee execution before test class **constructors**.
+
+If your `[Before(Assembly)]` hook starts infrastructure (e.g. in-memory database servers, HTTP fakes) and your `BaseFixture` static constructor reads that infrastructure, you may hit `NullReferenceException` on some tests because the constructor ran before the hook finished.
+
+**Fix:** Don't rely on `[Before(Assembly)]` for infrastructure that the static factory constructor needs. Instead, initialize it defensively inside the factory creation:
+
+```csharp
+static BaseFixture()
+{
+    // Initialize infrastructure HERE, not in [Before(Assembly)]
+    if (_fakeServer is null)
+    {
+        _fakeServer = new FakeServer();
+        _fakeServer.Start();
+    }
+
+    SFactory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+    {
+        builder.ConfigureTestServices(services =>
+        {
+            services.ConfigureWithFakeServer(_fakeServer);
+        });
+    });
+}
+```
+
+Or use a `Lazy<WebApplicationFactory<T>>` pattern that defers creation until first test access.
