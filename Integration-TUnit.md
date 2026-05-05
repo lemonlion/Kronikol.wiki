@@ -388,20 +388,15 @@ If you're migrating from xUnit v3, the key changes are:
 If any test has failed, the specifications files will be blank by design. The `TestRunReport.html` will still be generated.
 
 ### Most diagrams are missing / only a few scenarios appear in the report
-If your SUT makes HTTP calls during startup (hosted services, health probes, warm-up requests), `TUnitTestTrackingMessageHandlerOptions` will throw `NullReferenceException` because `TestContext.Current` is `null` outside of test execution. The exception is caught internally — tests still pass, but the tracking handler stops working for the affected request pipeline, causing most or all diagrams to be silently missing.
 
-**Fix:** Use `CurrentTestInfo.SafeFetcher` instead of the default `CurrentTestInfo.Fetcher`:
+This is usually caused by `TestContext.Current` being `null` when the tracking handler invokes the fetcher. However, this is **by design** — when the fetcher throws, the handler catches the exception and forwards the request without tracking. The handler instance is **not** broken; subsequent requests (during actual test execution) will resolve `TestContext.Current` normally and produce diagrams.
 
-```csharp
-services.TrackDependenciesForDiagrams(new TUnitTestTrackingMessageHandlerOptions
-{
-    CallerName = ServiceUnderTestName,
-    CurrentTestInfoFetcher = CurrentTestInfo.SafeFetcher,  // ← won't throw during warmup
-    PortsToServiceNames = { { 5001, "Downstream Service" } }
-});
-```
+Common causes of genuinely missing diagrams:
+- Test classes don't inherit from `DiagrammedComponentTest` (so `TestContext` is never enqueued)
+- `CreateTestTrackingClient` isn't used (so the outer handler doesn't attach test identity headers)
+- `TrackDependenciesForDiagrams` isn't called in `ConfigureTestServices` (so the inner handler doesn't log requests)
 
-`SafeFetcher` returns `("Unknown", <new-guid>)` when no test context is available, instead of throwing. Each invocation gets a unique ID so non-test traffic doesn't merge into real test data.
+> **Note:** Do **not** replace `CurrentTestInfo.Fetcher` with a non-throwing variant. The exception is the correct signal — it tells the tracking infrastructure to skip unattributable traffic and allows `TestInfoResolver` to fall through to `TestIdentityScope.Current` / `GlobalFallback` when running on background threads that have an explicit scope set.
 
 ### `[Before(Assembly)]` does not block test constructors
 
