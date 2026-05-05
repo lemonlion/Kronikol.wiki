@@ -170,3 +170,67 @@ Track.That(() => result.ShouldBe(42));
 ```
 
 The `AssertionExpressionFormatter` produces the best output for FluentAssertions/AwesomeAssertions `.Should().` patterns. For other libraries, it falls back to displaying the raw expression text (which is still readable and useful).
+
+---
+
+## Automatic Assertion Rewriting (AssertionRewriter)
+
+**Added in v2.29.16**
+
+The `TestTrackingDiagrams.AssertionRewriter` NuGet package eliminates the need to manually wrap every assertion in `Track.That()`. It uses a Roslyn-based MSBuild task that automatically rewraps `.Should()` expression statements at compile time.
+
+### Installation
+
+```xml
+<PackageReference Include="TestTrackingDiagrams.AssertionRewriter" Version="2.29.16" />
+```
+
+Then add the assembly-level opt-in attribute in any `.cs` file in your test project (commonly `AssertionTracking.cs`):
+
+```csharp
+using TestTrackingDiagrams.Tracking;
+
+[assembly: TrackAssertions]
+```
+
+### How It Works
+
+During compilation (before `CoreCompile`), the rewriter:
+1. Scans source files for the `[assembly: TrackAssertions]` attribute
+2. Finds all expression statements containing `.Should()` calls
+3. Wraps them in `Track.That(() => ...)` (or `Track.ThatAsync(async () => ...)` for awaited assertions)
+4. Adds `using TestTrackingDiagrams.Tracking;` if not already present
+5. Outputs rewritten files to the intermediate directory
+
+**Before (your source code):**
+```csharp
+response.StatusCode.Should().Be(HttpStatusCode.OK);
+await result.Should().BeEquivalentToAsync(expected);
+```
+
+**After (at compile time):**
+```csharp
+Track.That(() => response.StatusCode.Should().Be(HttpStatusCode.OK));
+await Track.ThatAsync(async () => await result.Should().BeEquivalentToAsync(expected));
+```
+
+### Suppressing Rewriting
+
+You can selectively opt out with the `[SuppressAssertionTracking]` attribute:
+
+```csharp
+using TestTrackingDiagrams.Tracking;
+
+[SuppressAssertionTracking]
+public void HelperMethod()
+{
+    // Assertions in here won't be wrapped
+    result.Should().NotBeNull();
+}
+```
+
+The attribute can be applied to methods or classes. The rewriter also respects `#pragma warning disable` regions.
+
+### Integration with Project Templates
+
+All [project templates](Project-Templates) ship with the `AssertionRewriter` pre-configured — the `[assembly: TrackAssertions]` attribute and package reference are included by default.

@@ -8,6 +8,7 @@
 
 **Getting Started**
 * [[Quick Start (xUnit)]]
+* [[Project Templates]]
 * [[AI Integration Prompt]]
 * [[Framework Integration Guides]]
 

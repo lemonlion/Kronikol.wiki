@@ -1,5 +1,7 @@
 This is the simplest integration path. For other frameworks see the [[Framework Integration Guides]] page.
 
+> **Fastest start**: Use `dotnet new ttd-xunit3 -n MyApi.Tests.Component` to scaffold a complete project. See [[Project Templates]].
+
 > For the full xUnit v3 integration guide including architecture summary, customisation options, and troubleshooting, see [[Integration xUnit3]]. For xUnit v2, see [[Integration xUnit2]].
 
 ## 1. Install Packages
