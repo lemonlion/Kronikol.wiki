@@ -300,6 +300,28 @@ The weaver detects variable loads (both regular locals and async state machine f
 
 When all assertion arguments are constants (e.g. `.Be(42)`), no variable capture is emitted — the zero-overhead `Track.AssertionPassed` path is used instead.
 
+#### Lambda Closure Captures
+
+**Added in v2.30.13**
+
+Variables captured inside lambda predicates are also resolved. This is common with FluentAssertions collection assertions:
+
+```csharp
+var expectedId = "abc";
+var list = new List<Item> { new Item { Id = "abc" } };
+list.Should().Contain(x => x.Id == expectedId);
+```
+
+Instead of showing `expectedId` in the diagram note, the note displays the resolved value `'abc'`.
+
+This works for:
+- Single captured variables: `x => x.Id == expectedId`
+- Multiple captured variables: `x => x.Id == id && x.Name == name`
+- OR conditions: `x => x.Id == id1 || x.Id == id2`
+- Async method closures (variables captured across `await` boundaries)
+
+The weaver detects compiler-generated display class fields (`<>c__DisplayClass`) and emits IL to read the captured field value at runtime.
+
 ### Null Propagation
 
 Unlike the source-level rewriter (which wraps assertions in lambdas and may trigger nullable warnings), the IL weaver handles null-conditional operators transparently:
