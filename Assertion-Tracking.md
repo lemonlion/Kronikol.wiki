@@ -212,6 +212,110 @@ All [project templates](Project-Templates) ship with the `AssertionRewriter` pre
 
 ---
 
+## IL Weaving (Beta)
+
+**Added in v2.30.7**
+
+> ⚠️ **Beta Feature** — This package is functional and tested but its API may change in future releases. Use `[assembly: TrackAssertionsBeta]` to opt in (note the `Beta` suffix).
+
+The `TestTrackingDiagrams.AssertionTracking` package is an alternative to the AssertionRewriter that operates on **compiled IL** rather than source code. It uses [Mono.Cecil](https://github.com/jbevain/cecil) to post-process your test assembly after compilation, wrapping each `.Should()` assertion statement in a try/catch that reports pass/fail to the tracking system.
+
+### Why IL Weaving?
+
+The source-level AssertionRewriter is the simpler and more mature tool for most projects. The IL weaver exists for scenarios where source rewriting is problematic:
+
+| | AssertionRewriter (source) | AssertionTracking (IL) |
+|---|---|---|
+| **Approach** | Rewrites source before compile | Instruments IL after compile |
+| **Null propagation** (`?.`) | May introduce nullable warnings | Fully transparent — `?.` semantics preserved at IL level |
+| **`ref` / `out` parameters** | Cannot wrap in lambda | Handles natively (no lambda involved) |
+| **Expression evaluation** | Captured in lambda (deferred) | Original evaluation order preserved |
+| **Activation** | `[assembly: TrackAssertions]` | `[assembly: TrackAssertionsBeta]` |
+| **SDK requirement** | .NET 9+ SDK (Roslyn 4.12) | Any SDK (netstandard2.0 task) |
+| **Maturity** | Stable | Beta |
+
+### Quick Start
+
+1. Install the package:
+
+```xml
+<PackageReference Include="TestTrackingDiagrams.AssertionTracking" Version="2.30.8" />
+```
+
+2. Add the assembly-level opt-in attribute anywhere in your test project:
+
+```csharp
+using TestTrackingDiagrams.Tracking;
+
+[assembly: TrackAssertionsBeta]
+```
+
+That's it. After compilation, the weaver instruments your `.Should()` assertions automatically. No source code changes are visible — your code stays exactly as written.
+
+### How It Works
+
+The MSBuild integration runs in two phases:
+
+1. **Before compilation** (`BeforeTargets="CoreCompile"`): Auto-generates `TrackAssertionsBetaAttribute` and `SuppressAssertionTrackingAttribute` into your project's intermediate output directory.
+
+2. **After compilation** (`AfterTargets="CoreCompile"`): The `WeaveAssertionsTask` opens the compiled assembly with Mono.Cecil, finds all methods containing `.Should()` call chains (from FluentAssertions or AwesomeAssertions), and wraps each assertion statement in:
+
+```
+try {
+    [original assertion IL]
+    Track.AssertionPassed(expression, filePath, lineNumber)
+} catch (Exception ex) {
+    Track.AssertionFailed(expression, ex.Message, filePath, lineNumber)
+    rethrow
+}
+```
+
+The `expression` parameter is read from the original source file using PDB sequence point information — so your assertion notes display the actual source text, not decompiled IL.
+
+### Null Propagation
+
+Unlike the source-level rewriter (which wraps assertions in lambdas and may trigger nullable warnings), the IL weaver handles null-conditional operators transparently:
+
+```csharp
+// This works correctly with the IL weaver — no warnings, no workarounds needed
+order?.Status.Should().Be("Shipped");
+```
+
+When `order` is null, the `?.` operator's IL branch is retargeted to exit the try block cleanly via `leave`. No assertion is tracked (correct — `.Should()` was never called), and no `InvalidProgramException` or `NullReferenceException` is thrown.
+
+### Suppressing Instrumentation
+
+Apply `[SuppressAssertionTracking]` to a method or class to skip all assertions within:
+
+```csharp
+using TestTrackingDiagrams.Tracking;
+
+[SuppressAssertionTracking]
+public void HelperAssertions()
+{
+    // Assertions here are NOT instrumented
+    result.Should().NotBeNull();
+}
+```
+
+### Disabling the Weaver
+
+To disable IL weaving entirely (e.g. for debugging), set the MSBuild property in your `.csproj`:
+
+```xml
+<PropertyGroup>
+  <TrackAssertionsBetaEnabled>false</TrackAssertionsBetaEnabled>
+</PropertyGroup>
+```
+
+### Limitations
+
+- **Async methods**: The weaver skips `MoveNext` methods on async state machines. Assertions inside `async` methods are not instrumented. (Use the AssertionRewriter or `Track.ThatAsync()` for async assertions.)
+- **Non-FluentAssertions**: Only `.Should()` on FluentAssertions/AwesomeAssertions types is detected. For other assertion libraries, use `Track.That()` manually.
+- **IntelliSense**: Since the weaver runs post-compilation, IntelliSense and IDE analysis see your unmodified code — this is a feature (no noise), but means assertion tracking won't show in design-time analysis.
+
+---
+
 ## Manual Tracking (`Track.That()`)
 
 If you can't use the AssertionRewriter (e.g. you use a different assertion library that doesn't have `.Should()`), you can manually wrap assertions with `Track.That()`:
