@@ -8,11 +8,13 @@ This makes it immediately visible *what was verified* at each point in a test fl
 
 ## Automatic Assertion Rewriting (Recommended)
 
-**Added in v2.29.16**
+**Added in v2.30.0**
 
 The recommended approach is the `TestTrackingDiagrams.AssertionRewriter` package — an MSBuild task that automatically wraps your `.Should()` assertions at compile time. **No changes to your test code required.**
 
 > **Requirements**: The AssertionRewriter only works with **FluentAssertions** or **AwesomeAssertions** (i.e. assertions using the `.Should()` API). If you use a different assertion library, see [Manual Tracking](#manual-tracking-trackthis) below.
+
+> **SDK requirement**: The AssertionRewriter MSBuild task requires the **.NET 9 SDK or later** (it depends on Roslyn 4.12.0 which ships with .NET 9). Your projects can still target `net8.0` or earlier — only the build SDK needs to be 9.0+. If your `global.json` pins to an 8.x SDK, update it to `"version": "9.0.0"` with `"rollForward": "latestFeature"`.
 
 > **Compatibility**: The AssertionRewriter operates as an MSBuild task that rewrites source files before compilation (`BeforeTargets="CoreCompile"`). It does not participate in the Roslyn source generator pipeline, so it coexists cleanly with all source generators (ReqNRoll, Blazor Razor, `RegexGenerator`, etc.) and other MSBuild-based code generation tools.
 
@@ -76,7 +78,11 @@ await Track.ThatAsync(async () => await result.Should().BeEquivalentToAsync(expe
 
 ### Suppressing Rewriting
 
-You can selectively opt out with the `[SuppressAssertionTracking]` attribute:
+You can selectively opt out of assertion wrapping using either attributes or pragma comments.
+
+#### Attribute Suppression
+
+Apply `[SuppressAssertionTracking]` to a method or class to skip all assertions within:
 
 ```csharp
 using TestTrackingDiagrams.Tracking;
@@ -87,9 +93,36 @@ public void HelperMethod()
     // Assertions in here won't be wrapped
     result.Should().NotBeNull();
 }
+
+[SuppressAssertionTracking]
+public class InfrastructureTests
+{
+    // No assertions in this class are wrapped
+}
 ```
 
-The attribute can be applied to methods or classes. The rewriter also respects `#pragma warning disable` regions.
+#### Pragma Comment Suppression
+
+Use `// pragma:TrackAssertions:disable` and `// pragma:TrackAssertions:enable` comments for finer-grained control — either inline (single statement) or as a range (multiple statements).
+
+**Single statement** — add the pragma as a trailing comment:
+
+```csharp
+x.Should().Be(1); // pragma:TrackAssertions:disable
+```
+
+**Range** — wrap a block of statements between disable/enable comments:
+
+```csharp
+// pragma:TrackAssertions:disable
+x.Should().Be(1);   // ← not wrapped
+y.Should().Be(2);   // ← not wrapped
+// pragma:TrackAssertions:enable
+
+z.Should().Be(3);   // ← this one gets wrapped normally
+```
+
+> **Note**: If you use `// pragma:TrackAssertions:disable` without a matching `// pragma:TrackAssertions:enable`, all subsequent assertions in that file will be skipped.
 
 ### Integration with Project Templates
 
