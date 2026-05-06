@@ -124,6 +124,88 @@ z.Should().Be(3);   // ← this one gets wrapped normally
 
 > **Note**: If you use `// pragma:TrackAssertions:disable` without a matching `// pragma:TrackAssertions:enable`, all subsequent assertions in that file will be skipped.
 
+### Null Propagation and Nullable Warnings
+
+> **Important**: Wrapping assertions in lambdas (whether by the AssertionRewriter or manually with `Track.That()`) can introduce **nullable analysis warnings** when your assertion uses the null-conditional operator (`?.`) or involves nullable reference types.
+
+#### Why This Happens
+
+C#'s nullable flow analysis doesn't propagate null-state information into lambdas. When code like this:
+
+```csharp
+var order = await response.Content.ReadFromJsonAsync<Order>();
+order?.Status.Should().Be("Shipped");
+```
+
+…is wrapped to become:
+
+```csharp
+Track.That(() => order?.Status.Should().Be("Shipped"));
+```
+
+The compiler can no longer see any null-checks you performed *before* the lambda. Inside the lambda, it sees `order?.Status` might be `null`, so calling `.Should()` on it triggers:
+
+- **CS8602** — Dereference of a possibly null reference
+- **CS8604** — Possible null reference argument
+- **CS8629** — Nullable value type may be null
+
+#### What the AssertionRewriter Does Automatically
+
+When using the **AssertionRewriter**, these warnings are handled for you. The rewriter automatically emits `#pragma warning disable CS8602,CS8604,CS8629` and `#pragma warning restore` around each wrapped statement:
+
+```csharp
+// Generated at compile time (you won't see this in your source):
+#pragma warning disable CS8602, CS8604, CS8629
+Track.That(() => order?.Status.Should().Be("Shipped"));
+#pragma warning restore CS8602, CS8604, CS8629
+```
+
+This means **if you use the AssertionRewriter, you don't need to do anything** — nullable warnings from assertion wrapping are already suppressed.
+
+#### Manual `Track.That()` — Your Options
+
+If you're writing `Track.That()` calls manually and encounter nullable warnings, you have several options:
+
+**Option 1: Suppress the warning inline** (quickest fix)
+
+```csharp
+#pragma warning disable CS8602
+Track.That(() => order?.Status.Should().Be("Shipped"));
+#pragma warning restore CS8602
+```
+
+**Option 2: Rewrite the assertion to avoid null propagation** (cleanest)
+
+Replace `?.` with a null-forgiving operator `!` or a separate null check:
+
+```csharp
+// Use ! if you're confident it's not null at this point
+Track.That(() => order!.Status.Should().Be("Shipped"));
+
+// Or assert non-null first, then assert the property
+Track.That(() => order.Should().NotBeNull());
+Track.That(() => order!.Status.Should().Be("Shipped"));
+```
+
+**Option 3: Disable tracking for that assertion** (when it's not worth the noise)
+
+```csharp
+// Just run the assertion without tracking
+order?.Status.Should().Be("Shipped");
+```
+
+**Option 4: Accept the risk** (when you know the value won't be null at runtime)
+
+If your test would fail with `NullReferenceException` anyway when the value is null (which is often an acceptable test failure mode), you can suppress the warning project-wide in your test `.csproj`:
+
+```xml
+<PropertyGroup>
+  <NoWarn>$(NoWarn);CS8602;CS8604;CS8629</NoWarn>
+</PropertyGroup>
+```
+
+> **Recommendation**: For most test projects, **Option 2** (using `!` instead of `?.`) is preferred because it makes the intent explicit — you *expect* the value to be non-null, and if it is null, the test should throw immediately rather than silently skipping the assertion chain via `?.`.
+
 ### Integration with Project Templates
 
 All [project templates](Project-Templates) ship with the `AssertionRewriter` pre-configured — the `[assembly: TrackAssertions]` attribute and package reference are included by default.
