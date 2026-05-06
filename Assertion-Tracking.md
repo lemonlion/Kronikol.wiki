@@ -293,8 +293,12 @@ The weaver detects variable loads (both regular locals and async state machine f
 
 - `null` → `'null'`
 - Strings → displayed as-is (truncated at 50 characters)
-- Collections → `'[N items]'`
+- Small scalar collections (≤10 items) → inline values, e.g. `'[ 1, 2, 3 ]'`, `'[ "Milk", "Sugar" ]'`, `'[ Monday, Friday ]'`
+- Large collections (>10 items) or collections with complex objects → `'[N items]'`
+- Empty collections → `'[0 items]'`
 - Other objects → `ToString()` result (if meaningful; type-name-only results are suppressed)
+
+Scalar types that qualify for inline display: primitives (`int`, `bool`, `double`, etc.), `string`, `enum`, `decimal`, `Guid`, `DateTime`, `DateTimeOffset`, `TimeSpan`, `DateOnly`, `TimeOnly`. Strings are quoted in inline format; other scalars are unquoted. Null items within collections display as `null`.
 
 **Dotted property chain walking** (up to 3 levels): When the expression references a property path like `config.MaxRetries`, the weaver captures the root object (`config`) and resolves the property chain via reflection at runtime.
 
