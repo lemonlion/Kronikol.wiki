@@ -227,6 +227,7 @@ The source-level AssertionRewriter is the simpler and more mature tool for most 
 | | AssertionRewriter (source) | AssertionTracking (IL) |
 |---|---|---|
 | **Approach** | Rewrites source before compile | Instruments IL after compile |
+| **Async methods** | Full support | Full support (synchronous assertions in async methods) |
 | **Null propagation** (`?.`) | May introduce nullable warnings | Fully transparent — `?.` semantics preserved at IL level |
 | **`ref` / `out` parameters** | Cannot wrap in lambda | Handles natively (no lambda involved) |
 | **Expression evaluation** | Captured in lambda (deferred) | Original evaluation order preserved |
@@ -310,7 +311,7 @@ To disable IL weaving entirely (e.g. for debugging), set the MSBuild property in
 
 ### Limitations
 
-- **Async methods**: The weaver skips `MoveNext` methods on async state machines. Assertions inside `async` methods are not instrumented. (Use the AssertionRewriter or `Track.ThatAsync()` for async assertions.)
+- **Awaited assertions**: Assertions that themselves use `await` (e.g. `await result.Should().BeEquivalentToAsync(expected)`) span multiple state machine states and cannot be instrumented by the IL weaver. Use `Track.ThatAsync()` for those cases.
 - **Non-FluentAssertions**: Only `.Should()` on FluentAssertions/AwesomeAssertions types is detected. For other assertion libraries, use `Track.That()` manually.
 - **IntelliSense**: Since the weaver runs post-compilation, IntelliSense and IDE analysis see your unmodified code — this is a feature (no noise), but means assertion tracking won't show in design-time analysis.
 
