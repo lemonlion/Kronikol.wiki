@@ -231,6 +231,7 @@ The source-level AssertionRewriter is the simpler and more mature tool for most 
 | **Null propagation** (`?.`) | May introduce nullable warnings | Fully transparent — `?.` semantics preserved at IL level |
 | **`ref` / `out` parameters** | Cannot wrap in lambda | Handles natively (no lambda involved) |
 | **Expression evaluation** | Captured in lambda (deferred) | Original evaluation order preserved |
+| **Value resolution** | Closure-based (resolves captured variables via reflection) | Array-based (captures variables after `.Should()`, resolves dotted paths via reflection) |
 | **Activation** | `[assembly: TrackAssertions]` | `[assembly: TrackAssertionsBeta]` |
 | **SDK requirement** | .NET 9+ SDK (Roslyn 4.12) | Any SDK (netstandard2.0 task) |
 | **Maturity** | Stable | Beta |
@@ -264,14 +265,40 @@ The MSBuild integration runs in two phases:
 ```
 try {
     [original assertion IL]
-    Track.AssertionPassed(expression, filePath, lineNumber)
+    Track.AssertionPassedWithValues(expression, varNames, varValues, filePath, lineNumber)
 } catch (Exception ex) {
-    Track.AssertionFailed(expression, ex.Message, filePath, lineNumber)
+    Track.AssertionFailedWithValues(expression, ex.Message, varNames, varValues, filePath, lineNumber)
     rethrow
 }
 ```
 
 The `expression` parameter is read from the original source file using PDB sequence point information — so your assertion notes display the actual source text, not decompiled IL.
+
+### Variable Value Resolution
+
+**Added in v2.30.12**
+
+The IL weaver captures the runtime values of variables used as assertion arguments and substitutes them into the diagram note text. For example:
+
+```csharp
+var expected = HttpStatusCode.OK;
+response.StatusCode.Should().Be(expected);
+```
+
+Instead of showing `response status code should be expected` in the diagram, the note displays:
+
+> ✓ response status code should be **'OK'**
+
+The weaver detects variable loads (both regular locals and async state machine fields) that occur after the `.Should()` call — these are the arguments to assertion methods like `.Be()`, `.BeInRange()`, etc. At runtime, the captured values are formatted using these rules:
+
+- `null` → `'null'`
+- Strings → displayed as-is (truncated at 50 characters)
+- Collections → `'[N items]'`
+- Other objects → `ToString()` result (if meaningful; type-name-only results are suppressed)
+
+**Dotted property chain walking** (up to 3 levels): When the expression references a property path like `config.MaxRetries`, the weaver captures the root object (`config`) and resolves the property chain via reflection at runtime.
+
+When all assertion arguments are constants (e.g. `.Be(42)`), no variable capture is emitted — the zero-overhead `Track.AssertionPassed` path is used instead.
 
 ### Null Propagation
 
