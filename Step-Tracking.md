@@ -331,13 +331,12 @@ The step data flows into the [[Generated Reports]] HTML alongside the sequence d
 | Parameter capture | Automatic (IL weaving) | Framework-provided | Method name convention |
 | Phase integration | Automatic | Requires TTD adapter | Requires TTD adapter |
 | Assertion sub-steps | With AssertionTracking | Not supported | Not supported |
-| Async support | Sync methods only (v2.30.30) | Full async | Full async |
+| Async support | Full async | Full async | Full async |
 
 ---
 
 ## Limitations
 
-- **Sync methods only**: The current IL weaver only supports synchronous step methods. Async method support is planned for a future release.
 - **No conditional steps**: All decorated methods are always instrumented. Use `[Step]` with `Description` for generic steps that don't fit Given/When/Then.
 - **Single test assembly**: The `[assembly: TrackSteps]` attribute must be present in each test assembly that uses step attributes.
 
