@@ -106,6 +106,7 @@
   * [Cross-Host Duplicate Guard](Event-Annotations#cross-host-duplicate-consume-guard-iscurrentrequestfrommyhost)
   * [When to Use MessageTracker vs TestTrackingMessageHandler](Event-Annotations#when-to-use-messagetracker-vs-testtrackingemessagehandler)
 * [[Assertion Tracking]]
+* [[Step Tracking]]
 * [[Large Response and Diagram Handling]]
 * [[Diagnostics and Debugging]]
 * [[CI Summary Integration]]

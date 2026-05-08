@@ -20,6 +20,7 @@ However, **verbosity overrides still work for non-BDD users** via a deferred var
 | **BDDfy** | Automatically from `ExecutionOrder` — `SetupState`/`ConsecutiveSetupState`/`Assertion` → Setup; others → Action |
 | **LightBDD** | Automatically from `GetTopLevelStepType()` — Given/And/But → Setup; When/Then → Action |
 | **ReqNRoll** | Automatically in `BeforeStep` hook — Given/And/But → Setup; When/Then → Action |
+| **StepTracking** | Automatically from step attributes — `[GivenStep]`/`[ButStep]` → Setup; `[WhenStep]`/`[ThenStep]` → Action (see [[Step Tracking]]) |
 | **Non-BDD** | Call `TrackingDiagramOverride.StartAction()` to define the boundary. `StartSetup()` is also available but optional. Verbosity overrides work via deferred variants when only `StartAction()` is used. |
 
 ---

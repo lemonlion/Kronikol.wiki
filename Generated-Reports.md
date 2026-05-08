@@ -33,7 +33,7 @@ An HTML specification file with embedded sequence diagrams for each test scenari
 A full test run report including:
 - **Execution summary** — Total pass/fail/skip counts and run duration
 - **Sequence diagrams** — Embedded for each scenario
-- **BDD steps** — Included when using ReqNRoll or BDDfy
+- **BDD steps** — Included when using ReqNRoll, BDDfy, LightBDD, or [[Step Tracking]]
 - **Failure details** — Error messages and stack traces for failed tests
 
 ## TestRunReport.json (Machine-Readable Test Run Data)
