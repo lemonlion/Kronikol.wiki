@@ -501,10 +501,10 @@ The formatter handles common FluentAssertions/AwesomeAssertions patterns:
 
 ## Report Toggle
 
-When any test in the report uses `Track.That()`, an **Assertions: Show / Hide** toggle appears in the report toolbar (alongside the existing Details and Headers toggles).
+When any test in the report uses `Track.That()`, a **"Show Assertions" / "Hide Assertions"** toggle button appears in the report toolbar (alongside the existing Headers and Steps toggles).
 
 - **Default**: Hidden — assertion notes are stripped from the diagram source before rendering
-- **Show**: Re-renders all diagrams with assertion notes visible
+- **Show Assertions**: Re-renders all diagrams with assertion notes visible
 - The toggle works at both report level (affects all diagrams) and scenario level (affects a single test)
 
 > **No toggle when unused**: If no tests in the report use `Track.That()`, the Assertions toggle is not shown.

@@ -266,13 +266,45 @@ StepCollector.Options = new StepTrackingOptions
 {
     PrependKeyword = true,         // Include keyword in step display text
     InlineParameters = true,       // Show parameters inline with step text
-    WhenTriggersAction = true      // Given/But → Setup phase, When/Then → Action phase
+    WhenTriggersAction = true,     // Given/But → Setup phase, When/Then → Action phase
+    ShowStepDelimiters = true      // Inject step delimiter bars into sequence diagrams
 };
 ```
 
 ### Disabling Step Tracking
 
 Remove the `[assembly: TrackSteps]` attribute or uninstall the package. Without the attribute, the weaver skips the assembly entirely.
+
+---
+
+## Step Delimiters in Sequence Diagrams
+
+**Added in v2.30.35**
+
+When step tracking is active, each top-level BDD step injects a visual delimiter bar into the sequence diagram — a black `hnote` spanning the full width showing `Step: Given/When/Then/And/But {text}`. This makes it easy to see which HTTP calls, database queries, and other tracked interactions belong to which step.
+
+Delimiters are only injected for top-level steps; nested sub-steps do not produce additional delimiters.
+
+### Report Toggle
+
+When any test in the report contains step delimiters, a **"Hide Steps" / "Show Steps"** toggle button appears in the report toolbar (alongside the existing Headers and Assertions toggles).
+
+- **Default**: Shown — delimiters are visible in diagrams
+- **Hide Steps**: Re-renders all diagrams with delimiter bars stripped out
+- The toggle works at both report level (affects all diagrams) and scenario level (affects a single test)
+
+> **No toggle when unused**: If no tests in the report contain step delimiters, the Steps toggle is not shown.
+
+### Disabling Delimiters
+
+Set `ShowStepDelimiters = false` to suppress delimiter injection while keeping step tracking active:
+
+```csharp
+StepCollector.Options = new StepTrackingOptions
+{
+    ShowStepDelimiters = false
+};
+```
 
 ---
 
