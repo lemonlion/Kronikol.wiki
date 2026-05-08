@@ -62,7 +62,7 @@ The test report will show structured steps:
 | When | The customer places an order | ✓ Passed | 45ms |
 | Then | An order confirmation is sent | ✓ Passed | 3ms |
 
-> **Note**: The `TrackStepsAttribute`, `GivenStepAttribute`, `WhenStepAttribute`, `ThenStepAttribute`, `ButStepAttribute`, and `StepAttribute` types are auto-generated into your project at build time — no manual type definitions needed.
+> **Note**: The `TrackStepsAttribute`, `GivenStepAttribute`, `WhenStepAttribute`, `ThenStepAttribute`, `ButStepAttribute`, `ButWhenStepAttribute`, and `StepAttribute` types are auto-generated into your project at build time — no manual type definitions needed.
 
 ---
 
@@ -74,6 +74,7 @@ The test report will show structured steps:
 | `[WhenStep]` | When | → Action | The action under test |
 | `[ThenStep]` | Then | → Action | Assertions and verification |
 | `[ButStep]` | But | → Setup | Negative preconditions ("But the user is not an admin") |
+| `[ButWhenStep]` | But | → Action | Negative continuations in the action phase ("But the retry fails") |
 | `[Step]` | *(none)* | *(none)* | Generic step with no keyword |
 
 ### Description Override
@@ -102,11 +103,19 @@ Consecutive methods with the same keyword are automatically sequenced using **An
 [ThenStep]  public void A_logout_event_is_raised() { } // → "And"  (auto-sequenced)
 ```
 
-The same sequencing applies to `[ButStep]`:
+The same sequencing applies to `[ButStep]` and `[ButWhenStep]`:
 
 ```csharp
 [ButStep] public void The_user_is_not_admin() { }     // → "But"
 [ButStep] public void The_user_has_no_mfa() { }       // → "And"  (auto-sequenced)
+```
+
+`[ButWhenStep]` also displays "But" and sequences with `[ButStep]`:
+
+```csharp
+[WhenStep]    public void The_api_is_called() { }     // → "When"
+[ButWhenStep] public void The_retry_fails() { }       // → "But"  (transitions to Action phase)
+[ButWhenStep] public void The_fallback_is_used() { }  // → "And"  (auto-sequenced)
 ```
 
 You never need to explicitly write "And" — it is always inferred from repetition.
@@ -165,8 +174,11 @@ When a method name starts with the same keyword as its attribute, the keyword pr
 | `[WhenStep]` | `When_they_go` | They go |
 | `[ThenStep]` | `ThenItWorks` | It works |
 | `[WhenStep]` | `WheneverTheyGo` | Whenever they go |
+| `[ButWhenStep]` | `ButTheRetryFails` | The retry fails |
 
 The match is whole-word only — `WheneverTheyGo` does **not** match because `"Whenever"` ≠ `"When "`. Similarly, `ThenceTheyGo` is not stripped because `"Thence"` ≠ `"Then "`.
+
+`[ButWhenStep]` strips the "But" prefix (its display keyword), not "ButWhen".
 
 This allows natural method naming conventions like `GivenAUserExists()` or `When_the_api_is_called()` without keyword repetition in the report output.
 
@@ -177,7 +189,7 @@ This allows natural method naming conventions like `GivenAUserExists()` or `When
 Step attributes automatically set the ambient [[Phase-Aware Tracking]] context:
 
 - `[GivenStep]` and `[ButStep]` → `TestPhase.Setup`
-- `[WhenStep]` and `[ThenStep]` → `TestPhase.Action`
+- `[WhenStep]`, `[ThenStep]`, and `[ButWhenStep]` → `TestPhase.Action`
 
 This means your tracking extensions (SQL, HTTP, Redis, etc.) automatically adjust their verbosity based on which step is currently executing. Setup noise is reduced, while action-phase calls get full detail.
 
