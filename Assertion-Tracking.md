@@ -181,8 +181,9 @@ This works for:
 - Multiple captured variables: `x => x.Id == id && x.Name == name`
 - OR conditions: `x => x.Id == id1 || x.Id == id2`
 - Async method closures (variables captured across `await` boundaries)
+- **Instance fields in lambda predicates** *(v2.31.1)*: `l => l.EntityId == _orderId && l.Action == "Created"` — the weaver resolves `_orderId` to its runtime value for assertions that use `Expression<Func<T, bool>>` predicates (e.g., `.Contain()`, `.ContainSingle()`, `.OnlyContain()`).
 
-The weaver detects compiler-generated display class fields (`<>c__DisplayClass`) and emits IL to read the captured field value at runtime.
+The weaver detects compiler-generated display class fields (`<>c__DisplayClass`), expression tree field references (`ldtoken` + `Expression.Field()`), and lambda body field access for captured variable resolution.
 
 ### Async and Awaited Assertions
 
