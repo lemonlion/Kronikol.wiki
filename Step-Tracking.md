@@ -155,6 +155,21 @@ The algorithm:
 3. Handles acronym sequences (e.g. "HTTP" stays together until the next word)
 4. Applies sentence case (first letter uppercase, rest lowercase)
 
+### Keyword Deduplication
+
+When a method name starts with the same keyword as its attribute, the keyword prefix is automatically stripped to avoid duplication in reports:
+
+| Attribute | Method Name | Step Text |
+|-----------|------------|-----------|
+| `[GivenStep]` | `GivenTheyGo` | They go |
+| `[WhenStep]` | `When_they_go` | They go |
+| `[ThenStep]` | `ThenItWorks` | It works |
+| `[WhenStep]` | `WheneverTheyGo` | Whenever they go |
+
+The match is whole-word only — `WheneverTheyGo` does **not** match because `"Whenever"` ≠ `"When "`. Similarly, `ThenceTheyGo` is not stripped because `"Thence"` ≠ `"Then "`.
+
+This allows natural method naming conventions like `GivenAUserExists()` or `When_the_api_is_called()` without keyword repetition in the report output.
+
 ---
 
 ## Phase Transitions
