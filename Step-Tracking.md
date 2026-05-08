@@ -11,7 +11,7 @@ This gives you the expressive step structure of BDD frameworks without any frame
 1. Install the package in your test project:
 
 ```xml
-<PackageReference Include="TestTrackingDiagrams.StepTracking" Version="2.30.30" />
+<PackageReference Include="TestTrackingDiagrams.StepTracking" Version="2.31.0" />
 ```
 
 2. Add the assembly-level opt-in attribute anywhere in your test project:

@@ -56,7 +56,7 @@ Your `<ItemGroup>` should look like this:
 
 ```xml
 <ItemGroup>
-    <PackageReference Include="TestTrackingDiagrams.LightBDD.TUnit" Version="2.0.78-beta" />
+    <PackageReference Include="TestTrackingDiagrams.LightBDD.TUnit" Version="2.31.0" />
     <PackageReference Include="LightBDD.TUnit" Version="3.12.0" />
 </ItemGroup>
 ```

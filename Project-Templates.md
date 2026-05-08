@@ -6,7 +6,7 @@ TestTrackingDiagrams ships a `dotnet new` template pack containing 12 pre-config
 
 - HTTP dependency tracking configured
 - Report generation with diagrams
-- [Assertion tracking](Assertion-Tracking) pre-configured (via `AssertionRewriter`)
+- [Assertion tracking](Assertion-Tracking) pre-configured (via `AssertionTracking`)
 - A sample test/scenario demonstrating the complete workflow
 
 ---
@@ -116,7 +116,7 @@ For ReqNRoll templates, the structure uses Gherkin features:
 
 ## Assertion Tracking
 
-All templates include the `TestTrackingDiagrams.AssertionRewriter` package and an `AssertionTracking.cs` file with:
+All templates include the `TestTrackingDiagrams.AssertionTracking` package and an `AssertionTracking.cs` file with:
 
 ```csharp
 using TestTrackingDiagrams.Tracking;
@@ -124,7 +124,7 @@ using TestTrackingDiagrams.Tracking;
 [assembly: TrackAssertions]
 ```
 
-This means every `.Should()` assertion in the project is automatically wrapped in `Track.That()` at compile time — assertions appear as inline notes in your sequence diagrams with no manual effort. See [[Assertion Tracking]] for details.
+This means every `.Should()` assertion in the project is automatically instrumented at compile time — assertions appear as inline notes in your sequence diagrams with no manual effort. See [[Assertion Tracking]] for details.
 
 ---
 

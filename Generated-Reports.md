@@ -168,7 +168,7 @@ Both HTML reports include:
 - **Pie chart** — A donut chart showing the pass/fail/skip/bypass breakdown with a pass rate percentage in the centre (TestRunReport only).
 - **Duration columns** — Feature summary table includes Duration, Avg, and Longest columns when scenario durations are available.
 - **CI metadata** — When running in CI (GitHub Actions or Azure DevOps), the report displays build number, branch, commit SHA, and a link to the pipeline run.
-- **Step numbering** — Configurable hierarchical step numbers (e.g. `1.`, `2.`, `2.1.`) via `SpecificationsShowStepNumbers` and `FeaturesReportShowStepNumbers`.
+- **Step numbering** — Configurable hierarchical step numbers (e.g. `1.`, `2.`, `2.1.`) via `SpecificationsShowStepNumbers` and `TestRunReportShowStepNumbers`.
 - **Custom branding** — Inject custom CSS, favicon, and logo HTML via `ReportConfigurationOptions`.
 - **DocString rendering** — Steps with a `DocString` property render a `<pre>` code block below the step text. When a `DocStringMediaType` is specified (e.g. `json`, `xml`), it is used for syntax highlighting.
 - **Rules grouping** — Scenarios with a `Rule` property are grouped under a collapsible rule heading.

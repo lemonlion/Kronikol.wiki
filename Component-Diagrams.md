@@ -664,7 +664,7 @@ public record ComponentRelationship(
 public record ComponentDiagramOptions
 {
     public string FileName { get; set; } = "ComponentDiagram";
-    public bool EmbedInFeaturesReport { get; set; } = true;
+    public bool EmbedInTestRunReport { get; set; } = true;
     public string Title { get; set; } = "Component Diagram";
     public string? PlantUmlTheme { get; set; }
     public Func<string, bool>? ParticipantFilter { get; set; }

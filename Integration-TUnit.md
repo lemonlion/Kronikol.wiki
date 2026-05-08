@@ -47,7 +47,7 @@ Your `<ItemGroup>` should look like this:
 </PropertyGroup>
 
 <ItemGroup>
-    <PackageReference Include="TestTrackingDiagrams.TUnit" Version="2.0.78-beta" />
+    <PackageReference Include="TestTrackingDiagrams.TUnit" Version="2.31.0" />
     <PackageReference Include="TUnit" Version="1.33.0" />
     <PackageReference Include="coverlet.collector" Version="8.0.1">
         <PrivateAssets>all</PrivateAssets>

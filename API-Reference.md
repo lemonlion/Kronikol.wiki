@@ -75,7 +75,7 @@
 | `StringExtensions` | Extension methods; `ChunksUpTo(maxLength)` splits strings into chunks, `StringJoin(separator)` joins enumerables, `TrimEnd(suffix)` trims a specific suffix. |
 | `ComponentDiagramReportGenerator` | Static class; `GenerateComponentDiagramReport()` produces `.puml` and `.html` files from tracked logs. Returns `ComponentDiagramResult` with file paths and raw PlantUML. |
 | `ComponentRelationship` | Record: `Caller`, `Service`, `Protocol`, `Methods` (HashSet), `CallCount`, `TestCount`. Represents a unique directional relationship between two participants. |
-| `ComponentDiagramOptions` | Record: `FileName`, `EmbedInFeaturesReport`, `Title`, `PlantUmlTheme`, `ParticipantFilter`, `RelationshipLabelFormatter`. Configuration for component diagram generation. |
+| `ComponentDiagramOptions` | Record: `FileName`, `EmbedInTestRunReport`, `Title`, `PlantUmlTheme`, `ParticipantFilter`, `RelationshipLabelFormatter`. Configuration for component diagram generation. |
 | `CiEnvironment` | Enum: `None`, `GitHubActions`, `AzureDevOps`. Identifies the CI platform. |
 | `CiEnvironmentDetector` | Static class; `Detect()` returns the current `CiEnvironment` based on environment variables (`GITHUB_ACTIONS`, `TF_BUILD`). |
 | `CiSummaryGenerator` | Static class; `GenerateMarkdown(features, diagrams, startTime, endTime, maxDiagrams)` produces a failure-focused Markdown summary with embedded PlantUML image URLs. See [[CI Summary Integration]]. |

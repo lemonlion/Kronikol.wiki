@@ -24,7 +24,7 @@ new ReportConfigurationOptions
     PlantUmlTheme = "spacelab",
     PlantUmlImageFormat = PlantUmlImageFormat.Png,
     DiagramFormat = DiagramFormat.PlantUml,
-    PlantUmlRendering = PlantUmlRendering.Server, // Or BrowserJs, Local, or NodeJs — see wiki
+    PlantUmlRendering = PlantUmlRendering.BrowserJs, // Or Server, Local, or NodeJs — see wiki
     LocalDiagramRenderer = null,         // Set to IkvmPlantUmlRenderer.Render when using PlantUmlRendering.Local
     LocalDiagramImageDirectory = null,    // Set to e.g. "Reports/images" when using local file-based rendering
     WriteCiSummary = false,              // Set to true to write CI summary — see CI Summary Integration wiki page
@@ -38,7 +38,7 @@ new ReportConfigurationOptions
     InternalFlowActivitySources = null,
     InternalFlowNoDataBehavior = InternalFlowNoDataBehavior.HideLink,
     InternalFlowHasDataBehavior = InternalFlowHasDataBehavior.ShowLinkOnHover,
-    InternalFlowShowFlameChart = false,
+    InternalFlowShowFlameChart = true,
     InternalFlowFlameChartPosition = InternalFlowFlameChartPosition.BehindWithToggle,
     InternalFlowContentStrategy = InternalFlowContentStrategy.Embedded,
     InternalFlowFragmentsFolderName = "spans",
@@ -50,7 +50,7 @@ new ReportConfigurationOptions
     CiArtifactName = "TestReports",       // Artifact name in CI system
     CiArtifactRetentionDays = 1,          // Artifact retention in days (GitHub Actions only)
     SpecificationsShowStepNumbers = true, // Show hierarchical step numbers (1., 2., 2.1.) in Specifications
-    FeaturesReportShowStepNumbers = false, // Show step numbers in TestRunReport (default off)
+    TestRunReportShowStepNumbers = false, // Show step numbers in TestRunReport (default off)
     CustomCss = null,                     // Extra CSS injected after the default stylesheet
     CustomFaviconBase64 = null,           // Base64 data URI for a custom favicon
     CustomLogoHtml = null,                // Raw HTML injected before the report title (e.g. <img>)
@@ -59,7 +59,14 @@ new ReportConfigurationOptions
     GroupParameterizedTests = true,        // Group parameterized tests into tables
     MaxParameterColumns = 10,             // Max columns before falling back to list view
     TitleizeParameterNames = true,        // Titleize parameter names in column headers (e.g. "region" → "Region")
-    GraphQlBodyFormat = GraphQlBodyFormat.FormattedWithMetadata // Default: auto-format GraphQL queries — see Content Formatting
+    GraphQlBodyFormat = GraphQlBodyFormat.FormattedWithMetadata, // Default: auto-format GraphQL queries — see Content Formatting
+    GenerateSpecificationsReport = true,  // Set to false to skip HTML specifications
+    GenerateTestRunReport = true,         // Set to false to skip HTML test run report
+    GenerateSpecificationsData = true,    // Set to false to skip YAML/JSON/XML specifications data
+    GenerateTestRunReportData = true,     // Set to false to skip test run report data file
+    GenerateTestRunReportSchema = true,   // Set to false to skip schema file
+    SetupHighlightColor = "#F6F6F6",     // Background colour for setup partition
+    ExpectedTestCount = null              // Guard against partial test runs overwriting specs
 }
 ```
 
@@ -103,10 +110,10 @@ The `SpecificationsDataFormat` controls the format of the machine-readable speci
 | `PlantUmlTheme` | `string?` | `null` | Name of a [PlantUML theme](https://plantuml.com/theme) to apply to all generated diagrams. When set, a `!theme <name>` directive is injected after `@startuml`. Browse available themes at the [PlantUML Theme Gallery](https://the-lum.github.io/puml-themes-gallery/). See [[Diagram Customisation#PlantUML Themes]]. |
 | `PlantUmlImageFormat` | `PlantUmlImageFormat` | `Png` | Image format for rendered diagrams. `Png` (default) produces raster images; `Svg` produces scalable vector images. `Base64Png` and `Base64Svg` embed images inline as data URIs (requires `LocalDiagramRenderer`). Controls the URL path segment (`/png/` or `/svg/`) when using a remote server. See [[PlantUML Server Configuration]] and [[Integration PlantUML IKVM]]. |
 | `DiagramFormat` | `DiagramFormat` | `PlantUml` | Output format for sequence diagrams. |
-| `PlantUmlRendering` | `PlantUmlRendering` | `Server` | How PlantUML diagrams are rendered. `Server` (default) uses a remote PlantUML server. `BrowserJs` renders client-side in the browser via the PlantUML TeaVM JS engine. `Local` renders in-process via IKVM (requires `LocalDiagramRenderer`). `NodeJs` renders locally via Node.js — see [[CI Summary Integration#nodejs-rendering]]. See [[PlantUML Browser Rendering]] and [[Integration PlantUML IKVM]]. |
+| `PlantUmlRendering` | `PlantUmlRendering` | `BrowserJs` | How PlantUML diagrams are rendered. `BrowserJs` (default) renders client-side in the browser via the PlantUML TeaVM JS engine. `Server` uses a remote PlantUML server. `Local` renders in-process via IKVM (requires `LocalDiagramRenderer`). `NodeJs` renders locally via Node.js — see [[CI Summary Integration#nodejs-rendering]]. See [[PlantUML Browser Rendering]] and [[Integration PlantUML IKVM]]. |
 | `LocalDiagramRenderer` | `Func<string, PlantUmlImageFormat, byte[]>?` | `null` | Function that renders PlantUML text to image bytes locally. Required when `PlantUmlRendering` is `Local`. Use `IkvmPlantUmlRenderer.Render` from the `TestTrackingDiagrams.PlantUml.Ikvm` package. See [[Integration PlantUML IKVM]]. |
 | `LocalDiagramImageDirectory` | `string?` | `null` | Directory where locally rendered image files are saved. Required when using `LocalDiagramRenderer` with `Png` or `Svg` format. Typically set to a subfolder like `Reports/images`. Not needed for `Base64Png`/`Base64Svg`. |
-| `GenerateComponentDiagram` | `bool` | `false` | When `true`, generates a C4-style component diagram aggregating all tracked interactions across the test suite. Produces `ComponentDiagram.puml` and `ComponentDiagram.html` files alongside existing reports. See [[Component Diagrams]]. |
+| `GenerateComponentDiagram` | `bool` | `true` | When `true`, generates a C4-style component diagram aggregating all tracked interactions across the test suite. Produces `ComponentDiagram.puml` and `ComponentDiagram.html` files alongside existing reports. See [[Component Diagrams]]. |
 | `ComponentDiagramOptions` | `ComponentDiagramOptions?` | `null` | Configuration for the component diagram: custom title, PlantUML theme, participant filter, relationship label formatter, and output file name. Only used when `GenerateComponentDiagram` is `true`. See [[Component Diagrams]]. |
 | `InlineSvgRendering` | `bool` | `false` | When `true`, embeds PlantUML SVG diagrams inline in the HTML instead of using `<img>` tags. Requires `PlantUmlImageFormat.Svg` for Server/Local rendering. Automatically enabled when `InternalFlowTracking` is `true`. See [[Inline SVG Rendering]]. |
 | `InternalFlowTracking` | `bool` | `true` | Master switch for internal flow popups. When `true`, clicking a sequence diagram arrow shows the internal SUT activity (OTel spans) that occurred during that segment. Forces `InlineSvgRendering = true` and `PlantUmlImageFormat.Svg` for Server/Local. Span capture is auto-started by `TestTrackingMessageHandler` — no extra packages needed for the standard case. See [[Internal Flow Tracking]]. |
@@ -117,7 +124,7 @@ The `SpecificationsDataFormat` controls the format of the machine-readable speci
 | `InternalFlowActivitySources` | `string[]?` | `null` | Activity source names to include when `InternalFlowSpanGranularity` is `Manual`. Ignored for other granularity settings. Also configurable on `TestTrackingMessageHandlerOptions` for capture-time filtering — see [[HTTP Tracking Setup#TestTrackingMessageHandlerOptions]]. |
 | `InternalFlowNoDataBehavior` | `InternalFlowNoDataBehavior` | `HideLink` | Behaviour when no spans exist for a segment. `HideLink` (default) removes the clickable link. `ShowMessage` shows a diagnostic message. `VisualDistinction` styles the arrow differently. |
 | `InternalFlowHasDataBehavior` | `InternalFlowHasDataBehavior` | `ShowLinkOnHover` | Behaviour when spans exist for a segment. `ShowLinkOnHover` (default) shows the clickable link only when hovering over the arrow. `ShowLink` always shows the link. |
-| `InternalFlowShowFlameChart` | `bool` | `false` | When `true`, adds a flame chart visualisation alongside the main content. |
+| `InternalFlowShowFlameChart` | `bool` | `true` | When `true`, adds a flame chart visualisation alongside the main content. |
 | `InternalFlowFlameChartPosition` | `InternalFlowFlameChartPosition` | `BehindWithToggle` | Where the flame chart appears. `Underneath` places it below the main content. `BehindWithToggle` shows a toggle button. |
 | `InternalFlowContentStrategy` | `InternalFlowContentStrategy` | `Embedded` | How segment data is stored. `Embedded` includes all data inline. `SeparateFragments` writes each segment to a separate file. |
 | `InternalFlowFragmentsFolderName` | `string` | `"spans"` | Folder name for fragment files when using `SeparateFragments` strategy. Relative to the reports folder. |
@@ -134,7 +141,7 @@ The `SpecificationsDataFormat` controls the format of the machine-readable speci
 | `MaxCiSummaryDiagrams` | `int` | `10` | Maximum number of sequence diagrams to include in the CI summary. When failing: caps the number of failed scenarios shown. When passing: caps the number of showcase diagrams. See [[CI Summary Integration]]. |
 | `FixedNameForReceivingService` | `string?` | `null` | When set, overrides the receiving service name in all diagram arrows. Useful when the target service name is dynamic or when you want a consistent name. Also configurable on `TestTrackingMessageHandlerOptions`. See [[HTTP Tracking Setup]]. |
 | `SpecificationsShowStepNumbers` | `bool` | `true` | When `true`, shows hierarchical step numbers (e.g. `1.`, `2.`, `2.1.`, `2.1.1.`) in the Specifications HTML report. |
-| `FeaturesReportShowStepNumbers` | `bool` | `false` | When `true`, shows hierarchical step numbers in the TestRunReport HTML report. |
+| `TestRunReportShowStepNumbers` | `bool` | `false` | When `true`, shows hierarchical step numbers in the TestRunReport HTML report. |
 | `CustomCss` | `string?` | `null` | Extra CSS injected in a separate `<style>` block after the default stylesheet. Allows customising report appearance without replacing the entire stylesheet. |
 | `CustomFaviconBase64` | `string?` | `null` | Base64-encoded data URI for a custom favicon. Set to e.g. `"data:image/png;base64,ABC123..."` to override the browser tab icon. |
 | `CustomLogoHtml` | `string?` | `null` | Raw HTML injected inside a `<div class="custom-logo">` before the report title `<h1>`. Useful for adding a company logo, e.g. `"<img src='data:image/png;base64,...' alt='Logo'>"`. |
@@ -143,3 +150,10 @@ The `SpecificationsDataFormat` controls the format of the machine-readable speci
 | `GroupParameterizedTests` | `bool` | `true` | When `true`, parameterized tests (e.g. `[Theory]`, `[TestCase]`, `Scenario Outline`) that share the same test method are grouped into a single collapsible entry with a parameter table. Each row shows the input parameters, status, and duration. Clicking a row switches the detail panel, sequence diagrams, and whole-test-flow visualisations. When `false`, parameterized tests render individually (except tests with a shared `OutlineId`, which are always grouped). Even single-instance parameterized tests (e.g. a single `[InlineData]`) are rendered in table format when they have parameters. See [[Generated Reports#Parameterized Test Grouping]]. |
 | `MaxParameterColumns` | `int` | `10` | Maximum number of parameter columns to display in the R1 (scalar columns) layout. When a parameterized group has more parameters than this limit, the table falls back to R0 (full display name) layout. This prevents excessively wide tables when test methods have many parameters. Only applies when `GroupParameterizedTests` is `true`. |
 | `TitleizeParameterNames` | `bool` | `true` | When `true`, parameter names in column headers are titleized (e.g. `region` → `Region`, `firstName` → `First Name`). When `false`, raw parameter names from the test framework are displayed as-is. |
+| `GenerateSpecificationsReport` | `bool` | `true` | When `false`, skips generating the HTML specifications report. |
+| `GenerateTestRunReport` | `bool` | `true` | When `false`, skips generating the HTML test run report. |
+| `GenerateSpecificationsData` | `bool` | `true` | When `false`, skips generating the specifications data file (YAML/JSON/XML). |
+| `GenerateTestRunReportData` | `bool` | `true` | When `false`, skips generating the test run report data file. |
+| `GenerateTestRunReportSchema` | `bool` | `true` | When `false`, skips generating the test run report schema file (`.schema.json` or `.schema.xsd`). |
+| `SetupHighlightColor` | `string` | `"#F6F6F6"` | Background colour for the setup partition when `SeparateSetup` and `HighlightSetup` are both `true`. |
+| `ExpectedTestCount` | `Func<int>?` | `null` | When set, report generation is skipped if the actual test count is less than the expected count. Guards against partial test runs overwriting complete specifications. |
