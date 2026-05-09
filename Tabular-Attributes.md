@@ -1,6 +1,6 @@
 # Tabular Attributes
 
-**Added in v2.32.0**
+**Added in v2.32.0** | **Auto-verify & TUnit support added in v2.33.0**
 
 Tabular attributes let you define data-driven tests with typed input and output rows directly on your test methods — no extra data classes, no CSV files, no ceremony. Column names are declared inline, rows are positionally aligned, and output verification is built in.
 
@@ -23,9 +23,10 @@ public class GreetingTests
         foreach (var person in inputs)
         {
             var result = Greet(person);
-            outputs.AddActual(result);
+            outputs.RecordActualResult(result);
         }
-        outputs.Verify();
+        // No explicit Verify() needed — auto-verified on disposal (xUnit v3 and TUnit)
+        // For other frameworks, call outputs.Verify() or use `using var outputs = ...`
     }
 
     private Greeting Greet(Person p) => new() { Message = $"Hello {p.Name}" };
@@ -50,7 +51,7 @@ public class Greeting
 3. **`[Inputs("Alice", 30)]`** defines one row of input data. Add as many as you need.
 4. **`[Outputs("Hello Alice")]`** defines the corresponding expected output row.
 5. **`TabularInputs<Person>`** is an `IReadOnlyList<Person>` — iterate with `foreach` to get per-row diagram delimiters.
-6. **`TabularOutputs<Greeting>`** collects actual results via `AddActual()` and verifies them against expected rows via `Verify()`.
+6. **`TabularOutputs<Greeting>`** collects actual results via `RecordActualResult()` and auto-verifies on disposal — no explicit `Verify()` needed on xUnit v3 and TUnit.
 
 ---
 
@@ -72,6 +73,7 @@ public class Greeting
 | xUnit v2 | `TestTrackingDiagrams.xUnit2` | `Xunit.Sdk.DataAttribute` |
 | NUnit 4 | `TestTrackingDiagrams.NUnit4` | `NUnitAttribute, ITestBuilder` |
 | MSTest | `TestTrackingDiagrams.MSTest` | `Attribute, ITestDataSource` |
+| TUnit | `TestTrackingDiagrams.TUnit` | `Attribute, IDataSourceAttribute` |
 
 All `[HeadIn]` attributes live in namespace **`TestTrackingDiagrams.TabularAttributes`**, so a single `using` covers everything.
 
@@ -96,14 +98,20 @@ foreach (var person in inputs)
 
 ### `TabularOutputs<T>`
 
-`IReadOnlyList<T>` containing expected output rows. After processing, call `AddActual()` for each actual result and then `Verify()` to compare.
+`IReadOnlyList<T>` containing expected output rows. Implements `IDisposable` — disposing auto-verifies if actuals were recorded and `Verify()` was not already called.
 
 ```csharp
 // Record actual output
-outputs.AddActual(result);
+outputs.RecordActualResult(result);
 
-// Verify all rows (position-based matching)
+// Option 1: Auto-verify on disposal (xUnit v3 and TUnit handle this automatically)
+// No explicit Verify() needed
+
+// Option 2: Explicit verify (required for xUnit v2, NUnit 4, MSTest)
 outputs.Verify(); // throws TabularVerificationException on mismatch
+
+// Option 3: Use `using` for auto-verify on any framework
+using var outputs = ...; // Dispose() triggers Verify()
 ```
 
 **Verification rules:**
@@ -166,6 +174,15 @@ public void My_test(TabularInputs<Person> inputs) { ... }
 public void My_test(TabularInputs<Person> inputs) { ... }
 ```
 
+### TUnit
+
+```csharp
+[Test]
+[HeadIn("Name", "Age")]
+[Inputs("Alice", 30)]
+public void My_test(TabularInputs<Person> inputs) { ... }
+```
+
 ---
 
 ## Step Tracking Integration
@@ -177,6 +194,41 @@ Track.That.Given("the test data", "inputs", inputs);
 ```
 
 This produces a table in the step parameters showing all rows and columns.
+
+---
+
+## Auto-Verify on Disposal
+
+`TabularOutputs<T>` implements `IDisposable`. When disposed, it automatically calls `Verify()` if:
+- At least one actual result was recorded via `RecordActualResult()`, **and**
+- `Verify()` was not already called explicitly.
+
+### Frameworks with automatic disposal
+
+| Framework | Mechanism | User action needed |
+|-----------|-----------|-------------------|
+| **xUnit v3** | `DisposalTracker` — xUnit3 disposes test data after the test | None |
+| **TUnit** | `TestBuilderContext.Events.OnDispose` — TUnit calls disposal hooks | None |
+
+### Frameworks requiring explicit verify
+
+| Framework | Recommended approach |
+|-----------|---------------------|
+| **xUnit v2** | Call `outputs.Verify()` explicitly |
+| **NUnit 4** | Call `outputs.Verify()` explicitly |
+| **MSTest** | Call `outputs.Verify()` explicitly |
+
+On any framework, you can also use `using` to trigger auto-verify:
+
+```csharp
+// Works on all frameworks
+using var outputs = tabularOutputs;
+foreach (var input in inputs)
+{
+    outputs.RecordActualResult(Process(input));
+}
+// Verify() called automatically when `using` scope ends
+```
 
 ---
 
