@@ -4,7 +4,7 @@
 
 ## Why Tabular Attributes Exist
 
-Component tests are valuable because they exercise your code through real HTTP endpoints, middleware, DI containers, and database layers — catching integration bugs that unit tests miss. But they're slow. A component test that boots a `WebApplicationFactory`, sends an HTTP request, and tears down might take 50-200ms per test case. When you have hundreds of simple validation scenarios (required fields, format rules, boundary values, status codes), that cost adds up fast.
+Component tests are valuable because they exercise your code through real HTTP endpoints, middleware, DI containers, and database layers — catching integration bugs that unit tests miss. But they're at least an order of magnitude slower than unit tests, even when ran in memory only. A component test that boots a `WebApplicationFactory`, sends an HTTP request, and tears down might take anywhere between 10-200ms per test case. When you have hundreds of simple validation scenarios (required fields, format rules, boundary values, status codes), that cost adds up fast.
 
 The traditional trade-off is to fall back to unit tests for high-volume validation scenarios — sacrificing the confidence of testing through your real stack just to keep test run times manageable. **Tabular attributes eliminate that trade-off.** They let you batch many test cases into a single test execution, paying the setup/teardown cost once while still exercising every scenario through your full component test stack.
 
