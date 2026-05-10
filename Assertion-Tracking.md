@@ -150,7 +150,7 @@ Instead of showing `response status code should be expected` in the diagram, the
 The weaver detects variable loads (both regular locals and async state machine fields) that occur after the `.Should()` call — these are the arguments to assertion methods like `.Be()`, `.BeInRange()`, etc. At runtime, the captured values are formatted using these rules:
 
 - `null` → `'null'`
-- Strings → displayed as-is (truncated at 50 characters)
+- Strings → displayed as-is (truncated at 100 characters)
 - Small scalar collections (≤10 items) → inline values, e.g. `'[ 1, 2, 3 ]'`, `'[ "Milk", "Sugar" ]'`, `'[ Monday, Friday ]'`
 - Large collections (>10 items) or collections with complex objects → `'[N items]'`
 - Empty collections → `'[0 items]'`
