@@ -4,7 +4,7 @@
 
 ## Why Tabular Attributes Exist
 
-Component tests are valuable because they exercise your code through real HTTP endpoints, middleware, DI containers, and database layers — catching integration bugs that unit tests miss. But they're at least an order of magnitude slower than unit tests, even when ran in memory only. Even when sharing a `WebApplicationFactory` across tests via a collection fixture, each individual test case still pays for HTTP request construction, middleware pipeline traversal, response parsing, and xUnit's per-test lifecycle overhead. That might only be 10-200ms per case, but when you have hundreds of simple validation scenarios (required fields, format rules, boundary values, status codes), that cost adds up fast.
+Component tests are valuable because they exercise your code through real HTTP endpoints, middleware, DI containers, and database layers — catching integration bugs that unit tests miss. But they're at least an order of magnitude slower than unit tests, even when ran in memory only. Even when sharing a `WebApplicationFactory` across tests via a collection fixture, each individual test case still pays for the test framework's per-test lifecycle overhead — constructor instantiation, dependency injection scope creation, fixture resolution, `IAsyncLifetime` setup/teardown, diagnostic message reporting, and result collection. That might only be 10-200ms per case, but when you have hundreds of simple validation scenarios (required fields, format rules, boundary values, status codes), that cost adds up fast.
 
 The traditional trade-off is to fall back to unit tests for high-volume validation scenarios — sacrificing the confidence of testing through your real stack just to keep test run times manageable. **Tabular attributes eliminate that trade-off.** They let you batch many test cases into a single test execution, paying the per-test lifecycle cost once while still exercising every scenario through your full component test stack.
 
@@ -13,9 +13,9 @@ The traditional trade-off is to fall back to unit tests for high-volume validati
 ```csharp
 // 20 test cases × ~30ms each = 600ms just for field validation (even with shared factory)
 [Theory]
-[InlineData("")]          // ← separate test lifecycle, HTTP pipeline, response parse
-[InlineData(null)]        // ← separate test lifecycle, HTTP pipeline, response parse
-[InlineData("x")]         // ← separate test lifecycle, HTTP pipeline, response parse
+[InlineData("")]          // ← separate test lifecycle: ctor, DI scope, setup, teardown
+[InlineData(null)]        // ← separate test lifecycle: ctor, DI scope, setup, teardown
+[InlineData("x")]         // ← separate test lifecycle: ctor, DI scope, setup, teardown
 // ... 17 more rows, each paying per-test overhead
 public async Task Create_user_rejects_invalid_email(string? email) { ... }
 ```
