@@ -107,6 +107,8 @@
   * [When to Use MessageTracker vs TestTrackingMessageHandler](Event-Annotations#when-to-use-messagetracker-vs-testtrackingemessagehandler)
 * [[Assertion Tracking]]
 * [[Step Tracking]]
+  * [Background Steps](Step-Tracking#background-steps)
+  * [File Attachments](Step-Tracking#file-attachments)
 * [[Tabular Attributes]]
 * [[Large Response and Diagram Handling]]
 * [[Diagnostics and Debugging]]

@@ -246,6 +246,82 @@ public void Setup_database() { /* ... */ }
 public void Seed_test_data() { /* ... */ }
 ```
 
+---
+
+## Background Steps
+
+**Added in v2.33.46**
+
+When multiple scenarios within the same feature (or the same [[Rule|Generated-Reports#rules]]) share a common prefix of steps, those steps are automatically extracted into a collapsible **Background** section in the report. This mirrors how Gherkin's `Background:` keyword works — the shared setup steps appear once in a dedicated section rather than being duplicated across every scenario.
+
+### How It Works
+
+The `BackgroundStepsDetector` runs after scenarios are mapped from each framework adapter (ReqNRoll, LightBDD, BDDfy, Step Tracking). It:
+
+1. Groups scenarios by their `Rule` property (scenarios outside any Rule form their own group).
+2. Within each group containing ≥ 2 scenarios, finds the longest common prefix of steps (matching by **keyword + text**).
+3. Extracts those steps into `Scenario.BackgroundSteps` and trims them from `Scenario.Steps`.
+
+If a group has only one scenario, or the scenarios share no common prefix, no background is extracted.
+
+### Report Rendering
+
+Background steps render as a **collapsed** `<details>` section (labelled "Background") above the "Steps" section in each scenario. Click to expand and see the shared setup steps.
+
+### Rule-Scoped Backgrounds
+
+Different Rules within the same feature can have **different** background steps. For example:
+
+- **Rule: Valid Orders** — scenarios share `Given the system is running` + `And the user is authenticated`
+- **Rule: Invalid Orders** — scenarios share `Given the system is running` only
+
+Each Rule's background is detected independently.
+
+### BDD Frameworks (ReqNRoll / Gherkin)
+
+If you use Gherkin `Background:` blocks in your `.feature` files, the background steps flow through to each scenario at the ReqNRoll level. The detector identifies them as a common prefix and extracts them into the Background section automatically — no additional configuration needed.
+
+---
+
+## File Attachments
+
+**Added in v2.33.48**
+
+You can attach files (screenshots, logs, trace files, etc.) to the current step or scenario. Attachments appear as download links in the report.
+
+### Track.Attachment()
+
+Call `Track.Attachment()` from within a step method or test body:
+
+```csharp
+[WhenStep]
+public void I_take_a_screenshot()
+{
+    var path = TakeScreenshot();
+    Track.Attachment(path, "Page Screenshot");
+}
+
+[ThenStep]
+public void I_save_the_response()
+{
+    File.WriteAllText("response.json", _responseBody);
+    Track.Attachment("response.json");  // name defaults to "response.json"
+}
+```
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `filePath` | `string` | Path to the file to attach. Stored as-is in `FileAttachment.RelativePath`. |
+| `name` | `string?` | Display name for the attachment link. Defaults to the file name extracted from `filePath`. |
+
+When called **inside** an active step, the attachment is associated with that step. When called **outside** any step (e.g. in test setup/teardown), it becomes a scenario-level attachment.
+
+### ReqNRoll Automatic Capture
+
+The `TestTrackingDiagrams.ReqNRoll.Core` package includes an `AttachmentCapturingPlugin` that automatically intercepts calls to `IReqnrollOutputHelper.AddAttachment(filePath)`. Any attachment added via the Reqnroll output helper is automatically captured by `Track.Attachment()` — no manual `Track.Attachment()` call needed.
+
+This plugin is registered automatically via `[assembly: RuntimePlugin]` and requires no configuration.
+
 The inner steps become sub-steps of the outer step in the report.
 
 ---

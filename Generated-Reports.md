@@ -171,11 +171,12 @@ Both HTML reports include:
 - **Step numbering** — Configurable hierarchical step numbers (e.g. `1.`, `2.`, `2.1.`) via `SpecificationsShowStepNumbers` and `TestRunReportShowStepNumbers`.
 - **Custom branding** — Inject custom CSS, favicon, and logo HTML via `ReportConfigurationOptions`.
 - **DocString rendering** — Steps with a `DocString` property render a `<pre>` code block below the step text. When a `DocStringMediaType` is specified (e.g. `json`, `xml`), it is used for syntax highlighting.
-- **Rules grouping** — Scenarios with a `Rule` property are grouped under a collapsible rule heading.
+- **Rules grouping** — Scenarios with a `Rule` property are grouped under a collapsible rule heading. Background step detection is scoped per-rule when rules are present.
 - **Examples / Scenario Outline tables** — Scenarios sharing an `OutlineId` are rendered as examples tables with parameter columns and per-row status icons.
 - **Failure clustering** — Failed scenarios are automatically grouped by similar error messages and stack traces. When multiple scenarios fail with the same root cause, the report collapses them under a single cluster heading, making it easier to identify systemic failures.
 - **Expected/Actual diff rendering** — When a failed scenario's error message contains "Expected: X" / "Actual: Y" patterns (common in assertion libraries), the report automatically parses these and renders an inline visual diff highlighting the differences.
-- **File attachments** — Steps can include `FileAttachment` entries (name + relative path) that are rendered as downloadable links in the report. This is supported by LightBDD's step attachment API.
+- **Background steps** — When multiple scenarios in a feature (or Rule) share the same leading steps, those steps are automatically detected and rendered in a collapsible "Background" section above the scenario steps. This avoids repetition and mirrors the Gherkin `Background` keyword. See [[Step Tracking#Background Steps]].
+- **File attachments** — Steps can include `FileAttachment` entries (name + relative path) that are rendered as downloadable links in the report. Attachments can be added via `Track.Attachment()` (any framework), LightBDD's step attachment API, or ReqNRoll's `IReqnrollOutputHelper.AddAttachment()`. See [[Step Tracking#File Attachments]].
 - **Step comments** — Steps with a `Comments` property render comment text below the step. In LightBDD, comments are added via `StepExecution.Current.Comment()`. See [[Tags and Attributes#Step Comments]].
 
 ### Execution Result Statuses

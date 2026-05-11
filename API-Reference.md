@@ -50,10 +50,11 @@
 | `DataFormat` | Enum: `Json`, `Xml`, `Yaml`. Format for generated report data files (`Specifications.*`, `TestRunReport.*`). |
 | `CiMetadata` | Record: `Provider`, `BuildId`, `BuildNumber`, `Branch`, `CommitSha`, `PipelineName`, `PipelineUrl`, `RunUrl`. Embedded in reports when CI environment is detected. |
 | `Feature` | Record: `DisplayName`, `Endpoint?`, `Scenarios[]`. |
-| `Scenario` | Record: `Id`, `DisplayName`, `IsHappyPath`, `Result`, `ErrorMessage?`, `ErrorStackTrace?`. |
-| `ScenarioStep` | Record representing a test scenario step with `Keyword`, `Text`, `Status`, `Duration`, `TableText?`, `DocString?`, `DocStringMediaType?`, `Comments[]`, `Parameters[]`. |
+| `Scenario` | Record: `Id`, `DisplayName`, `IsHappyPath`, `Result`, `ErrorMessage?`, `ErrorStackTrace?`, `BackgroundSteps?`, `Rule?`. `BackgroundSteps` contains common prefix steps extracted by `BackgroundStepsDetector`. |
+| `ScenarioStep` | Record representing a test scenario step with `Keyword`, `Text`, `Status`, `Duration`, `TableText?`, `DocString?`, `DocStringMediaType?`, `Comments[]`, `Parameters[]`, `Attachments[]`. |
+| `BackgroundStepsDetector` | Static class; `DetectAndExtract(Scenario[])` groups scenarios by `Rule`, finds the longest common step prefix within each group, moves matched steps to `Scenario.BackgroundSteps`, and trims them from `Scenario.Steps`. No-op for single-scenario groups or groups with no common prefix. See [[Step Tracking#Background Steps]]. |
 | `StepParameter` | Record representing step parameters with `Name`, `Value`, `InlineValue?`, `TabularValue?`, `TreeValue?`. |
-| `FileAttachment` | Record: `Name`, `RelativePath`. Represents a file attachment associated with a test scenario for inclusion in reports. |
+| `FileAttachment` | Record: `Name`, `RelativePath`. Represents a file attachment associated with a test step or scenario for inclusion in reports. Created via `Track.Attachment()` or framework-specific attachment APIs. See [[Step Tracking#File Attachments]]. |
 | `WholeTestFlowVisualization` | Enum: `None`, `FlameChart`, `ActivityDiagram`, `Both`. Controls whole-test-flow visualization in the HTML report. |
 | `InternalFlowHasDataBehavior` | Enum: `ShowLinkOnHover`, `ShowLink`. Controls how internal flow links appear on diagram arrows when span data exists. |
 | `StringCasing` | Static class; string casing conversions (`Titleize`, `Camelize`, `Underscore`, `Dasherize`). Ported from Humanizer for zero-dependency usage. |
@@ -85,6 +86,7 @@
 | `RequestResponseMetaType` | Enum: `Default`, `Event`. Logs with `Event` meta type receive special styling in diagrams (light-blue background, rounded corners). |
 | `TestTrackingHttpHeaders` | Constants for tracking HTTP headers (`test-tracking-ignore`, `test-tracking-current-test-name`, etc.). |
 | `TrackingProxy<T>` | `DispatchProxy`-based generic wrapper; `Create(target, options)` wraps any interface for diagram tracking. Handles sync/async/void methods, serialises arguments and return values, supports `ActivitySource` spans, and logs via `Immediate` or `Deferred` mode. See [[Integration DispatchProxy Extension]]. |
+| `Track.Attachment()` | Static method; `Attachment(filePath, name?)` attaches a file to the current step (via `StepCollector`) or to the scenario when no step is active. Name defaults to the file name from `filePath`. Attachments render as `<a class="step-attachment">` links in the report. See [[Step Tracking#File Attachments]]. |
 | `TrackingProxyOptions` | Record: `ServiceName` (required), `CallerName`, `ActivitySourceName?`, `UriScheme`, `SerializerOptions?`, `LogMode`, `CurrentTestInfoFetcher?`. Configuration for `TrackingProxy<T>`. |
 | `TrackingLogMode` | Enum: `Immediate`, `Deferred`. Controls whether proxy logs are emitted immediately or queued for later flush. |
 | `TrackingSafeSerializer` | Static class; `Serialize(value, options?)` safely serialises objects for diagram content. Handles circular references, `CancellationToken` filtering, mock proxy detection, `Task` unwrapping, and configurable max depth with `ToString()` fallback. |
@@ -130,6 +132,8 @@ Each integration package provides the same set of framework-specific types:
 | `ReqNRollScenarioInfo` / `ReqNRollStepInfo` | Records for Gherkin scenario and step metadata. |
 | `ReqNRollConstants` | Constants for context keys and tag conventions. |
 | `ReqNRollReportEnhancer` | Post-processes ReqNRoll's native HTML report to inject sequence diagram attachments linked to each scenario's last step. Registered automatically by `ReqNRollReportGenerator`. |
+| `AttachmentCapturingOutputHelper` | Decorator for `IReqnrollOutputHelper`. Intercepts `AddAttachment(filePath)` and routes it through `Track.Attachment()` so Reqnroll attachments automatically appear in TTD reports. |
+| `AttachmentCapturingPlugin` | `IRuntimePlugin` that registers `AttachmentCapturingOutputHelper` at test thread initialization. Activated automatically via `[assembly: RuntimePlugin]` — no configuration needed. |
 
 ## CosmosDB Extension (`TestTrackingDiagrams.Extensions.CosmosDB`)
 
