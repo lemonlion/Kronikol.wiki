@@ -311,10 +311,22 @@ public void I_save_the_response()
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| `filePath` | `string` | Path to the file to attach. Stored as-is in `FileAttachment.RelativePath`. |
+| `filePath` | `string` | Path to the file to attach (absolute or relative). During report generation, the file is automatically copied into the `Reports/attachments/` folder and the link is rewritten to a relative URL. |
 | `name` | `string?` | Display name for the attachment link. Defaults to the file name extracted from `filePath`. |
 
 When called **inside** an active step, the attachment is associated with that step. When called **outside** any step (e.g. in test setup/teardown), it becomes a scenario-level attachment.
+
+### Automatic File Copying
+
+During report generation (`CreateStandardReportsWithDiagrams`), all attachment source files are automatically copied into `Reports/attachments/` and their `href` values are rewritten to relative paths (e.g. `attachments/openapi.json`). This ensures attachment links work when reports are:
+
+- Uploaded to **GitHub Pages**
+- Published as **CI artifacts**
+- Viewed from any location without the original source files
+
+Files that don't exist on disk are left unchanged. Paths already pointing to `attachments/` are not processed (to avoid double-copying from frameworks like LightBDD that manage their own attachment copies).
+
+Duplicate file names from different source paths are automatically deduplicated (e.g. `report.txt`, `report_2.txt`).
 
 ### ReqNRoll Automatic Capture
 
