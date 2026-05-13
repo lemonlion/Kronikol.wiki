@@ -44,11 +44,12 @@ using (TestIdentityScope.Begin(testName, testId))
 |----------|--------|----------------|
 | 1 | HTTP request headers (`IHttpContextAccessor`) | Code running inside the SUT's request pipeline (e.g. `WebApplicationFactory` scenarios) |
 | 2 | `CurrentTestInfoFetcher` delegate | Code running on the test thread where the framework's `TestContext` is accessible |
-| 3 | `TestIdentityScope.Current` | Code wrapped in `TestIdentityScope.Begin(...)` — propagates via `AsyncLocal` |
-| 4 | `TestIdentityScope.GlobalFallback` | Pre-existing background threads (Change Feed Processor, Hangfire, hosted services) |
-| 5 | Returns `null` | Operation is silently not logged |
+| 3 | `TestIdentityScope.Current` | Code wrapped in `TestIdentityScope.Begin(...)` or set via `SetFromMessage()` — propagates via `AsyncLocal` |
+| 4 | Message headers (`ttd-test-name` / `ttd-test-id`) | Consumer/subscriber receives a message produced during a tracked test (v2.34.0+) |
+| 5 | `TestIdentityScope.GlobalFallback` | Pre-existing background threads (Change Feed Processor, Hangfire, hosted services) |
+| 6 | Returns `null` | Operation is silently not logged |
 
-> **v2.28.22+:** Priority 2 (`CurrentTestInfoFetcher`) now **throws** `InvalidOperationException` when invoked outside a test context. The resolver catches this and falls through to priorities 3–4. See [[Tracking Custom Dependencies#Test Context Availability]] for details.
+> **v2.28.22+:** Priority 2 (`CurrentTestInfoFetcher`) now **throws** `InvalidOperationException` when invoked outside a test context. The resolver catches this and falls through to priorities 3–6. See [[Tracking Custom Dependencies#Test Context Availability]] for details.
 
 ### Scenario Resolution Reference
 
@@ -57,10 +58,66 @@ using (TestIdentityScope.Begin(testName, testId))
 | HTTP request inside `WebApplicationFactory` | Priority 1 | `TestTrackingMessageHandler` propagates test identity as HTTP headers |
 | Test method body (direct call) | Priority 2 | Framework `TestContext` is available on the test thread |
 | `Task.Run` / background thread wrapped in `TestIdentityScope.Begin` | Priority 3 | `AsyncLocal` propagates to async continuations |
-| Change Feed Processor / hosted service with `SetGlobalFallback` | Priority 4 | Pre-existing thread reads the static fallback |
-| Background thread with nothing configured | Priority 5 | Returns null — operation not tracked |
+| Kafka/ServiceBus/EventHubs/PubSub consumer processing a tracked message | Priority 4 | Message headers carry test identity from producer to consumer |
+| Change Feed Processor / hosted service with `SetGlobalFallback` | Priority 5 | Pre-existing thread reads the static fallback |
+| Background thread with nothing configured | Priority 6 | Returns null — operation not tracked |
 
 See [[Tracking Custom Dependencies#Tracking Background Processing with TestIdentityScope (v2.28.5+)]] for full details and examples.
+
+---
+
+## Solution 1b: Automatic Message Header Propagation (v2.34.0+)
+
+For event-driven architectures where an ASP.NET application listens to messages (Kafka, Service Bus, Event Hubs, Google Pub/Sub, MassTransit), test identity is **automatically propagated through message headers** — no manual `TestIdentityScope.Begin()` or `GlobalFallback` needed.
+
+When a tracked producer sends a message during a test, the `ttd-test-name` and `ttd-test-id` headers are injected into the message metadata. When a tracked consumer receives that message, the headers are extracted and established as the ambient `TestIdentityScope` via `SetFromMessage()`.
+
+### How It Works
+
+```
+Test Thread                    Producer                         Consumer (Background Thread)
+    │                              │                                │
+    │── Produce("order-created") ──│                                │
+    │   [headers injected:         │                                │
+    │    ttd-test-name + id]       │                                │
+    │                              │── Message on topic ───────────>│
+    │                              │                                │── Headers extracted
+    │                              │                                │── TestIdentityScope.SetFromMessage()
+    │                              │                                │── All tracking resolves to test
+```
+
+### Supported Extensions
+
+| Extension | Producer Injects | Consumer Extracts | Header Location |
+|-----------|-----------------|-------------------|-----------------|
+| Kafka | `TrackingKafkaProducer` | `TrackingKafkaConsumer` | `message.Headers` (byte[]) |
+| Service Bus | `TrackingServiceBusSender` | `TrackingServiceBusReceiver` | `message.ApplicationProperties` |
+| Event Hubs | `TrackingEventHubProducerClient` | `TrackingEventHubConsumerClient` | `eventData.Properties` |
+| Google Pub/Sub | `TrackingPublisherClient` | `TrackingSubscriberClient` | `message.Attributes` |
+| MassTransit | `TrackingSendObserver` / `TrackingPublishObserver` | `TrackingConsumeObserver` | Transport headers |
+
+### Configuration
+
+Propagation is **enabled by default**. To disable it (e.g. for performance-sensitive benchmarks):
+
+```csharp
+var options = new KafkaTrackingOptions
+{
+    PropagateTestIdentity = false,  // Disable header injection/extraction
+    // ...
+};
+```
+
+All messaging extension option classes expose the same `PropagateTestIdentity` property.
+
+### When to Use This vs Other Solutions
+
+| Scenario | Recommended Solution |
+|----------|---------------------|
+| Event-driven app consuming Kafka/ServiceBus/EventHubs/PubSub | **Automatic propagation** (v2.34.0+) — zero config needed |
+| Background processing triggered by HTTP request | **HTTP headers** (Priority 1) — already works via `WebApplicationFactory` |
+| `Task.Run` / manual thread dispatch | **`TestIdentityScope.Begin()`** — wraps the dispatch point |
+| Pre-existing hosted service threads | **`GlobalFallback`** — for threads started before the test |
 
 ---
 

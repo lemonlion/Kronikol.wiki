@@ -158,6 +158,7 @@ This overload is preserved for backward compatibility and uses the same `Decorat
 | `ActionVerbosity` | `ServiceBusTrackingVerbosity?` | `null` | Verbosity override for the Action phase. See [[Phase-Aware Tracking]] |
 | `TrackDuringSetup` | `bool` | `true` | When `false`, tracking is suppressed during Setup. See [[Phase-Aware Tracking]] |
 | `TrackDuringAction` | `bool` | `true` | When `false`, tracking is suppressed during Action. See [[Phase-Aware Tracking]] |
+| `PropagateTestIdentity` | `bool` | `true` | When `true`, senders inject `ttd-test-name` / `ttd-test-id` into `ApplicationProperties` and receivers extract them to establish `TestIdentityScope`. See [[Background Thread Correlation#Solution 1b: Automatic Message Header Propagation (v2.34.0+)]] |
 
 ---
 
@@ -205,3 +206,27 @@ Untracked (pass-through): `CloseAsync`
 ## Invocation Tracking & Diagnostics
 
 `ServiceBusTracker` implements `ITrackingComponent` and auto-registers with `TrackingComponentRegistry` on construction. If the tracker is registered but never processes any operations, a passive warning appears in the console output and (when `DiagnosticMode=true`) in the HTML diagnostic report. This never throws or fails tests — see [Diagnostics and Debugging](Diagnostics-and-Debugging) for details.
+
+---
+
+## Test Identity Propagation (v2.34.0+)
+
+When your application processes Service Bus messages on background threads (e.g. inside a `ServiceBusProcessor` or hosted service), the test framework's `TestContext` is unavailable. The extension solves this automatically via **ApplicationProperties propagation**.
+
+### How It Works
+
+1. **Sender side:** `TrackingServiceBusSender` injects `ttd-test-name` and `ttd-test-id` into each message's `ApplicationProperties` before sending.
+2. **Receiver side:** `TrackingServiceBusReceiver` reads these properties from each received message and calls `TestIdentityScope.SetFromMessage()`.
+3. **All subsequent tracking** within the message handler resolves to the originating test.
+
+### Disabling Propagation
+
+```csharp
+var options = new ServiceBusTrackingOptions
+{
+    PropagateTestIdentity = false,
+    // ...
+};
+```
+
+See [[Background Thread Correlation#Solution 1b: Automatic Message Header Propagation (v2.34.0+)]] for the full architecture overview.

@@ -208,6 +208,7 @@ services.AddSingleton<IProducer<string, string>>(sp =>
 | `ActionVerbosity` | `KafkaTrackingVerbosity?` | `null` | Verbosity override for the Action phase. See [[Phase-Aware Tracking]] |
 | `TrackDuringSetup` | `bool` | `true` | When `false`, tracking is suppressed during Setup. See [[Phase-Aware Tracking]] |
 | `TrackDuringAction` | `bool` | `true` | When `false`, tracking is suppressed during Action. See [[Phase-Aware Tracking]] |
+| `PropagateTestIdentity` | `bool` | `true` | When `true`, producers inject `ttd-test-name` / `ttd-test-id` headers and consumers extract them to establish `TestIdentityScope`. See [[Background Thread Correlation#Solution 1b: Automatic Message Header Propagation (v2.34.0+)]] |
 
 ### Selective Tracking
 
@@ -541,3 +542,60 @@ The consumer automatically skips logging for:
 `KafkaTracker` implements `ITrackingComponent` and auto-registers with `TrackingComponentRegistry` on construction. At report generation time, unused components are automatically detected and surfaced as console warnings and in the diagnostic report (when `DiagnosticMode=true`). This never throws or fails tests.
 
 See [[Diagnostics and Debugging]] for full details on the `TrackingComponentRegistry` API.
+
+---
+
+## Test Identity Propagation (v2.34.0+)
+
+When your application consumes Kafka messages on background threads (e.g. inside a `BackgroundService`), the test framework's `TestContext` is unavailable — making it impossible to determine which test triggered the message. The Kafka extension solves this automatically via **message header propagation**.
+
+### How It Works
+
+1. **Producer side:** `TrackingKafkaProducer` injects two headers into every outgoing message:
+   - `ttd-test-name` — the human-readable test name
+   - `ttd-test-id` — the unique test identifier
+
+2. **Consumer side:** `TrackingKafkaConsumer` reads these headers from each consumed message and calls `TestIdentityScope.SetFromMessage()`, establishing the test identity on the consumer's thread via `AsyncLocal`.
+
+3. **All subsequent tracking** (HTTP calls, database operations, further message produces) within that consumer's processing scope will correctly resolve to the originating test.
+
+### Example
+
+```csharp
+// Test produces a message (headers injected automatically):
+await producer.ProduceAsync("orders-topic", new Message<string, string>
+{
+    Key = "order-123",
+    Value = "{\"amount\": 99}"
+});
+
+// Application's BackgroundService consumes the message:
+// → Headers extracted → TestIdentityScope established
+// → Any HTTP/DB/messaging tracking inside the handler resolves to this test
+var result = consumer.Consume(cancellationToken);
+// TestIdentityScope.Current is now set from the message headers
+await ProcessOrder(result.Message.Value);
+```
+
+### Disabling Propagation
+
+```csharp
+var options = new KafkaTrackingOptions
+{
+    PropagateTestIdentity = false,  // Headers not injected or extracted
+    // ...
+};
+```
+
+### Header Format
+
+Headers are stored as UTF-8 byte arrays in Confluent.Kafka's `Headers` collection:
+
+| Header Key | Value |
+|---|---|
+| `ttd-test-name` | UTF-8 bytes of the test name |
+| `ttd-test-id` | UTF-8 bytes of the test ID |
+
+These headers are lightweight (typically <200 bytes combined) and have negligible impact on message size.
+
+See [[Background Thread Correlation#Solution 1b: Automatic Message Header Propagation (v2.34.0+)]] for the full architecture overview.

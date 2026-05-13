@@ -168,6 +168,7 @@ services.AddMassTransit(cfg =>
 | `ActionVerbosity` | `MassTransitTrackingVerbosity?` | `null` | Verbosity override for the Action phase. See [[Phase-Aware Tracking]] |
 | `TrackDuringSetup` | `bool` | `true` | When `false`, tracking is suppressed during Setup. See [[Phase-Aware Tracking]] |
 | `TrackDuringAction` | `bool` | `true` | When `false`, tracking is suppressed during Action. See [[Phase-Aware Tracking]] |
+| `PropagateTestIdentity` | `bool` | `true` | When `true`, send/publish observers inject `ttd-test-name` / `ttd-test-id` into transport headers and consume observers extract them to establish `TestIdentityScope`. See [[Background Thread Correlation#Solution 1b: Automatic Message Header Propagation (v2.34.0+)]] |
 
 ### Selective Tracking
 
@@ -201,3 +202,27 @@ This means a publish followed by a consume will show the correct bidirectional f
 `MassTransitTracker` implements `ITrackingComponent` and auto-registers with `TrackingComponentRegistry` on construction. At report generation time, unused components are automatically detected and surfaced as console warnings and in the diagnostic report (when `DiagnosticMode=true`). This never throws or fails tests.
 
 See [[Diagnostics and Debugging]] for full details on the `TrackingComponentRegistry` API.
+
+---
+
+## Test Identity Propagation (v2.34.0+)
+
+When your application consumes MassTransit messages on background threads, the test framework's `TestContext` is unavailable. The extension solves this automatically via **transport header propagation**.
+
+### How It Works
+
+1. **Send/Publish side:** `TrackingSendObserver` and `TrackingPublishObserver` inject `ttd-test-name` and `ttd-test-id` into transport headers via `context.Headers.Set()` in `PreSend`/`PrePublish`.
+2. **Consume side:** `TrackingConsumeObserver` reads these headers via `context.Headers.Get<string>()` in `PreConsume` and calls `TestIdentityScope.SetFromMessage()`.
+3. **All subsequent tracking** within the consumer resolves to the originating test.
+
+### Disabling Propagation
+
+```csharp
+var options = new MassTransitTrackingOptions
+{
+    PropagateTestIdentity = false,
+    // ...
+};
+```
+
+See [[Background Thread Correlation#Solution 1b: Automatic Message Header Propagation (v2.34.0+)]] for the full architecture overview.

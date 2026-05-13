@@ -149,6 +149,7 @@ new EventHubsTrackingOptions
 | `ActionVerbosity` | `EventHubsTrackingVerbosity?` | `null` | Verbosity override for the Action phase. See [[Phase-Aware Tracking]] |
 | `TrackDuringSetup` | `bool` | `true` | When `false`, tracking is suppressed during Setup. See [[Phase-Aware Tracking]] |
 | `TrackDuringAction` | `bool` | `true` | When `false`, tracking is suppressed during Action. See [[Phase-Aware Tracking]] |
+| `PropagateTestIdentity` | `bool` | `true` | When `true`, producers inject `ttd-test-name` / `ttd-test-id` into `EventData.Properties` and consumers extract them to establish `TestIdentityScope`. See [[Background Thread Correlation#Solution 1b: Automatic Message Header Propagation (v2.34.0+)]] |
 
 ## ITrackingComponent
 
@@ -164,6 +165,30 @@ new EventHubsTrackingOptions
 eventhubs:///telemetry          (hub-level operations)
 eventhubs:///telemetry/2        (partition-specific operations)
 ```
+
+---
+
+## Test Identity Propagation (v2.34.0+)
+
+When your application processes Event Hubs events on background threads (e.g. inside an `EventProcessorClient`), the test framework's `TestContext` is unavailable. The extension solves this automatically via **EventData.Properties propagation**.
+
+### How It Works
+
+1. **Producer side:** `TrackingEventHubProducerClient` injects `ttd-test-name` and `ttd-test-id` into each event's `Properties` dictionary before sending.
+2. **Consumer side:** `TrackingEventHubConsumerClient` reads these properties from each received event and calls `TestIdentityScope.SetFromMessage()`.
+3. **All subsequent tracking** within the event handler resolves to the originating test.
+
+### Disabling Propagation
+
+```csharp
+var options = new EventHubsTrackingOptions
+{
+    PropagateTestIdentity = false,
+    // ...
+};
+```
+
+See [[Background Thread Correlation#Solution 1b: Automatic Message Header Propagation (v2.34.0+)]] for the full architecture overview.
 
 ## See Also
 

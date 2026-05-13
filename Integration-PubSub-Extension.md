@@ -172,6 +172,7 @@ new PubSubTrackingOptions
 | `ActionVerbosity` | `PubSubTrackingVerbosity?` | `null` | Verbosity override for the Action phase. See [[Phase-Aware Tracking]] |
 | `TrackDuringSetup` | `bool` | `true` | When `false`, tracking is suppressed during Setup. See [[Phase-Aware Tracking]] |
 | `TrackDuringAction` | `bool` | `true` | When `false`, tracking is suppressed during Action. See [[Phase-Aware Tracking]] |
+| `PropagateTestIdentity` | `bool` | `true` | When `true`, publishers inject `ttd-test-name` / `ttd-test-id` into `PubsubMessage.Attributes` and subscribers extract them to establish `TestIdentityScope`. See [[Background Thread Correlation#Solution 1b: Automatic Message Header Propagation (v2.34.0+)]] |
 
 ## ITrackingComponent
 
@@ -180,6 +181,30 @@ new PubSubTrackingOptions
 - `ComponentName`: `"PubSubTracker ({ServiceName})"`
 - `WasInvoked`: `true` after first operation
 - `InvocationCount`: Total operations logged
+
+---
+
+## Test Identity Propagation (v2.34.0+)
+
+When your application processes Pub/Sub messages on background threads (e.g. inside a pull subscriber or push endpoint), the test framework's `TestContext` is unavailable. The extension solves this automatically via **message attribute propagation**.
+
+### How It Works
+
+1. **Publisher side:** `TrackingPublisherClient` injects `ttd-test-name` and `ttd-test-id` into each message's `Attributes` dictionary before publishing.
+2. **Subscriber side:** `TrackingSubscriberClient` reads these attributes from each received message and calls `TestIdentityScope.SetFromMessage()`.
+3. **All subsequent tracking** within the message handler resolves to the originating test.
+
+### Disabling Propagation
+
+```csharp
+var options = new PubSubTrackingOptions
+{
+    PropagateTestIdentity = false,
+    // ...
+};
+```
+
+See [[Background Thread Correlation#Solution 1b: Automatic Message Header Propagation (v2.34.0+)]] for the full architecture overview.
 
 ## See Also
 
