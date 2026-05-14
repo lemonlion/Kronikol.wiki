@@ -225,6 +225,8 @@ The report shows:
 
 This requires both `TestTrackingDiagrams.StepTracking` and `TestTrackingDiagrams.AssertionTracking` packages to be installed.
 
+> **Other adapters**: Assertion sub-steps also work inside **ReqNRoll** step definitions (v2.33.22+), **LightBDD** steps (v2.33.39+), and **BDDfy** steps (v2.33.23+) — any framework that brackets steps with `StepCollector.StartStep/CompleteStep`.
+
 ---
 
 ## Nested Steps
@@ -250,9 +252,11 @@ public void Seed_test_data() { /* ... */ }
 
 ## Background Steps
 
-**Added in v2.33.46**
+**Added in v2.33.46 | Restricted to ReqNRoll in v2.33.71**
 
-When multiple scenarios within the same feature (or the same [[Rule|Generated-Reports#rules]]) share a common prefix of steps, those steps are automatically extracted into a collapsible **Background** section in the report. This mirrors how Gherkin's `Background:` keyword works — the shared setup steps appear once in a dedicated section rather than being duplicated across every scenario.
+When multiple ReqNRoll scenarios within the same feature (or the same [[Rule|Generated-Reports#rules]]) share a common prefix of steps, those steps are automatically extracted into a collapsible **Background** section in the report. This mirrors how Gherkin's `Background:` keyword works — the shared setup steps appear once in a dedicated section rather than being duplicated across every scenario.
+
+> **Note**: Background step detection only applies to ReqNRoll scenarios (v2.33.71+). Other frameworks (xUnit, TUnit, NUnit, LightBDD, BDDfy) do not use this feature.
 
 ### How It Works
 
@@ -338,6 +342,85 @@ The inner steps become sub-steps of the outer step in the report.
 
 ---
 
+## Conditional Step Bypass (SkipIf)
+
+**Added in v2.34.3**
+
+You can conditionally bypass a step at runtime based on a boolean property or field on the test class. When the condition is `true`, the step body is not executed — instead, the step is recorded as **Bypassed** with an optional reason.
+
+### Usage
+
+```csharp
+public class PaymentTests : TestBase
+{
+    // Property evaluated at runtime to decide whether to skip
+    protected bool PaymentGatewayUnavailable => !_gateway.IsHealthy;
+
+    [WhenStep(SkipIf = nameof(PaymentGatewayUnavailable), SkipReason = "Gateway down")]
+    private async Task WhenPaymentIsSubmitted()
+    {
+        // This body is NOT executed when PaymentGatewayUnavailable == true
+        await _client.PostAsync("/payments", _paymentRequest);
+    }
+}
+```
+
+### Properties
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `SkipIf` | `string` | Name of a `bool` property or field on the test class (or its base classes). Use `nameof()` for compile-time safety. |
+| `SkipReason` | `string?` | Optional human-readable reason displayed in reports and diagrams when the step is bypassed. |
+
+### Supported Member Types
+
+- **Instance properties** with a getter returning `bool`
+- **Static properties** with a getter returning `bool`
+- **Instance fields** of type `bool`
+- **Static fields** of type `bool`
+- **Base class members** — the weaver walks the inheritance chain to find the member
+
+### Behavior
+
+- When `SkipIf` evaluates to `true`: the step is recorded as `Bypassed` (not `Passed` or `Failed`), the method body does not execute, and async methods return `Task.CompletedTask`.
+- When `SkipIf` evaluates to `false`: the step executes normally as if `SkipIf` were not set.
+- When the named member does not exist or is not `bool`: a build warning is emitted and the step executes normally (no bypass logic injected).
+
+### Report Rendering
+
+Bypassed steps appear with a distinct status in the HTML report step list, and the `BypassReason` is displayed alongside the step text. In sequence diagrams, the step delimiter still appears (so the step's position in the flow is visible), but no HTTP calls or other tracked interactions are shown for it.
+
+### Examples
+
+**Feature flag pattern (base class):**
+
+```csharp
+public abstract class IntegrationTestBase
+{
+    protected bool ExternalServicesDisabled { get; set; }
+}
+
+public class OrderTests : IntegrationTestBase
+{
+    [WhenStep(SkipIf = nameof(ExternalServicesDisabled), SkipReason = "External services disabled in CI")]
+    public void Send_notification_email() { /* ... */ }
+}
+```
+
+**Static property for environment-wide skip:**
+
+```csharp
+public class Tests
+{
+    public static bool IsCI => Environment.GetEnvironmentVariable("CI") == "true";
+
+    [GivenStep(SkipIf = nameof(IsCI), SkipReason = "Skipped on CI")]
+    public void Warm_up_local_cache() { /* ... */ }
+}
+```
+
+---
+
 ## How It Works
 
 The `TestTrackingDiagrams.StepTracking` NuGet package contains:
@@ -364,12 +447,23 @@ The weaving is guarded against double-application via a sentinel module attribut
 ```csharp
 StepCollector.Options = new StepTrackingOptions
 {
-    PrependKeyword = true,         // Include keyword in step display text
-    InlineParameters = true,       // Show parameters inline with step text
-    WhenTriggersAction = true,     // Given/But → Setup phase, When/Then → Action phase
-    ShowStepDelimiters = true      // Inject step delimiter bars into sequence diagrams
+    PrependKeyword = true,                       // Include keyword in step display text
+    InlineParameters = true,                     // Show parameters inline with step text
+    WhenTriggersAction = true,                   // Given/But → Setup phase, When/Then → Action phase
+    ShowStepDelimiters = true,                   // Inject step delimiter bars into sequence diagrams
+    IncludeTrackedAssertionsInStepList = true,   // Track.That() assertions appear as sub-steps (v2.33.56)
+    InlineBackgroundSteps = false                // Show background steps inline instead of extracted (v2.33.71)
 };
 ```
+
+| Option | Default | Description |
+|--------|---------|-------------|
+| `PrependKeyword` | `true` | Include the keyword (Given/When/Then) in step display text |
+| `InlineParameters` | `true` | Show parameters inline with step text |
+| `WhenTriggersAction` | `true` | Step keywords trigger phase transitions (Given/But → Setup, When/Then → Action) |
+| `ShowStepDelimiters` | `true` | Inject step delimiter hnote bars into sequence diagrams at each top-level step |
+| `IncludeTrackedAssertionsInStepList` | `true` | When `false`, `Track.That()` assertions still appear in diagrams but are not added as sub-steps in the step list |
+| `InlineBackgroundSteps` | `false` | When `true`, background steps are shown inline within each scenario instead of being extracted into a separate Background section |
 
 ### Disabling Step Tracking
 
@@ -382,6 +476,11 @@ Remove the `[assembly: TrackSteps]` attribute or uninstall the package. Without 
 **Added in v2.30.35**
 
 When step tracking is active, each top-level BDD step injects a visual delimiter bar into the sequence diagram — a black `hnote` spanning the full width showing `Step: Given/When/Then/And/But {text}`. This makes it easy to see which HTTP calls, database queries, and other tracked interactions belong to which step.
+
+Step delimiters are emitted by **all step-aware integrations**:
+- **StepTracking IL weaver** — automatically for `[GivenStep]`, `[WhenStep]`, `[ThenStep]`, etc.
+- **BDDfy adapter** (v2.33.23+) — automatically for each BDDfy step during execution
+- **LightBDD adapter** (v2.33.23+) — automatically via `StepTrackingStepDecorator`
 
 Delimiters are only injected for top-level steps; nested sub-steps do not produce additional delimiters.
 
@@ -437,7 +536,6 @@ The step data flows into the [[Generated Reports]] HTML alongside the sequence d
 
 ## Limitations
 
-- **No conditional steps**: All decorated methods are always instrumented. Use `[Step]` with `Description` for generic steps that don't fit Given/When/Then.
 - **Single test assembly**: The `[assembly: TrackSteps]` attribute must be present in each test assembly that uses step attributes.
 
 ---
