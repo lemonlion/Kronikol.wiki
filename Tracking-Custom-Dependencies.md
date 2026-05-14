@@ -701,3 +701,21 @@ new CosmosTrackingMessageHandlerOptions
 ```
 
 > **Note:** `TestPhaseContext` is `AsyncLocal`-based — it only affects the current async context. Other tests running in parallel are unaffected.
+
+---
+
+## Report Toggle — Databases
+
+When any diagram in the report contains a `database` participant (rendered by any dependency extension that uses the `database` PlantUML shape — CosmosDB, EF Core, MongoDB, DynamoDB, Redis, Spanner, BigQuery, etc.), a **"Databases Shown" / "Databases Hidden"** toggle button appears in the report toolbar.
+
+- **Default**: Shown — database participants and their arrows are visible in diagrams
+- **Hide Databases**: Re-renders all diagrams with database participants and all associated request/response arrows removed
+- The toggle works at both report level (affects all diagrams) and scenario level (affects a single test)
+
+> **No toggle when unused**: If no tests in the report contain a `database` participant, the Databases toggle is not shown.
+
+This is useful for simplifying complex diagrams to focus on service-to-service communication without the noise of database interactions. The toggle strips:
+1. The `database "..." as alias` participant declaration
+2. All arrows where the database alias is the source (outgoing responses)
+3. All arrows where the database alias is the target (incoming requests)
+4. Any associated `note`, `activate`, or `deactivate` lines referencing the database alias

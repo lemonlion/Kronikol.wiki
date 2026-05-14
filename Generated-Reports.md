@@ -178,6 +178,7 @@ Both HTML reports include:
 - **Background steps** — When multiple scenarios in a feature (or Rule) share the same leading steps, those steps are automatically detected and rendered in a collapsible "Background" section above the scenario steps. This avoids repetition and mirrors the Gherkin `Background` keyword. See [[Step Tracking#Background Steps]].
 - **File attachments** — Steps can include `FileAttachment` entries (name + relative path) that are rendered as downloadable links in the report. Attachments can be added via `Track.Attachment()` (any framework), LightBDD's step attachment API, or ReqNRoll's `IReqnrollOutputHelper.AddAttachment()`. See [[Step Tracking#File Attachments]].
 - **Step comments** — Steps with a `Comments` property render comment text below the step. In LightBDD, comments are added via `StepExecution.Current.Comment()`. See [[Tags and Attributes#Step Comments]].
+- **Database toggle** — When any diagram in the report contains a `database` participant (from CosmosDB, EF Core, MongoDB, DynamoDB, Redis, or any extension that renders as a database shape), a **"Databases Shown" / "Databases Hidden"** toggle button appears in the toolbar. Clicking it hides all database participants and their associated arrows, simplifying the diagram to show only service-to-service communication. The toggle works at both report level and scenario level. See [[Tracking Custom Dependencies]] for how participants are assigned the `database` shape.
 
 ### Execution Result Statuses
 
