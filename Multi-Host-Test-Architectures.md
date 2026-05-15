@@ -5,6 +5,8 @@ Many real-world microservices have a **dual-host architecture**:
 
 Both hosts share the same databases, messaging infrastructure, and caches. This page covers the patterns for making them work together with TTD.
 
+> **Single-host event-driven?** If your SUT is a single application that both consumes messages and calls dependencies (no separate Function host), see [[Event-Driven Architecture Testing]] for a simpler setup pattern.
+
 ---
 
 ## Shared Messaging Across Hosts

@@ -1,5 +1,9 @@
 Background processing — change feed processors, message handlers, hosted services, timer triggers — runs on threads where the test framework's execution context is unavailable. This page explains how to correlate those operations back to the originating test.
 
+> **Event-driven architectures?** If your SUT is triggered entirely by consuming messages (no direct HTTP calls from the test), see [[Event-Driven Architecture Testing]] for the complete end-to-end guide. This page covers the lower-level mechanisms used under the hood.
+
+> **Parallel test execution?** If you need parallel-safe background correlation (v2.36.0+), see [[Parallel-Safe Background Correlation]] for `TestCorrelationStore` — a thread-safe alternative to `GlobalFallback` that requires no production code changes.
+
 ---
 
 ## The Problem

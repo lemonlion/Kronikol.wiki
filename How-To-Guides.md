@@ -37,6 +37,12 @@ Task-oriented guides for common TestTrackingDiagrams scenarios. Each entry links
 **How do I make background threads/services appear in diagrams?**
 → [[Background Thread Correlation]]
 
+**How do I track Change Feed / background processing in parallel tests?**
+→ [[Parallel-Safe Background Correlation]]
+
+**How do I track a decoupled consumer (channel/queue handoff)?**
+→ [[Parallel-Safe Background Correlation#setup-guide-decoupled-kafkaservicebus-consumer]]
+
 **How do I track Service Bus messages (publish + consume)?**
 → [[Service Bus Tracking Patterns]]
 

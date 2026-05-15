@@ -6,6 +6,8 @@ Requests can be marked with `RequestResponseMetaType.Event` to give them special
 
 > **Deprecation (v2.28.1):** `CallingServiceName` has been renamed to `CallerName` on `MessageTrackerOptions` and all extension options classes. The old property still works but produces a compile warning.
 
+> **Testing event-driven architectures?** If your SUT is triggered entirely by consuming messages from a broker (no direct HTTP calls from the test), see [[Event-Driven Architecture Testing]] for the complete end-to-end pattern including identity propagation, parallel execution, and troubleshooting.
+
 This is useful for distinguishing **genuinely asynchronous or non-HTTP interactions** — such as Kafka events, EventGrid notifications, RabbitMQ messages, SNS/SQS, or webhooks — from standard HTTP request/response flows.
 
 > **⚠️ Important: Do NOT use `MessageTracker` for HTTP-based dependencies.** If the real production interaction between your SUT and a dependency is HTTP, you must route it through `TestTrackingMessageHandler` instead. Using `MessageTracker` for HTTP calls produces event-style diagram arrows (blue notes, no HTTP method, no status code, no headers) that are misleading and inconsistent with the rest of the diagram. See [[Tracking Dependencies#faking-dependencies-getting-proper-http-tracking]] for the correct approaches to faking HTTP dependencies (WireMock, JustEat HttpClient Interception, in-memory fake APIs, etc.).

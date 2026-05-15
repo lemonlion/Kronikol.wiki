@@ -1,5 +1,7 @@
 This page explains how TestTrackingDiagrams captures HTTP traffic between your service under test (SUT) and its downstream dependencies, and how to configure tracking for every common `HttpClient` pattern.
 
+> **Event-driven architecture?** If your tests don't make direct HTTP calls to the SUT (instead publishing events that the SUT consumes via a background service), see [[Event-Driven Architecture Testing]]. The HTTP tracking described on this page still applies to the SUT's **outbound** calls to dependencies.
+
 ## How Tracking Works
 
 TestTrackingDiagrams works by intercepting HTTP traffic at the `HttpClient` level using a `DelegatingHandler` called `TestTrackingMessageHandler`. When the SUT makes an outgoing HTTP call, the handler:
