@@ -128,6 +128,7 @@ var settings = new ElasticsearchClientSettings(new Uri("http://localhost:9200"))
 | `ActionVerbosity` | `ElasticsearchTrackingVerbosity?` | `null` | Verbosity override for the Action phase. See [[Phase-Aware Tracking]] |
 | `TrackDuringSetup` | `bool` | `true` | When `false`, tracking is suppressed during Setup. See [[Phase-Aware Tracking]] |
 | `TrackDuringAction` | `bool` | `true` | When `false`, tracking is suppressed during Action. See [[Phase-Aware Tracking]] |
+| `LogResponseContent` | `bool` | `true` | Include response body in diagrams at Detailed verbosity (v2.37.0+). At Raw, the response body is always included regardless. Set to `false` to restore previous behaviour where response was only shown at Raw |
 
 ### Customizing Excluded Operations
 
@@ -161,7 +162,7 @@ The extension requires `DisableDirectStreaming()` to capture request and respons
 | Verbosity | Request body | Response body |
 |---|---|---|
 | Raw | Captured | Captured |
-| Detailed | Captured | Not captured |
+| Detailed | Captured | Captured (v2.37.0+, controlled by `LogResponseContent`) |
 | Summarised | Not captured | Not captured |
 
 ---

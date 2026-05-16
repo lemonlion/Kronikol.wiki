@@ -63,6 +63,10 @@ NpgsqlTestTracking.Reset();
 | `ExcludedOperations` | `[]` | Operations to exclude from tracking |
 | `TrackDuringSetup` | `true` | Track during test setup phase |
 | `TrackDuringAction` | `true` | Track during test action phase |
+| `LogResponseContent` | `true` | Include response data in diagram arrows (v2.37.0+) |
+| `MaxResponseRows` | `5` | Maximum rows to capture in response content |
+| `MaxValueDisplayLength` | `500` | Truncate individual cell values beyond this length |
+| `ResponseDetail` | `RowCountAndColumns` | `RowCountOnly`, `RowCountAndColumns`, or `FullRows` |
 
 All options inherit from `SqlTrackingOptionsBase` in the core package.
 
@@ -81,3 +85,68 @@ All options inherit from `SqlTrackingOptionsBase` in the core package.
 ## Classified Operations
 
 Uses `UnifiedSqlClassifier` — supports SELECT, INSERT, UPDATE, DELETE, MERGE, UPSERT (ON CONFLICT DO UPDATE), stored procedures (EXEC/CALL), DDL (CREATE/ALTER/DROP TABLE), TRUNCATE, and transactions. Multi-dialect: handles PostgreSQL double-quotes, brackets, backticks, CTEs, SET prefix stripping, and Spanner hints.
+
+---
+
+## Response Payload Capture (v2.37.0+)
+
+Response arrows in diagrams now show actual data instead of being empty. The `ResponseDetail` option controls the level of detail:
+
+| `ResponseDetail` | Example output |
+|---|---|
+| `RowCountOnly` | `3 rows` |
+| `RowCountAndColumns` *(default)* | `3 rows [Name, Preference, CreatedAt]` |
+| `FullRows` | JSON row preview (up to `MaxResponseRows`) |
+
+Set `LogResponseContent = false` to restore previous empty-arrow behaviour.
+
+---
+
+## Wrapping Alternative (v2.37.0+)
+
+In addition to the **zero-change DiagnosticSource** approach above, the Npgsql extension also provides a **connection-wrapping** approach. This is useful when DiagnosticSource instrumentation is unavailable, disabled, or when you need response payload capture from `ExecuteReader`/`ExecuteScalar`.
+
+### Classes
+
+| Class | Wraps | Purpose |
+|---|---|---|
+| `TrackingNpgsqlConnection` | `NpgsqlConnection` | Intercepts command creation and transaction begin |
+| `TrackingNpgsqlCommand` | `NpgsqlCommand` | Intercepts `ExecuteReader`, `ExecuteNonQuery`, `ExecuteScalar` (sync + async) |
+| `TrackingNpgsqlTransaction` | `NpgsqlTransaction` | Logs `BEGIN`, `COMMIT`, `ROLLBACK` |
+
+### Extension Method
+
+```csharp
+using Npgsql;
+using TestTrackingDiagrams.Extensions.Npgsql;
+
+var connection = new NpgsqlConnection(connectionString)
+    .WithTestTracking(new NpgsqlTrackingOptions
+    {
+        ServiceName = "PostgreSQL",
+        Verbosity = SqlTrackingVerbosityLevel.Detailed,
+        CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
+    });
+```
+
+`NpgsqlConnection.WithTestTracking()` returns a `TrackingNpgsqlConnection` (which extends `DbConnection`), so it works transparently with any code that accepts `DbConnection` — including Dapper, raw ADO.NET, and DI registrations.
+
+### DI Registration
+
+```csharp
+builder.ConfigureTestServices(services =>
+{
+    services.AddScoped<DbConnection>(sp =>
+    {
+        var inner = new NpgsqlConnection(connectionString);
+        return inner.WithTestTracking(new NpgsqlTrackingOptions
+        {
+            ServiceName = "PostgreSQL",
+            Verbosity = SqlTrackingVerbosityLevel.Detailed,
+            CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
+        });
+    });
+});
+```
+
+> **DiagnosticSource vs Wrapping:** The DiagnosticSource approach (Option A/B above) requires zero production code changes but cannot capture response payloads. The wrapping approach captures response data from `ExecuteReader` and `ExecuteScalar`, but requires the connection to be wrapped. Choose based on your needs — you can use both in the same project for different connections.

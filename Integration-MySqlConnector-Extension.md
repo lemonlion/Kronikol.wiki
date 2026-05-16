@@ -53,6 +53,10 @@ MySqlTestTracking.Reset();
 | `LogParameters` | `false` | Include parameter values |
 | `DependencyCategory` | `"MySQL"` | Controls participant shape/colour |
 | `UriScheme` | `"mysql"` | URI scheme in diagram URIs |
+| `LogResponseContent` | `true` | Include response data in diagram arrows (v2.37.0+) |
+| `MaxResponseRows` | `5` | Maximum rows to capture in response content |
+| `MaxValueDisplayLength` | `500` | Truncate individual cell values beyond this length |
+| `ResponseDetail` | `RowCountAndColumns` | `RowCountOnly`, `RowCountAndColumns`, or `FullRows` |
 
 All options inherit from `SqlTrackingOptionsBase`.
 
@@ -65,3 +69,68 @@ All options inherit from `SqlTrackingOptionsBase`.
 | **Raw** | Full SQL text | `mysql://host/database` |
 | **Detailed** | `SELECT FROM Users` | `mysql://host/database/Users` |
 | **Summarised** | `SELECT` | `mysql:///database/Users` |
+
+---
+
+## Response Payload Capture (v2.37.0+)
+
+Response arrows in diagrams now show actual data instead of being empty. The `ResponseDetail` option controls the level of detail:
+
+| `ResponseDetail` | Example output |
+|---|---|
+| `RowCountOnly` | `3 rows` |
+| `RowCountAndColumns` *(default)* | `3 rows [Name, Preference, CreatedAt]` |
+| `FullRows` | JSON row preview (up to `MaxResponseRows`) |
+
+Set `LogResponseContent = false` to restore previous empty-arrow behaviour.
+
+---
+
+## Wrapping Alternative (v2.37.0+)
+
+In addition to the **zero-change DiagnosticSource** approach above, the MySqlConnector extension also provides a **connection-wrapping** approach. This is useful when DiagnosticSource instrumentation is unavailable, disabled, or when you need response payload capture from `ExecuteReader`/`ExecuteScalar`.
+
+### Classes
+
+| Class | Wraps | Purpose |
+|---|---|---|
+| `TrackingMySqlConnection` | `MySqlConnection` | Intercepts command creation and transaction begin |
+| `TrackingMySqlCommand` | `MySqlCommand` | Intercepts `ExecuteReader`, `ExecuteNonQuery`, `ExecuteScalar` (sync + async) |
+| `TrackingMySqlTransaction` | `MySqlTransaction` | Logs `BEGIN`, `COMMIT`, `ROLLBACK` |
+
+### Extension Method
+
+```csharp
+using MySqlConnector;
+using TestTrackingDiagrams.Extensions.MySqlConnector;
+
+var connection = new MySqlConnection(connectionString)
+    .WithTestTracking(new MySqlTrackingOptions
+    {
+        ServiceName = "MySQL",
+        Verbosity = SqlTrackingVerbosityLevel.Detailed,
+        CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
+    });
+```
+
+`MySqlConnection.WithTestTracking()` returns a `TrackingMySqlConnection` (which extends `DbConnection`), so it works transparently with any code that accepts `DbConnection` — including Dapper, raw ADO.NET, and DI registrations.
+
+### DI Registration
+
+```csharp
+builder.ConfigureTestServices(services =>
+{
+    services.AddScoped<DbConnection>(sp =>
+    {
+        var inner = new MySqlConnection(connectionString);
+        return inner.WithTestTracking(new MySqlTrackingOptions
+        {
+            ServiceName = "MySQL",
+            Verbosity = SqlTrackingVerbosityLevel.Detailed,
+            CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
+        });
+    });
+});
+```
+
+> **DiagnosticSource vs Wrapping:** The DiagnosticSource approach (Option A/B above) requires zero production code changes but cannot capture response payloads. The wrapping approach captures response data from `ExecuteReader` and `ExecuteScalar`, but requires the connection to be wrapped. Choose based on your needs — you can use both in the same project for different connections.

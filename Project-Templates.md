@@ -116,7 +116,15 @@ For ReqNRoll templates, the structure uses Gherkin features:
 
 ## Assertion Tracking
 
-All templates include the `TestTrackingDiagrams.AssertionTracking` package and an `AssertionTracking.cs` file with:
+> **v2.37.1:** Assertion tracking has been removed from all dotnet templates. IL weaving can interfere with some build configurations, so assertion tracking is now an opt-in beta feature. To enable it manually, add the `TestTrackingDiagrams.AssertionTracking` package and an `AssertionTracking.cs` file as described below.
+
+To opt in to assertion tracking, add the package reference to your `.csproj`:
+
+```xml
+<PackageReference Include="TestTrackingDiagrams.AssertionTracking" Version="2.*" />
+```
+
+Then create an `AssertionTracking.cs` file with:
 
 ```csharp
 using TestTrackingDiagrams.Tracking;

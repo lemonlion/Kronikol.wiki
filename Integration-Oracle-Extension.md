@@ -56,6 +56,10 @@ await tracked.OpenAsync();
 | `LogParameters` | `false` | Include parameter values |
 | `DependencyCategory` | `"Oracle"` | Controls participant shape/colour |
 | `UriScheme` | `"oracle"` | URI scheme in diagram URIs |
+| `LogResponseContent` | `true` | Include response data in diagram arrows (v2.37.0+) |
+| `MaxResponseRows` | `5` | Maximum rows to capture in response content |
+| `MaxValueDisplayLength` | `500` | Truncate individual cell values beyond this length |
+| `ResponseDetail` | `RowCountAndColumns` | `RowCountOnly`, `RowCountAndColumns`, or `FullRows` |
 
 All options inherit from `SqlTrackingOptionsBase`.
 
@@ -74,3 +78,17 @@ All options inherit from `SqlTrackingOptionsBase`.
 ## Transaction Tracking
 
 `TrackingOracleTransaction` logs `BEGIN TRANSACTION`, `COMMIT`, and `ROLLBACK` operations automatically. These appear as separate arrows in the sequence diagram.
+
+---
+
+## Response Payload Capture (v2.37.0+)
+
+`TrackingOracleCommand` now captures response data from `ExecuteReader` and `ExecuteScalar` calls. Response arrows in diagrams show actual data instead of being empty. The `ResponseDetail` option controls the level of detail:
+
+| `ResponseDetail` | Example output |
+|---|---|
+| `RowCountOnly` | `3 rows` |
+| `RowCountAndColumns` *(default)* | `3 rows [Name, Preference, CreatedAt]` |
+| `FullRows` | JSON row preview (up to `MaxResponseRows`) |
+
+Set `LogResponseContent = false` to restore previous empty-arrow behaviour.
