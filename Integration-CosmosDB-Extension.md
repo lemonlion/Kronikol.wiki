@@ -338,6 +338,7 @@ Then share it across tests via xUnit's `IClassFixture<CosmosFixture>` or `IColle
 | `ActionVerbosity` | `CosmosTrackingVerbosity?` | `null` | Verbosity override for the Action phase. See [[Phase-Aware Tracking]] |
 | `TrackDuringSetup` | `bool` | `true` | When `false`, tracking is suppressed during Setup. See [[Phase-Aware Tracking]] |
 | `TrackDuringAction` | `bool` | `true` | When `false`, tracking is suppressed during Action. See [[Phase-Aware Tracking]] |
+| `LogResponseContent` | `bool` | `true` | When `true`, response arrows show the HTTP response body at all verbosity levels. Set to `false` for empty response arrows (previous behaviour) |
 
 ### Default Excluded Headers
 

@@ -63,7 +63,7 @@ NpgsqlTestTracking.Reset();
 | `ExcludedOperations` | `[]` | Operations to exclude from tracking |
 | `TrackDuringSetup` | `true` | Track during test setup phase |
 | `TrackDuringAction` | `true` | Track during test action phase |
-| `LogResponseContent` | `true` | Include response data in diagram arrows (v2.37.0+) |
+| `LogResponseContent` | `true` | Include response data in diagram arrows at all verbosity levels (v2.37.0+) |
 | `MaxResponseRows` | `5` | Maximum rows to capture in response content |
 | `MaxValueDisplayLength` | `500` | Truncate individual cell values beyond this length |
 | `ResponseDetail` | `RowCountAndColumns` | `RowCountOnly`, `RowCountAndColumns`, or `FullRows` |

@@ -56,7 +56,7 @@ await tracked.OpenAsync();
 | `LogParameters` | `false` | Include parameter values |
 | `DependencyCategory` | `"Oracle"` | Controls participant shape/colour |
 | `UriScheme` | `"oracle"` | URI scheme in diagram URIs |
-| `LogResponseContent` | `true` | Include response data in diagram arrows (v2.37.0+) |
+| `LogResponseContent` | `true` | Include response data in diagram arrows at all verbosity levels (v2.37.0+) |
 | `MaxResponseRows` | `5` | Maximum rows to capture in response content |
 | `MaxValueDisplayLength` | `500` | Truncate individual cell values beyond this length |
 | `ResponseDetail` | `RowCountAndColumns` | `RowCountOnly`, `RowCountAndColumns`, or `FullRows` |
