@@ -2,7 +2,7 @@
 
 The [BreakfastProvider](https://github.com/lemonlion/BreakfastProvider/) repository contains a full working demo of Kronikol's features, including:
 
-- Integration/component test projects using xUnit3, TUnit, NUnit, ReqNRoll, LightBDD, and BDDfy 
+- Integration/component test projects using xUnit, TUnit, NUnit, ReqNRoll, LightBDD, and BDDfy 
 - HTTP tracking, database tracking, and event-driven architecture tracking
 - Parameterized test grouping with subtables
 - Sequence diagrams, activity diagrams, component diagrams, and scenario timelines
