@@ -1,11 +1,11 @@
-By default, TestTrackingDiagrams generates diagram image URLs that point to a remote PlantUML server — the browser fetches and renders images at report viewing time. The **PlantUML IKVM** extension renders diagrams **locally** during test execution, eliminating the dependency on a remote server.
+By default, Kronikol generates diagram image URLs that point to a remote PlantUML server — the browser fetches and renders images at report viewing time. The **PlantUML IKVM** extension renders diagrams **locally** during test execution, eliminating the dependency on a remote server.
 
 This uses [IKVM](https://github.com/ikvmnet/ikvm) to run the PlantUML Java library directly on .NET — no Java installation or external server required.
 
 ## Installation
 
 ```
-dotnet add package TestTrackingDiagrams.PlantUml.Ikvm
+dotnet add package Kronikol.PlantUml.Ikvm
 ```
 
 ## Usage

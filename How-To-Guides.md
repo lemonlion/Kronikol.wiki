@@ -1,6 +1,6 @@
 # How-To Guides
 
-Task-oriented guides for common TestTrackingDiagrams scenarios. Each entry links to the relevant page with step-by-step instructions.
+Task-oriented guides for common Kronikol scenarios. Each entry links to the relevant page with step-by-step instructions.
 
 ---
 

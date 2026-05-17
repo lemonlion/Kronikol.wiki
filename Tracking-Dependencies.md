@@ -1,10 +1,10 @@
-This page explains how TestTrackingDiagrams captures HTTP traffic between your service under test (SUT) and its downstream dependencies, and how to configure tracking for every common `HttpClient` pattern.
+This page explains how Kronikol captures HTTP traffic between your service under test (SUT) and its downstream dependencies, and how to configure tracking for every common `HttpClient` pattern.
 
 > **Event-driven architecture?** If your tests don't make direct HTTP calls to the SUT (instead publishing events that the SUT consumes via a background service), see [[Event-Driven Architecture Testing]]. The HTTP tracking described on this page still applies to the SUT's **outbound** calls to dependencies.
 
 ## How Tracking Works
 
-TestTrackingDiagrams works by intercepting HTTP traffic at the `HttpClient` level using a `DelegatingHandler` called `TestTrackingMessageHandler`. When the SUT makes an outgoing HTTP call, the handler:
+Kronikol works by intercepting HTTP traffic at the `HttpClient` level using a `DelegatingHandler` called `TestTrackingMessageHandler`. When the SUT makes an outgoing HTTP call, the handler:
 
 1. Adds correlation headers to the request (`TraceId`, `CurrentTestName`, `CurrentTestId`, `CallerName`)
 2. Logs the full request (method, URL, headers, body)
@@ -56,7 +56,7 @@ They are **not** alternatives to each other. If your SUT has both HTTP dependenc
 
 ### The Key Requirement: Same-Process Execution
 
-> **TestTrackingDiagrams requires that the SUT runs in the same process as the tests.** This is the standard setup when using `WebApplicationFactory<T>` from `Microsoft.AspNetCore.Mvc.Testing` — it hosts your API in-memory within the test process.
+> **Kronikol requires that the SUT runs in the same process as the tests.** This is the standard setup when using `WebApplicationFactory<T>` from `Microsoft.AspNetCore.Mvc.Testing` — it hosts your API in-memory within the test process.
 >
 > This means tracking **will not work** if your tests are calling a separately running SUT (e.g. an API deployed to a staging environment, a Docker container on a different port, or a service started in a separate terminal). In those scenarios, the test framework has no way to replace or wrap the SUT's internal `HttpClient` instances.
 >
@@ -90,13 +90,13 @@ Every integration test has two categories of HTTP traffic to track:
 
 The rest of this page focuses on **(2)** — how to intercept the SUT's outgoing calls for each `HttpClient` pattern.
 
-> **Azure Cosmos DB:** The Cosmos DB SDK uses its own internal `HttpClient`, not `IHttpClientFactory`. It cannot be tracked with `TestTrackingMessageHandler` or `TrackDependenciesForDiagrams`. Instead, use the `TestTrackingDiagrams.Extensions.CosmosDB` package, which provides `CosmosTrackingMessageHandler` — a specialised `DelegatingHandler` that classifies Cosmos operations and shows them as `Create Document [orders]`, `Query [orders]: SELECT ...`, etc. See [[Integration CosmosDB Extension]] for the full setup guide.
+> **Azure Cosmos DB:** The Cosmos DB SDK uses its own internal `HttpClient`, not `IHttpClientFactory`. It cannot be tracked with `TestTrackingMessageHandler` or `TrackDependenciesForDiagrams`. Instead, use the `Kronikol.Extensions.CosmosDB` package, which provides `CosmosTrackingMessageHandler` — a specialised `DelegatingHandler` that classifies Cosmos operations and shows them as `Create Document [orders]`, `Query [orders]: SELECT ...`, etc. See [[Integration CosmosDB Extension]] for the full setup guide.
 
-> **EF Core / Relational databases:** EF Core uses ADO.NET `DbCommand` objects internally, not `HttpClient`. It cannot be tracked with `TestTrackingMessageHandler` or `TrackDependenciesForDiagrams`. Instead, use the `TestTrackingDiagrams.Extensions.EfCore.Relational` package, which provides `SqlTrackingInterceptor` — a `DbCommandInterceptor` that classifies SQL operations and shows them as `Select: /ordersdb/Users`, `Insert: /ordersdb/Orders`, `StoredProc: /ordersdb/GetReport`, etc. Works with any EF Core relational provider (SQL Server, PostgreSQL, MySQL, SQLite, Oracle, Spanner). See [[Integration EF Core Relational Extension]] for the full setup guide.
+> **EF Core / Relational databases:** EF Core uses ADO.NET `DbCommand` objects internally, not `HttpClient`. It cannot be tracked with `TestTrackingMessageHandler` or `TrackDependenciesForDiagrams`. Instead, use the `Kronikol.Extensions.EfCore.Relational` package, which provides `SqlTrackingInterceptor` — a `DbCommandInterceptor` that classifies SQL operations and shows them as `Select: /ordersdb/Users`, `Insert: /ordersdb/Orders`, `StoredProc: /ordersdb/GetReport`, etc. Works with any EF Core relational provider (SQL Server, PostgreSQL, MySQL, SQLite, Oracle, Spanner). See [[Integration EF Core Relational Extension]] for the full setup guide.
 
-> **Redis (StackExchange.Redis):** StackExchange.Redis uses its own multiplexed TCP connection, not `HttpClient`. It cannot be tracked with `TestTrackingMessageHandler` or `TrackDependenciesForDiagrams`. Instead, use the `TestTrackingDiagrams.Extensions.Redis` package, which provides `RedisTrackingDatabase` — a `DispatchProxy`-based `IDatabase` decorator that classifies Redis operations with cache hit/miss detection and shows them as `Get (Hit): redis://db0/user:123`, `Set: redis://db0/session:abc`, `HashGet (Miss): redis://db0/cart:456`, etc. See [[Integration Redis Extension]] for the full setup guide.
+> **Redis (StackExchange.Redis):** StackExchange.Redis uses its own multiplexed TCP connection, not `HttpClient`. It cannot be tracked with `TestTrackingMessageHandler` or `TrackDependenciesForDiagrams`. Instead, use the `Kronikol.Extensions.Redis` package, which provides `RedisTrackingDatabase` — a `DispatchProxy`-based `IDatabase` decorator that classifies Redis operations with cache hit/miss detection and shows them as `Get (Hit): redis://db0/user:123`, `Set: redis://db0/session:abc`, `HashGet (Miss): redis://db0/cart:456`, etc. See [[Integration Redis Extension]] for the full setup guide.
 
-> **gRPC services:** gRPC clients use `GrpcChannel` with HTTP/2 transport, not `IHttpClientFactory`. Raw HTTP tracking would show binary protobuf bodies and `POST` labels. Instead, use the `TestTrackingDiagrams.Extensions.Grpc` package, which provides `GrpcTrackingInterceptor` — a `Grpc.Core.Interceptors.Interceptor` that classifies gRPC operations, deserializes protobuf messages to JSON, and produces rich labels like `SayHello: grpc:///greet.Greeter/SayHello`. For **incoming** gRPC calls (test → SUT), use `GrpcTrackingChannel.Create(factory.Server.CreateHandler(), ...)`. See [[Integration Grpc Extension]] for the full setup guide.
+> **gRPC services:** gRPC clients use `GrpcChannel` with HTTP/2 transport, not `IHttpClientFactory`. Raw HTTP tracking would show binary protobuf bodies and `POST` labels. Instead, use the `Kronikol.Extensions.Grpc` package, which provides `GrpcTrackingInterceptor` — a `Grpc.Core.Interceptors.Interceptor` that classifies gRPC operations, deserializes protobuf messages to JSON, and produces rich labels like `SayHello: grpc:///greet.Greeter/SayHello`. For **incoming** gRPC calls (test → SUT), use `GrpcTrackingChannel.Create(factory.Server.CreateHandler(), ...)`. See [[Integration Grpc Extension]] for the full setup guide.
 >
 > **⚠️ SUT → downstream gRPC:** If your SUT makes gRPC calls to downstream services during request processing, use `AddTrackedGrpcClient<TClient>()` (v2.26.0+) which **auto-resolves** `IHttpContextAccessor` from DI. Without it, the interceptor cannot resolve test identity on the SUT's worker thread and calls will silently disappear from per-test reports. See [[Integration Grpc Extension#DI Extension: AddTrackedGrpcClient]].
 
@@ -158,8 +158,8 @@ var factory = new WebApplicationFactory<Program>()
 > - **NUnit 4** → `NUnitTestTrackingMessageHandlerOptions`
 > - **BDDfy + xUnit 3** → `BDDfyTestTrackingMessageHandlerOptions`
 > - **LightBDD + xUnit 2** → `LightBddTestTrackingMessageHandlerOptions`
-> - **ReqNRoll + xUnit 2** → `ReqNRollTestTrackingMessageHandlerOptions` (from `TestTrackingDiagrams.ReqNRoll.xUnit2`)
-> - **ReqNRoll + xUnit 3** → `ReqNRollTestTrackingMessageHandlerOptions` (from `TestTrackingDiagrams.ReqNRoll.xUnit3`)
+> - **ReqNRoll + xUnit 2** → `ReqNRollTestTrackingMessageHandlerOptions` (from `Kronikol.ReqNRoll.xUnit2`)
+> - **ReqNRoll + xUnit 3** → `ReqNRollTestTrackingMessageHandlerOptions` (from `Kronikol.ReqNRoll.xUnit3`)
 >
 > When constructing a `TestTrackingMessageHandler` directly (rather than through `TrackDependenciesForDiagrams`), you can also use the base `TestTrackingMessageHandlerOptions` class — but you'll need to set `CurrentTestInfoFetcher` yourself.
 >
@@ -773,7 +773,7 @@ private HttpClientInterceptionFilter? _interceptionFilter;
 _interceptionFilter = new HttpClientInterceptionFilter(interceptorOptions);
 services.AddSingleton<IHttpMessageHandlerBuilderFilter>(_ => _interceptionFilter);
 
-// TTD filter registered separately
+// Kronikol filter registered separately
 services.AddSingleton<IHttpMessageHandlerBuilderFilter, TestTrackingBuilderFilter>(...);
 
 // Access via field, not DI
@@ -849,7 +849,7 @@ This ensures the interception layer returns a 200 for the suffixed URL directly,
 
 ## Faking Dependencies: Getting Proper HTTP Tracking
 
-One of the most common mistakes when integrating TestTrackingDiagrams is **faking downstream HTTP dependencies using mocks or stubs that bypass the HTTP pipeline**, and then using `MessageTracker` to manually log those interactions. This produces event-style arrows (blue notes) instead of proper HTTP-style arrows — even though the underlying interactions are HTTP calls.
+One of the most common mistakes when integrating Kronikol is **faking downstream HTTP dependencies using mocks or stubs that bypass the HTTP pipeline**, and then using `MessageTracker` to manually log those interactions. This produces event-style arrows (blue notes) instead of proper HTTP-style arrows — even though the underlying interactions are HTTP calls.
 
 > **Rule of thumb:** If the real production interaction is HTTP, keep it as HTTP in your tests. Route the traffic through `TestTrackingMessageHandler` so diagrams show proper HTTP method labels (GET, POST, etc.), status codes, headers, and response bodies. Reserve `MessageTracker` for genuinely non-HTTP interactions like Kafka events, RabbitMQ messages, or EventGrid notifications.
 

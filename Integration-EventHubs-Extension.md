@@ -1,13 +1,13 @@
 # Integration: Azure Event Hubs Extension
 
-Track **Azure Event Hubs** operations in your test diagrams using the `TestTrackingDiagrams.Extensions.EventHubs` NuGet package. This extension wraps `EventHubProducerClient` and `EventHubConsumerClient` to intercept send/receive operations.
+Track **Azure Event Hubs** operations in your test diagrams using the `Kronikol.Extensions.EventHubs` NuGet package. This extension wraps `EventHubProducerClient` and `EventHubConsumerClient` to intercept send/receive operations.
 
 > **Using a shared library or abstraction layer?** If your code doesn't use the Event Hubs SDK directly — e.g. it goes through MassTransit, a shared messaging library, or a custom abstraction — see the [[MassTransit Extension|Integration-MassTransit-Extension]] or [[Tracking Custom Dependencies]] for alternative approaches including `MessageTracker` and `TrackingProxy<T>`.
 
 ## Installation
 
 ```
-dotnet add package TestTrackingDiagrams.Extensions.EventHubs
+dotnet add package Kronikol.Extensions.EventHubs
 ```
 
 ## Quick Start
@@ -42,7 +42,7 @@ Uses `DecorateAll<EventHubProducerClient>` / `DecorateAll<EventHubConsumerClient
 
 ```csharp
 using Azure.Messaging.EventHubs.Producer;
-using TestTrackingDiagrams.Extensions.EventHubs;
+using Kronikol.Extensions.EventHubs;
 
 var options = new EventHubsTrackingOptions
 {
@@ -149,7 +149,7 @@ new EventHubsTrackingOptions
 | `ActionVerbosity` | `EventHubsTrackingVerbosity?` | `null` | Verbosity override for the Action phase. See [[Phase-Aware Tracking]] |
 | `TrackDuringSetup` | `bool` | `true` | When `false`, tracking is suppressed during Setup. See [[Phase-Aware Tracking]] |
 | `TrackDuringAction` | `bool` | `true` | When `false`, tracking is suppressed during Action. See [[Phase-Aware Tracking]] |
-| `PropagateTestIdentity` | `bool` | `true` | When `true`, producers inject `ttd-test-name` / `ttd-test-id` into `EventData.Properties` and consumers extract them to establish `TestIdentityScope`. See [[Background Thread Correlation#Solution 1b: Automatic Message Header Propagation (v2.34.0+)]] |
+| `PropagateTestIdentity` | `bool` | `true` | When `true`, producers inject `kronikol-test-name` / `kronikol-test-id` into `EventData.Properties` and consumers extract them to establish `TestIdentityScope`. See [[Background Thread Correlation#Solution 1b: Automatic Message Header Propagation (v2.34.0+)]] |
 
 ## ITrackingComponent
 
@@ -174,7 +174,7 @@ When your application processes Event Hubs events on background threads (e.g. in
 
 ### How It Works
 
-1. **Producer side:** `TrackingEventHubProducerClient` injects `ttd-test-name` and `ttd-test-id` into each event's `Properties` dictionary before sending.
+1. **Producer side:** `TrackingEventHubProducerClient` injects `kronikol-test-name` and `kronikol-test-id` into each event's `Properties` dictionary before sending.
 2. **Consumer side:** `TrackingEventHubConsumerClient` reads these properties from each received event and calls `TestIdentityScope.SetFromMessage()`.
 3. **All subsequent tracking** within the event handler resolves to the originating test.
 

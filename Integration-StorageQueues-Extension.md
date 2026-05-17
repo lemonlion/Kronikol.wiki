@@ -1,4 +1,4 @@
-The `TestTrackingDiagrams.Extensions.StorageQueues` package adds Azure Storage Queue operation tracking to your test diagrams. Instead of showing raw HTTP requests like `POST /my-queue/messages`, your sequence diagrams show classified operations like `Send → my-queue` or `Receive ← my-queue`.
+The `Kronikol.Extensions.StorageQueues` package adds Azure Storage Queue operation tracking to your test diagrams. Instead of showing raw HTTP requests like `POST /my-queue/messages`, your sequence diagrams show classified operations like `Send → my-queue` or `Receive ← my-queue`.
 
 > **Using a shared library or abstraction layer?** If your code doesn't use the Storage Queues SDK directly — e.g. it goes through MassTransit, a shared messaging library, or a custom abstraction — see the [[MassTransit Extension|Integration-MassTransit-Extension]] or [[Tracking Custom Dependencies]] for alternative approaches including `MessageTracker` and `TrackingProxy<T>`.
 
@@ -15,7 +15,7 @@ Because it logs to the same `RequestResponseLogger` as the standard `TestTrackin
 ## Install
 
 ```bash
-dotnet add package TestTrackingDiagrams.Extensions.StorageQueues
+dotnet add package Kronikol.Extensions.StorageQueues
 ```
 
 ---
@@ -195,14 +195,14 @@ CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
 
 | Framework | `using` directive |
 |---|---|
-| **xUnit v3** | `using TestTrackingDiagrams.xUnit3;` |
-| **xUnit v2** | `using TestTrackingDiagrams.xUnit2;` |
-| **NUnit 4** | `using TestTrackingDiagrams.NUnit4;` |
-| **MSTest** | `using TestTrackingDiagrams.MSTest;` |
-| **TUnit** | `using TestTrackingDiagrams.TUnit;` |
-| **LightBDD** | `using TestTrackingDiagrams.LightBDD;` |
-| **ReqNRoll** | `using TestTrackingDiagrams.ReqNRoll;` |
-| **BDDfy** | `using TestTrackingDiagrams.BDDfy.xUnit3;` |
+| **xUnit v3** | `using Kronikol.xUnit3;` |
+| **xUnit v2** | `using Kronikol.xUnit2;` |
+| **NUnit 4** | `using Kronikol.NUnit4;` |
+| **MSTest** | `using Kronikol.MSTest;` |
+| **TUnit** | `using Kronikol.TUnit;` |
+| **LightBDD** | `using Kronikol.LightBDD;` |
+| **ReqNRoll** | `using Kronikol.ReqNRoll;` |
+| **BDDfy** | `using Kronikol.BDDfy.xUnit3;` |
 ---
 
 ## Extension Methods

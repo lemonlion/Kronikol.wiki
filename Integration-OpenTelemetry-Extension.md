@@ -1,6 +1,6 @@
 ## OpenTelemetry Extension
 
-The `TestTrackingDiagrams` core library automatically captures `System.Diagnostics.Activity` spans during test execution via a non-invasive `ActivityListener`. These spans are used by [[Internal Flow Tracking]] to show what happened *inside* the SUT between HTTP boundaries.
+The `Kronikol` core library automatically captures `System.Diagnostics.Activity` spans during test execution via a non-invasive `ActivityListener`. These spans are used by [[Internal Flow Tracking]] to show what happened *inside* the SUT between HTTP boundaries.
 
 ---
 
@@ -37,9 +37,9 @@ This is:
 - **Non-invasive** — uses a raw `System.Diagnostics.ActivityListener` (BCL), not the OTel SDK
 - **Zero interference** — does not touch the SUT's existing OpenTelemetry sampling, exporters, or telemetry assertions
 - **Automatic** — subscribes to all well-known auto-instrumentation sources
-- **No extra packages** — lives in the core `TestTrackingDiagrams` package
+- **No extra packages** — lives in the core `Kronikol` package
 
-> **Namespace:** `TestTrackingDiagrams.InternalFlow` — you may need to add a `using` directive.
+> **Namespace:** `Kronikol.InternalFlow` — you may need to add a `using` directive.
 
 ---
 
@@ -68,7 +68,7 @@ services.AddOpenTelemetry()
         .AddTestTrackingExporter());
 ```
 
-This requires the `TestTrackingDiagrams.Extensions.OpenTelemetry` package and gives you full control over the OTel pipeline. The exporter writes to the same `InternalFlowSpanStore` as the listener approach.
+This requires the `Kronikol.Extensions.OpenTelemetry` package and gives you full control over the OTel pipeline. The exporter writes to the same `InternalFlowSpanStore` as the listener approach.
 
 > ⚠️ **Warning:** Adding sources and the exporter to an **existing** `TracerProviderBuilder` causes all exporters on that builder to receive the additional activity data — which can break telemetry assertion tests. See [Projects with Existing OpenTelemetry Configuration](#projects-with-existing-opentelemetry-configuration) below.
 
@@ -87,20 +87,20 @@ This requires the `TestTrackingDiagrams.Extensions.OpenTelemetry` package and gi
 
 ## Install
 
-No additional package is needed for the default auto-start behaviour — span capture is built into the core `TestTrackingDiagrams` package.
+No additional package is needed for the default auto-start behaviour — span capture is built into the core `Kronikol` package.
 
 For the manual `AddTestTrackingExporter()` approach:
 
 ```bash
-dotnet add package TestTrackingDiagrams.Extensions.OpenTelemetry
+dotnet add package Kronikol.Extensions.OpenTelemetry
 ```
 
 **Dependencies:**
 - `OpenTelemetry` (1.*)
 - `OpenTelemetry.Exporter.InMemory` (>= 1.15.1)
-- `TestTrackingDiagrams` (core library)
+- `Kronikol` (core library)
 
-> **Version alignment:** The OpenTelemetry extension package requires a matching (or newer) version of the core `TestTrackingDiagrams` package. If you're using other TTD packages (CosmosDB, Redis, EF Core, etc.) or a framework package (xUnit3, NUnit, etc.), ensure they are all at the same version. Mixing versions (e.g. OpenTelemetry extension at 2.0.2 with xUnit3 at 2.0.1) will cause NuGet restore failures referencing the core `TestTrackingDiagrams` package.
+> **Version alignment:** The OpenTelemetry extension package requires a matching (or newer) version of the core `Kronikol` package. If you're using other Kronikol packages (CosmosDB, Redis, EF Core, etc.) or a framework package (xUnit3, NUnit, etc.), ensure they are all at the same version. Mixing versions (e.g. OpenTelemetry extension at 2.0.2 with xUnit3 at 2.0.1) will cause NuGet restore failures referencing the core `Kronikol` package.
 >
 > If you use central package management (`Directory.Packages.props`), you may also need to bump your `OpenTelemetry.Exporter.InMemory` version to >= 1.15.1 to satisfy the transitive dependency. With `TreatWarningsAsErrors` enabled, a version mismatch will produce a build-breaking NU1605 error.
 
@@ -126,7 +126,7 @@ new XUnitTestTrackingMessageHandlerOptions
 If you prefer DI-based lifecycle management or need the listener before any handler is constructed:
 
 ```csharp
-using TestTrackingDiagrams.InternalFlow;
+using Kronikol.InternalFlow;
 
 builder.ConfigureTestServices(services =>
 {
@@ -136,10 +136,10 @@ builder.ConfigureTestServices(services =>
 
 ### Manual OTel SDK Approach
 
-For full pipeline control (requires `TestTrackingDiagrams.Extensions.OpenTelemetry`):
+For full pipeline control (requires `Kronikol.Extensions.OpenTelemetry`):
 
 ```csharp
-using TestTrackingDiagrams.Extensions.OpenTelemetry;
+using Kronikol.Extensions.OpenTelemetry;
 
 builder.ConfigureTestServices(services =>
 {
@@ -161,7 +161,7 @@ builder.ConfigureTestServices(services =>
 
 If your project already configures OpenTelemetry (e.g. via a shared telemetry library or an existing `TracerProviderBuilder`), **do not** add `.AddTestTrackingExporter()` and the additional activity sources to the existing builder. Adding sources like `Microsoft.AspNetCore`, `System.Net.Http`, etc. to an existing builder causes **all** exporters on that builder to receive the additional activity data — which can break telemetry assertion tests that rely on a specific set of captured activities.
 
-**Recommended approach:** Register a **separate** `AddOpenTelemetry().WithTracing(...)` exclusively for the TTD exporter, keeping the existing builder untouched:
+**Recommended approach:** Register a **separate** `AddOpenTelemetry().WithTracing(...)` exclusively for the Kronikol exporter, keeping the existing builder untouched:
 
 ```csharp
 builder.ConfigureTestServices(services =>
@@ -170,7 +170,7 @@ builder.ConfigureTestServices(services =>
     services.AddMyTelemetry(options => { ... }, builder => builder
         .AddInMemoryExporter(exportedActivities));
 
-    // ✅ Separate registration for TTD Internal Flow Tracking
+    // ✅ Separate registration for Kronikol Internal Flow Tracking
     services.AddOpenTelemetry()
         .WithTracing(tracing => tracing
             .AddSource("MyApi.Services")
@@ -268,7 +268,7 @@ TestTrackingSpanStore.Clear();               // Backward-compatible facade (Exte
 
 ## API Reference
 
-### Core Package (`TestTrackingDiagrams`)
+### Core Package (`Kronikol`)
 
 #### `InternalFlowServiceCollectionExtensions`
 
@@ -296,7 +296,7 @@ Static thread-safe store (`ConcurrentQueue<Activity>`) in the core package. Dedu
 | `GetSpans()` | Returns a snapshot of all captured `Activity[]` spans. |
 | `Clear()` | Clears all captured spans. |
 
-### Extensions Package (`TestTrackingDiagrams.Extensions.OpenTelemetry`)
+### Extensions Package (`Kronikol.Extensions.OpenTelemetry`)
 
 #### `OpenTelemetryTrackingExtensions`
 
@@ -354,7 +354,7 @@ Option A: ActivityListener (recommended)      Option B: OTel SDK (manual)
 
 Both paths feed the same `InternalFlowSpanStore` in the core package. The store deduplicates by reference identity, so both paths can be active simultaneously without duplicates. `InternalFlowSpanCollector` reads directly from the store (no reflection).
 
-> **No hard dependency:** The auto-started listener and `AddActivityListenerForInternalFlowTracking()` live in the core package and require zero additional NuGet packages. The `AddTestTrackingExporter()` method requires the `TestTrackingDiagrams.Extensions.OpenTelemetry` package.
+> **No hard dependency:** The auto-started listener and `AddActivityListenerForInternalFlowTracking()` live in the core package and require zero additional NuGet packages. The `AddTestTrackingExporter()` method requires the `Kronikol.Extensions.OpenTelemetry` package.
 
 ---
 

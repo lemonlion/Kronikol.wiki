@@ -22,7 +22,7 @@ The `MessageTracker` class makes it easy to log non-HTTP interactions — such a
 
 ### Registration (Recommended)
 
-> **Added in v2.21.0.** This is the recommended approach for new code. It follows the same `Options` pattern used by all other TTD extensions and does not require `IHttpContextAccessor`.
+> **Added in v2.21.0.** This is the recommended approach for new code. It follows the same `Options` pattern used by all other Kronikol extensions and does not require `IHttpContextAccessor`.
 
 Register `MessageTracker` using `MessageTrackerOptions` in your `WebApplicationFactory` startup:
 
@@ -77,7 +77,7 @@ services.TrackMessagesForDiagrams(new MessageTrackerOptions
 
 ### Migrating from Legacy Registration
 
-> **⚠️ Migration Warning:** The legacy constructor uses a **dual-layer correlation model**: it first reads test-tracking headers (`X-TTD-TestName`, `X-TTD-TestId`) from `HttpContext.Request.Headers` (propagated by `TestTrackingMessageHandler` through the HTTP pipeline), then falls back to `testInfoFallback` when `HttpContext` is null.
+> **⚠️ Migration Warning:** The legacy constructor uses a **dual-layer correlation model**: it first reads test-tracking headers (`test-tracking-current-test-name`, `test-tracking-current-test-id`) from `HttpContext.Request.Headers` (propagated by `TestTrackingMessageHandler` through the HTTP pipeline), then falls back to `testInfoFallback` when `HttpContext` is null.
 >
 > The `MessageTrackerOptions`-based registration uses `CurrentTestInfoFetcher` **exclusively** by default — it bypasses `IHttpContextAccessor` entirely. In architectures where messages are published as side-effects of HTTP requests (especially on thread-pool continuations inside the ASP.NET Core pipeline), the xUnit `TestContext` ambient state may not flow to the publishing thread, causing interactions to be silently untracked.
 >
@@ -402,8 +402,8 @@ builder.ConfigureTestServices(services =>
 
 **xUnit 2:**
 ```csharp
-using TestTrackingDiagrams.Tracking;
-using TestTrackingDiagrams.xUnit2;
+using Kronikol.Tracking;
+using Kronikol.xUnit2;
 
 services.TrackMessagesForDiagrams(
     callingServiceName: "My API",
@@ -423,7 +423,7 @@ services.TrackMessagesForDiagrams(
 
 **ReqNRoll + TUnit:**
 ```csharp
-using TestTrackingDiagrams.ReqNRoll.TUnit;
+using Kronikol.ReqNRoll.TUnit;
 
 services.TrackMessagesForDiagrams(
     callingServiceName: "My API",

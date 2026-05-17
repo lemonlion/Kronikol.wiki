@@ -24,6 +24,6 @@ This changes the URL path from `/png/{encoded}` to `/svg/{encoded}`. SVG diagram
 
 ## Local Rendering (No Server Required)
 
-To render diagrams locally without any remote server dependency, install the `TestTrackingDiagrams.PlantUml.Ikvm` package. This uses IKVM to run the PlantUML Java library directly in .NET.
+To render diagrams locally without any remote server dependency, install the `Kronikol.PlantUml.Ikvm` package. This uses IKVM to run the PlantUML Java library directly in .NET.
 
 See [[Integration PlantUML IKVM]] for full setup instructions.

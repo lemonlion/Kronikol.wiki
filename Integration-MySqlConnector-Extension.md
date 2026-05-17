@@ -1,4 +1,4 @@
-The `TestTrackingDiagrams.Extensions.MySqlConnector` package adds **MySQL** operation tracking to your test diagrams via MySqlConnector's built-in `DiagnosticSource` instrumentation. No production code changes required.
+The `Kronikol.Extensions.MySqlConnector` package adds **MySQL** operation tracking to your test diagrams via MySqlConnector's built-in `DiagnosticSource` instrumentation. No production code changes required.
 
 > **Zero production changes.** MySqlConnector emits diagnostic events automatically. This extension subscribes to them globally.
 
@@ -13,7 +13,7 @@ MySqlConnector publishes `DiagnosticSource` events under `"MySqlConnector"`. The
 ## Install
 
 ```bash
-dotnet add package TestTrackingDiagrams.Extensions.MySqlConnector
+dotnet add package Kronikol.Extensions.MySqlConnector
 ```
 
 ---
@@ -102,7 +102,7 @@ In addition to the **zero-change DiagnosticSource** approach above, the MySqlCon
 
 ```csharp
 using MySqlConnector;
-using TestTrackingDiagrams.Extensions.MySqlConnector;
+using Kronikol.Extensions.MySqlConnector;
 
 var connection = new MySqlConnection(connectionString)
     .WithTestTracking(new MySqlTrackingOptions

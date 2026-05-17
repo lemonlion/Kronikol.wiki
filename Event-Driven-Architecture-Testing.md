@@ -1,4 +1,4 @@
-This page covers how to use TestTrackingDiagrams in **event-driven architectures** — applications where:
+This page covers how to use Kronikol in **event-driven architectures** — applications where:
 
 1. There are **no direct HTTP calls** from the test project to the SUT
 2. Tests trigger behaviour by **publishing an event** that the SUT consumes
@@ -18,8 +18,8 @@ This is the most complex tracking scenario because the test thread never directl
 │          │    │  MassTransit)│    │                      │    │   Cosmos, etc) │
 └──────────┘    └──────────────┘    └──────────────────────┘    └────────────────┘
      │                                         │                        │
-     │  ttd-test-name                          │  AsyncLocal flows      │
-     │  ttd-test-id     ─── headers ───▶       │  to all subsequent     │
+     │  kronikol-test-name                          │  AsyncLocal flows      │
+     │  kronikol-test-id     ─── headers ───▶       │  to all subsequent     │
      │  (injected into                         │  tracking calls        │
      │   message metadata)                     │                        │
 ```
@@ -46,7 +46,7 @@ You need the messaging extension registered on **both sides**:
 
 | Side | What to Register | Purpose |
 |------|-----------------|---------|
-| **Test project** (producer) | Messaging extension with `PropagateTestIdentity = true` | Injects `ttd-test-name` / `ttd-test-id` headers into published messages |
+| **Test project** (producer) | Messaging extension with `PropagateTestIdentity = true` | Injects `kronikol-test-name` / `kronikol-test-id` headers into published messages |
 | **SUT** (consumer) | Same messaging extension with `PropagateTestIdentity = true` | Extracts headers and establishes `TestIdentityScope` on the consumer thread |
 | **SUT** (outbound HTTP) | `TestTrackingMessageHandler` on all `HttpClient` instances | Intercepts outbound HTTP calls and resolves test identity from `TestIdentityScope.Current` |
 | **SUT** (databases) | Database tracking extensions (CosmosDB, SQL, MongoDB, etc.) | Tracks database interactions and resolves test identity from `TestIdentityScope.Current` |
@@ -180,7 +180,7 @@ If the SUT's consumer dispatches work to threads that were started **before** th
 
 | Approach | Parallel-Safe? | Use When |
 |----------|---------------|----------|
-| [[Background Thread Correlation#solution-1b-automatic-message-header-propagation-v2340\|Automatic message propagation]] | ✅ Yes | The pre-existing thread processes messages that carry TTD headers |
+| [[Background Thread Correlation#solution-1b-automatic-message-header-propagation-v2340\|Automatic message propagation]] | ✅ Yes | The pre-existing thread processes messages that carry Kronikol headers |
 | [[#Work-Item Correlation (v2.36.0+)]] | ✅ Yes | The thread processes data items that can carry a correlation ID |
 | [[Background Thread Correlation#solution-2-instance-scoped-test-tracker\|Instance-scoped tracker]] | ✅ Yes (per-collection) | Tests within a collection run sequentially |
 | [[Background Thread Correlation#solution-3-globalfallback-v22816\|GlobalFallback]] | ❌ No | Last resort — serial execution only |
@@ -236,7 +236,7 @@ Use the [[Diagnostics and Debugging]] report to verify tracking is working:
 | No diagram generated | `PropagateTestIdentity` not enabled on producer side | Enable `PropagateTestIdentity = true` on the messaging extension options |
 | Consume appears but no dependency calls | `TestTrackingMessageHandler` not registered on SUT's `HttpClient`s | Register via `TrackDependenciesForDiagrams()` or Pattern 5/8 from [[Tracking Dependencies]] |
 | All operations show as "Unknown" | Consumer extension not extracting headers | Verify the consumer-side messaging extension is registered with `PropagateTestIdentity = true` |
-| Diagram shows dependencies but under wrong test | Multiple messages processed on same thread without identity reset | Ensure consumer extension calls `SetFromMessage()` per message (this is automatic with TTD extensions) |
+| Diagram shows dependencies but under wrong test | Multiple messages processed on same thread without identity reset | Ensure consumer extension calls `SetFromMessage()` per message (this is automatic with Kronikol extensions) |
 | Database operations not tracked | Database extension not registered | Add the appropriate database extension (e.g. [[Integration CosmosDB Extension]], [[Integration SqlClient Extension]]) |
 
 ---

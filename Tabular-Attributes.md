@@ -50,7 +50,7 @@ One `WebApplicationFactory` boot. One HTTP pipeline warmup. All 20 scenarios val
 ### xUnit v3 / TUnit (no `.Verify()` needed)
 
 ```csharp
-using TestTrackingDiagrams.TabularAttributes;
+using Kronikol.TabularAttributes;
 
 public class CakeValidationTests
 {
@@ -122,7 +122,7 @@ If each test case needs **independent pass/fail status** (e.g. you want CI to re
 
 ## Attributes
 
-### Core Attributes (in `TestTrackingDiagrams` package)
+### Core Attributes (in `Kronikol` package)
 
 | Attribute | AllowMultiple | Purpose |
 |-----------|---------------|---------|
@@ -134,13 +134,13 @@ If each test case needs **independent pass/fail status** (e.g. you want CI to re
 
 | Framework | Package |
 |-----------|---------|
-| xUnit v3 | `TestTrackingDiagrams.xUnit3` |
-| xUnit v2 | `TestTrackingDiagrams.xUnit2` |
-| NUnit 4 | `TestTrackingDiagrams.NUnit4` |
-| MSTest | `TestTrackingDiagrams.MSTest` |
-| TUnit | `TestTrackingDiagrams.TUnit` |
+| xUnit v3 | `Kronikol.xUnit3` |
+| xUnit v2 | `Kronikol.xUnit2` |
+| NUnit 4 | `Kronikol.NUnit4` |
+| MSTest | `Kronikol.MSTest` |
+| TUnit | `Kronikol.TUnit` |
 
-All `[HeadIn]` attributes live in namespace **`TestTrackingDiagrams.TabularAttributes`**, so a single `using` covers everything.
+All `[HeadIn]` attributes live in namespace **`Kronikol.TabularAttributes`**, so a single `using` covers everything.
 
 ---
 

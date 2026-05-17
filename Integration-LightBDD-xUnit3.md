@@ -1,12 +1,12 @@
 # Integration Guide: LightBDD with xUnit 3
 
-> **Example project:** A complete working example is available at [`examples/Example.Api/tests/Example.Api.Tests.Component.LightBDD.xUnit3/`](https://github.com/lemonlion/TestTrackingDiagrams/tree/main/examples/Example.Api/tests/Example.Api.Tests.Component.LightBDD.xUnit3). You can reference it alongside this guide for a fully working implementation.
+> **Example project:** A complete working example is available at [`examples/Example.Api/tests/Example.Api.Tests.Component.LightBDD.xUnit3/`](https://github.com/lemonlion/Kronikol/tree/main/examples/Example.Api/tests/Example.Api.Tests.Component.LightBDD.xUnit3). You can reference it alongside this guide for a fully working implementation.
 
 ---
 
 ## Overview
 
-This guide walks you through integrating **TestTrackingDiagrams** with [LightBDD](https://github.com/LightBDD/LightBDD) using **xUnit v3** as the test runner. After completing this guide, your LightBDD tests will automatically generate:
+This guide walks you through integrating **Kronikol** with [LightBDD](https://github.com/LightBDD/LightBDD) using **xUnit v3** as the test runner. After completing this guide, your LightBDD tests will automatically generate:
 
 - **PlantUML sequence diagrams** from HTTP traffic between your service and its dependencies
 - **HTML reports** with embedded diagrams (integrated into LightBDD's report pipeline)
@@ -47,7 +47,7 @@ dotnet new xunit -n MyApi.Tests.Component.LightBDD
 ## Step 2: Install NuGet Packages
 
 ```bash
-dotnet add package TestTrackingDiagrams.LightBDD.xUnit3
+dotnet add package Kronikol.LightBDD.xUnit3
 dotnet add package LightBDD.XUnit3
 dotnet add package Microsoft.AspNetCore.Mvc.Testing
 dotnet add package Microsoft.NET.Test.Sdk
@@ -59,7 +59,7 @@ Your `<ItemGroup>` should look like this:
 
 ```xml
 <ItemGroup>
-    <PackageReference Include="TestTrackingDiagrams.LightBDD.xUnit3" Version="2.31.0" />
+    <PackageReference Include="Kronikol.LightBDD.xUnit3" Version="2.31.0" />
     <PackageReference Include="LightBDD.XUnit3" Version="3.12.0" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.5" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.3.0" />
@@ -82,8 +82,8 @@ using System.Reflection;
 using LightBDD.Core.Configuration;
 using LightBDD.Framework.Configuration;
 using LightBDD.XUnit3;
-using TestTrackingDiagrams;
-using TestTrackingDiagrams.LightBDD.xUnit3;
+using Kronikol;
+using Kronikol.LightBDD.xUnit3;
 using Xunit.v3;
 
 [assembly: TestPipelineStartup(typeof(ConfiguredLightBddScope))]
@@ -94,7 +94,7 @@ public class ConfiguredLightBddScope : LightBddScope
 {
     protected override void OnConfigure(LightBddConfiguration configuration)
     {
-        // Wire up TestTrackingDiagrams report generation into LightBDD's report pipeline.
+        // Wire up Kronikol report generation into LightBDD's report pipeline.
         // This overload also registers an IScenarioDecorator that automatically captures raw
         // test method arguments, enabling rich sub-table rendering for complex objects (records,
         // lists, nested types) without any additional attributes.
@@ -131,7 +131,7 @@ Create `Infrastructure/BaseFixture.cs`. All your test classes will inherit from 
 using LightBDD.XUnit3;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
-using TestTrackingDiagrams.LightBDD.xUnit3;
+using Kronikol.LightBDD.xUnit3;
 
 namespace MyApi.Tests.Component.LightBDD.Infrastructure;
 
@@ -294,7 +294,7 @@ After the tests complete, check the `bin/Debug/net10.0/Reports/` folder:
 LightBDD's adapter provides a `TrackingDiagramOverride` class for customising diagrams within a test:
 
 ```csharp
-using TestTrackingDiagrams.LightBDD.xUnit3;
+using Kronikol.LightBDD.xUnit3;
 
 // Insert a delimiter between multiple requests in the diagram
 TrackingDiagramOverride.InsertTestDelimiter("Step 1");
@@ -349,28 +349,28 @@ Passed to `CreateStandardReportsWithDiagrams`:
 When your SUT calls downstream HTTP services, those calls must flow through `TestTrackingMessageHandler` to produce proper HTTP-style diagram arrows (with method, status code, headers, body). **Do not** mock service client interfaces and use `MessageTracker` to manually log HTTP interactions — this produces event-style (blue) arrows that are misleading.
 
 Recommended approaches:
-- **In-memory fake APIs** — `WebApplicationFactory` instances that serve canned responses (see [Example.Api](https://github.com/lemonlion/TestTrackingDiagrams/tree/main/examples/Example.Api))
+- **In-memory fake APIs** — `WebApplicationFactory` instances that serve canned responses (see [Example.Api](https://github.com/lemonlion/Kronikol/tree/main/examples/Example.Api))
 - **[JustEat HttpClient Interception](https://github.com/justeattakeaway/httpclient-interception)** — handler-level interception, chain with `TestTrackingMessageHandler`
 - **[WireMock.Net](https://github.com/WireMock-Net/WireMock.Net)** — real HTTP server on a random port, map in `PortsToServiceNames`
 
-See the [Tracking Dependencies wiki page](https://github.com/lemonlion/TestTrackingDiagrams/wiki/Tracking-Dependencies#faking-dependencies-getting-proper-http-tracking) for detailed examples of each approach.
+See the [Tracking Dependencies wiki page](https://github.com/lemonlion/Kronikol/wiki/Tracking-Dependencies#faking-dependencies-getting-proper-http-tracking) for detailed examples of each approach.
 
 ---
 
 ## Differences from xUnit 2
 
-If you're migrating from the `TestTrackingDiagrams.LightBDD.xUnit2` package, the key changes are:
+If you're migrating from the `Kronikol.LightBDD.xUnit2` package, the key changes are:
 
 | Aspect | xUnit 2 | xUnit 3 |
 |--------|---------|---------|
-| **Package** | `TestTrackingDiagrams.LightBDD.xUnit2` | `TestTrackingDiagrams.LightBDD.xUnit3` |
+| **Package** | `Kronikol.LightBDD.xUnit2` | `Kronikol.LightBDD.xUnit3` |
 | **LightBDD package** | `LightBDD.XUnit2` | `LightBDD.XUnit3` |
 | **xUnit package** | `xunit` (v2.x) | `xunit.v3` |
 | **Scope setup** | `[assembly: ConfiguredLightBddScope]` attribute | `[assembly: TestPipelineStartup(typeof(ConfiguredLightBddScope))]` |
 | **Scope base class** | `LightBddScopeAttribute` (attribute) | `LightBddScope` (class) |
 | **Parallelisation** | `[assembly: ClassCollectionBehavior(AllowTestParallelization = false)]` | Not needed (xUnit v3 handles this differently) |
 | **Output type** | Library (default) | `<OutputType>Exe</OutputType>` required |
-| **Namespace** | `TestTrackingDiagrams.LightBDD.xUnit2` | `TestTrackingDiagrams.LightBDD.xUnit3` |
+| **Namespace** | `Kronikol.LightBDD.xUnit2` | `Kronikol.LightBDD.xUnit3` |
 
 All other concepts (FeatureFixture, Runner.RunScenarioAsync, CompositeStep, TrackingDiagramOverride, etc.) remain the same.
 
@@ -390,10 +390,10 @@ If any test has failed, the specifications files will be blank by design (they o
 Current versions of ReSharper may not recognise `[assembly: TestPipelineStartup]`. Use the Visual Studio Test Explorer or `dotnet test` instead.
 
 ### `CreateStandardReportsWithDiagrams` requires a `testCountResolver` parameter
-If the compiler is asking you for a `Func<Assembly, int> testCountResolver` parameter, you are importing the wrong namespace. The **core** namespace `TestTrackingDiagrams.LightBDD` exposes a lower-level overload that requires this parameter. The **framework-specific** namespace provides an overload that supplies it automatically:
+If the compiler is asking you for a `Func<Assembly, int> testCountResolver` parameter, you are importing the wrong namespace. The **core** namespace `Kronikol.LightBDD` exposes a lower-level overload that requires this parameter. The **framework-specific** namespace provides an overload that supplies it automatically:
 
 | Wrong namespace | Correct namespace |
 |---|---|
-| `using TestTrackingDiagrams.LightBDD;` | `using TestTrackingDiagrams.LightBDD.xUnit3;` |
+| `using Kronikol.LightBDD;` | `using Kronikol.LightBDD.xUnit3;` |
 
 The framework-specific overload internally calls `assembly.CountNumberOfTestsInAssembly()` to count `[Scenario]` methods in your test assembly. This count is used to detect when all tests have completed so reports are written only once at the end of the run, rather than being overwritten after each individual test.

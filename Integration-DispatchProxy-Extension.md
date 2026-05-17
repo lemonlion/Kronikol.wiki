@@ -1,4 +1,4 @@
-## DispatchProxy Extension (`TestTrackingDiagrams.Extensions.DispatchProxy`)
+## DispatchProxy Extension (`Kronikol.Extensions.DispatchProxy`)
 
 The DispatchProxy extension provides DI helpers for replacing interface registrations with `TrackingProxy<T>` wrappers that record all method calls in your test diagrams.
 
@@ -7,7 +7,7 @@ The DispatchProxy extension provides DI helpers for replacing interface registra
 ### Installation
 
 ```
-dotnet add package TestTrackingDiagrams.Extensions.DispatchProxy
+dotnet add package Kronikol.Extensions.DispatchProxy
 ```
 
 ---

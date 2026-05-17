@@ -10,7 +10,7 @@ This lets you see not just *what* your API called, but *what happened inside* th
 
 ## How It Works
 
-1. **OpenTelemetry spans are captured** during test execution using the `TestTrackingDiagrams.Extensions.OpenTelemetry` package. A custom exporter stores all `Activity` spans in memory.
+1. **OpenTelemetry spans are captured** during test execution using the `Kronikol.Extensions.OpenTelemetry` package. A custom exporter stores all `Activity` spans in memory.
 
 2. **HTTP boundaries are timestamped** — `TestTrackingMessageHandler` and `MessageTracker` record `Activity.Current?.TraceId`, `Activity.Current?.SpanId`, and `DateTimeOffset.UtcNow` on every request and response log entry.
 
@@ -267,7 +267,7 @@ The toggle buttons let you switch between views without reloading.
 
 ### LightBDD Integration
 
-Whole-test flow is automatically integrated into LightBDD HTML reports when `InternalFlowTracking` is enabled. The `WholeTestFlowHtmlProvider` is wired up in both `TestTrackingDiagrams.LightBDD.xUnit2` and `TestTrackingDiagrams.LightBDD.xUnit3` packages.
+Whole-test flow is automatically integrated into LightBDD HTML reports when `InternalFlowTracking` is enabled. The `WholeTestFlowHtmlProvider` is wired up in both `Kronikol.LightBDD.xUnit2` and `Kronikol.LightBDD.xUnit3` packages.
 
 ---
 
@@ -307,7 +307,7 @@ Test Execution                                    Report Generation
 
 - **PlantUML only** — Internal Flow Tracking requires `DiagramFormat.PlantUml`.
 - **Inline SVG required** — The feature relies on injecting `[[link]]` anchors into PlantUML arrows and intercepting them in the rendered SVG. This requires inline SVG rendering (automatically enabled).
-- **Zero-config by default** — The `TestTrackingMessageHandler` auto-starts an `InternalFlowActivityListener` for well-known sources. `InternalFlowTracking` defaults to `true`. No extra packages, no extension methods needed for the standard case. Use `InternalFlowActivitySources` on `TestTrackingMessageHandlerOptions` for custom sources, or `AddActivityListenerForInternalFlowTracking()` for DI-based registration. The `TestTrackingDiagrams.Extensions.OpenTelemetry` package is only needed for manual OTel SDK exporter control via `AddTestTrackingExporter()`. The store deduplicates by reference, so both paths can be active without duplicates.
+- **Zero-config by default** — The `TestTrackingMessageHandler` auto-starts an `InternalFlowActivityListener` for well-known sources. `InternalFlowTracking` defaults to `true`. No extra packages, no extension methods needed for the standard case. Use `InternalFlowActivitySources` on `TestTrackingMessageHandlerOptions` for custom sources, or `AddActivityListenerForInternalFlowTracking()` for DI-based registration. The `Kronikol.Extensions.OpenTelemetry` package is only needed for manual OTel SDK exporter control via `AddTestTrackingExporter()`. The store deduplicates by reference, so both paths can be active without duplicates.
 - **Span correlation by timestamp** — Spans are correlated with HTTP boundaries using timestamps, not parent-child span relationships. This means spans are grouped into the segment whose HTTP boundary immediately precedes them.
 
 ---

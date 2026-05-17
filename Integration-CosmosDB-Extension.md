@@ -1,4 +1,4 @@
-The `TestTrackingDiagrams.Extensions.CosmosDB` package adds Azure Cosmos DB SDK operation tracking to your test diagrams. Instead of showing raw HTTP requests like `POST /dbs/abc123/colls/xyz789/docs`, your sequence diagrams show classified operations like `Read: /colls/orders/docs/order-1` or `Query: /orders`.
+The `Kronikol.Extensions.CosmosDB` package adds Azure Cosmos DB SDK operation tracking to your test diagrams. Instead of showing raw HTTP requests like `POST /dbs/abc123/colls/xyz789/docs`, your sequence diagrams show classified operations like `Read: /colls/orders/docs/order-1` or `Query: /orders`.
 
 > **Using a shared library or abstraction layer?** If your code doesn't use the Cosmos DB SDK directly — e.g. it goes through a shared repository library, wrapper, or custom abstraction — this extension won't be able to intercept the underlying calls. See [[Tracking Custom Dependencies]] for alternative approaches including `RequestResponseLogger.LogPair()`, `TrackingProxy<T>`, and `MessageTracker`.
 
@@ -17,7 +17,7 @@ Because it logs to the same `RequestResponseLogger` as the standard `TestTrackin
 ## Install
 
 ```bash
-dotnet add package TestTrackingDiagrams.Extensions.CosmosDB
+dotnet add package Kronikol.Extensions.CosmosDB
 ```
 
 ---
@@ -372,14 +372,14 @@ CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
 
 | Framework | Package / `using` directive |
 |---|---|
-| **xUnit v3** | `using TestTrackingDiagrams.xUnit3;` |
-| **xUnit v2** | `using TestTrackingDiagrams.xUnit2;` |
-| **NUnit 4** | `using TestTrackingDiagrams.NUnit4;` |
-| **MSTest** | `using TestTrackingDiagrams.MSTest;` |
-| **TUnit** | `using TestTrackingDiagrams.TUnit;` |
-| **LightBDD** | `using TestTrackingDiagrams.LightBDD;` |
-| **ReqNRoll** | `using TestTrackingDiagrams.ReqNRoll;` |
-| **BDDfy** | `using TestTrackingDiagrams.BDDfy.xUnit3;` |
+| **xUnit v3** | `using Kronikol.xUnit3;` |
+| **xUnit v2** | `using Kronikol.xUnit2;` |
+| **NUnit 4** | `using Kronikol.NUnit4;` |
+| **MSTest** | `using Kronikol.MSTest;` |
+| **TUnit** | `using Kronikol.TUnit;` |
+| **LightBDD** | `using Kronikol.LightBDD;` |
+| **ReqNRoll** | `using Kronikol.ReqNRoll;` |
+| **BDDfy** | `using Kronikol.BDDfy.xUnit3;` |
 
 > **Note:** If you're already using a framework-specific options class (e.g. `XUnitTestTrackingMessageHandlerOptions`) for your main HTTP tracking, `CurrentTestInfoFetcher` is wired automatically — you only need `CurrentTestInfo.Fetcher` for standalone extensions like CosmosDB that use their own options class.
 

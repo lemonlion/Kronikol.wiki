@@ -1,20 +1,20 @@
 # Integration: Amazon SNS Extension
 
-Track **Amazon SNS** operations in your test diagrams using the `TestTrackingDiagrams.Extensions.SNS` NuGet package. This extension intercepts SNS HTTP traffic via the AWS SDK's `HttpClientFactory` pipeline and logs operations for diagram generation.
+Track **Amazon SNS** operations in your test diagrams using the `Kronikol.Extensions.SNS` NuGet package. This extension intercepts SNS HTTP traffic via the AWS SDK's `HttpClientFactory` pipeline and logs operations for diagram generation.
 
 > **Using a shared library or abstraction layer?** If your code doesn't use the SNS SDK directly — e.g. it goes through MassTransit, a shared messaging library, or a custom abstraction — see the [[MassTransit Extension|Integration-MassTransit-Extension]] or [[Tracking Custom Dependencies]] for alternative approaches including `MessageTracker` and `TrackingProxy<T>`.
 
 ## Installation
 
 ```
-dotnet add package TestTrackingDiagrams.Extensions.SNS
+dotnet add package Kronikol.Extensions.SNS
 ```
 
 ## Quick Start
 
 ```csharp
 using Amazon.SimpleNotificationService;
-using TestTrackingDiagrams.Extensions.SNS;
+using Kronikol.Extensions.SNS;
 
 var config = new AmazonSimpleNotificationServiceConfig
 {

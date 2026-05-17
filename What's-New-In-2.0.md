@@ -1,6 +1,6 @@
 # What's New in 2.0
 
-Version 2.0 is a ground-up transformation of TestTrackingDiagrams. What started as a simple "generate PlantUML sequence diagrams from HTTP traffic" tool is now a **complete test reporting platform** — with an interactive HTML report, advanced filtering, multi-framework BDD support, database extension tracking, and a whole new component diagram system.
+Version 2.0 is a ground-up transformation of Kronikol. What started as a simple "generate PlantUML sequence diagrams from HTTP traffic" tool is now a **complete test reporting platform** — with an interactive HTML report, advanced filtering, multi-framework BDD support, database extension tracking, and a whole new component diagram system.
 
 Here's what's new, starting with the features we think you'll find most useful.
 
@@ -316,14 +316,14 @@ The old server-side rendering is still available via `PlantUmlRendering.Server`.
 
 | Framework | Package |
 |---|---|
-| xUnit v3 | `TestTrackingDiagrams.xUnit3` |
-| xUnit v2 | `TestTrackingDiagrams.xUnit2` |
-| NUnit 4 | `TestTrackingDiagrams.NUnit4` |
-| MSTest | `TestTrackingDiagrams.MSTest` |
-| TUnit | `TestTrackingDiagrams.TUnit` |
-| BDDfy + xUnit v3 | `TestTrackingDiagrams.BDDfy.xUnit3` |
-| LightBDD + xUnit2/xUnit3/TUnit | `TestTrackingDiagrams.LightBDD.*` |
-| ReqNRoll + xUnit2/xUnit3/TUnit | `TestTrackingDiagrams.ReqNRoll.*` |
+| xUnit v3 | `Kronikol.xUnit3` |
+| xUnit v2 | `Kronikol.xUnit2` |
+| NUnit 4 | `Kronikol.NUnit4` |
+| MSTest | `Kronikol.MSTest` |
+| TUnit | `Kronikol.TUnit` |
+| BDDfy + xUnit v3 | `Kronikol.BDDfy.xUnit3` |
+| LightBDD + xUnit2/xUnit3/TUnit | `Kronikol.LightBDD.*` |
+| ReqNRoll + xUnit2/xUnit3/TUnit | `Kronikol.ReqNRoll.*` |
 
 > **New in 2.0:** MSTest, TUnit, LightBDD.TUnit, ReqNRoll.TUnit, and LightBDD.xUnit3 were all added during the 2.0 cycle. xUnit2 was also added (the original library only supported xUnit v3).
 
@@ -376,10 +376,10 @@ The `CallingServiceName` property has been renamed to `CallerName` across all op
 
 | Class | Package |
 |-------|---------|
-| `TestTrackingMessageHandlerOptions` | `TestTrackingDiagrams` |
-| `XUnitTestTrackingMessageHandlerOptions` | `TestTrackingDiagrams.xUnit3` |
-| `MessageTrackerOptions` | `TestTrackingDiagrams` |
-| `CosmosTrackingMessageHandlerOptions` | `TestTrackingDiagrams.Extensions.CosmosDB` |
+| `TestTrackingMessageHandlerOptions` | `Kronikol` |
+| `XUnitTestTrackingMessageHandlerOptions` | `Kronikol.xUnit3` |
+| `MessageTrackerOptions` | `Kronikol` |
+| `CosmosTrackingMessageHandlerOptions` | `Kronikol.Extensions.CosmosDB` |
 
 **Migration recipe:**
 
@@ -390,13 +390,13 @@ Replace: .CallerName =
 
 ### All packages must be upgraded simultaneously
 
-Do not upgrade individual TTD packages. Upgrading `TestTrackingDiagrams` to 2.28.x while leaving extension packages on 2.27.x (or vice versa) may cause `MissingMethodException` at runtime due to constructor signature changes.
+Do not upgrade individual Kronikol packages. Upgrading `Kronikol` to 2.28.x while leaving extension packages on 2.27.x (or vice versa) may cause `MissingMethodException` at runtime due to constructor signature changes.
 
 **Verify all packages are aligned:**
 
 ```xml
-<PackageVersion Include="TestTrackingDiagrams.xUnit3" Version="2.28.13" />
-<PackageVersion Include="TestTrackingDiagrams.Extensions.CosmosDB" Version="2.28.13" />
-<PackageVersion Include="TestTrackingDiagrams.Extensions.Redis" Version="2.28.13" />
+<PackageVersion Include="Kronikol.xUnit3" Version="2.28.13" />
+<PackageVersion Include="Kronikol.Extensions.CosmosDB" Version="2.28.13" />
+<PackageVersion Include="Kronikol.Extensions.Redis" Version="2.28.13" />
 <!-- All must match -->
 ```

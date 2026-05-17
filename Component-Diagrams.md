@@ -1,6 +1,6 @@
 # Component Diagrams (C4-style)
 
-TestTrackingDiagrams can aggregate all tracked interactions across your entire test suite to auto-generate a **C4-style component diagram**. This diagram shows every discovered participant (services, event brokers, databases) and their relationships — giving you a high-level architecture overview derived directly from real test traffic.
+Kronikol can aggregate all tracked interactions across your entire test suite to auto-generate a **C4-style component diagram**. This diagram shows every discovered participant (services, event brokers, databases) and their relationships — giving you a high-level architecture overview derived directly from real test traffic.
 
 This feature is **enabled by default** (`GenerateComponentDiagram = true`).
 

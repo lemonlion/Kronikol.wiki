@@ -81,7 +81,7 @@ Uses TUnit's `[Before(Test)]`/`[After(Test)]` hooks and `TestContext.Current` fo
 
 **Full guide:** [[Integration BDDfy xUnit3]]
 
-BDD with BDDfy's fluent API (`this.Given(...).When(...).Then(...).BDDfy()`). Diagrams are injected into both the BDDfy native HTML report and the TestTrackingDiagrams reports.
+BDD with BDDfy's fluent API (`this.Given(...).When(...).Then(...).BDDfy()`). Diagrams are injected into both the BDDfy native HTML report and the Kronikol reports.
 
 **Key components:**
 - `BDDfyDiagramsConfigurator.Configure()` — Must be called before tests run; registers BDDfy processors
@@ -157,7 +157,7 @@ Gherkin-based BDD with `.feature` files and `[Binding]` step definitions.
 > ```json
 > {
 >   "bindingAssemblies": [
->     { "assembly": "TestTrackingDiagrams.ReqNRoll.xUnit2" }
+>     { "assembly": "Kronikol.ReqNRoll.xUnit2" }
 >   ],
 >   "formatters": {
 >     "html": { "outputFilePath": "reqnroll_report.html" }
@@ -174,9 +174,9 @@ Gherkin-based BDD with `.feature` files and `[Binding]` step definitions.
 Identical to the xUnit v2 variant, but targets the xUnit v3 out-of-process runner.
 
 **Key differences from xUnit v2:**
-- References `TestTrackingDiagrams.ReqNRoll.xUnit3` instead of `xUnit2`
+- References `Kronikol.ReqNRoll.xUnit3` instead of `xUnit2`
 - Requires `<OutputType>Exe</OutputType>` in the test project's csproj
-- `reqnroll.json` references `TestTrackingDiagrams.ReqNRoll.xUnit3`
+- `reqnroll.json` references `Kronikol.ReqNRoll.xUnit3`
 
 > **ReqNRoll HTML report:** Both ReqNRoll packages additionally enhance ReqNRoll's native HTML report with sequence diagrams when the `html` formatter is enabled in `reqnroll.json`. This is in addition to the standard custom reports that are always generated in the Reports directory. See the [[Integration ReqNRoll xUnit2]] guide for details.
 
@@ -189,11 +189,11 @@ Identical to the xUnit v2 variant, but targets the xUnit v3 out-of-process runne
 Identical to the xUnit v3 variant, but uses TUnit as the test runner via the `Reqnroll.TUnit` package.
 
 **Key differences from xUnit v3:**
-- References `TestTrackingDiagrams.ReqNRoll.TUnit` instead of `xUnit3`
+- References `Kronikol.ReqNRoll.TUnit` instead of `xUnit3`
 - Uses `Reqnroll.TUnit` instead of `Reqnroll.xunit.v3`
 - Requires `<OutputType>Exe</OutputType>` and `<TestingPlatformDotnetTestSupport>true</TestingPlatformDotnetTestSupport>` in the csproj
 - Must set `<RootNamespace>` to avoid namespace collision with `TUnit.Core` (see guide for details)
-- `reqnroll.json` references `TestTrackingDiagrams.ReqNRoll.TUnit`
+- `reqnroll.json` references `Kronikol.ReqNRoll.TUnit`
 
 > **ReqNRoll HTML report:** The ReqNRoll TUnit package additionally enhances ReqNRoll's native HTML report with sequence diagrams when the `html` formatter is enabled in `reqnroll.json`. This is in addition to the standard custom reports that are always generated in the Reports directory. See the [[Integration ReqNRoll xUnit2]] guide for details.
 
@@ -205,7 +205,7 @@ Identical to the xUnit v3 variant, but uses TUnit as the test runner via the `Re
 
 **Full guide:** [[Integration CosmosDB Extension]]
 
-The `TestTrackingDiagrams.Extensions.CosmosDB` package adds Cosmos DB SDK operation tracking. Instead of raw HTTP methods and `_rid`-encoded URLs, your diagrams show classified operations like `Create Document [orders]`, `Query [orders]: SELECT * FROM c WHERE ...`, etc.
+The `Kronikol.Extensions.CosmosDB` package adds Cosmos DB SDK operation tracking. Instead of raw HTTP methods and `_rid`-encoded URLs, your diagrams show classified operations like `Create Document [orders]`, `Query [orders]: SELECT * FROM c WHERE ...`, etc.
 
 **Key components:**
 - `CosmosTrackingMessageHandler` — `DelegatingHandler` that classifies Cosmos SDK HTTP traffic and logs to `RequestResponseLogger`
@@ -220,7 +220,7 @@ Works with any test framework and integrates with [CosmosDB.InMemoryEmulator](ht
 
 **Full guide:** [[Integration EF Core Relational Extension]]
 
-The `TestTrackingDiagrams.Extensions.EfCore.Relational` package adds EF Core SQL operation tracking. Instead of seeing nothing (EF Core bypasses `HttpMessageHandler` entirely), your diagrams show classified operations like `Select: /ordersdb/Users`, `Insert: /ordersdb/Orders`, `StoredProc: /ordersdb/GetReport`, etc.
+The `Kronikol.Extensions.EfCore.Relational` package adds EF Core SQL operation tracking. Instead of seeing nothing (EF Core bypasses `HttpMessageHandler` entirely), your diagrams show classified operations like `Select: /ordersdb/Users`, `Insert: /ordersdb/Orders`, `StoredProc: /ordersdb/GetReport`, etc.
 
 **Key components:**
 - `SqlTrackingInterceptor` — `DbCommandInterceptor` that classifies SQL commands and logs to `RequestResponseLogger`
@@ -236,7 +236,7 @@ Works with any test framework and any EF Core relational provider.
 
 **Full guide:** [[Integration Redis Extension]]
 
-The `TestTrackingDiagrams.Extensions.Redis` package adds StackExchange.Redis operation tracking with **cache hit/miss visualization**. Instead of invisible Redis operations, your diagrams show classified operations like `Get (Hit): redis://db0/user:123`, `Set: redis://db0/session:abc`, `HashGet (Miss): redis://db0/cart:456`, etc.
+The `Kronikol.Extensions.Redis` package adds StackExchange.Redis operation tracking with **cache hit/miss visualization**. Instead of invisible Redis operations, your diagrams show classified operations like `Get (Hit): redis://db0/user:123`, `Set: redis://db0/session:abc`, `HashGet (Miss): redis://db0/cart:456`, etc.
 
 **Key components:**
 - `RedisTrackingDatabase` — `DispatchProxy`-based `IDatabase` decorator that intercepts Redis operations and logs to `RequestResponseLogger`

@@ -1,4 +1,4 @@
-The `TestTrackingDiagrams.Extensions.SqlClient` package adds **SQL Server** operation tracking to your test diagrams via `Microsoft.Data.SqlClient`'s built-in `DiagnosticSource` instrumentation. No production code changes required.
+The `Kronikol.Extensions.SqlClient` package adds **SQL Server** operation tracking to your test diagrams via `Microsoft.Data.SqlClient`'s built-in `DiagnosticSource` instrumentation. No production code changes required.
 
 > **Zero production changes.** SqlClient emits diagnostic events automatically. This extension subscribes to them globally, so every `SqlConnection` in the process is tracked.
 
@@ -13,7 +13,7 @@ The `TestTrackingDiagrams.Extensions.SqlClient` package adds **SQL Server** oper
 ## Install
 
 ```bash
-dotnet add package TestTrackingDiagrams.Extensions.SqlClient
+dotnet add package Kronikol.Extensions.SqlClient
 ```
 
 ---
@@ -102,7 +102,7 @@ In addition to the **zero-change DiagnosticSource** approach above, the SqlClien
 
 ```csharp
 using Microsoft.Data.SqlClient;
-using TestTrackingDiagrams.Extensions.SqlClient;
+using Kronikol.Extensions.SqlClient;
 
 var connection = new SqlConnection(connectionString)
     .WithTestTracking(new SqlClientTrackingOptions

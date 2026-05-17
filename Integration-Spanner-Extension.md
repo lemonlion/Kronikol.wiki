@@ -1,4 +1,4 @@
-Track **Google Cloud Spanner** operations in your test diagrams using the `TestTrackingDiagrams.Extensions.Spanner` NuGet package. This extension supports **gRPC interception** (recommended), **ADO.NET wrapping**, and **manual tracking**.
+Track **Google Cloud Spanner** operations in your test diagrams using the `Kronikol.Extensions.Spanner` NuGet package. This extension supports **gRPC interception** (recommended), **ADO.NET wrapping**, and **manual tracking**.
 
 > **Using a shared library or abstraction layer?** If your code doesn't use the Spanner SDK directly — e.g. it goes through a shared data-access library, wrapper, or custom abstraction — this extension won't be able to intercept the underlying calls. See [[Tracking Custom Dependencies]] for alternative approaches including `RequestResponseLogger.LogPair()`, `TrackingProxy<T>`, and `MessageTracker`.
 
@@ -7,7 +7,7 @@ Track **Google Cloud Spanner** operations in your test diagrams using the `TestT
 ### Installation
 
 ```
-dotnet add package TestTrackingDiagrams.Extensions.Spanner
+dotnet add package Kronikol.Extensions.Spanner
 ```
 
 ---
@@ -101,7 +101,7 @@ Response content is shown at **all** verbosity levels when `LogResponseContent =
 Wrap your `SpannerConnection` (or any `DbConnection`) with `WithTestTracking()`:
 
 ```csharp
-using TestTrackingDiagrams.Extensions.Spanner;
+using Kronikol.Extensions.Spanner;
 
 var connection = new SpannerConnection(connectionString);
 var trackingConnection = connection.WithTestTracking(new SpannerTrackingOptions
@@ -126,7 +126,7 @@ The tracking connection creates `TrackingSpannerCommand` wrappers that intercept
 For low-level `SpannerClient` usage or manual logging:
 
 ```csharp
-using TestTrackingDiagrams.Extensions.Spanner;
+using Kronikol.Extensions.Spanner;
 
 var tracker = new SpannerTracker(new SpannerTrackingOptions
 {
@@ -179,7 +179,7 @@ SpannerConnection (sealed — unchanged)
 ##### Basic Setup
 
 ```csharp
-using TestTrackingDiagrams.Extensions.Spanner;
+using Kronikol.Extensions.Spanner;
 
 var builder = new SpannerConnectionStringBuilder
 {

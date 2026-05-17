@@ -1,13 +1,13 @@
 # Integration: Google Cloud Pub/Sub Extension
 
-Track **Google Cloud Pub/Sub** operations in your test diagrams using the `TestTrackingDiagrams.Extensions.PubSub` NuGet package. This extension wraps `PublisherClient` and `SubscriberClient` to capture publish/subscribe operations.
+Track **Google Cloud Pub/Sub** operations in your test diagrams using the `Kronikol.Extensions.PubSub` NuGet package. This extension wraps `PublisherClient` and `SubscriberClient` to capture publish/subscribe operations.
 
 > **Using a shared library or abstraction layer?** If your code doesn't use the Pub/Sub SDK directly — e.g. it goes through a shared messaging library, wrapper, or custom abstraction — this extension won't be able to intercept the underlying calls. See [[Tracking Custom Dependencies]] for alternative approaches including `MessageTracker` and `TrackingProxy<T>`.
 
 ## Installation
 
 ```
-dotnet add package TestTrackingDiagrams.Extensions.PubSub
+dotnet add package Kronikol.Extensions.PubSub
 ```
 
 ## Quick Start
@@ -15,7 +15,7 @@ dotnet add package TestTrackingDiagrams.Extensions.PubSub
 ### Publisher
 
 ```csharp
-using TestTrackingDiagrams.Extensions.PubSub;
+using Kronikol.Extensions.PubSub;
 
 var publisher = await PublisherClient.CreateAsync(topicName);
 var trackingPublisher = new TrackingPublisherClient(publisher, new PubSubTrackingOptions
@@ -172,7 +172,7 @@ new PubSubTrackingOptions
 | `ActionVerbosity` | `PubSubTrackingVerbosity?` | `null` | Verbosity override for the Action phase. See [[Phase-Aware Tracking]] |
 | `TrackDuringSetup` | `bool` | `true` | When `false`, tracking is suppressed during Setup. See [[Phase-Aware Tracking]] |
 | `TrackDuringAction` | `bool` | `true` | When `false`, tracking is suppressed during Action. See [[Phase-Aware Tracking]] |
-| `PropagateTestIdentity` | `bool` | `true` | When `true`, publishers inject `ttd-test-name` / `ttd-test-id` into `PubsubMessage.Attributes` and subscribers extract them to establish `TestIdentityScope`. See [[Background Thread Correlation#Solution 1b: Automatic Message Header Propagation (v2.34.0+)]] |
+| `PropagateTestIdentity` | `bool` | `true` | When `true`, publishers inject `kronikol-test-name` / `kronikol-test-id` into `PubsubMessage.Attributes` and subscribers extract them to establish `TestIdentityScope`. See [[Background Thread Correlation#Solution 1b: Automatic Message Header Propagation (v2.34.0+)]] |
 
 ## ITrackingComponent
 
@@ -190,7 +190,7 @@ When your application processes Pub/Sub messages on background threads (e.g. ins
 
 ### How It Works
 
-1. **Publisher side:** `TrackingPublisherClient` injects `ttd-test-name` and `ttd-test-id` into each message's `Attributes` dictionary before publishing.
+1. **Publisher side:** `TrackingPublisherClient` injects `kronikol-test-name` and `kronikol-test-id` into each message's `Attributes` dictionary before publishing.
 2. **Subscriber side:** `TrackingSubscriberClient` reads these attributes from each received message and calls `TestIdentityScope.SetFromMessage()`.
 3. **All subsequent tracking** within the message handler resolves to the originating test.
 

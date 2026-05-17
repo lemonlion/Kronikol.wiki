@@ -1,4 +1,4 @@
-The `TestTrackingDiagrams.Extensions.ServiceBus` package adds Azure Service Bus messaging operation tracking to your test diagrams. Instead of opaque AMQP traffic, your sequence diagrams show classified operations like `Send → orders-queue` or `Receive ← notifications-topic`.
+The `Kronikol.Extensions.ServiceBus` package adds Azure Service Bus messaging operation tracking to your test diagrams. Instead of opaque AMQP traffic, your sequence diagrams show classified operations like `Send → orders-queue` or `Receive ← notifications-topic`.
 
 > **Using a shared library or abstraction layer?** If your code doesn't use the `ServiceBusClient` SDK directly — e.g. it goes through MassTransit, NServiceBus, a shared messaging library, or a custom abstraction — see the [[MassTransit Extension|Integration-MassTransit-Extension]] or [[Tracking Custom Dependencies]] for alternative approaches including `MessageTracker` and `TrackingProxy<T>`.
 
@@ -17,7 +17,7 @@ Messaging operations (Send, Receive, Schedule, Peek) are tagged with `MetaType.E
 ## Install
 
 ```bash
-dotnet add package TestTrackingDiagrams.Extensions.ServiceBus
+dotnet add package Kronikol.Extensions.ServiceBus
 ```
 
 ---
@@ -158,7 +158,7 @@ This overload is preserved for backward compatibility and uses the same `Decorat
 | `ActionVerbosity` | `ServiceBusTrackingVerbosity?` | `null` | Verbosity override for the Action phase. See [[Phase-Aware Tracking]] |
 | `TrackDuringSetup` | `bool` | `true` | When `false`, tracking is suppressed during Setup. See [[Phase-Aware Tracking]] |
 | `TrackDuringAction` | `bool` | `true` | When `false`, tracking is suppressed during Action. See [[Phase-Aware Tracking]] |
-| `PropagateTestIdentity` | `bool` | `true` | When `true`, senders inject `ttd-test-name` / `ttd-test-id` into `ApplicationProperties` and receivers extract them to establish `TestIdentityScope`. See [[Background Thread Correlation#Solution 1b: Automatic Message Header Propagation (v2.34.0+)]] |
+| `PropagateTestIdentity` | `bool` | `true` | When `true`, senders inject `kronikol-test-name` / `kronikol-test-id` into `ApplicationProperties` and receivers extract them to establish `TestIdentityScope`. See [[Background Thread Correlation#Solution 1b: Automatic Message Header Propagation (v2.34.0+)]] |
 
 ---
 
@@ -215,7 +215,7 @@ When your application processes Service Bus messages on background threads (e.g.
 
 ### How It Works
 
-1. **Sender side:** `TrackingServiceBusSender` injects `ttd-test-name` and `ttd-test-id` into each message's `ApplicationProperties` before sending.
+1. **Sender side:** `TrackingServiceBusSender` injects `kronikol-test-name` and `kronikol-test-id` into each message's `ApplicationProperties` before sending.
 2. **Receiver side:** `TrackingServiceBusReceiver` reads these properties from each received message and calls `TestIdentityScope.SetFromMessage()`.
 3. **All subsequent tracking** within the message handler resolves to the originating test.
 

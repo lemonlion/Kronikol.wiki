@@ -1,4 +1,4 @@
-The `TestTrackingDiagrams.Extensions.DynamoDB` package adds Amazon DynamoDB operation tracking to your test diagrams. Instead of showing raw HTTP requests like `POST https://dynamodb.us-east-1.amazonaws.com/`, your sequence diagrams show classified operations like `PutItem` with a clean `dynamodb:///Users` URI.
+The `Kronikol.Extensions.DynamoDB` package adds Amazon DynamoDB operation tracking to your test diagrams. Instead of showing raw HTTP requests like `POST https://dynamodb.us-east-1.amazonaws.com/`, your sequence diagrams show classified operations like `PutItem` with a clean `dynamodb:///Users` URI.
 
 > **Using a shared library or abstraction layer?** If your code doesn't use the DynamoDB SDK directly — e.g. it goes through a shared data-access library, wrapper, or custom abstraction — this extension won't be able to intercept the underlying calls. See [[Tracking Custom Dependencies]] for alternative approaches including `RequestResponseLogger.LogPair()`, `TrackingProxy<T>`, and `MessageTracker`.
 
@@ -20,7 +20,7 @@ Because it logs to the same `RequestResponseLogger` as the standard `TestTrackin
 ## Install
 
 ```bash
-dotnet add package TestTrackingDiagrams.Extensions.DynamoDB
+dotnet add package Kronikol.Extensions.DynamoDB
 ```
 
 ---

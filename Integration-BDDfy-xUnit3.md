@@ -1,10 +1,10 @@
-> **Example project:** A complete working example is available at [`examples/Example.Api/tests/Example.Api.Tests.Component.BDDfy.xUnit3/`](https://github.com/lemonlion/TestTrackingDiagrams/tree/main/examples/Example.Api/tests/Example.Api.Tests.Component.BDDfy.xUnit3/).
+> **Example project:** A complete working example is available at [`examples/Example.Api/tests/Example.Api.Tests.Component.BDDfy.xUnit3/`](https://github.com/lemonlion/Kronikol/tree/main/examples/Example.Api/tests/Example.Api.Tests.Component.BDDfy.xUnit3/).
 
 ---
 
 ## Overview
 
-This guide walks you through integrating **TestTrackingDiagrams** with [BDDfy](https://github.com/TestStack/TestStack.BDDfy) using **xUnit v3** as the test runner. After completing this guide, your BDDfy tests will automatically generate:
+This guide walks you through integrating **Kronikol** with [BDDfy](https://github.com/TestStack/TestStack.BDDfy) using **xUnit v3** as the test runner. After completing this guide, your BDDfy tests will automatically generate:
 
 - **PlantUML sequence diagrams** from HTTP traffic between your service and its dependencies
 - **HTML reports** with embedded diagrams and BDD steps (Given/When/Then/And/But)
@@ -49,7 +49,7 @@ dotnet new xunit -n MyApi.Tests.Component.BDDfy
 Add the following packages to your test project:
 
 ```bash
-dotnet add package TestTrackingDiagrams.BDDfy.xUnit3
+dotnet add package Kronikol.BDDfy.xUnit3
 dotnet add package TestStack.BDDfy --version 8.0.1.3
 dotnet add package xunit.v3 --version 2.0.2
 dotnet add package xunit.runner.visualstudio --version 3.0.2
@@ -61,7 +61,7 @@ Your `<ItemGroup>` should look like this:
 
 ```xml
 <ItemGroup>
-    <PackageReference Include="TestTrackingDiagrams.BDDfy.xUnit3" Version="2.31.0" />
+    <PackageReference Include="Kronikol.BDDfy.xUnit3" Version="2.31.0" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="8.0.12" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
     <PackageReference Include="TestStack.BDDfy" Version="8.0.1.3" />
@@ -86,8 +86,8 @@ Create an `Infrastructure/BDDfyTestSetup.cs` file. This class uses xUnit v3's `[
 ```csharp
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
-using TestTrackingDiagrams;
-using TestTrackingDiagrams.BDDfy.xUnit3;
+using Kronikol;
+using Kronikol.BDDfy.xUnit3;
 using Xunit;
 
 [assembly: AssemblyFixture(typeof(MyApi.Tests.Component.BDDfy.Infrastructure.BDDfyTestSetup))]
@@ -240,7 +240,7 @@ public class CakeFeature : BaseFixture
 }
 ```
 
-### Tags that TestTrackingDiagrams uses:
+### Tags that Kronikol uses:
 
 | Tag | Purpose |
 |-----|---------|
@@ -309,7 +309,7 @@ The integration uses three coordinated components:
 
 3. **`DiagramEnhancingBatchProcessor`** — A BDDfy `IBatchProcessor` that runs after all tests complete. It reads BDDfy's native HTML report and injects sequence diagram images next to each scenario.
 
-4. **`BDDfyReportGenerator`** — Called in the assembly fixture's `DisposeAsync`, generates the three standard TestTrackingDiagrams reports with BDDfy step data and diagrams.
+4. **`BDDfyReportGenerator`** — Called in the assembly fixture's `DisposeAsync`, generates the three standard Kronikol reports with BDDfy step data and diagrams.
 
 ---
 
@@ -387,7 +387,7 @@ BDDfyReportGenerator.CreateStandardReportsWithDiagrams(
 Insert custom PlantUML content into diagrams:
 
 ```csharp
-using TestTrackingDiagrams.BDDfy.xUnit3;
+using Kronikol.BDDfy.xUnit3;
 
 TrackingDiagramOverride.InsertPlantUml("note right: Custom annotation");
 TrackingDiagramOverride.InsertTestDelimiter("Phase 1");

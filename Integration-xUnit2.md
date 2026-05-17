@@ -1,10 +1,10 @@
-> **Example project:** A complete working example is available at [`examples/Example.Api/tests/Example.Api.Tests.Component.xUnit2/`](https://github.com/lemonlion/TestTrackingDiagrams/tree/main/examples/Example.Api/tests/Example.Api.Tests.Component.xUnit2/).
+> **Example project:** A complete working example is available at [`examples/Example.Api/tests/Example.Api.Tests.Component.xUnit2/`](https://github.com/lemonlion/Kronikol/tree/main/examples/Example.Api/tests/Example.Api.Tests.Component.xUnit2/).
 
 ---
 
 ## Overview
 
-This guide walks you through integrating **TestTrackingDiagrams** with **xUnit v2** (no BDD framework). After completing this guide, your xUnit v2 tests will automatically generate:
+This guide walks you through integrating **Kronikol** with **xUnit v2** (no BDD framework). After completing this guide, your xUnit v2 tests will automatically generate:
 
 - **PlantUML sequence diagrams** from HTTP traffic between your service and its dependencies
 - **HTML reports** with embedded diagrams
@@ -35,7 +35,7 @@ dotnet new xunit -n MyApi.Tests.Component
 ## Step 2: Install NuGet Packages
 
 ```bash
-dotnet add package TestTrackingDiagrams.xUnit2
+dotnet add package Kronikol.xUnit2
 dotnet add package Microsoft.AspNetCore.Mvc.Testing
 dotnet add package Microsoft.NET.Test.Sdk
 dotnet add package xunit
@@ -46,7 +46,7 @@ Your `<ItemGroup>` should look like this:
 
 ```xml
 <ItemGroup>
-    <PackageReference Include="TestTrackingDiagrams.xUnit2" Version="2.31.0" />
+    <PackageReference Include="Kronikol.xUnit2" Version="2.31.0" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="8.0.12" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
     <PackageReference Include="xunit" Version="2.9.3" />
@@ -69,8 +69,8 @@ xUnit v2's testhost calls `Environment.Exit` when tests finish, giving `ProcessE
 global using Xunit;
 
 [assembly: TestFramework(
-    "TestTrackingDiagrams.xUnit2.ReportingTestFramework",
-    "TestTrackingDiagrams.xUnit2")]
+    "Kronikol.xUnit2.ReportingTestFramework",
+    "Kronikol.xUnit2")]
 ```
 
 This also captures test results (pass/fail/skip) automatically via a message sink wrapper.
@@ -86,8 +86,8 @@ Even though the custom framework handles report generation, a collection fixture
 ### `Infrastructure/TestRun.cs`:
 
 ```csharp
-using TestTrackingDiagrams;
-using TestTrackingDiagrams.xUnit2;
+using Kronikol;
+using Kronikol.xUnit2;
 
 namespace MyApi.Tests.Component.Infrastructure;
 
@@ -124,7 +124,7 @@ Create a collection definition that ties all your diagrammed tests to the `TestR
 ### `DiagrammedTestCollection.cs`:
 
 ```csharp
-using TestTrackingDiagrams.xUnit2;
+using Kronikol.xUnit2;
 
 namespace MyApi.Tests.Component;
 
@@ -141,7 +141,7 @@ Create `Infrastructure/BaseFixture.cs`. All your test classes will inherit from 
 ```csharp
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
-using TestTrackingDiagrams.xUnit2;
+using Kronikol.xUnit2;
 
 namespace MyApi.Tests.Component.Infrastructure;
 
@@ -202,7 +202,7 @@ Tests are written as regular xUnit `[Fact]` or `[Theory]` methods. Use the `[End
 ### `Scenarios/Cake_Feature.cs`:
 
 ```csharp
-using TestTrackingDiagrams.xUnit2;
+using Kronikol.xUnit2;
 
 namespace MyApi.Tests.Component.Scenarios;
 
@@ -292,7 +292,7 @@ After the tests complete, check the `bin/Debug/net10.0/Reports/` folder:
 You can customise diagrams within a test using `TrackingDiagramOverride`:
 
 ```csharp
-using TestTrackingDiagrams.xUnit2;
+using Kronikol.xUnit2;
 
 // Insert a delimiter between multiple requests in the diagram
 TrackingDiagramOverride.InsertTestDelimiter("Step 1");
@@ -430,7 +430,7 @@ See [[Tracking Dependencies#faking-dependencies-getting-proper-http-tracking]] f
 ## Troubleshooting
 
 ### Reports folder is empty
-- Ensure you have `[assembly: TestFramework("TestTrackingDiagrams.xUnit2.ReportingTestFramework", "TestTrackingDiagrams.xUnit2")]` in your project.
+- Ensure you have `[assembly: TestFramework("Kronikol.xUnit2.ReportingTestFramework", "Kronikol.xUnit2")]` in your project.
 - Ensure `ReportLifecycle.Options` is set (e.g. in `TestRun` constructor).
 - Alternatively, if using the collection fixture approach, ensure `TestRun.Dispose()` calls `XUnit2ReportGenerator.CreateStandardReportsWithDiagrams`.
 
@@ -451,7 +451,7 @@ If any test has failed, the specifications files will be blank by design. The `T
 
 ## Retrofitting into an Existing Project
 
-The steps above assume a greenfield test project. If you're integrating TTD into an existing test suite that already has a shared `WebApplicationFactory`, custom fixtures, a `[Collection]` definition, and custom `DelegatingHandler`s, you don't need to restructure — you can add TTD incrementally.
+The steps above assume a greenfield test project. If you're integrating Kronikol into an existing test suite that already has a shared `WebApplicationFactory`, custom fixtures, a `[Collection]` definition, and custom `DelegatingHandler`s, you don't need to restructure — you can add Kronikol incrementally.
 
 ### 1. Add `TestRun` to Your Existing Collection
 
@@ -473,8 +473,8 @@ If your tests already inherit from a base class and you can't change that inheri
 // GlobalUsings.cs
 [assembly: TestTracking]
 [assembly: TestFramework(
-    "TestTrackingDiagrams.xUnit2.ReportingTestFramework",
-    "TestTrackingDiagrams.xUnit2")]
+    "Kronikol.xUnit2.ReportingTestFramework",
+    "Kronikol.xUnit2")]
 ```
 
 This is functionally equivalent to inheriting from `DiagrammedComponentTest` — it sets the `AsyncLocal` test identity before each test and collects scenario metadata.

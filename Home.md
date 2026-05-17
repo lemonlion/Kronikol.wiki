@@ -1,6 +1,6 @@
-Welcome to the **TestTrackingDiagrams** wiki. This wiki contains the full documentation for configuring, customising, and extending TestTrackingDiagrams.
+Welcome to the **Kronikol** wiki. This wiki contains the full documentation for configuring, customising, and extending Kronikol.
 
-For an overview of the project, see the [README](https://github.com/lemonlion/TestTrackingDiagrams#readme).
+For an overview of the project, see the [README](https://github.com/lemonlion/Kronikol#readme).
 
 ---
 

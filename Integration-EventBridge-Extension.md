@@ -2,8 +2,8 @@
 
 Track Amazon EventBridge operations in your test diagrams. This extension intercepts `PutEvents`, rule management, target management, event bus lifecycle, and other EventBridge API calls via the AWS SDK HTTP pipeline.
 
-**NuGet Package:** `TestTrackingDiagrams.Extensions.EventBridge`  
-**Namespace:** `TestTrackingDiagrams.Extensions.EventBridge`  
+**NuGet Package:** `Kronikol.Extensions.EventBridge`  
+**Namespace:** `Kronikol.Extensions.EventBridge`  
 **Since:** v2.20.0
 
 > **Using a shared library or abstraction layer?** If your code doesn't use the EventBridge SDK directly — e.g. it goes through a shared event-routing library, wrapper, or custom abstraction — this extension won't be able to intercept the underlying calls. See [[Tracking Custom Dependencies]] for alternative approaches including `MessageTracker` and `TrackingProxy<T>`.
@@ -12,7 +12,7 @@ Track Amazon EventBridge operations in your test diagrams. This extension interc
 
 ```csharp
 using Amazon.EventBridge;
-using TestTrackingDiagrams.Extensions.EventBridge;
+using Kronikol.Extensions.EventBridge;
 
 var config = new AmazonEventBridgeConfig
 {

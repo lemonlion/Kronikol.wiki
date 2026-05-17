@@ -1,4 +1,4 @@
-The `TestTrackingDiagrams.Extensions.Dapper` package adds Dapper and ADO.NET SQL operation tracking to your test diagrams. Instead of seeing no database activity in your diagrams, your sequence diagrams show classified SQL operations like `SELECT FROM Users` or `INSERT INTO Orders` with a `sql://` URI scheme.
+The `Kronikol.Extensions.Dapper` package adds Dapper and ADO.NET SQL operation tracking to your test diagrams. Instead of seeing no database activity in your diagrams, your sequence diagrams show classified SQL operations like `SELECT FROM Users` or `INSERT INTO Orders` with a `sql://` URI scheme.
 
 This extension has **zero Dapper-specific dependencies** — it works with any ADO.NET provider (SQL Server, PostgreSQL, SQLite, MySQL, etc.) by wrapping `DbConnection`.
 
@@ -17,7 +17,7 @@ Because it logs to the same `RequestResponseLogger` as the standard `TestTrackin
 ## Install
 
 ```bash
-dotnet add package TestTrackingDiagrams.Extensions.Dapper
+dotnet add package Kronikol.Extensions.Dapper
 ```
 
 ---
@@ -195,14 +195,14 @@ CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
 
 | Framework | `using` directive |
 |---|---|
-| **xUnit v3** | `using TestTrackingDiagrams.xUnit3;` |
-| **xUnit v2** | `using TestTrackingDiagrams.xUnit2;` |
-| **NUnit 4** | `using TestTrackingDiagrams.NUnit4;` |
-| **MSTest** | `using TestTrackingDiagrams.MSTest;` |
-| **TUnit** | `using TestTrackingDiagrams.TUnit;` |
-| **LightBDD** | `using TestTrackingDiagrams.LightBDD;` |
-| **ReqNRoll** | `using TestTrackingDiagrams.ReqNRoll;` |
-| **BDDfy** | `using TestTrackingDiagrams.BDDfy.xUnit3;` |
+| **xUnit v3** | `using Kronikol.xUnit3;` |
+| **xUnit v2** | `using Kronikol.xUnit2;` |
+| **NUnit 4** | `using Kronikol.NUnit4;` |
+| **MSTest** | `using Kronikol.MSTest;` |
+| **TUnit** | `using Kronikol.TUnit;` |
+| **LightBDD** | `using Kronikol.LightBDD;` |
+| **ReqNRoll** | `using Kronikol.ReqNRoll;` |
+| **BDDfy** | `using Kronikol.BDDfy.xUnit3;` |
 ---
 
 ## Extension Methods

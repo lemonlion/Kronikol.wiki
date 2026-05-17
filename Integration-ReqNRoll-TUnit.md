@@ -1,10 +1,10 @@
-> **Example project:** A complete working example is available at [`examples/Example.Api/tests/Example.Api.Tests.Component.ReqNRoll.TUnit/`](https://github.com/lemonlion/TestTrackingDiagrams/tree/main/examples/Example.Api/tests/Example.Api.Tests.Component.ReqNRoll.TUnit/).
+> **Example project:** A complete working example is available at [`examples/Example.Api/tests/Example.Api.Tests.Component.ReqNRoll.TUnit/`](https://github.com/lemonlion/Kronikol/tree/main/examples/Example.Api/tests/Example.Api.Tests.Component.ReqNRoll.TUnit/).
 
 ---
 
 ## Overview
 
-This guide walks you through integrating **TestTrackingDiagrams** with [ReqNRoll](https://reqnroll.net/) (the successor to SpecFlow) using **[TUnit](https://tunit.dev/)** as the test runner. After completing this guide, your ReqNRoll BDD tests will automatically generate:
+This guide walks you through integrating **Kronikol** with [ReqNRoll](https://reqnroll.net/) (the successor to SpecFlow) using **[TUnit](https://tunit.dev/)** as the test runner. After completing this guide, your ReqNRoll BDD tests will automatically generate:
 
 - **PlantUML sequence diagrams** from HTTP traffic between your service and its dependencies
 - **HTML reports** with embedded diagrams and Gherkin steps (Given/When/Then/And/But)
@@ -53,7 +53,7 @@ dotnet new tunit -n MyApi.Tests.Component.ReqNRollTUnit
 Add the following packages to your test project:
 
 ```bash
-dotnet add package TestTrackingDiagrams.ReqNRoll.TUnit
+dotnet add package Kronikol.ReqNRoll.TUnit
 dotnet add package Reqnroll --version 3.3.4
 dotnet add package Reqnroll.TUnit --version 3.3.4
 dotnet add package TUnit --version 1.33.0
@@ -64,7 +64,7 @@ Your `<ItemGroup>` should look like this:
 
 ```xml
 <ItemGroup>
-    <PackageReference Include="TestTrackingDiagrams.ReqNRoll.TUnit" Version="2.31.0" />
+    <PackageReference Include="Kronikol.ReqNRoll.TUnit" Version="2.31.0" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.5" />
     <PackageReference Include="Reqnroll" Version="3.3.4" />
     <PackageReference Include="Reqnroll.TUnit" Version="3.3.4" />
@@ -83,7 +83,7 @@ Create a `reqnroll.json` file in your test project root. **This step is mandator
   "$schema": "https://schemas.reqnroll.net/reqnroll-config-latest.json",
   "bindingAssemblies": [
     {
-      "assembly": "TestTrackingDiagrams.ReqNRoll.TUnit"
+      "assembly": "Kronikol.ReqNRoll.TUnit"
     }
   ],
   "formatters": {
@@ -92,7 +92,7 @@ Create a `reqnroll.json` file in your test project root. **This step is mandator
 }
 ```
 
-**Why is this needed?** ReqNRoll only auto-discovers `[Binding]` classes in the test project's own assembly. The library's hooks (`ReqNRollTrackingHooks`, `ReqNRollTestRunHooks`) live in the `TestTrackingDiagrams.ReqNRoll.TUnit` assembly, so you must explicitly register it.
+**Why is this needed?** ReqNRoll only auto-discovers `[Binding]` classes in the test project's own assembly. The library's hooks (`ReqNRollTrackingHooks`, `ReqNRollTestRunHooks`) live in the `Kronikol.ReqNRoll.TUnit` assembly, so you must explicitly register it.
 
 The `formatters.html` section enables ReqNRoll's native HTML report. When enabled, the library additionally enhances the report with sequence diagram images attached to each scenario's last step — on top of the standard custom reports that are always generated in the Reports directory. See the [[Integration ReqNRoll xUnit2]] guide for full details on how the enhancement works.
 
@@ -111,8 +111,8 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Reqnroll;
 using Reqnroll.BoDi;
-using TestTrackingDiagrams;
-using TestTrackingDiagrams.ReqNRoll.TUnit;
+using Kronikol;
+using Kronikol.ReqNRoll.TUnit;
 
 namespace MyApi.Tests.Component.ReqNRollTUnit.Hooks;
 
@@ -215,7 +215,7 @@ Scenario: Calling Create Cake Endpoint Without Eggs
     Then the response http status should be bad request
 ```
 
-### Tags that TestTrackingDiagrams uses:
+### Tags that Kronikol uses:
 
 | Tag | Purpose |
 |-----|---------|
@@ -353,8 +353,8 @@ Pass these when calling `TrackDependenciesForDiagrams` and `CreateTestTrackingCl
 | **Test runner** | xUnit v3 (out-of-process) | TUnit (Microsoft Testing Platform) |
 | **Execution** | `dotnet test` | `dotnet run` or `dotnet test` (with `TestingPlatformDotnetTestSupport`) |
 | **NuGet package** | `Reqnroll.xunit.v3` | `Reqnroll.TUnit` |
-| **Adapter package** | `TestTrackingDiagrams.ReqNRoll.xUnit3` | `TestTrackingDiagrams.ReqNRoll.TUnit` |
-| **Binding assembly** | `TestTrackingDiagrams.ReqNRoll.xUnit3` | `TestTrackingDiagrams.ReqNRoll.TUnit` |
+| **Adapter package** | `Kronikol.ReqNRoll.xUnit3` | `Kronikol.ReqNRoll.TUnit` |
+| **Binding assembly** | `Kronikol.ReqNRoll.xUnit3` | `Kronikol.ReqNRoll.TUnit` |
 | **Namespace collision** | None | Must set `<RootNamespace>` to avoid `.TUnit` suffix collision |
 
 ---
@@ -444,7 +444,7 @@ The DocString content type (e.g. `json`) is captured as the `DocStringMediaType`
 ## Troubleshooting
 
 ### "No ReqNRoll scenario is currently executing"
-You are missing the `reqnroll.json` file, or it does not list `TestTrackingDiagrams.ReqNRoll.TUnit` in `bindingAssemblies`. See [Step 3](#step-3-add-the-reqnrolljson-configuration-file-critical).
+You are missing the `reqnroll.json` file, or it does not list `Kronikol.ReqNRoll.TUnit` in `bindingAssemblies`. See [Step 3](#step-3-add-the-reqnrolljson-configuration-file-critical).
 
 ### Namespace collision: `'Core' does not exist in the namespace`
 Your project namespace ends in `.TUnit`, which collides with `TUnit.Core` references in Reqnroll's generated code. Set `<RootNamespace>` to a value that doesn't end in `.TUnit`. See [Step 1](#step-1-create-the-test-project).
@@ -454,4 +454,4 @@ Your project namespace ends in `.TUnit`, which collides with `TUnit.Core` refere
 - If any test has failed, the specifications HTML and YAML files will be blank (by design — they only generate on fully passing runs). The `TestRunReport.html` will still be generated regardless.
 
 ### And/But keywords show as Given/When/Then
-Ensure you are using `TestTrackingDiagrams.ReqNRoll.TUnit` version 2.0.78-beta or later. Earlier versions used `StepDefinitionType` (which collapses keywords) instead of `StepDefinitionKeyword`.
+Ensure you are using `Kronikol.ReqNRoll.TUnit` version 2.0.78-beta or later. Earlier versions used `StepDefinitionType` (which collapses keywords) instead of `StepDefinitionKeyword`.

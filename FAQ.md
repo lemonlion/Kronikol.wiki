@@ -1,6 +1,6 @@
 # FAQ
 
-Frequently asked questions about TestTrackingDiagrams.
+Frequently asked questions about Kronikol.
 
 ---
 

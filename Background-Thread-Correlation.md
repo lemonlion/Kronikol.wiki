@@ -49,7 +49,7 @@ using (TestIdentityScope.Begin(testName, testId))
 | 1 | HTTP request headers (`IHttpContextAccessor`) | Code running inside the SUT's request pipeline (e.g. `WebApplicationFactory` scenarios) |
 | 2 | `CurrentTestInfoFetcher` delegate | Code running on the test thread where the framework's `TestContext` is accessible |
 | 3 | `TestIdentityScope.Current` | Code wrapped in `TestIdentityScope.Begin(...)` or set via `SetFromMessage()` — propagates via `AsyncLocal` |
-| 4 | Message headers (`ttd-test-name` / `ttd-test-id`) | Consumer/subscriber receives a message produced during a tracked test (v2.34.0+) |
+| 4 | Message headers (`kronikol-test-name` / `kronikol-test-id`) | Consumer/subscriber receives a message produced during a tracked test (v2.34.0+) |
 | 5 | `TestIdentityScope.GlobalFallback` | Pre-existing background threads (Change Feed Processor, Hangfire, hosted services) |
 | 6 | Returns `null` | Operation is silently not logged |
 
@@ -74,7 +74,7 @@ See [[Tracking Custom Dependencies#Tracking Background Processing with TestIdent
 
 For event-driven architectures where an ASP.NET application listens to messages (Kafka, Service Bus, Event Hubs, Google Pub/Sub, MassTransit), test identity is **automatically propagated through message headers** — no manual `TestIdentityScope.Begin()` or `GlobalFallback` needed.
 
-When a tracked producer sends a message during a test, the `ttd-test-name` and `ttd-test-id` headers are injected into the message metadata. When a tracked consumer receives that message, the headers are extracted and established as the ambient `TestIdentityScope` via `SetFromMessage()`.
+When a tracked producer sends a message during a test, the `kronikol-test-name` and `kronikol-test-id` headers are injected into the message metadata. When a tracked consumer receives that message, the headers are extracted and established as the ambient `TestIdentityScope` via `SetFromMessage()`.
 
 ### How It Works
 
@@ -83,7 +83,7 @@ Test Thread                    Producer                         Consumer (Backgr
     │                              │                                │
     │── Produce("order-created") ──│                                │
     │   [headers injected:         │                                │
-    │    ttd-test-name + id]       │                                │
+    │    kronikol-test-name + id]       │                                │
     │                              │── Message on topic ───────────>│
     │                              │                                │── Headers extracted
     │                              │                                │── TestIdentityScope.SetFromMessage()

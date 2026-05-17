@@ -1,4 +1,4 @@
-The `TestTrackingDiagrams.Extensions.Kafka` package adds Apache Kafka produce and consume tracking to your test diagrams. Every produce and consume operation appears as a classified event in your sequence diagrams — showing the complete message flow through Kafka topics.
+The `Kronikol.Extensions.Kafka` package adds Apache Kafka produce and consume tracking to your test diagrams. Every produce and consume operation appears as a classified event in your sequence diagrams — showing the complete message flow through Kafka topics.
 
 > **Using a shared library or abstraction layer?** If your code doesn't use the Confluent.Kafka SDK directly — e.g. it goes through MassTransit, a shared messaging library, or a custom abstraction — see the [[MassTransit Extension|Integration-MassTransit-Extension]] or [[Tracking Custom Dependencies]] for alternative approaches including `MessageTracker` and `TrackingProxy<T>`.
 
@@ -15,7 +15,7 @@ A central `KafkaTracker` (implementing `ITrackingComponent`) handles all logging
 ## Install
 
 ```bash
-dotnet add package TestTrackingDiagrams.Extensions.Kafka
+dotnet add package Kronikol.Extensions.Kafka
 ```
 
 ---
@@ -208,7 +208,7 @@ services.AddSingleton<IProducer<string, string>>(sp =>
 | `ActionVerbosity` | `KafkaTrackingVerbosity?` | `null` | Verbosity override for the Action phase. See [[Phase-Aware Tracking]] |
 | `TrackDuringSetup` | `bool` | `true` | When `false`, tracking is suppressed during Setup. See [[Phase-Aware Tracking]] |
 | `TrackDuringAction` | `bool` | `true` | When `false`, tracking is suppressed during Action. See [[Phase-Aware Tracking]] |
-| `PropagateTestIdentity` | `bool` | `true` | When `true`, producers inject `ttd-test-name` / `ttd-test-id` headers and consumers extract them to establish `TestIdentityScope`. See [[Background Thread Correlation#Solution 1b: Automatic Message Header Propagation (v2.34.0+)]] |
+| `PropagateTestIdentity` | `bool` | `true` | When `true`, producers inject `kronikol-test-name` / `kronikol-test-id` headers and consumers extract them to establish `TestIdentityScope`. See [[Background Thread Correlation#Solution 1b: Automatic Message Header Propagation (v2.34.0+)]] |
 
 ### Selective Tracking
 
@@ -444,7 +444,7 @@ The equivalent producer factory method is `AddKafkaProducerFactoryTestTracking<T
 
 ### Option G: Automatic Build() Interception (Zero Production Changes)
 
-> **v2.27.16+** Requires the addon package `TestTrackingDiagrams.Extensions.Kafka.BuildInterception`.
+> **v2.27.16+** Requires the addon package `Kronikol.Extensions.Kafka.BuildInterception`.
 
 This approach intercepts `ConsumerBuilder<TKey,TValue>.Build()` and `ProducerBuilder<TKey,TValue>.Build()` at runtime using [Harmony](https://github.com/pardeike/Harmony). When enabled, any call to `.Build()` — anywhere in the process — automatically returns a `TrackingKafkaConsumer` / `TrackingKafkaProducer` wrapping the real instance. **No production code changes, no DI changes, no `.BuildTracked()` needed.**
 
@@ -470,15 +470,15 @@ public class ReportingKafkaConsumerService : BackgroundService
 **Install:**
 
 ```bash
-dotnet add package TestTrackingDiagrams.Extensions.Kafka.BuildInterception
+dotnet add package Kronikol.Extensions.Kafka.BuildInterception
 ```
 
-> This package is **test-only** — add it to your test project, never to the production API project. The Harmony dependency is isolated in this addon and does not affect the core `TestTrackingDiagrams.Extensions.Kafka` package.
+> This package is **test-only** — add it to your test project, never to the production API project. The Harmony dependency is isolated in this addon and does not affect the core `Kronikol.Extensions.Kafka` package.
 
 **Test setup:**
 
 ```csharp
-using TestTrackingDiagrams.Extensions.Kafka.BuildInterception;
+using Kronikol.Extensions.Kafka.BuildInterception;
 
 // Enable both consumer and producer tracking + patch both Build() methods:
 KafkaBuildInterceptor.EnableTracking<string, string>(options =>
@@ -552,8 +552,8 @@ When your application consumes Kafka messages on background threads (e.g. inside
 ### How It Works
 
 1. **Producer side:** `TrackingKafkaProducer` injects two headers into every outgoing message:
-   - `ttd-test-name` — the human-readable test name
-   - `ttd-test-id` — the unique test identifier
+   - `kronikol-test-name` — the human-readable test name
+   - `kronikol-test-id` — the unique test identifier
 
 2. **Consumer side:** `TrackingKafkaConsumer` reads these headers from each consumed message and calls `TestIdentityScope.SetFromMessage()`, establishing the test identity on the consumer's thread via `AsyncLocal`.
 
@@ -593,8 +593,8 @@ Headers are stored as UTF-8 byte arrays in Confluent.Kafka's `Headers` collectio
 
 | Header Key | Value |
 |---|---|
-| `ttd-test-name` | UTF-8 bytes of the test name |
-| `ttd-test-id` | UTF-8 bytes of the test ID |
+| `kronikol-test-name` | UTF-8 bytes of the test name |
+| `kronikol-test-id` | UTF-8 bytes of the test ID |
 
 These headers are lightweight (typically <200 bytes combined) and have negligible impact on message size.
 

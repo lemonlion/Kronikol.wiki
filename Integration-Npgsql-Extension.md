@@ -1,4 +1,4 @@
-The `TestTrackingDiagrams.Extensions.Npgsql` package adds **PostgreSQL** operation tracking to your test diagrams via Npgsql's built-in `DiagnosticSource` instrumentation. No code changes required in production — just install and configure in your test project.
+The `Kronikol.Extensions.Npgsql` package adds **PostgreSQL** operation tracking to your test diagrams via Npgsql's built-in `DiagnosticSource` instrumentation. No code changes required in production — just install and configure in your test project.
 
 > **Zero production changes.** Npgsql emits diagnostic events automatically. This extension subscribes to them globally, so every `NpgsqlConnection` in the process is tracked without any wrapping or decoration.
 
@@ -15,7 +15,7 @@ Because it logs to the same `RequestResponseLogger` as the standard `TestTrackin
 ## Install
 
 ```bash
-dotnet add package TestTrackingDiagrams.Extensions.Npgsql
+dotnet add package Kronikol.Extensions.Npgsql
 ```
 
 ---
@@ -118,7 +118,7 @@ In addition to the **zero-change DiagnosticSource** approach above, the Npgsql e
 
 ```csharp
 using Npgsql;
-using TestTrackingDiagrams.Extensions.Npgsql;
+using Kronikol.Extensions.Npgsql;
 
 var connection = new NpgsqlConnection(connectionString)
     .WithTestTracking(new NpgsqlTrackingOptions

@@ -1,13 +1,13 @@
 This is the simplest integration path. For other frameworks see the [[Framework Integration Guides]] page.
 
-> **Fastest start**: Use `dotnet new ttd-xunit3 -n MyApi.Tests.Component` to scaffold a complete project. See [[Project Templates]].
+> **Fastest start**: Use `dotnet new kronikol-xunit3 -n MyApi.Tests.Component` to scaffold a complete project. See [[Project Templates]].
 
 > For the full xUnit v3 integration guide including architecture summary, customisation options, and troubleshooting, see [[Integration xUnit3]]. For xUnit v2, see [[Integration xUnit2]].
 
 ## 1. Install Packages
 
 ```bash
-dotnet add package TestTrackingDiagrams.xUnit3
+dotnet add package Kronikol.xUnit3
 dotnet add package Microsoft.AspNetCore.Mvc.Testing
 ```
 
@@ -16,8 +16,8 @@ dotnet add package Microsoft.AspNetCore.Mvc.Testing
 The test run fixture is a collection fixture that lives for the entire test run. Reports are generated in its `Dispose` method.
 
 ```csharp
-using TestTrackingDiagrams;
-using TestTrackingDiagrams.xUnit3;
+using Kronikol;
+using Kronikol.xUnit3;
 
 public class TestRun : DiagrammedTestRun, IDisposable
 {
@@ -46,7 +46,7 @@ public class DiagrammedTestCollection : ICollectionFixture<TestRun>;
 The base fixture creates a `WebApplicationFactory` with HTTP tracking wired in, and provides each test with its own `HttpClient`.
 
 ```csharp
-using TestTrackingDiagrams.xUnit3;
+using Kronikol.xUnit3;
 
 public class BaseFixture : DiagrammedComponentTest
 {

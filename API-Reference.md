@@ -1,4 +1,4 @@
-## Core Library (`TestTrackingDiagrams`)
+## Core Library (`Kronikol`)
 
 | Class / Record | Description |
 |---|---|
@@ -111,7 +111,7 @@ Each integration package provides the same set of framework-specific types:
 | `WebApplicationFactoryExtensions.CreateTestTrackingClient()` | Creates an `HttpClient` with the tracking handler attached. Also supports `params DelegatingHandler[] additionalHandlers` overload for chaining extra handlers (e.g. `DeferredLogFlushHandler`). |
 | `TrackingDiagramOverride` | Framework-specific wrapper that auto-resolves the test ID from the current test context. |
 
-> **Deprecation note (v2.0.131+):** The per-framework `WebApplicationFactoryExtensions` and `ServiceCollectionExtensions` classes are deprecated. Use the core `TestTrackingDiagrams.WebApplicationFactoryExtensions` and `TestTrackingDiagrams.ServiceCollectionExtensions` instead — they accept the base `TestTrackingMessageHandlerOptions` type, so any framework-specific options class works without a framework-specific extension method.
+> **Deprecation note (v2.0.131+):** The per-framework `WebApplicationFactoryExtensions` and `ServiceCollectionExtensions` classes are deprecated. Use the core `Kronikol.WebApplicationFactoryExtensions` and `Kronikol.ServiceCollectionExtensions` instead — they accept the base `TestTrackingMessageHandlerOptions` type, so any framework-specific options class works without a framework-specific extension method.
 | `[Framework]ReportGenerator` | Generates reports using framework-specific test metadata (xUnit `ITestContext`, NUnit `TestContext`, TUnit `TestContext`, BDDfy scenarios, ReqNRoll scenarios). |
 
 **BDDfy-specific:**
@@ -132,10 +132,10 @@ Each integration package provides the same set of framework-specific types:
 | `ReqNRollScenarioInfo` / `ReqNRollStepInfo` | Records for Gherkin scenario and step metadata. |
 | `ReqNRollConstants` | Constants for context keys and tag conventions. |
 | `ReqNRollReportEnhancer` | Post-processes ReqNRoll's native HTML report to inject sequence diagram attachments linked to each scenario's last step. Registered automatically by `ReqNRollReportGenerator`. |
-| `AttachmentCapturingOutputHelper` | Decorator for `IReqnrollOutputHelper`. Intercepts `AddAttachment(filePath)` and routes it through `Track.Attachment()` so Reqnroll attachments automatically appear in TTD reports. |
+| `AttachmentCapturingOutputHelper` | Decorator for `IReqnrollOutputHelper`. Intercepts `AddAttachment(filePath)` and routes it through `Track.Attachment()` so Reqnroll attachments automatically appear in Kronikol reports. |
 | `AttachmentCapturingPlugin` | `IRuntimePlugin` that registers `AttachmentCapturingOutputHelper` at test thread initialization. Activated automatically via `[assembly: RuntimePlugin]` — no configuration needed. |
 
-## CosmosDB Extension (`TestTrackingDiagrams.Extensions.CosmosDB`)
+## CosmosDB Extension (`Kronikol.Extensions.CosmosDB`)
 
 | Class / Record / Enum | Description |
 |---|---|
@@ -149,7 +149,7 @@ Each integration package provides the same set of framework-specific types:
 
 See [[Integration CosmosDB Extension]] for setup and configuration.
 
-## EF Core Relational Extension (`TestTrackingDiagrams.Extensions.EfCore.Relational`)
+## EF Core Relational Extension (`Kronikol.Extensions.EfCore.Relational`)
 
 | Class / Record / Enum | Description |
 |---|---|
@@ -163,7 +163,7 @@ See [[Integration CosmosDB Extension]] for setup and configuration.
 
 See [[Integration EF Core Relational Extension]] for setup and configuration.
 
-## Redis Extension (`TestTrackingDiagrams.Extensions.Redis`)
+## Redis Extension (`Kronikol.Extensions.Redis`)
 
 | Class / Record / Enum | Description |
 |---|---|
@@ -179,7 +179,7 @@ See [[Integration EF Core Relational Extension]] for setup and configuration.
 
 See [[Integration Redis Extension]] for setup and configuration.
 
-## PlantUML IKVM Extension (`TestTrackingDiagrams.PlantUml.Ikvm`)
+## PlantUML IKVM Extension (`Kronikol.PlantUml.Ikvm`)
 
 | Class | Description |
 |---|---|
@@ -187,7 +187,7 @@ See [[Integration Redis Extension]] for setup and configuration.
 
 See [[Integration PlantUML IKVM]] for setup and configuration.
 
-## OpenTelemetry Extension (`TestTrackingDiagrams.Extensions.OpenTelemetry`)
+## OpenTelemetry Extension (`Kronikol.Extensions.OpenTelemetry`)
 
 | Class | Description |
 |---|---|
@@ -197,7 +197,7 @@ See [[Integration PlantUML IKVM]] for setup and configuration.
 
 See [[Integration OpenTelemetry Extension]] for setup and configuration.
 
-## DispatchProxy Extension (`TestTrackingDiagrams.Extensions.DispatchProxy`)
+## DispatchProxy Extension (`Kronikol.Extensions.DispatchProxy`)
 
 | Class | Description |
 |---|---|
@@ -205,7 +205,7 @@ See [[Integration OpenTelemetry Extension]] for setup and configuration.
 
 See [[Integration DispatchProxy Extension]] for setup and configuration.
 
-## MediatR Extension (`TestTrackingDiagrams.Extensions.MediatR`)
+## MediatR Extension (`Kronikol.Extensions.MediatR`)
 
 | Class / Record | Description |
 |---|---|
@@ -214,7 +214,7 @@ See [[Integration DispatchProxy Extension]] for setup and configuration.
 
 See [[Integration MediatR Extension]] for setup and configuration.
 
-## gRPC Extension (`TestTrackingDiagrams.Extensions.Grpc`)
+## gRPC Extension (`Kronikol.Extensions.Grpc`)
 
 | Class / Record | Description |
 |---|---|
@@ -233,7 +233,7 @@ See [[Integration MediatR Extension]] for setup and configuration.
 
 See [[Integration Grpc Extension]] for setup and configuration.
 
-## Kafka Extension (`TestTrackingDiagrams.Extensions.Kafka`)
+## Kafka Extension (`Kronikol.Extensions.Kafka`)
 
 | Class / Record | Description |
 |---|---|
@@ -248,7 +248,7 @@ See [[Integration Grpc Extension]] for setup and configuration.
 
 See [[Integration Kafka Extension]] for setup and configuration.
 
-## Google Cloud Pub/Sub Extension (`TestTrackingDiagrams.Extensions.PubSub`)
+## Google Cloud Pub/Sub Extension (`Kronikol.Extensions.PubSub`)
 
 | Class / Record | Description |
 |---|---|

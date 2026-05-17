@@ -1,4 +1,4 @@
-The `TestTrackingDiagrams.Extensions.MongoDB` package adds MongoDB operation tracking to your test diagrams using the driver's built-in command monitoring events. Instead of opaque internal database calls, your sequence diagrams show classified operations like `Find → users` with a clean `mongodb:///mydb/users` URI.
+The `Kronikol.Extensions.MongoDB` package adds MongoDB operation tracking to your test diagrams using the driver's built-in command monitoring events. Instead of opaque internal database calls, your sequence diagrams show classified operations like `Find → users` with a clean `mongodb:///mydb/users` URI.
 
 > **Using a shared library or abstraction layer?** If your code doesn't use the MongoDB driver directly — e.g. it goes through a shared repository library, wrapper, or custom abstraction — this extension won't be able to hook into the driver's command monitoring. See [[Tracking Custom Dependencies]] for alternative approaches including `RequestResponseLogger.LogPair()`, `TrackingProxy<T>`, and `MessageTracker`.
 
@@ -19,7 +19,7 @@ The subscriber correlates start→success/failure pairs using `RequestId` via a 
 ## Install
 
 ```bash
-dotnet add package TestTrackingDiagrams.Extensions.MongoDB
+dotnet add package Kronikol.Extensions.MongoDB
 ```
 
 ---

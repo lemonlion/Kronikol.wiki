@@ -1,4 +1,4 @@
-The [`examples/Example.Api`](https://github.com/lemonlion/TestTrackingDiagrams/tree/main/examples/Example.Api) folder contains a complete working example:
+The [`examples/Example.Api`](https://github.com/lemonlion/Kronikol/tree/main/examples/Example.Api) folder contains a complete working example:
 
 - **`src/Example.Api`** — A simple dessert provider API with `CakeController`, `EggsController`, `FlourController`, `MilkController`. The `CakeController` also publishes a `CakeCreatedEvent` via `IEventPublisher`, demonstrating non-HTTP interaction tracking.
 - **`fakes/`** — In-memory HTTP fakes for downstream dependencies (Cow Service) and a `FakeEventPublisher` that uses `MessageTracker` to log event-publish calls so they appear in sequence diagrams.
@@ -24,4 +24,4 @@ dotnet test
 
 Then browse to `tests\<project>\bin\Debug\net10.0\Reports\` to view the generated reports.
 
-> **Note:** For the BDDfy integration, diagrams are also injected into the standard BDDfy-produced HTML report (`BDDfy.html`), in addition to the TestTrackingDiagrams reports.
+> **Note:** For the BDDfy integration, diagrams are also injected into the standard BDDfy-produced HTML report (`BDDfy.html`), in addition to the Kronikol reports.

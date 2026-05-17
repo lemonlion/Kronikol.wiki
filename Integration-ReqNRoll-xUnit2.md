@@ -1,10 +1,10 @@
-> **Example project:** A complete working example is available at [`examples/Example.Api/tests/Example.Api.Tests.Component.ReqNRoll.xUnit2/`](https://github.com/lemonlion/TestTrackingDiagrams/tree/main/examples/Example.Api/tests/Example.Api.Tests.Component.ReqNRoll.xUnit2/).
+> **Example project:** A complete working example is available at [`examples/Example.Api/tests/Example.Api.Tests.Component.ReqNRoll.xUnit2/`](https://github.com/lemonlion/Kronikol/tree/main/examples/Example.Api/tests/Example.Api.Tests.Component.ReqNRoll.xUnit2/).
 
 ---
 
 ## Overview
 
-This guide walks you through integrating **TestTrackingDiagrams** with [ReqNRoll](https://reqnroll.net/) (the successor to SpecFlow) using **xUnit v2** as the test runner. After completing this guide, your ReqNRoll BDD tests will automatically generate:
+This guide walks you through integrating **Kronikol** with [ReqNRoll](https://reqnroll.net/) (the successor to SpecFlow) using **xUnit v2** as the test runner. After completing this guide, your ReqNRoll BDD tests will automatically generate:
 
 - **PlantUML sequence diagrams** from HTTP traffic between your service and its dependencies
 - **HTML reports** with embedded diagrams and Gherkin steps (Given/When/Then/And/But)
@@ -49,7 +49,7 @@ Your `.csproj` `<PropertyGroup>` should look like this (note: **no** `<OutputTyp
 Add the following packages to your test project:
 
 ```bash
-dotnet add package TestTrackingDiagrams.ReqNRoll.xUnit2
+dotnet add package Kronikol.ReqNRoll.xUnit2
 dotnet add package Reqnroll --version 3.3.4
 dotnet add package Reqnroll.xUnit --version 3.3.4
 dotnet add package xunit --version 2.9.3
@@ -62,7 +62,7 @@ Your `<ItemGroup>` should look like this:
 
 ```xml
 <ItemGroup>
-    <PackageReference Include="TestTrackingDiagrams.ReqNRoll.xUnit2" Version="2.31.0" />
+    <PackageReference Include="Kronikol.ReqNRoll.xUnit2" Version="2.31.0" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.5" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.3.0" />
     <PackageReference Include="Reqnroll" Version="3.3.4" />
@@ -88,7 +88,7 @@ Create a `reqnroll.json` file in your test project root. **This step is mandator
   "$schema": "https://schemas.reqnroll.net/reqnroll-config-latest.json",
   "bindingAssemblies": [
     {
-      "assembly": "TestTrackingDiagrams.ReqNRoll.xUnit2"
+      "assembly": "Kronikol.ReqNRoll.xUnit2"
     }
   ],
   "formatters": {
@@ -97,7 +97,7 @@ Create a `reqnroll.json` file in your test project root. **This step is mandator
 }
 ```
 
-**Why is this needed?** ReqNRoll only auto-discovers `[Binding]` classes in the test project's own assembly. The library's hooks (`ReqNRollTrackingHooks`, `ReqNRollTestRunHooks`) live in the `TestTrackingDiagrams.ReqNRoll.xUnit2` assembly, so you must explicitly register it.
+**Why is this needed?** ReqNRoll only auto-discovers `[Binding]` classes in the test project's own assembly. The library's hooks (`ReqNRollTrackingHooks`, `ReqNRollTestRunHooks`) live in the `Kronikol.ReqNRoll.xUnit2` assembly, so you must explicitly register it.
 
 The `formatters.html` section enables ReqNRoll's native HTML report. When enabled, the library additionally enhances the report with sequence diagram images attached to each scenario — on top of the standard custom reports that are always generated in the Reports directory. See [ReqNRoll Report Enhancement](#reqnroll-report-enhancement) below.
 
@@ -116,8 +116,8 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Reqnroll;
 using Reqnroll.BoDi;
-using TestTrackingDiagrams;
-using TestTrackingDiagrams.ReqNRoll.xUnit2;
+using Kronikol;
+using Kronikol.ReqNRoll.xUnit2;
 
 namespace MyApi.Tests.Component.ReqNRoll.Hooks;
 
@@ -220,7 +220,7 @@ Scenario: Calling Create Cake Endpoint Without Eggs
     Then the response http status should be bad request
 ```
 
-### Tags that TestTrackingDiagrams uses:
+### Tags that Kronikol uses:
 
 | Tag | Purpose |
 |-----|---------|
@@ -468,20 +468,20 @@ The DocString content type (e.g. `json`) is captured as the `DocStringMediaType`
 ## Troubleshooting
 
 ### "No ReqNRoll scenario is currently executing"
-You are missing the `reqnroll.json` file, or it does not list `TestTrackingDiagrams.ReqNRoll.xUnit2` in `bindingAssemblies`. See [Step 3](#step-3-add-the-reqnrolljson-configuration-file-critical).
+You are missing the `reqnroll.json` file, or it does not list `Kronikol.ReqNRoll.xUnit2` in `bindingAssemblies`. See [Step 3](#step-3-add-the-reqnrolljson-configuration-file-critical).
 
 ### Reports folder is empty
 - Ensure `[AfterTestRun]` calls `ReqNRollReportGenerator.CreateStandardReportsWithDiagrams`
 - If any test has failed, the specifications HTML and YAML files will be blank (by design — they only generate on fully passing runs). The `TestRunReport.html` will still be generated regardless.
 
 ### And/But keywords show as Given/When/Then
-Ensure you are using `TestTrackingDiagrams.ReqNRoll.xUnit2` version 1.20.0 or later. Earlier versions used `StepDefinitionType` (which collapses keywords) instead of `StepDefinitionKeyword`.
+Ensure you are using `Kronikol.ReqNRoll.xUnit2` version 1.20.0 or later. Earlier versions used `StepDefinitionType` (which collapses keywords) instead of `StepDefinitionKeyword`.
 
 ### Migrating from xUnit v2 to xUnit v3
 If you later want to migrate to xUnit v3, see the [[Integration ReqNRoll xUnit3]] guide. The key changes are:
 1. Replace `Reqnroll.xUnit` with `Reqnroll.xunit.v3`
 2. Replace `xunit` with `xunit.v3`
 3. Add `<OutputType>Exe</OutputType>` to your csproj
-4. Update `reqnroll.json` to reference `TestTrackingDiagrams.ReqNRoll.xUnit3`
-5. Change your `using` statements from `TestTrackingDiagrams.ReqNRoll.xUnit2` to `TestTrackingDiagrams.ReqNRoll.xUnit3`
+4. Update `reqnroll.json` to reference `Kronikol.ReqNRoll.xUnit3`
+5. Change your `using` statements from `Kronikol.ReqNRoll.xUnit2` to `Kronikol.ReqNRoll.xUnit3`
 6. Clean `bin/` and `obj/` directories before building

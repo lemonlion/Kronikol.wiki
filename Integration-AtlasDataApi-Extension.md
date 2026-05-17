@@ -1,4 +1,4 @@
-The `TestTrackingDiagrams.Extensions.AtlasDataApi` package adds [MongoDB Atlas Data API](https://www.mongodb.com/docs/atlas/api/data-api/) operation tracking to your test diagrams. It intercepts HTTP requests to the Atlas Data API and classifies them into typed operations like `Find ← users` with clean `atlas:///myDb/users` URIs.
+The `Kronikol.Extensions.AtlasDataApi` package adds [MongoDB Atlas Data API](https://www.mongodb.com/docs/atlas/api/data-api/) operation tracking to your test diagrams. It intercepts HTTP requests to the Atlas Data API and classifies them into typed operations like `Find ← users` with clean `atlas:///myDb/users` URIs.
 
 > **Using the MongoDB driver directly?** If your code uses the MongoDB .NET driver (MongoClient), use the [[Integration MongoDB Extension]] instead — it hooks into the driver's native event monitoring.
 
@@ -29,7 +29,7 @@ Because it logs to the same logger as all other extensions, Atlas Data API opera
 ## Install
 
 ```bash
-dotnet add package TestTrackingDiagrams.Extensions.AtlasDataApi
+dotnet add package Kronikol.Extensions.AtlasDataApi
 ```
 
 ---

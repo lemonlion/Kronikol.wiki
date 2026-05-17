@@ -1,10 +1,10 @@
-> **Example project:** A complete working example is available at [`examples/Example.Api/tests/Example.Api.Tests.Component.NUnit4/`](https://github.com/lemonlion/TestTrackingDiagrams/tree/main/examples/Example.Api/tests/Example.Api.Tests.Component.NUnit4/).
+> **Example project:** A complete working example is available at [`examples/Example.Api/tests/Example.Api.Tests.Component.NUnit4/`](https://github.com/lemonlion/Kronikol/tree/main/examples/Example.Api/tests/Example.Api.Tests.Component.NUnit4/).
 
 ---
 
 ## Overview
 
-This guide walks you through integrating **TestTrackingDiagrams** with **NUnit**. After completing this guide, your NUnit tests will automatically generate:
+This guide walks you through integrating **Kronikol** with **NUnit**. After completing this guide, your NUnit tests will automatically generate:
 
 - **PlantUML sequence diagrams** from HTTP traffic between your service and its dependencies
 - **HTML reports** with embedded diagrams
@@ -33,7 +33,7 @@ dotnet new nunit -n MyApi.Tests.Component
 ## Step 2: Install NuGet Packages
 
 ```bash
-dotnet add package TestTrackingDiagrams.NUnit4
+dotnet add package Kronikol.NUnit4
 dotnet add package Microsoft.AspNetCore.Mvc.Testing
 dotnet add package Microsoft.NET.Test.Sdk
 dotnet add package NUnit
@@ -44,7 +44,7 @@ Your `<ItemGroup>` should look like this:
 
 ```xml
 <ItemGroup>
-    <PackageReference Include="TestTrackingDiagrams.NUnit4" Version="2.31.0" />
+    <PackageReference Include="Kronikol.NUnit4" Version="2.31.0" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="8.0.12" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
     <PackageReference Include="NUnit" Version="4.3.2" />
@@ -79,8 +79,8 @@ NUnit uses a `[SetUpFixture]` class for global setup and teardown. **This must b
 Create a `Infrastructure/TestRun.cs`:
 
 ```csharp
-using TestTrackingDiagrams;
-using TestTrackingDiagrams.NUnit4;
+using Kronikol;
+using Kronikol.NUnit4;
 
 [FixtureLifeCycle(LifeCycle.InstancePerTestCase)]
 
@@ -128,7 +128,7 @@ Create `Infrastructure/BaseFixture.cs`:
 ```csharp
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
-using TestTrackingDiagrams.NUnit4;
+using Kronikol.NUnit4;
 
 namespace MyApi.Tests.Component.Infrastructure;
 
@@ -184,7 +184,7 @@ Tests are written as regular NUnit `[Test]` methods. Use the `[Endpoint]` and `[
 ### `Scenarios/Cake_Feature.cs`:
 
 ```csharp
-using TestTrackingDiagrams.NUnit4;
+using Kronikol.NUnit4;
 
 namespace MyApi.Tests.Component.Scenarios;
 
@@ -306,7 +306,7 @@ After the tests complete, check the `bin/Debug/net10.0/Reports/` folder:
 You can customise diagrams within a test using `TrackingDiagramOverride`:
 
 ```csharp
-using TestTrackingDiagrams.NUnit4;
+using Kronikol.NUnit4;
 
 // Insert a delimiter between multiple requests in the diagram
 TrackingDiagramOverride.InsertTestDelimiter("Step 1");

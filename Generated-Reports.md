@@ -203,13 +203,13 @@ This bubbles up recursively through all ancestor levels. `Skipped` takes priorit
 
 ### Framework Status Mappings
 
-Each framework adapter maps its native statuses to TTD's `ExecutionResult` enum. The tables below show which native statuses from each framework produce each TTD status, split by scenario level and step level.
+Each framework adapter maps its native statuses to Kronikol's `ExecutionResult` enum. The tables below show which native statuses from each framework produce each Kronikol status, split by scenario level and step level.
 
 #### Scenario-Level Mappings
 
 These mappings determine the overall status icon shown next to each scenario in the report. Every framework provides scenario-level statuses.
 
-| TTD Status | Icon | Colour | Description | xUnit v2 | xUnit v3 | NUnit 4 | MSTest | TUnit | BDDfy | ReqNRoll | LightBDD |
+| Kronikol Status | Icon | Colour | Description | xUnit v2 | xUnit v3 | NUnit 4 | MSTest | TUnit | BDDfy | ReqNRoll | LightBDD |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | `Passed` | ✓ | Green | All assertions passed | `ITestPassed` | `Passed` | `Passed`, `Warning` | `Passed` | `Passed` | `Passed` | `OK` | `Passed` |
 | `Failed` | ✗ | Red | An assertion or runtime failure occurred | `ITestFailed` | `Failed` | `Failed` | `Failed`, `Error`, `Timeout`, `Aborted` | `Failed`, `Timeout` | `Failed` | `TestError`, `BindingError` | `Failed` |
@@ -222,7 +222,7 @@ These mappings determine the overall status icon shown next to each scenario in 
 
 These mappings determine the status icon shown next to each BDD step (Given/When/Then) within a scenario. Only BDDfy, ReqNRoll, and LightBDD capture step-level statuses; the other frameworks have no step concept.
 
-| TTD Status | Icon | Colour | Description | BDDfy | ReqNRoll | LightBDD |
+| Kronikol Status | Icon | Colour | Description | BDDfy | ReqNRoll | LightBDD |
 |---|---|---|---|---|---|---|
 | `Passed` | ✓ | Green | All assertions in this step passed | `Passed` | `OK` | `Passed` |
 | `Failed` | ✗ | Red | This step threw an exception or an assertion failed | `Failed` | `TestError`, `BindingError` | `Failed` |
@@ -507,7 +507,7 @@ If you are calling `RequestResponseLogger.Log()` (e.g. from a custom tracker) an
 
 ## Validating Tracking Configuration Changes
 
-When upgrading TestTrackingDiagrams versions, changing tracking configuration, or refactoring test fixtures, tracked interactions can **silently decrease**. Tests continue to pass, but diagrams lose detail. Always validate tracking fidelity after configuration changes.
+When upgrading Kronikol versions, changing tracking configuration, or refactoring test fixtures, tracked interactions can **silently decrease**. Tests continue to pass, but diagrams lose detail. Always validate tracking fidelity after configuration changes.
 
 ### Gold Standard Workflow
 

@@ -4,7 +4,7 @@ This page explains how to track interactions with dependencies that **bypass HTT
 
 ## When to Use This Approach
 
-TestTrackingDiagrams provides several tracking APIs, each suited to a different type of dependency:
+Kronikol provides several tracking APIs, each suited to a different type of dependency:
 
 | Your dependency is... | Use | Why |
 |---|---|---|
@@ -33,9 +33,9 @@ Use `RequestResponseLogger.Log()` when your dependency is faked at the SDK level
 
 ```csharp
 using System.Net;
-using TestTrackingDiagrams.Tracking;
+using Kronikol.Tracking;
 // Use the appropriate import for your test framework:
-// using TestTrackingDiagrams.xUnit2;  // XUnit2TestTrackingContext.GetCurrentTestInfo()
+// using Kronikol.xUnit2;  // XUnit2TestTrackingContext.GetCurrentTestInfo()
 // using TUnit.Core;                   // TestContext.Current
 // For xUnit 3: TestContext.Current.Test (built-in)
 // For ReqNRoll.TUnit: ReqNRollTestContext.CurrentTestInfo
@@ -79,7 +79,7 @@ internal static class BlobTracker
                 ? string.Concat(content.AsSpan(0, MaxPayloadLength), TruncationSuffix)
                 : content;
 
-            TestTrackingDiagrams.Tracking.OneOf<HttpMethod, string> method = operation;
+            Kronikol.Tracking.OneOf<HttpMethod, string> method = operation;
 
             RequestResponseLogger.Log(new RequestResponseLog(
                 testInfo.Name,
@@ -220,17 +220,17 @@ The `StatusCode` parameter is `OneOf<HttpStatusCode, string>?`. For non-HTTP dep
 
 ## `OneOf<T1, T2>` Type Ambiguity
 
-TestTrackingDiagrams defines its own `OneOf<T1, T2>` type in the `TestTrackingDiagrams.Tracking` namespace. If your project also references the popular [`OneOf` NuGet package](https://www.nuget.org/packages/OneOf), you will get a CS0104 ambiguity error:
+Kronikol defines its own `OneOf<T1, T2>` type in the `Kronikol.Tracking` namespace. If your project also references the popular [`OneOf` NuGet package](https://www.nuget.org/packages/OneOf), you will get a CS0104 ambiguity error:
 
 ```
 error CS0104: 'OneOf<,>' is an ambiguous reference between
-'OneOf.OneOf<T0, T1>' and 'TestTrackingDiagrams.Tracking.OneOf<TOption1, TOption2>'
+'OneOf.OneOf<T0, T1>' and 'Kronikol.Tracking.OneOf<TOption1, TOption2>'
 ```
 
 Fix this by using the fully qualified type:
 
 ```csharp
-TestTrackingDiagrams.Tracking.OneOf<HttpMethod, string> method = "Blob Upload";
+Kronikol.Tracking.OneOf<HttpMethod, string> method = "Blob Upload";
 ```
 
 ---
@@ -442,7 +442,7 @@ builder.ConfigureTestServices(services =>
 
 | Aspect | Explanation |
 |---|---|
-| **Test identity** | `UseHttpContextCorrelation = true` reads `X-TTD-TestName` / `X-TTD-TestId` headers from the current `HttpContext`, which are present because `TestTrackingMessageHandler` injected them when the test client sent the request. |
+| **Test identity** | `UseHttpContextCorrelation = true` reads `test-tracking-current-test-name` / `test-tracking-current-test-id` headers from the current `HttpContext`, which are present because `TestTrackingMessageHandler` injected them when the test client sent the request. |
 | **Correct timing** | `IOutboxWriter.WriteAsync()` runs inside the HTTP request pipeline — `HttpContext` is guaranteed available. The background `OutboxProcessor` runs later with no `HttpContext`. |
 | **Event styling** | `MessageTracker` automatically marks entries with `RequestResponseMetaType.Event`, producing the light-blue event-styled diagram arrows. |
 | **Phase-aware** | If [[Phase-Aware Tracking]] is enabled, `MessageTracker` respects `TrackDuringSetup` / `TrackDuringAction` settings. |
@@ -451,19 +451,19 @@ builder.ConfigureTestServices(services =>
 
 ## Avoiding the `OneOf` Type Ambiguity
 
-`RequestResponseLogger.LogPair()` and `RequestResponseLog` use `TestTrackingDiagrams.Tracking.OneOf<HttpMethod, string>` for the method parameter and `OneOf<HttpStatusCode, string>?` for status codes. If your project also references the popular [`OneOf`](https://www.nuget.org/packages/OneOf) NuGet package, you'll get:
+`RequestResponseLogger.LogPair()` and `RequestResponseLog` use `Kronikol.Tracking.OneOf<HttpMethod, string>` for the method parameter and `OneOf<HttpStatusCode, string>?` for status codes. If your project also references the popular [`OneOf`](https://www.nuget.org/packages/OneOf) NuGet package, you'll get:
 
 ```
 error CS0104: 'OneOf<,>' is an ambiguous reference between
-'OneOf.OneOf<T0, T1>' and 'TestTrackingDiagrams.Tracking.OneOf<TOption1, TOption2>'
+'OneOf.OneOf<T0, T1>' and 'Kronikol.Tracking.OneOf<TOption1, TOption2>'
 ```
 
 ### Option 1: Use `DiagramMethod` / `DiagramStatusCode` (Recommended)
 
-TTD provides named wrapper types that are assignment-compatible everywhere `OneOf<HttpMethod, string>` or `OneOf<HttpStatusCode, string>` is expected:
+Kronikol provides named wrapper types that are assignment-compatible everywhere `OneOf<HttpMethod, string>` or `OneOf<HttpStatusCode, string>` is expected:
 
 ```csharp
-using TestTrackingDiagrams.Tracking;
+using Kronikol.Tracking;
 
 DiagramMethod method = "Blob Upload";            // from string
 DiagramMethod method = HttpMethod.Post;           // from HttpMethod
@@ -483,8 +483,8 @@ RequestResponseLogger.LogPair(
 
 ```csharp
 // Add to your file or global usings
-using TtdMethod = TestTrackingDiagrams.Tracking.OneOf<System.Net.Http.HttpMethod, string>;
-using TtdStatus = TestTrackingDiagrams.Tracking.OneOf<System.Net.HttpStatusCode, string>;
+using TtdMethod = Kronikol.Tracking.OneOf<System.Net.Http.HttpMethod, string>;
+using TtdStatus = Kronikol.Tracking.OneOf<System.Net.HttpStatusCode, string>;
 
 TtdMethod method = "Blob Upload";
 ```
@@ -492,7 +492,7 @@ TtdMethod method = "Blob Upload";
 ### Option 3: Fully Qualified Name
 
 ```csharp
-TestTrackingDiagrams.Tracking.OneOf<HttpMethod, string> method = "Blob Upload";
+Kronikol.Tracking.OneOf<HttpMethod, string> method = "Blob Upload";
 ```
 
 ---
@@ -578,7 +578,7 @@ services.AddSingleton<IDistributedCache>(sp =>
 
 ## Reference Implementation
 
-For a complete example of building a custom tracker, see the [`CosmosTrackingMessageHandler`](https://github.com/lemonlion/TestTrackingDiagrams/blob/main/TestTrackingDiagrams.Extensions.CosmosDB/CosmosTrackingMessageHandler.cs) source code. This demonstrates:
+For a complete example of building a custom tracker, see the [`CosmosTrackingMessageHandler`](https://github.com/lemonlion/Kronikol/blob/main/Kronikol.Extensions.CosmosDB/CosmosTrackingMessageHandler.cs) source code. This demonstrates:
 
 - Pairing request/response logs with matching `TraceId` and `RequestResponseId`
 - Using `OneOf<HttpMethod, string>` for custom diagram labels
@@ -596,7 +596,7 @@ When background processing is logically part of a test (e.g. change-feed subscri
 `TestIdentityScope` is an `AsyncLocal`-based ambient scope that propagates test identity into any code path:
 
 ```csharp
-using TestTrackingDiagrams.Tracking;
+using Kronikol.Tracking;
 
 // Wrap background processing that belongs to this test:
 using (TestIdentityScope.Begin(testName, testId))

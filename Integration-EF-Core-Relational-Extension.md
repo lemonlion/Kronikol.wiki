@@ -1,4 +1,4 @@
-The `TestTrackingDiagrams.Extensions.EfCore.Relational` package adds EF Core SQL operation tracking to your test diagrams. Instead of seeing nothing (EF Core bypasses `HttpMessageHandler` entirely), your sequence diagrams show classified operations like `Select: /OrdersDb/Users`, `Insert: /OrdersDb/Orders`, or `StoredProc: /OrdersDb/GetCustomerReport`.
+The `Kronikol.Extensions.EfCore.Relational` package adds EF Core SQL operation tracking to your test diagrams. Instead of seeing nothing (EF Core bypasses `HttpMessageHandler` entirely), your sequence diagrams show classified operations like `Select: /OrdersDb/Users`, `Insert: /OrdersDb/Orders`, or `StoredProc: /OrdersDb/GetCustomerReport`.
 
 > **Using a shared library or abstraction layer?** If your code doesn't use EF Core directly — e.g. it goes through a shared repository library, wrapper, or custom abstraction that hides the `DbContext` — this extension still works as long as EF Core is the underlying provider. The interceptor hooks into the EF Core pipeline itself, not your code's API surface.
 
@@ -32,7 +32,7 @@ Because it logs to the same `RequestResponseLogger` as the standard `TestTrackin
 ## Install
 
 ```bash
-dotnet add package TestTrackingDiagrams.Extensions.EfCore.Relational
+dotnet add package Kronikol.Extensions.EfCore.Relational
 ```
 
 ---
@@ -226,14 +226,14 @@ CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
 
 | Framework | `using` directive |
 |---|---|
-| **xUnit v3** | `using TestTrackingDiagrams.xUnit3;` |
-| **xUnit v2** | `using TestTrackingDiagrams.xUnit2;` |
-| **NUnit 4** | `using TestTrackingDiagrams.NUnit4;` |
-| **MSTest** | `using TestTrackingDiagrams.MSTest;` |
-| **TUnit** | `using TestTrackingDiagrams.TUnit;` |
-| **LightBDD** | `using TestTrackingDiagrams.LightBDD;` |
-| **ReqNRoll** | `using TestTrackingDiagrams.ReqNRoll;` |
-| **BDDfy** | `using TestTrackingDiagrams.BDDfy.xUnit3;` |
+| **xUnit v3** | `using Kronikol.xUnit3;` |
+| **xUnit v2** | `using Kronikol.xUnit2;` |
+| **NUnit 4** | `using Kronikol.NUnit4;` |
+| **MSTest** | `using Kronikol.MSTest;` |
+| **TUnit** | `using Kronikol.TUnit;` |
+| **LightBDD** | `using Kronikol.LightBDD;` |
+| **ReqNRoll** | `using Kronikol.ReqNRoll;` |
+| **BDDfy** | `using Kronikol.BDDfy.xUnit3;` |
 
 > If the test context is unavailable (e.g. during startup, migration, or `DbContext` initialisation), the fetcher may throw — but `TestInfoResolver` catches this internally and simply skips logging for that command. No null guard is needed.
 
@@ -300,7 +300,7 @@ public static IServiceCollection AddSqlTestTracking(
     SqlTrackingInterceptorOptions options)
 ```
 
-Registers a `SqlTrackingInterceptor` singleton in the service collection. When `IHttpContextAccessor` is registered (which it is in `WebApplicationFactory` tests), the interceptor automatically reads test identity from TTD's HTTP request headers, enabling SQL tracking inside server-side HTTP request pipelines without a custom `CurrentTestInfoFetcher` wrapper.
+Registers a `SqlTrackingInterceptor` singleton in the service collection. When `IHttpContextAccessor` is registered (which it is in `WebApplicationFactory` tests), the interceptor automatically reads test identity from Kronikol's HTTP request headers, enabling SQL tracking inside server-side HTTP request pipelines without a custom `CurrentTestInfoFetcher` wrapper.
 
 Use with `builder.WithSqlTestTracking(serviceProvider)` inside `AddDbContext` callbacks to keep the options wiring in one place:
 
@@ -573,7 +573,7 @@ In `WebApplicationFactory`-based component tests, most database operations happe
 - Most scenarios show zero SQL despite clearly performing database operations
 - `InvalidOperationException` from `ScenarioExecutionContext` if the fetcher is not wrapped in try-catch
 
-**Automatic fix (v2.5.0+):** When using `AddSqlTestTracking(options)` with DI and `IHttpContextAccessor` is registered (which it is in `WebApplicationFactory` tests), the interceptor now **automatically** reads the test identity from TTD's HTTP request headers (`test-tracking-current-test-name`, `test-tracking-current-test-id`) before falling back to `CurrentTestInfoFetcher`. These headers are set by TTD's tracking client on every outgoing test request, so they are available on the server's `HttpContext` during request processing.
+**Automatic fix (v2.5.0+):** When using `AddSqlTestTracking(options)` with DI and `IHttpContextAccessor` is registered (which it is in `WebApplicationFactory` tests), the interceptor now **automatically** reads the test identity from Kronikol's HTTP request headers (`test-tracking-current-test-name`, `test-tracking-current-test-id`) before falling back to `CurrentTestInfoFetcher`. These headers are set by Kronikol's tracking client on every outgoing test request, so they are available on the server's `HttpContext` during request processing.
 
 This means SQL tracking works out of the box for `WebApplicationFactory` tests — no custom fetcher wrapper needed.
 

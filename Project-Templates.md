@@ -2,7 +2,7 @@
 
 **Added in v2.29.17**
 
-TestTrackingDiagrams ships a `dotnet new` template pack containing 12 pre-configured project templates for all supported test frameworks. Each template creates a fully working component test project with:
+Kronikol ships a `dotnet new` template pack containing 12 pre-configured project templates for all supported test frameworks. Each template creates a fully working component test project with:
 
 - HTTP dependency tracking configured
 - Report generation with diagrams
@@ -14,7 +14,7 @@ TestTrackingDiagrams ships a `dotnet new` template pack containing 12 pre-config
 ## Installation
 
 ```bash
-dotnet new install TestTrackingDiagrams.Templates
+dotnet new install Kronikol.Templates
 ```
 
 ---
@@ -23,18 +23,18 @@ dotnet new install TestTrackingDiagrams.Templates
 
 | Short Name | Framework | Description |
 |---|---|---|
-| `ttd-xunit3` | xUnit v3 | Component tests with xUnit v3 |
-| `ttd-xunit2` | xUnit v2 | Component tests with xUnit v2 |
-| `ttd-tunit` | TUnit | Component tests with TUnit |
-| `ttd-nunit4` | NUnit 4 | Component tests with NUnit 4 |
-| `ttd-mstest` | MSTest | Component tests with MSTest |
-| `ttd-lightbdd-xunit3` | LightBDD + xUnit v3 | BDD-style component tests with LightBDD and xUnit v3 |
-| `ttd-lightbdd-xunit2` | LightBDD + xUnit v2 | BDD-style component tests with LightBDD and xUnit v2 |
-| `ttd-lightbdd-tunit` | LightBDD + TUnit | BDD-style component tests with LightBDD and TUnit |
-| `ttd-bddfy-xunit3` | BDDfy + xUnit v3 | BDD-style component tests with BDDfy and xUnit v3 |
-| `ttd-reqnroll-xunit3` | ReqNRoll + xUnit v3 | Gherkin BDD tests with ReqNRoll and xUnit v3 |
-| `ttd-reqnroll-xunit2` | ReqNRoll + xUnit v2 | Gherkin BDD tests with ReqNRoll and xUnit v2 |
-| `ttd-reqnroll-tunit` | ReqNRoll + TUnit | Gherkin BDD tests with ReqNRoll and TUnit |
+| `kronikol-xunit3` | xUnit v3 | Component tests with xUnit v3 |
+| `kronikol-xunit2` | xUnit v2 | Component tests with xUnit v2 |
+| `kronikol-tunit` | TUnit | Component tests with TUnit |
+| `kronikol-nunit4` | NUnit 4 | Component tests with NUnit 4 |
+| `kronikol-mstest` | MSTest | Component tests with MSTest |
+| `kronikol-lightbdd-xunit3` | LightBDD + xUnit v3 | BDD-style component tests with LightBDD and xUnit v3 |
+| `kronikol-lightbdd-xunit2` | LightBDD + xUnit v2 | BDD-style component tests with LightBDD and xUnit v2 |
+| `kronikol-lightbdd-tunit` | LightBDD + TUnit | BDD-style component tests with LightBDD and TUnit |
+| `kronikol-bddfy-xunit3` | BDDfy + xUnit v3 | BDD-style component tests with BDDfy and xUnit v3 |
+| `kronikol-reqnroll-xunit3` | ReqNRoll + xUnit v3 | Gherkin BDD tests with ReqNRoll and xUnit v3 |
+| `kronikol-reqnroll-xunit2` | ReqNRoll + xUnit v2 | Gherkin BDD tests with ReqNRoll and xUnit v2 |
+| `kronikol-reqnroll-tunit` | ReqNRoll + TUnit | Gherkin BDD tests with ReqNRoll and TUnit |
 
 ---
 
@@ -42,16 +42,16 @@ dotnet new install TestTrackingDiagrams.Templates
 
 ```bash
 # Create an xUnit v3 test project
-dotnet new ttd-xunit3 -n MyApi.Tests.Component
+dotnet new kronikol-xunit3 -n MyApi.Tests.Component
 
 # Create with custom service names
-dotnet new ttd-xunit3 -n MyApi.Tests.Component \
+dotnet new kronikol-xunit3 -n MyApi.Tests.Component \
   --serviceName "OrderService" \
   --downstreamService "PaymentGateway" \
   --downstreamPort 15060
 
 # Create a ReqNRoll project targeting .NET 9
-dotnet new ttd-reqnroll-xunit3 -n MyApi.Tests.BDD --Framework net9.0
+dotnet new kronikol-reqnroll-xunit3 -n MyApi.Tests.BDD --Framework net9.0
 ```
 
 ---
@@ -89,7 +89,7 @@ For ReqNRoll templates, the structure uses Gherkin features:
 |---|---|
 | `Features/Sample.feature` | Example Gherkin scenario |
 | `StepDefinitions/SampleStepDefinitions.cs` | Step implementations |
-| `Hooks/TestSetupHooks.cs` | Test lifecycle hooks with TTD tracking |
+| `Hooks/TestSetupHooks.cs` | Test lifecycle hooks with Kronikol tracking |
 | `reqnroll.json` | ReqNRoll binding configuration |
 
 ---
@@ -116,18 +116,18 @@ For ReqNRoll templates, the structure uses Gherkin features:
 
 ## Assertion Tracking
 
-> **v2.37.1:** Assertion tracking has been removed from all dotnet templates. IL weaving can interfere with some build configurations, so assertion tracking is now an opt-in beta feature. To enable it manually, add the `TestTrackingDiagrams.AssertionTracking` package and an `AssertionTracking.cs` file as described below.
+> **v2.37.1:** Assertion tracking has been removed from all dotnet templates. IL weaving can interfere with some build configurations, so assertion tracking is now an opt-in beta feature. To enable it manually, add the `Kronikol.AssertionTracking` package and an `AssertionTracking.cs` file as described below.
 
 To opt in to assertion tracking, add the package reference to your `.csproj`:
 
 ```xml
-<PackageReference Include="TestTrackingDiagrams.AssertionTracking" Version="2.*" />
+<PackageReference Include="Kronikol.AssertionTracking" Version="2.*" />
 ```
 
 Then create an `AssertionTracking.cs` file with:
 
 ```csharp
-using TestTrackingDiagrams.Tracking;
+using Kronikol.Tracking;
 
 [assembly: TrackAssertions]
 ```
@@ -139,5 +139,5 @@ This means every `.Should()` assertion in the project is automatically instrumen
 ## Uninstalling
 
 ```bash
-dotnet new uninstall TestTrackingDiagrams.Templates
+dotnet new uninstall Kronikol.Templates
 ```

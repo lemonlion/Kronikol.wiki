@@ -1,12 +1,12 @@
 # Integration Guide: LightBDD with TUnit
 
-> **Example project:** A complete working example is available at [`examples/Example.Api/tests/Example.Api.Tests.Component.LightBDD.TUnit/`](https://github.com/lemonlion/TestTrackingDiagrams/tree/main/examples/Example.Api/tests/Example.Api.Tests.Component.LightBDD.TUnit). You can reference it alongside this guide for a fully working implementation.
+> **Example project:** A complete working example is available at [`examples/Example.Api/tests/Example.Api.Tests.Component.LightBDD.TUnit/`](https://github.com/lemonlion/Kronikol/tree/main/examples/Example.Api/tests/Example.Api.Tests.Component.LightBDD.TUnit). You can reference it alongside this guide for a fully working implementation.
 
 ---
 
 ## Overview
 
-This guide walks you through integrating **TestTrackingDiagrams** with [LightBDD](https://github.com/LightBDD/LightBDD) using **TUnit** as the test runner. After completing this guide, your LightBDD tests will automatically generate:
+This guide walks you through integrating **Kronikol** with [LightBDD](https://github.com/LightBDD/LightBDD) using **TUnit** as the test runner. After completing this guide, your LightBDD tests will automatically generate:
 
 - **PlantUML sequence diagrams** from HTTP traffic between your service and its dependencies
 - **HTML reports** with embedded diagrams (integrated into LightBDD's report pipeline)
@@ -48,7 +48,7 @@ Add `<OutputType>Exe</OutputType>` to your `.csproj`:
 ## Step 2: Install NuGet Packages
 
 ```bash
-dotnet add package TestTrackingDiagrams.LightBDD.TUnit
+dotnet add package Kronikol.LightBDD.TUnit
 dotnet add package LightBDD.TUnit
 ```
 
@@ -56,7 +56,7 @@ Your `<ItemGroup>` should look like this:
 
 ```xml
 <ItemGroup>
-    <PackageReference Include="TestTrackingDiagrams.LightBDD.TUnit" Version="2.31.0" />
+    <PackageReference Include="Kronikol.LightBDD.TUnit" Version="2.31.0" />
     <PackageReference Include="LightBDD.TUnit" Version="3.12.0" />
 </ItemGroup>
 ```
@@ -73,8 +73,8 @@ LightBDD for TUnit uses a `LightBddScopeAttribute` to configure the test run. Cr
 using LightBDD.Core.Configuration;
 using LightBDD.Framework.Configuration;
 using LightBDD.TUnit;
-using TestTrackingDiagrams;
-using TestTrackingDiagrams.LightBDD.TUnit;
+using Kronikol;
+using Kronikol.LightBDD.TUnit;
 
 [assembly: ConfiguredLightBddScope]
 
@@ -84,7 +84,7 @@ public class ConfiguredLightBddScopeAttribute : LightBddScopeAttribute
 {
     protected override void OnConfigure(LightBddConfiguration configuration)
     {
-        // Wire up TestTrackingDiagrams report generation into LightBDD's report pipeline
+        // Wire up Kronikol report generation into LightBDD's report pipeline
         configuration.ReportWritersConfiguration().CreateStandardReportsWithDiagrams(
             new ReportConfigurationOptions
             {
@@ -119,7 +119,7 @@ Create `Infrastructure/BaseFixture.cs`. All your test classes will inherit from 
 using LightBDD.TUnit;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
-using TestTrackingDiagrams.LightBDD.TUnit;
+using Kronikol.LightBDD.TUnit;
 
 namespace MyApi.Tests.Component.LightBDD.Infrastructure;
 
@@ -179,7 +179,7 @@ LightBDD uses partial classes — one file for the scenario definitions, one for
 
 ```csharp
 using LightBDD.Framework.Scenarios;
-using TestTrackingDiagrams.LightBDD.TUnit;
+using Kronikol.LightBDD.TUnit;
 
 namespace MyApi.Tests.Component.LightBDD.Scenarios;
 
@@ -250,7 +250,7 @@ public partial class Cake_Feature : BaseFixture
 
 **Key points:**
 - `[FeatureDescription("/cake")]` sets the endpoint label in the report.
-- `[HappyPath]` marks a scenario as a happy path (from `TestTrackingDiagrams.LightBDD.TUnit`).
+- `[HappyPath]` marks a scenario as a happy path (from `Kronikol.LightBDD.TUnit`).
 - `[Scenario]` is an alias for TUnit's `[Test]` attribute provided by `LightBDD.TUnit`.
 - Steps are regular `async Task` methods — method names are converted to readable text by LightBDD (underscores become spaces).
 
@@ -285,7 +285,7 @@ After the tests complete, check the `bin/Debug/net10.0/Reports/` folder:
 LightBDD's TUnit adapter provides a `TrackingDiagramOverride` class for customising diagrams within a test:
 
 ```csharp
-using TestTrackingDiagrams.LightBDD.TUnit;
+using Kronikol.LightBDD.TUnit;
 
 // Insert a delimiter between multiple requests in the diagram
 TrackingDiagramOverride.InsertTestDelimiter("Step 1");
@@ -337,17 +337,17 @@ Passed to `CreateStandardReportsWithDiagrams`:
 
 ## Differences from LightBDD + xUnit v3
 
-If you're migrating from the `TestTrackingDiagrams.LightBDD.xUnit3` package, the key changes are:
+If you're migrating from the `Kronikol.LightBDD.xUnit3` package, the key changes are:
 
 | Aspect | xUnit v3 | TUnit |
 |--------|---------|------|
-| **Package** | `TestTrackingDiagrams.LightBDD.xUnit3` | `TestTrackingDiagrams.LightBDD.TUnit` |
+| **Package** | `Kronikol.LightBDD.xUnit3` | `Kronikol.LightBDD.TUnit` |
 | **LightBDD package** | `LightBDD.XUnit3` | `LightBDD.TUnit` |
 | **Test runner** | xUnit v3 | TUnit (Microsoft.Testing.Platform) |
 | **Scope setup** | `[assembly: TestPipelineStartup(typeof(...))]` | `[assembly: ConfiguredLightBddScope]` |
 | **Scope base class** | `LightBddScope` (class) | `LightBddScopeAttribute` (attribute) |
 | **Test SDK** | `Microsoft.NET.Test.Sdk` + `xunit.v3` | Not needed (TUnit handles this) |
-| **Namespace** | `TestTrackingDiagrams.LightBDD.xUnit3` | `TestTrackingDiagrams.LightBDD.TUnit` |
+| **Namespace** | `Kronikol.LightBDD.xUnit3` | `Kronikol.LightBDD.TUnit` |
 
 All other concepts (FeatureFixture, Runner.RunScenarioAsync, CompositeStep, TrackingDiagramOverride, etc.) remain the same.
 
@@ -364,13 +364,13 @@ All other concepts (FeatureFixture, Runner.RunScenarioAsync, CompositeStep, Trac
 If any test has failed, the specifications files will be blank by design (they only generate on a fully passing test run). The `TestRunReport.html` will still be generated.
 
 ### `CreateStandardReportsWithDiagrams` requires a `testCountResolver` parameter
-If the compiler is asking you for a `Func<Assembly, int> testCountResolver` parameter, you are importing the wrong namespace. The **core** namespace `TestTrackingDiagrams.LightBDD` exposes a lower-level overload that requires this parameter. The **framework-specific** namespace provides an overload that supplies it automatically:
+If the compiler is asking you for a `Func<Assembly, int> testCountResolver` parameter, you are importing the wrong namespace. The **core** namespace `Kronikol.LightBDD` exposes a lower-level overload that requires this parameter. The **framework-specific** namespace provides an overload that supplies it automatically:
 
 | Wrong namespace | Correct namespace |
 |---|---|
-| `using TestTrackingDiagrams.LightBDD;` | `using TestTrackingDiagrams.LightBDD.TUnit;` |
+| `using Kronikol.LightBDD;` | `using Kronikol.LightBDD.TUnit;` |
 
 The framework-specific overload internally calls `assembly.CountNumberOfTestsInAssembly()` to count `[Scenario]` methods in your test assembly. This count is used to detect when all tests have completed so reports are written only once at the end of the run, rather than being overwritten after each individual test.
 
 ### `[Scenario]` attribute not found
-`[Scenario]` is an alias for TUnit's `[Test]` attribute, provided by `LightBDD.TUnit` via a global using in its `.props` file. Ensure your project references `LightBDD.TUnit` (either directly or via `TestTrackingDiagrams.LightBDD.TUnit`).
+`[Scenario]` is an alias for TUnit's `[Test]` attribute, provided by `LightBDD.TUnit` via a global using in its `.props` file. Ensure your project references `LightBDD.TUnit` (either directly or via `Kronikol.LightBDD.TUnit`).

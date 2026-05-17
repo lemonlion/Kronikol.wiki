@@ -1,4 +1,4 @@
-## MediatR Extension (`TestTrackingDiagrams.Extensions.MediatR`)
+## MediatR Extension (`Kronikol.Extensions.MediatR`)
 
 The MediatR extension tracks `IMediator.Send()`, `Publish()`, and `CreateStream()` calls in your test diagrams, showing CQRS command/query interactions as sequence diagram arrows with the handler type name as the label.
 
@@ -9,7 +9,7 @@ The MediatR extension tracks `IMediator.Send()`, `Publish()`, and `CreateStream(
 ### Installation
 
 ```
-dotnet add package TestTrackingDiagrams.Extensions.MediatR
+dotnet add package Kronikol.Extensions.MediatR
 ```
 
 Requires [MediatR](https://www.nuget.org/packages/MediatR) 12.x or later.

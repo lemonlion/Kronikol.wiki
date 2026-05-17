@@ -1,4 +1,4 @@
-The `TestTrackingDiagrams.Extensions.BigQuery` package adds Google BigQuery REST API operation tracking to your test diagrams. Instead of showing raw HTTP requests like `POST /bigquery/v2/projects/my-project/queries`, your sequence diagrams show classified operations like `Query: /query` or `Insert: /mydataset/table/mytable`.
+The `Kronikol.Extensions.BigQuery` package adds Google BigQuery REST API operation tracking to your test diagrams. Instead of showing raw HTTP requests like `POST /bigquery/v2/projects/my-project/queries`, your sequence diagrams show classified operations like `Query: /query` or `Insert: /mydataset/table/mytable`.
 
 > **Using a shared library or abstraction layer?** If your code doesn't use the BigQuery SDK directly — e.g. it goes through a shared data-access library, wrapper, or custom abstraction — this extension won't be able to intercept the underlying calls. See [[Tracking Custom Dependencies]] for alternative approaches including `RequestResponseLogger.LogPair()`, `TrackingProxy<T>`, and `MessageTracker`.
 
@@ -15,7 +15,7 @@ Because it logs to the same `RequestResponseLogger` as the standard `TestTrackin
 ## Install
 
 ```bash
-dotnet add package TestTrackingDiagrams.Extensions.BigQuery
+dotnet add package Kronikol.Extensions.BigQuery
 ```
 
 ---
@@ -215,7 +215,7 @@ new BigQueryTrackingMessageHandlerOptions
 If you don't need HTTP-level interception — for example, you want to log BigQuery operations from a gRPC-based pipeline, a shared data layer, or a custom abstraction — use `BigQueryTracker` directly:
 
 ```csharp
-using TestTrackingDiagrams.Extensions.BigQuery;
+using Kronikol.Extensions.BigQuery;
 
 var tracker = new BigQueryTracker(new BigQueryTrackingMessageHandlerOptions
 {
@@ -282,7 +282,7 @@ var bqOptions = new BigQueryTrackingMessageHandlerOptions
 
 ## Framework Compatibility
 
-The extension works with all TTD framework adapters:
+The extension works with all Kronikol framework adapters:
 
 | Framework | Test Info Fetcher Pattern |
 |---|---|

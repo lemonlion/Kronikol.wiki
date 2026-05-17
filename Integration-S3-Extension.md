@@ -1,4 +1,4 @@
-The `TestTrackingDiagrams.Extensions.S3` package adds Amazon S3 operation tracking to your test diagrams. Instead of showing raw HTTP requests like `PUT https://my-bucket.s3.us-east-1.amazonaws.com/path/to/file.json`, your sequence diagrams show classified operations like `PutObject` with a clean `s3://my-bucket/path/to/file.json` URI.
+The `Kronikol.Extensions.S3` package adds Amazon S3 operation tracking to your test diagrams. Instead of showing raw HTTP requests like `PUT https://my-bucket.s3.us-east-1.amazonaws.com/path/to/file.json`, your sequence diagrams show classified operations like `PutObject` with a clean `s3://my-bucket/path/to/file.json` URI.
 
 > **Using a shared library or abstraction layer?** If your code doesn't use the S3 SDK directly — e.g. it goes through a shared storage library, wrapper, or custom abstraction — this extension won't be able to intercept the underlying calls. See [[Tracking Custom Dependencies]] for alternative approaches including `RequestResponseLogger.LogPair()`, `TrackingProxy<T>`, and `MessageTracker`.
 
@@ -17,7 +17,7 @@ The classifier handles both **path-style** (`s3.region.amazonaws.com/bucket/key`
 ## Install
 
 ```bash
-dotnet add package TestTrackingDiagrams.Extensions.S3
+dotnet add package Kronikol.Extensions.S3
 ```
 
 ---
@@ -200,14 +200,14 @@ CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
 
 | Framework | `using` directive |
 |---|---|
-| **xUnit v3** | `using TestTrackingDiagrams.xUnit3;` |
-| **xUnit v2** | `using TestTrackingDiagrams.xUnit2;` |
-| **NUnit 4** | `using TestTrackingDiagrams.NUnit4;` |
-| **MSTest** | `using TestTrackingDiagrams.MSTest;` |
-| **TUnit** | `using TestTrackingDiagrams.TUnit;` |
-| **LightBDD** | `using TestTrackingDiagrams.LightBDD;` |
-| **ReqNRoll** | `using TestTrackingDiagrams.ReqNRoll;` |
-| **BDDfy** | `using TestTrackingDiagrams.BDDfy.xUnit3;` |
+| **xUnit v3** | `using Kronikol.xUnit3;` |
+| **xUnit v2** | `using Kronikol.xUnit2;` |
+| **NUnit 4** | `using Kronikol.NUnit4;` |
+| **MSTest** | `using Kronikol.MSTest;` |
+| **TUnit** | `using Kronikol.TUnit;` |
+| **LightBDD** | `using Kronikol.LightBDD;` |
+| **ReqNRoll** | `using Kronikol.ReqNRoll;` |
+| **BDDfy** | `using Kronikol.BDDfy.xUnit3;` |
 ---
 
 ## Extension Methods

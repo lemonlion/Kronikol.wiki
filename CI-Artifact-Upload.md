@@ -1,6 +1,6 @@
 ## Overview
 
-TestTrackingDiagrams can automatically publish generated report files as CI build artifacts. This is an **opt-in** feature enabled via the `PublishCiArtifacts` property on `ReportConfigurationOptions`.
+Kronikol can automatically publish generated report files as CI build artifacts. This is an **opt-in** feature enabled via the `PublishCiArtifacts` property on `ReportConfigurationOptions`.
 
 - **Azure DevOps** — Reports are uploaded via `##vso[artifact.upload]` logging commands during test execution. No additional pipeline steps are needed.
 - **GitHub Actions** — The library writes `reports-path` and `reports-retention-days` to `$GITHUB_OUTPUT`. You add a single `upload-artifact` step to your workflow to consume these outputs.

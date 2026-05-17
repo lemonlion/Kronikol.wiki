@@ -6,7 +6,7 @@
 
 ## Overview
 
-This guide walks you through integrating **TestTrackingDiagrams** with **MSTest**. After completing this guide, your MSTest tests will automatically generate:
+This guide walks you through integrating **Kronikol** with **MSTest**. After completing this guide, your MSTest tests will automatically generate:
 
 - **PlantUML sequence diagrams** from HTTP traffic between your service and its dependencies
 - **HTML reports** with embedded diagrams
@@ -35,7 +35,7 @@ dotnet new mstest -n MyApi.Tests.Component
 ## Step 2: Install NuGet Packages
 
 ```bash
-dotnet add package TestTrackingDiagrams.MSTest
+dotnet add package Kronikol.MSTest
 dotnet add package Microsoft.AspNetCore.Mvc.Testing
 dotnet add package Microsoft.NET.Test.Sdk
 dotnet add package MSTest
@@ -50,8 +50,8 @@ MSTest uses `[AssemblyInitialize]` and `[AssemblyCleanup]` for global setup and 
 ### `Infrastructure/TestRun.cs`:
 
 ```csharp
-using TestTrackingDiagrams;
-using TestTrackingDiagrams.MSTest;
+using Kronikol;
+using Kronikol.MSTest;
 
 namespace MyApi.Tests.Component.Infrastructure;
 
@@ -98,7 +98,7 @@ public class TestRun : DiagrammedTestRun
 ```csharp
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
-using TestTrackingDiagrams.MSTest;
+using Kronikol.MSTest;
 
 namespace MyApi.Tests.Component.Infrastructure;
 
@@ -154,7 +154,7 @@ Tests are written as regular MSTest `[TestMethod]` methods. Use the `[Endpoint]`
 ### `Scenarios/Cake_Feature.cs`:
 
 ```csharp
-using TestTrackingDiagrams.MSTest;
+using Kronikol.MSTest;
 
 namespace MyApi.Tests.Component.Scenarios;
 
@@ -245,7 +245,7 @@ After the tests complete, check the `bin/Debug/net10.0/Reports/` folder:
 You can customise diagrams within a test using `TrackingDiagramOverride`:
 
 ```csharp
-using TestTrackingDiagrams.MSTest;
+using Kronikol.MSTest;
 
 // Insert a delimiter between multiple requests in the diagram
 TrackingDiagramOverride.InsertTestDelimiter("Step 1");
@@ -292,6 +292,6 @@ TrackingDiagramOverride.StartAction();
 
 ## Notes
 
-- MSTest's `TestContext` is not statically accessible like NUnit's `TestContext.CurrentContext` or xUnit v3's `TestContext.Current`. TestTrackingDiagrams.MSTest uses an `AsyncLocal<TestContext>` internally to make the test context available to the HTTP tracking pipeline.
+- MSTest's `TestContext` is not statically accessible like NUnit's `TestContext.CurrentContext` or xUnit v3's `TestContext.Current`. Kronikol.MSTest uses an `AsyncLocal<TestContext>` internally to make the test context available to the HTTP tracking pipeline.
 - The `[TestInitialize]` and `[TestCleanup]` methods are provided by `DiagrammedComponentTest`. If your base fixture needs its own initialize/cleanup logic, call the base methods.
 - For data-driven tests (`[DataRow]`), each data row is tracked as a separate scenario in the report.

@@ -1,13 +1,13 @@
 # Integration: gRPC Extension
 
-Track **gRPC client calls** in your test diagrams using the `TestTrackingDiagrams.Extensions.Grpc` NuGet package. This extension intercepts all gRPC call types (unary, server-streaming, client-streaming, duplex-streaming) via the standard `Grpc.Core.Interceptors.Interceptor` API.
+Track **gRPC client calls** in your test diagrams using the `Kronikol.Extensions.Grpc` NuGet package. This extension intercepts all gRPC call types (unary, server-streaming, client-streaming, duplex-streaming) via the standard `Grpc.Core.Interceptors.Interceptor` API.
 
 > **Using a shared library or abstraction layer?** If your code doesn't use gRPC channels directly — e.g. it goes through a shared client library or custom abstraction — this extension won't be able to intercept the underlying calls. See [[Tracking Custom Dependencies]] for alternative approaches including `RequestResponseLogger.LogPair()` and `TrackingProxy<T>`.
 
 ## Installation
 
 ```
-dotnet add package TestTrackingDiagrams.Extensions.Grpc
+dotnet add package Kronikol.Extensions.Grpc
 ```
 
 ## Quick Start
@@ -102,7 +102,7 @@ If your SUT **exposes** a gRPC service (i.e. the test calls the SUT via gRPC), y
 The simplest approach mirrors the HTTP convenience API. This single call handles everything — `ResponseVersionHandler` (HTTP/2 fix), channel creation, tracking interceptor, and client construction:
 
 ```csharp
-using TestTrackingDiagrams.Extensions.Grpc;
+using Kronikol.Extensions.Grpc;
 
 var client = factory.CreateTestTrackingGrpcClient<Program, Greeter.GreeterClient>(
     new GrpcTrackingOptions
@@ -133,7 +133,7 @@ channel.Dispose();
 For more control (e.g. when you need a custom handler chain), use `GrpcTrackingChannel.Create()` directly. When testing against `TestServer`, wrap the handler with `GrpcResponseVersionHandler` to fix the HTTP/1.1 → HTTP/2 version mismatch:
 
 ```csharp
-using TestTrackingDiagrams.Extensions.Grpc;
+using Kronikol.Extensions.Grpc;
 
 // In your test setup (e.g. constructor, [BeforeScenario], etc.)
 var invoker = GrpcTrackingChannel.Create(
@@ -374,7 +374,7 @@ services.AddSingleton(sp =>
 
 ## DI Extension: `AddTrackedGrpcClient<TClient>()`
 
-**v2.26.0+** — The `AddTrackedGrpcClient<TClient>()` extension method on `IServiceCollection` provides a one-liner for registering tracked gRPC clients via DI, matching the pattern used by other TestTrackingDiagrams extensions (BigQuery, Bigtable, MongoDB, etc.). It:
+**v2.26.0+** — The `AddTrackedGrpcClient<TClient>()` extension method on `IServiceCollection` provides a one-liner for registering tracked gRPC clients via DI, matching the pattern used by other Kronikol extensions (BigQuery, Bigtable, MongoDB, etc.). It:
 
 1. Creates the `GrpcChannel` with the provided handler
 2. Installs a `GrpcTrackingInterceptor`
@@ -382,7 +382,7 @@ services.AddSingleton(sp =>
 4. **Auto-resolves `IHttpContextAccessor`** from DI when not explicitly set
 
 ```csharp
-using TestTrackingDiagrams.Extensions.Grpc;
+using Kronikol.Extensions.Grpc;
 
 // In ConfigureTestServices:
 services.RemoveAll<Greeter.GreeterClient>();
@@ -441,12 +441,12 @@ var handler = new GrpcResponseVersionHandler(factory.Server.CreateHandler());
 
 gRPC calls tracked by `GrpcTrackingInterceptor` automatically appear in Activity Diagrams and Flamecharts. The interceptor:
 
-1. Creates a `System.Diagnostics.Activity` span (via `ActivitySource("TestTrackingDiagrams.Grpc")`) around each gRPC call — for async unary calls, the span covers the full call duration from request to response
+1. Creates a `System.Diagnostics.Activity` span (via `ActivitySource("Kronikol.Grpc")`) around each gRPC call — for async unary calls, the span covers the full call duration from request to response
 2. Populates `ActivityTraceId`, `ActivitySpanId`, and `Timestamp` on all logged request/response entries
 3. Lazily starts the `InternalFlowActivityListener` to capture spans into the span store
 4. Injects a `traceparent` metadata header into outgoing gRPC calls so server-side ASP.NET Core spans share the same TraceId — this connects the client-side gRPC span to the server-side processing span in Activity Diagrams
 
-The `"TestTrackingDiagrams.Grpc"` and `"Grpc.Net.Client"` activity sources are included in `WellKnownAutoInstrumentationSources`, so gRPC spans are captured automatically under the default `AutoInstrumentation` granularity — no extra configuration required.
+The `"Kronikol.Grpc"` and `"Grpc.Net.Client"` activity sources are included in `WellKnownAutoInstrumentationSources`, so gRPC spans are captured automatically under the default `AutoInstrumentation` granularity — no extra configuration required.
 
 No additional configuration is required — if your report includes Activity Diagrams or Flamecharts, gRPC calls will appear alongside HTTP calls automatically.
 

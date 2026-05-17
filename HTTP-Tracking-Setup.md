@@ -11,7 +11,7 @@ HTTP tracking is the core mechanism that captures all HTTP traffic for diagram g
 
 Inside your `WebApplicationFactory` configuration, register tracking for **outgoing** calls from the SUT:
 
-> **Simplified imports (v2.0.131+):** `TrackDependenciesForDiagrams()` and `CreateTestTrackingClient()` are now available directly from the core `TestTrackingDiagrams` namespace. You can use `using TestTrackingDiagrams;` instead of a framework-specific namespace — the core extensions accept the base `TestTrackingMessageHandlerOptions` type, so any framework-specific options class works.
+> **Simplified imports (v2.0.131+):** `TrackDependenciesForDiagrams()` and `CreateTestTrackingClient()` are now available directly from the core `Kronikol` namespace. You can use `using Kronikol;` instead of a framework-specific namespace — the core extensions accept the base `TestTrackingMessageHandlerOptions` type, so any framework-specific options class works.
 
 ```csharp
 builder.ConfigureServices(services =>
@@ -96,9 +96,9 @@ For **named HttpClients** registered via `services.AddHttpClient("my-client")`, 
 
 Not all dependencies use `IHttpClientFactory`. For dependencies with their own HTTP internals:
 
-- **Azure Cosmos DB SDK** — Uses its own `HttpClient` internally. Use `TestTrackingDiagrams.Extensions.CosmosDB` which provides `CosmosTrackingMessageHandler`. See [[Integration CosmosDB Extension]].
-- **EF Core / Relational databases** — EF Core uses ADO.NET `DbCommand` internally, not `HttpClient`. Use `TestTrackingDiagrams.Extensions.EfCore.Relational` which provides `SqlTrackingInterceptor` — a `DbCommandInterceptor` that classifies SQL operations and shows them as `Select: /ordersdb/Users`, `Insert: /ordersdb/Orders`, etc. Works with SQL Server, PostgreSQL, MySQL, SQLite, Oracle, and Spanner. See [[Integration EF Core Relational Extension]].
-- **gRPC services** — gRPC clients use `GrpcChannel`, not `IHttpClientFactory`. Use `TestTrackingDiagrams.Extensions.Grpc` which provides `GrpcTrackingInterceptor` for outgoing calls, `GrpcTrackingChannel.Create()` for incoming (test → SUT) calls, and `AddTrackedGrpcClient<TClient>()` for DI-based registration (v2.26.0+). Produces protobuf-aware labels like `SayHello: grpc:///greet.Greeter/SayHello` instead of raw HTTP/2 binary traffic. `AddTrackedGrpcClient<T>()` and `CreateTestTrackingGrpcClient` auto-resolve `IHttpContextAccessor` from DI so test identity flows through for SUT → downstream calls. See [[Integration Grpc Extension]] for the full setup guide.
+- **Azure Cosmos DB SDK** — Uses its own `HttpClient` internally. Use `Kronikol.Extensions.CosmosDB` which provides `CosmosTrackingMessageHandler`. See [[Integration CosmosDB Extension]].
+- **EF Core / Relational databases** — EF Core uses ADO.NET `DbCommand` internally, not `HttpClient`. Use `Kronikol.Extensions.EfCore.Relational` which provides `SqlTrackingInterceptor` — a `DbCommandInterceptor` that classifies SQL operations and shows them as `Select: /ordersdb/Users`, `Insert: /ordersdb/Orders`, etc. Works with SQL Server, PostgreSQL, MySQL, SQLite, Oracle, and Spanner. See [[Integration EF Core Relational Extension]].
+- **gRPC services** — gRPC clients use `GrpcChannel`, not `IHttpClientFactory`. Use `Kronikol.Extensions.Grpc` which provides `GrpcTrackingInterceptor` for outgoing calls, `GrpcTrackingChannel.Create()` for incoming (test → SUT) calls, and `AddTrackedGrpcClient<TClient>()` for DI-based registration (v2.26.0+). Produces protobuf-aware labels like `SayHello: grpc:///greet.Greeter/SayHello` instead of raw HTTP/2 binary traffic. `AddTrackedGrpcClient<T>()` and `CreateTestTrackingGrpcClient` auto-resolve `IHttpContextAccessor` from DI so test identity flows through for SUT → downstream calls. See [[Integration Grpc Extension]] for the full setup guide.
 - **Non-HTTP interactions** (Kafka, Service Bus, etc.) — Use `MessageTracker`. See [[Event & Message Tracking|Event-Annotations]].
 
 ## Creating a Tracking Client
@@ -161,13 +161,13 @@ When your SUT processes a request inside `WebApplicationFactory`, the code runs 
 
 This affects all tracking extensions that run inside the pipeline. For example, if your API produces a Kafka message, writes to Cosmos DB, or logs to Redis as part of handling a request, the extension's `CurrentTestInfoFetcher` delegate will throw an exception (caught internally by `TestInfoResolver`, so tests still pass — but the operation is logged with no test identity and won't appear in diagrams).
 
-The standard HTTP tracking (`TestTrackingMessageHandler`) never had this problem because it propagates test identity via **HTTP headers** (`X-TTD-TestName`, `X-TTD-TestId`) on the incoming request. But non-HTTP extensions (Kafka, Cosmos DB, Redis, EF Core, Service Bus, etc.) had no way to read those headers — until now.
+The standard HTTP tracking (`TestTrackingMessageHandler`) never had this problem because it propagates test identity via **HTTP headers** (`test-tracking-current-test-name`, `test-tracking-current-test-id`) on the incoming request. But non-HTTP extensions (Kafka, Cosmos DB, Redis, EF Core, Service Bus, etc.) had no way to read those headers — until now.
 
 ### The Solution
 
 Starting in **v2.23.0**, all 22 tracking extensions accept an optional `IHttpContextAccessor? httpContextAccessor` parameter in their constructors. When provided, the extension uses **dual-resolution** to determine the current test identity:
 
-1. **Try HTTP headers first** — If an `HttpContext` is available (meaning the code is running inside a request pipeline), read `X-TTD-TestName` and `X-TTD-TestId` from the request headers
+1. **Try HTTP headers first** — If an `HttpContext` is available (meaning the code is running inside a request pipeline), read `test-tracking-current-test-name` and `test-tracking-current-test-id` from the request headers
 2. **Fall back to the delegate** — If no `HttpContext` is available (e.g. the code is running directly on the test thread), use `CurrentTestInfoFetcher` as before
 
 This is fully **backward-compatible**. The `httpContextAccessor` parameter defaults to `null`, and all existing code continues to work unchanged.
@@ -244,7 +244,7 @@ If your extension only runs on the test thread (e.g. in `[BeforeScenario]` / `[A
 
 All extensions delegate to `TestInfoResolver.Resolve(httpContextAccessor, currentTestInfoFetcher)` which:
 
-1. Checks if `httpContextAccessor?.HttpContext?.Request` has `X-TTD-TestName` and `X-TTD-TestId` headers
+1. Checks if `httpContextAccessor?.HttpContext?.Request` has `test-tracking-current-test-name` and `test-tracking-current-test-id` headers
 2. If both headers are present and non-empty, returns them
 3. Otherwise, invokes the `CurrentTestInfoFetcher` delegate (with exception handling)
 4. If the delegate also fails or is null, returns `null` (operation is not logged)
@@ -425,4 +425,4 @@ services.TrackDependenciesForDiagrams(new XUnitTestTrackingMessageHandlerOptions
 });
 ```
 
-> **One client per collection:** Create one tracked client per test collection (not per test). The client is thread-safe and TTD headers are injected per-request based on the current test context.
+> **One client per collection:** Create one tracked client per test collection (not per test). The client is thread-safe and Kronikol headers are injected per-request based on the current test context.

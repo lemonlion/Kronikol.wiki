@@ -1,4 +1,4 @@
-The `TestTrackingDiagrams.Extensions.Sqlite` package adds **SQLite** operation tracking to your test diagrams using a `DbConnection` wrapping decorator pattern.
+The `Kronikol.Extensions.Sqlite` package adds **SQLite** operation tracking to your test diagrams using a `DbConnection` wrapping decorator pattern.
 
 > **Why wrapping?** Unlike PostgreSQL, SQL Server, and MySQL, `Microsoft.Data.Sqlite` does not emit `DiagnosticSource` events. This extension wraps `SqliteConnection` with `TrackingSqliteConnection`, which intercepts all command executions and transaction operations.
 
@@ -13,7 +13,7 @@ The `TestTrackingDiagrams.Extensions.Sqlite` package adds **SQLite** operation t
 ## Install
 
 ```bash
-dotnet add package TestTrackingDiagrams.Extensions.Sqlite
+dotnet add package Kronikol.Extensions.Sqlite
 ```
 
 ---

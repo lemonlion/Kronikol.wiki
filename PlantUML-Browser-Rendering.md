@@ -1,6 +1,6 @@
 ## PlantUML Browser Rendering
 
-TestTrackingDiagrams can render PlantUML sequence diagrams **entirely in the browser** — no remote server, no IKVM package, and no Java installation required. This uses the official [PlantUML TeaVM JavaScript engine](https://plantuml.github.io/plantuml/js-plantuml), which compiles the full PlantUML Java codebase to JavaScript via [TeaVM](https://teavm.org/).
+Kronikol can render PlantUML sequence diagrams **entirely in the browser** — no remote server, no IKVM package, and no Java installation required. This uses the official [PlantUML TeaVM JavaScript engine](https://plantuml.github.io/plantuml/js-plantuml), which compiles the full PlantUML Java codebase to JavaScript via [TeaVM](https://teavm.org/).
 
 Because this runs the **complete** PlantUML engine, all features are supported — including the [Teoz layout engine](https://plantuml.com/teoz) (`!pragma teoz true`), themes, all diagram types, and advanced sequence diagram features like parallel messages (`&`), nested boxes, and anchored durations.
 
@@ -74,7 +74,7 @@ Without lazy rendering, 1,500 diagrams would block the browser's main thread for
 | **Offline/self-contained** | No (needs server) | Yes with Base64 | Requires internet for CDN scripts |
 | **Download cost** | 0 (images are pre-rendered) | 0 (images are pre-rendered) | ~8 MB JS on first page load (cached) |
 | **Lazy loading** | `<img loading="lazy">` | `<img loading="lazy">` | `IntersectionObserver` |
-| **NuGet package needed** | None | `TestTrackingDiagrams.PlantUml.Ikvm` | None |
+| **NuGet package needed** | None | `Kronikol.PlantUml.Ikvm` | None |
 
 ---
 

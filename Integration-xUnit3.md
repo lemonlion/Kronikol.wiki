@@ -1,10 +1,10 @@
-> **Example project:** A complete working example is available at [`examples/Example.Api/tests/Example.Api.Tests.Component.xUnit3/`](https://github.com/lemonlion/TestTrackingDiagrams/tree/main/examples/Example.Api/tests/Example.Api.Tests.Component.xUnit3/).
+> **Example project:** A complete working example is available at [`examples/Example.Api/tests/Example.Api.Tests.Component.xUnit3/`](https://github.com/lemonlion/Kronikol/tree/main/examples/Example.Api/tests/Example.Api.Tests.Component.xUnit3/).
 
 ---
 
 ## Overview
 
-This guide walks you through integrating **TestTrackingDiagrams** with plain **xUnit** (no BDD framework). After completing this guide, your xUnit tests will automatically generate:
+This guide walks you through integrating **Kronikol** with plain **xUnit** (no BDD framework). After completing this guide, your xUnit tests will automatically generate:
 
 - **PlantUML sequence diagrams** from HTTP traffic between your service and its dependencies
 - **HTML reports** with embedded diagrams
@@ -35,7 +35,7 @@ dotnet new xunit -n MyApi.Tests.Component
 ## Step 2: Install NuGet Packages
 
 ```bash
-dotnet add package TestTrackingDiagrams.xUnit3
+dotnet add package Kronikol.xUnit3
 dotnet add package Microsoft.AspNetCore.Mvc.Testing
 dotnet add package Microsoft.NET.Test.Sdk
 dotnet add package xunit.v3
@@ -46,7 +46,7 @@ Your `<ItemGroup>` should look like this:
 
 ```xml
 <ItemGroup>
-    <PackageReference Include="TestTrackingDiagrams.xUnit3" Version="2.31.0" />
+    <PackageReference Include="Kronikol.xUnit3" Version="2.31.0" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="8.0.12" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
     <PackageReference Include="xunit.v3" Version="1.0.1" />
@@ -61,13 +61,13 @@ Your `<ItemGroup>` should look like this:
 
 ## Step 3: Create the Test Run Collection Fixture
 
-xUnit uses "collection fixtures" to share state across tests. TestTrackingDiagrams provides `DiagrammedTestRun` as a base class for your collection fixture. This is where reports are generated.
+xUnit uses "collection fixtures" to share state across tests. Kronikol provides `DiagrammedTestRun` as a base class for your collection fixture. This is where reports are generated.
 
 ### `Infrastructure/TestRun.cs`:
 
 ```csharp
-using TestTrackingDiagrams;
-using TestTrackingDiagrams.xUnit3;
+using Kronikol;
+using Kronikol.xUnit3;
 
 namespace MyApi.Tests.Component.Infrastructure;
 
@@ -106,7 +106,7 @@ Create a collection definition that ties all your diagrammed tests to the `TestR
 ### `DiagrammedTestCollection.cs`:
 
 ```csharp
-using TestTrackingDiagrams.xUnit3;
+using Kronikol.xUnit3;
 
 namespace MyApi.Tests.Component;
 
@@ -125,7 +125,7 @@ Create `Infrastructure/BaseFixture.cs`. All your test classes will inherit from 
 ```csharp
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
-using TestTrackingDiagrams.xUnit3;
+using Kronikol.xUnit3;
 
 namespace MyApi.Tests.Component.Infrastructure;
 
@@ -181,7 +181,7 @@ Tests are written as regular xUnit `[Fact]` or `[Theory]` methods. Use the `[End
 ### `Scenarios/Cake_Feature.cs`:
 
 ```csharp
-using TestTrackingDiagrams.xUnit3;
+using Kronikol.xUnit3;
 
 namespace MyApi.Tests.Component.Scenarios;
 
@@ -277,7 +277,7 @@ After the tests complete, check the `bin/Debug/net10.0/Reports/` folder:
 You can customise diagrams within a test using `TrackingDiagramOverride`:
 
 ```csharp
-using TestTrackingDiagrams.xUnit3;
+using Kronikol.xUnit3;
 
 // Insert a delimiter between multiple requests in the diagram
 TrackingDiagramOverride.InsertTestDelimiter("Step 1");
@@ -377,8 +377,8 @@ If your project has **multiple xUnit collections**, a collection fixture will on
 ### `Infrastructure/TestRun.cs`:
 
 ```csharp
-using TestTrackingDiagrams;
-using TestTrackingDiagrams.xUnit3;
+using Kronikol;
+using Kronikol.xUnit3;
 
 namespace MyApi.Tests.Component.Infrastructure;
 
@@ -419,7 +419,7 @@ public class MyExistingBaseFixture : IDisposable
     {
         // ... existing cleanup ...
 
-        // This is the only line needed for TestTrackingDiagrams report collection
+        // This is the only line needed for Kronikol report collection
         DiagrammedTestRun.TestContexts.Enqueue(TestContext.Current);
     }
 }

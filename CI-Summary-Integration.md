@@ -1,6 +1,6 @@
 ## Overview
 
-TestTrackingDiagrams can automatically surface test results and sequence diagrams in your **GitHub Actions job summary** or **Azure DevOps build summary**. This eliminates the need to download artifacts or open the full HTML report to see what happened — failed scenarios, error messages, stack traces, and the corresponding sequence diagrams appear directly in the CI build page.
+Kronikol can automatically surface test results and sequence diagrams in your **GitHub Actions job summary** or **Azure DevOps build summary**. This eliminates the need to download artifacts or open the full HTML report to see what happened — failed scenarios, error messages, stack traces, and the corresponding sequence diagrams appear directly in the CI build page.
 
 The feature is **opt-in** via the `WriteCiSummary` property on `ReportConfigurationOptions`.
 
@@ -122,7 +122,7 @@ new ReportConfigurationOptions
 ```
 
 **How it works:**
-1. On first use, the renderer downloads `plantuml.js` (~7 MB) and `viz-global.js` (~1.4 MB) from the PlantUML JS CDN and caches them to `%LOCALAPPDATA%/TestTrackingDiagrams/plantuml-js/`
+1. On first use, the renderer downloads `plantuml.js` (~7 MB) and `viz-global.js` (~1.4 MB) from the PlantUML JS CDN and caches them to `%LOCALAPPDATA%/Kronikol/plantuml-js/`
 2. A small render script (embedded resource) is extracted alongside them
 3. For each diagram, the renderer shells out to `node` with the PlantUML source on stdin and captures the SVG from stdout
 4. The SVG is embedded as a base64 data URI in the Markdown

@@ -1,4 +1,4 @@
-The `TestTrackingDiagrams.Extensions.Oracle` package adds **Oracle** operation tracking to your test diagrams using a `DbConnection` wrapping decorator pattern.
+The `Kronikol.Extensions.Oracle` package adds **Oracle** operation tracking to your test diagrams using a `DbConnection` wrapping decorator pattern.
 
 > **Why wrapping?** Like SQLite, `Oracle.ManagedDataAccess.Core` does not emit `DiagnosticSource` events. This extension wraps `OracleConnection` with `TrackingOracleConnection`, which intercepts all command executions and transaction operations.
 
@@ -13,7 +13,7 @@ The `TestTrackingDiagrams.Extensions.Oracle` package adds **Oracle** operation t
 ## Install
 
 ```bash
-dotnet add package TestTrackingDiagrams.Extensions.Oracle
+dotnet add package Kronikol.Extensions.Oracle
 ```
 
 ---

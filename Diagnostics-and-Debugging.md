@@ -1,6 +1,6 @@
 ## Diagnostics and Debugging
 
-TestTrackingDiagrams includes several diagnostic tools to help you understand what's being tracked, identify configuration issues, and debug missing or unexpected diagram content.
+Kronikol includes several diagnostic tools to help you understand what's being tracked, identify configuration issues, and debug missing or unexpected diagram content.
 
 ---
 

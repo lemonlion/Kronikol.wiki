@@ -1,4 +1,4 @@
-The `TestTrackingDiagrams.Extensions.MassTransit` package adds MassTransit message tracking to your test diagrams. Send, Publish, and Consume operations appear as classified events in your sequence diagrams — showing the complete message flow across your services.
+The `Kronikol.Extensions.MassTransit` package adds MassTransit message tracking to your test diagrams. Send, Publish, and Consume operations appear as classified events in your sequence diagrams — showing the complete message flow across your services.
 
 Because MassTransit is transport-agnostic, this single extension covers **RabbitMQ**, **Azure Service Bus**, **Amazon SQS**, and all other MassTransit-supported transports.
 
@@ -17,7 +17,7 @@ A central `MassTransitTracker` (implementing `ITrackingComponent`) handles all l
 ## Install
 
 ```bash
-dotnet add package TestTrackingDiagrams.Extensions.MassTransit
+dotnet add package Kronikol.Extensions.MassTransit
 ```
 
 ---
@@ -168,7 +168,7 @@ services.AddMassTransit(cfg =>
 | `ActionVerbosity` | `MassTransitTrackingVerbosity?` | `null` | Verbosity override for the Action phase. See [[Phase-Aware Tracking]] |
 | `TrackDuringSetup` | `bool` | `true` | When `false`, tracking is suppressed during Setup. See [[Phase-Aware Tracking]] |
 | `TrackDuringAction` | `bool` | `true` | When `false`, tracking is suppressed during Action. See [[Phase-Aware Tracking]] |
-| `PropagateTestIdentity` | `bool` | `true` | When `true`, send/publish observers inject `ttd-test-name` / `ttd-test-id` into transport headers and consume observers extract them to establish `TestIdentityScope`. See [[Background Thread Correlation#Solution 1b: Automatic Message Header Propagation (v2.34.0+)]] |
+| `PropagateTestIdentity` | `bool` | `true` | When `true`, send/publish observers inject `kronikol-test-name` / `kronikol-test-id` into transport headers and consume observers extract them to establish `TestIdentityScope`. See [[Background Thread Correlation#Solution 1b: Automatic Message Header Propagation (v2.34.0+)]] |
 
 ### Selective Tracking
 
@@ -211,7 +211,7 @@ When your application consumes MassTransit messages on background threads, the t
 
 ### How It Works
 
-1. **Send/Publish side:** `TrackingSendObserver` and `TrackingPublishObserver` inject `ttd-test-name` and `ttd-test-id` into transport headers via `context.Headers.Set()` in `PreSend`/`PrePublish`.
+1. **Send/Publish side:** `TrackingSendObserver` and `TrackingPublishObserver` inject `kronikol-test-name` and `kronikol-test-id` into transport headers via `context.Headers.Set()` in `PreSend`/`PrePublish`.
 2. **Consume side:** `TrackingConsumeObserver` reads these headers via `context.Headers.Get<string>()` in `PreConsume` and calls `TestIdentityScope.SetFromMessage()`.
 3. **All subsequent tracking** within the consumer resolves to the originating test.
 

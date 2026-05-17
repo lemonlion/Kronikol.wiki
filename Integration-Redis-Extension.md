@@ -1,4 +1,4 @@
-The `TestTrackingDiagrams.Extensions.Redis` package adds Redis cache operation tracking to your test diagrams with **cache hit/miss visualization**. Instead of invisible Redis operations, your sequence diagrams show classified operations like `Get (Hit): redis://db0/user:123` or `Set: redis://db0/session:abc`.
+The `Kronikol.Extensions.Redis` package adds Redis cache operation tracking to your test diagrams with **cache hit/miss visualization**. Instead of invisible Redis operations, your sequence diagrams show classified operations like `Get (Hit): redis://db0/user:123` or `Set: redis://db0/session:abc`.
 
 > **Using a shared library or abstraction layer?** If your code doesn't use StackExchange.Redis `IDatabase` directly — e.g. it goes through a shared caching library, `IDistributedCache`, or custom abstraction — this extension won't be able to intercept the underlying calls. See [[Tracking Custom Dependencies]] for alternative approaches including `RequestResponseLogger.LogPair()`, `TrackingProxy<T>`, and `MessageTracker`.
 
@@ -27,7 +27,7 @@ This information is encoded directly in the diagram labels: `Get (Hit)`, `Get (M
 ## Install
 
 ```bash
-dotnet add package TestTrackingDiagrams.Extensions.Redis
+dotnet add package Kronikol.Extensions.Redis
 ```
 
 ---
@@ -123,7 +123,7 @@ This uses `DecorateAll<IDatabase>` internally — it finds all existing `IDataba
 The simplest approach — wrap your `IDatabase` with the tracking decorator using the `WithRedisTestTracking()` extension method:
 
 ```csharp
-using TestTrackingDiagrams.Extensions.Redis;
+using Kronikol.Extensions.Redis;
 
 var options = new RedisTrackingDatabaseOptions
 {
@@ -196,14 +196,14 @@ CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
 
 | Framework | `using` directive |
 |---|---|
-| **xUnit v3** | `using TestTrackingDiagrams.xUnit3;` |
-| **xUnit v2** | `using TestTrackingDiagrams.xUnit2;` |
-| **NUnit 4** | `using TestTrackingDiagrams.NUnit4;` |
-| **MSTest** | `using TestTrackingDiagrams.MSTest;` |
-| **TUnit** | `using TestTrackingDiagrams.TUnit;` |
-| **LightBDD** | `using TestTrackingDiagrams.LightBDD;` |
-| **ReqNRoll** | `using TestTrackingDiagrams.ReqNRoll;` |
-| **BDDfy** | `using TestTrackingDiagrams.BDDfy.xUnit3;` |
+| **xUnit v3** | `using Kronikol.xUnit3;` |
+| **xUnit v2** | `using Kronikol.xUnit2;` |
+| **NUnit 4** | `using Kronikol.NUnit4;` |
+| **MSTest** | `using Kronikol.MSTest;` |
+| **TUnit** | `using Kronikol.TUnit;` |
+| **LightBDD** | `using Kronikol.LightBDD;` |
+| **ReqNRoll** | `using Kronikol.ReqNRoll;` |
+| **BDDfy** | `using Kronikol.BDDfy.xUnit3;` |
 ---
 
 ## Tracked vs Untracked Methods

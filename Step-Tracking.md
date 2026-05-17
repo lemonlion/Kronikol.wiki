@@ -1,6 +1,6 @@
 **Added in v2.30.29**
 
-Step tracking lets you define BDD-style steps (Given/When/Then/But) as attributed methods. At build time, the `TestTrackingDiagrams.StepTracking` package uses IL weaving to automatically instrument these methods — recording their execution, parameters, timing, and pass/fail status in your test reports.
+Step tracking lets you define BDD-style steps (Given/When/Then/But) as attributed methods. At build time, the `Kronikol.StepTracking` package uses IL weaving to automatically instrument these methods — recording their execution, parameters, timing, and pass/fail status in your test reports.
 
 This gives you the expressive step structure of BDD frameworks without any framework dependency.
 
@@ -11,13 +11,13 @@ This gives you the expressive step structure of BDD frameworks without any frame
 1. Install the package in your test project:
 
 ```xml
-<PackageReference Include="TestTrackingDiagrams.StepTracking" Version="2.31.0" />
+<PackageReference Include="Kronikol.StepTracking" Version="2.31.0" />
 ```
 
 2. Add the assembly-level opt-in attribute anywhere in your test project:
 
 ```csharp
-using TestTrackingDiagrams.Tracking;
+using Kronikol.Tracking;
 
 [assembly: TrackSteps]
 ```
@@ -223,7 +223,7 @@ The report shows:
 | Then | The order total is correct | ✓ _order.Total.Should().Be(99.99m) |
 | | | ✓ _order.Currency.Should().Be("GBP") |
 
-This requires both `TestTrackingDiagrams.StepTracking` and `TestTrackingDiagrams.AssertionTracking` packages to be installed.
+This requires both `Kronikol.StepTracking` and `Kronikol.AssertionTracking` packages to be installed.
 
 > **Other adapters**: Assertion sub-steps also work inside **ReqNRoll** step definitions (v2.33.22+), **LightBDD** steps (v2.33.39+), and **BDDfy** steps (v2.33.23+) — any framework that brackets steps with `StepCollector.StartStep/CompleteStep`.
 
@@ -334,7 +334,7 @@ Duplicate file names from different source paths are automatically deduplicated 
 
 ### ReqNRoll Automatic Capture
 
-The `TestTrackingDiagrams.ReqNRoll.Core` package includes an `AttachmentCapturingPlugin` that automatically intercepts calls to `IReqnrollOutputHelper.AddAttachment(filePath)`. Any attachment added via the Reqnroll output helper is automatically captured by `Track.Attachment()` — no manual `Track.Attachment()` call needed.
+The `Kronikol.ReqNRoll.Core` package includes an `AttachmentCapturingPlugin` that automatically intercepts calls to `IReqnrollOutputHelper.AddAttachment(filePath)`. Any attachment added via the Reqnroll output helper is automatically captured by `Track.Attachment()` — no manual `Track.Attachment()` call needed.
 
 This plugin is registered automatically via `[assembly: RuntimePlugin]` and requires no configuration.
 
@@ -423,7 +423,7 @@ public class Tests
 
 ## How It Works
 
-The `TestTrackingDiagrams.StepTracking` NuGet package contains:
+The `Kronikol.StepTracking` NuGet package contains:
 
 1. **An MSBuild .targets file** that auto-generates the step attribute source files into your project's intermediate output (`BeforeTargets="CoreCompile"`)
 2. **An IL weaving task** (`WeaveStepsTask`) that runs after compilation (`AfterTargets="CoreCompile"`) and modifies the compiled assembly
@@ -528,7 +528,7 @@ The step data flows into the [[Generated Reports]] HTML alongside the sequence d
 | Step definition | Attributes | Attributes + runner | Fluent API + reflection |
 | Framework dependency | None (IL weaving) | LightBDD runtime | BDDfy runtime |
 | Parameter capture | Automatic (IL weaving) | Framework-provided | Method name convention |
-| Phase integration | Automatic | Requires TTD adapter | Requires TTD adapter |
+| Phase integration | Automatic | Requires Kronikol adapter | Requires Kronikol adapter |
 | Assertion sub-steps | With AssertionTracking | Not supported | Not supported |
 | Async support | Full async | Full async | Full async |
 

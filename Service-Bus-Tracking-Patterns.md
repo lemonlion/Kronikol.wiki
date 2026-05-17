@@ -1,6 +1,6 @@
 This page covers patterns for tracking Service Bus message publishing and consumption in diagrams.
 
-> **Azure SDK Service Bus?** If your code uses the Azure `ServiceBusClient` SDK directly, use `TestTrackingDiagrams.Extensions.ServiceBus` — see [[Integration ServiceBus Extension]]. This page covers custom patterns for platform abstractions and in-memory messaging.
+> **Azure SDK Service Bus?** If your code uses the Azure `ServiceBusClient` SDK directly, use `Kronikol.Extensions.ServiceBus` — see [[Integration ServiceBus Extension]]. This page covers custom patterns for platform abstractions and in-memory messaging.
 
 ---
 

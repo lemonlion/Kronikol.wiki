@@ -3,7 +3,7 @@ Many real-world microservices have a **dual-host architecture**:
 1. **API host** — `WebApplicationFactory<T>` serving HTTP endpoints
 2. **Function host** — Azure Functions `FunctionTestServer<T>` processing async triggers (Service Bus, Change Feed, etc.)
 
-Both hosts share the same databases, messaging infrastructure, and caches. This page covers the patterns for making them work together with TTD.
+Both hosts share the same databases, messaging infrastructure, and caches. This page covers the patterns for making them work together with Kronikol.
 
 > **Single-host event-driven?** If your SUT is a single application that both consumes messages and calls dependencies (no separate Function host), see [[Event-Driven Architecture Testing]] for a simpler setup pattern.
 
@@ -107,7 +107,7 @@ Test Process
 
 ## FunctionTestServer HttpClient Tracking
 
-If your `FunctionTestServer` exposes only a plain `HttpClient` (without access to the underlying `TestServer`), requests to the Function host bypass TTD. Options:
+If your `FunctionTestServer` exposes only a plain `HttpClient` (without access to the underlying `TestServer`), requests to the Function host bypass Kronikol. Options:
 
 1. **Request the FunctionTestServer package to expose its `TestServer` or `HttpMessageHandler`** — this is the proper fix
 2. **Use `RequestResponseLogger.LogPair()` to manually log Function interactions** — see [[Tracking Custom Dependencies]]

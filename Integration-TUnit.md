@@ -1,10 +1,10 @@
-> **Example project:** A complete working example is available at [`examples/Example.Api/tests/Example.Api.Tests.Component.TUnit/`](https://github.com/lemonlion/TestTrackingDiagrams/tree/main/examples/Example.Api/tests/Example.Api.Tests.Component.TUnit/).
+> **Example project:** A complete working example is available at [`examples/Example.Api/tests/Example.Api.Tests.Component.TUnit/`](https://github.com/lemonlion/Kronikol/tree/main/examples/Example.Api/tests/Example.Api.Tests.Component.TUnit/).
 
 ---
 
 ## Overview
 
-This guide walks you through integrating **TestTrackingDiagrams** with **TUnit**. After completing this guide, your TUnit tests will automatically generate:
+This guide walks you through integrating **Kronikol** with **TUnit**. After completing this guide, your TUnit tests will automatically generate:
 
 - **PlantUML sequence diagrams** from HTTP traffic between your service and its dependencies
 - **HTML reports** with embedded diagrams
@@ -33,7 +33,7 @@ dotnet new console -n MyApi.Tests.Component
 ## Step 2: Install NuGet Packages
 
 ```bash
-dotnet add package TestTrackingDiagrams.TUnit
+dotnet add package Kronikol.TUnit
 dotnet add package TUnit
 dotnet add package Microsoft.AspNetCore.Mvc.Testing
 ```
@@ -47,7 +47,7 @@ Your `<ItemGroup>` should look like this:
 </PropertyGroup>
 
 <ItemGroup>
-    <PackageReference Include="TestTrackingDiagrams.TUnit" Version="2.31.0" />
+    <PackageReference Include="Kronikol.TUnit" Version="2.31.0" />
     <PackageReference Include="TUnit" Version="1.33.0" />
     <PackageReference Include="coverlet.collector" Version="8.0.1">
         <PrivateAssets>all</PrivateAssets>
@@ -67,8 +67,8 @@ TUnit uses `[Before(Assembly)]` / `[After(Assembly)]` hooks for global setup and
 Create `Infrastructure/TestRun.cs`:
 
 ```csharp
-using TestTrackingDiagrams;
-using TestTrackingDiagrams.TUnit;
+using Kronikol;
+using Kronikol.TUnit;
 using TUnit.Core;
 
 namespace MyApi.Tests.Component.Infrastructure;
@@ -117,7 +117,7 @@ Create `Infrastructure/BaseFixture.cs`:
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
-using TestTrackingDiagrams.TUnit;
+using Kronikol.TUnit;
 
 namespace MyApi.Tests.Component.Infrastructure;
 
@@ -174,7 +174,7 @@ Tests are written as regular TUnit `[Test]` methods. Use the `[Endpoint]` and `[
 ### `Scenarios/Cake_Feature.cs`:
 
 ```csharp
-using TestTrackingDiagrams.TUnit;
+using Kronikol.TUnit;
 
 namespace MyApi.Tests.Component.Scenarios;
 
@@ -294,7 +294,7 @@ After the tests complete, check the `bin/Debug/net10.0/Reports/` folder:
 You can customise diagrams within a test using `TrackingDiagramOverride`:
 
 ```csharp
-using TestTrackingDiagrams.TUnit;
+using Kronikol.TUnit;
 
 // Insert a delimiter between multiple requests in the diagram
 TrackingDiagramOverride.InsertTestDelimiter("Step 1");
@@ -359,7 +359,7 @@ If you're migrating from xUnit v3, the key changes are:
 
 | Aspect | xUnit v3 | TUnit |
 |--------|---------|------|
-| **Package** | `TestTrackingDiagrams.xUnit3` | `TestTrackingDiagrams.TUnit` |
+| **Package** | `Kronikol.xUnit3` | `Kronikol.TUnit` |
 | **Test runner** | xUnit v3 (out-of-process) | TUnit (Microsoft.Testing.Platform) |
 | **Test attribute** | `[Fact]` / `[Theory]` | `[Test]` |
 | **Lifecycle** | Collection fixture (`ICollectionFixture<T>`) | `[Before(Assembly)]` / `[After(Assembly)]` hooks |
@@ -370,7 +370,7 @@ If you're migrating from xUnit v3, the key changes are:
 | **Test SDK** | `Microsoft.NET.Test.Sdk` + `xunit.v3` | Not needed (TUnit handles this) |
 | **Output type** | `<OutputType>Exe</OutputType>` | `<OutputType>Exe</OutputType>` (handled by TUnit metapackage) |
 | **Execution** | `dotnet test` | `dotnet run` or `dotnet test` |
-| **Namespace** | `TestTrackingDiagrams.xUnit3` | `TestTrackingDiagrams.TUnit` |
+| **Namespace** | `Kronikol.xUnit3` | `Kronikol.TUnit` |
 
 ---
 

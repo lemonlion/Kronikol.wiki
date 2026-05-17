@@ -10,7 +10,7 @@ This makes it immediately visible *what was verified* at each point in a test fl
 
 **Added in v2.30.7**
 
-The recommended approach is the `TestTrackingDiagrams.AssertionTracking` package — an MSBuild task that automatically instruments your `.Should()` and `Assert.That()` assertions at compile time via IL weaving. **No changes to your test code required.**
+The recommended approach is the `Kronikol.AssertionTracking` package — an MSBuild task that automatically instruments your `.Should()` and `Assert.That()` assertions at compile time via IL weaving. **No changes to your test code required.**
 
 > **Requirements**: Works with **FluentAssertions**, **AwesomeAssertions**, and **TUnit** assertion libraries (i.e. assertions using the `.Should()` or `Assert.That()` API). If you use a different assertion library, see [Manual Tracking](#manual-tracking-trackthis) below.
 
@@ -21,13 +21,13 @@ The recommended approach is the `TestTrackingDiagrams.AssertionTracking` package
 1. Install the package:
 
 ```xml
-<PackageReference Include="TestTrackingDiagrams.AssertionTracking" Version="2.31.0" />
+<PackageReference Include="Kronikol.AssertionTracking" Version="2.31.0" />
 ```
 
 2. Add the assembly-level opt-in attribute anywhere in your test project (commonly in a `GlobalUsings.cs` or `AssertionTracking.cs` file):
 
 ```csharp
-using TestTrackingDiagrams.Tracking;
+using Kronikol.Tracking;
 
 [assembly: TrackAssertions]
 ```
@@ -82,7 +82,7 @@ You can selectively opt out of assertion tracking using either attributes or pra
 Apply `[SuppressAssertionTracking]` to a method or class to skip all assertions within:
 
 ```csharp
-using TestTrackingDiagrams.Tracking;
+using Kronikol.Tracking;
 
 [SuppressAssertionTracking]
 public void HelperMethod()
@@ -219,7 +219,7 @@ All [project templates](Project-Templates) ship with assertion tracking pre-conf
 If you use an assertion library that isn't automatically detected (e.g. xUnit `Assert`, NUnit `Assert`, Shouldly), you can manually wrap assertions with `Track.That()`:
 
 ```csharp
-using TestTrackingDiagrams.Tracking;
+using Kronikol.Tracking;
 
 [Fact]
 public async Task Creates_order_and_returns_201()
@@ -242,7 +242,7 @@ This produces three green assertion notes in the sequence diagram:
 
 ### API
 
-All methods live in the `TestTrackingDiagrams.Tracking` namespace on the static `Track` class.
+All methods live in the `Kronikol.Tracking` namespace on the static `Track` class.
 
 #### `Track.That(Action)`
 
@@ -388,7 +388,7 @@ If none of these resolve a test ID, the assertion executes normally but **no dia
 
 ### Framework Integration (Automatic)
 
-When using one of the framework adapter packages (`TestTrackingDiagrams.LightBDD.*`, `TestTrackingDiagrams.BDDfy.*`, `TestTrackingDiagrams.ReqNRoll.*`), `Track.TestIdResolver` is set up automatically during configuration — no manual wiring needed.
+When using one of the framework adapter packages (`Kronikol.LightBDD.*`, `Kronikol.BDDfy.*`, `Kronikol.ReqNRoll.*`), `Track.TestIdResolver` is set up automatically during configuration — no manual wiring needed.
 
 ### Custom Resolver
 
