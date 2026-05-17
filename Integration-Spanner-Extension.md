@@ -318,6 +318,9 @@ options.ExcludedOperations = new HashSet<SpannerOperation>
 | `ActionVerbosity` | `SpannerTrackingVerbosity?` | `null` | Verbosity override for the Action phase. See [[Phase-Aware Tracking]] |
 | `TrackDuringSetup` | `bool` | `true` | When `false`, tracking is suppressed during Setup |
 | `TrackDuringAction` | `bool` | `true` | When `false`, tracking is suppressed during Action |
+| `LogResponseContent` | `bool` | `true` | Include response data in diagram response arrows at all verbosity levels (v2.37.3+). Set to `false` to restore previous empty-arrow behaviour |
+| `MaxResponseRows` | `int` | `5` | Maximum rows to capture in response content |
+| `ResponseDetail` | `SpannerResponseDetail` | `RowCountAndColumns` | Level of detail for response content: `RowCountOnly`, `RowCountAndColumns`, or `FullRows` |
 
 ---
 

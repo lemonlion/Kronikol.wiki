@@ -29,8 +29,8 @@ dotnet add package TestTrackingDiagrams.Extensions.MongoDB
 | Level | Label shown | URI shown | Request content | Response content |
 |---|---|---|---|---|
 | **Raw** | `Find mydb.users filter={...}` | `mongodb:///mydb/users` | Full BSON command | Full BSON reply |
-| **Detailed** | `Find → users` | `mongodb:///mydb/users` | Filter text only | None |
-| **Summarised** | `Find` | `mongodb:///mydb` | None | None |
+| **Detailed** | `Find → users` | `mongodb:///mydb/users` | Filter text only | Metadata + document preview |
+| **Summarised** | `Find` | `mongodb:///mydb` | None | Metadata + document preview |
 
 The default is **Detailed**.
 
@@ -168,7 +168,7 @@ builder.ConfigureTestServices(services =>
 | `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Optional — returns the current BDD step type (Given/When/Then) |
 | `ExcludedOperations` | `HashSet<MongoDbOperation>` | `[]` | Operations to suppress from tracking entirely (e.g. suppress `ListDatabases` or `ServerStatus` noise) |
 | `LogFilterText` | `bool` | `true` | When `true`, includes the filter document text in **Detailed** mode request content |
-| `LogResponseContent` | `bool` | `true` | Include response content (documents from `cursor.firstBatch`) in diagram arrows at Detailed verbosity (v2.37.0+). At Raw, the full reply is always shown regardless. Set to `false` to restore previous empty-arrow behaviour |
+| `LogResponseContent` | `bool` | `true` | Include response content (documents from `cursor.firstBatch`) in diagram response arrows at all verbosity levels (v2.37.3+). At Raw, the full reply is always shown regardless. Set to `false` to restore previous empty-arrow behaviour |
 | `MaxResponseDocuments` | `int` | `5` | Maximum number of documents to include from `cursor.firstBatch` in response content (v2.37.0+) |
 
 > **v2.23.0+ Dual-Resolution:** `MongoDbTrackingSubscriber` accepts an optional `IHttpContextAccessor? httpContextAccessor` constructor parameter for resolving test identity from HTTP request headers when running inside the SUT's request pipeline. See [[HTTP Tracking Setup#Dual-Resolution Test Identity (v2.23.0+)]] for details.
