@@ -219,6 +219,33 @@ Wraps any `DbConnection` in a `TrackingDbConnection`. All commands created throu
 
 ---
 
+## Response Payload Capture (v2.37.0+)
+
+Response arrows in diagrams now show actual data instead of being empty. The `ResponseDetail` option controls the level of detail:
+
+| `ResponseDetail` | Example output |
+|---|---|
+| `RowCountOnly` | `3 rows` |
+| `RowCountAndColumns` *(default)* | `3 rows [Name, Preference, CreatedAt]` |
+| `FullRows` | JSON row preview (up to `MaxResponseRows`) |
+
+Response content is shown at **all** verbosity levels when `LogResponseContent = true` (the default). Set `LogResponseContent = false` to restore previous empty-arrow behaviour.
+
+### Tuning Response Output
+
+```csharp
+new DapperTrackingOptions
+{
+    Verbosity = DapperTrackingVerbosity.Summarised,
+    LogResponseContent = true,                          // default — show response data
+    ResponseDetail = SqlResponseDetail.RowCountOnly,    // just "3 rows" instead of column names
+    MaxResponseRows = 10,                               // capture up to 10 rows (default: 5)
+    MaxValueDisplayLength = 200                          // truncate cell values at 200 chars (default: 500)
+}
+```
+
+---
+
 ## Dapper vs EF Core Tracking
 
 | | Dapper Extension | EF Core Extension |

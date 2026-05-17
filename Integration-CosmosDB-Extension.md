@@ -30,9 +30,9 @@ The extension supports three verbosity levels that control how much detail appea
 |---|---|---|---|---|---|
 | **Raw** | HTTP method (`POST`, `GET`, etc.) | Full SDK URI (with `_rid`-encoded paths) | All except excluded set | Full JSON | Full JSON |
 | **Detailed** | Classified operation (`Read`) | Clean path without database (`/colls/orders/docs/order-1`) | Filtered (noisy Cosmos headers excluded) | SQL text for queries, full JSON for others | Full JSON |
-| **Summarised** | Classified operation (`Read`) | Collection name only (`/orders`) | None | SQL text for queries only | None |
+| **Summarised** | Classified operation (`Read`) | Collection name only (`/orders`) | None | SQL text for queries only | Full JSON |
 
-The default is **Detailed**.
+The default is **Detailed**. Response body is shown at **all** verbosity levels when `LogResponseContent = true` (the default). Set `LogResponseContent = false` for empty response arrows (previous behaviour).
 
 ### Diagram Label Examples
 

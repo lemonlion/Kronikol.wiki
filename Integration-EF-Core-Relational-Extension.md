@@ -41,13 +41,13 @@ dotnet add package TestTrackingDiagrams.Extensions.EfCore.Relational
 
 The extension supports three verbosity levels that control how much detail appears in the diagrams:
 
-| Level | Method shown | URI shown | Command text | Response |
+| Level | Method shown | URI shown | Command text | Response content |
 |---|---|---|---|---|
-| **Raw** | SQL keyword (`SELECT`, `INSERT`, etc.) | `sql://server/database` | Full SQL text | None |
-| **Detailed** | Classified operation (`Select`) | `sql://server/database/TableName` | Full SQL text | `N rows affected` |
-| **Summarised** | Classified operation (`Select`) | `sql://database/TableName` | None | None |
+| **Raw** | SQL keyword (`SELECT`, `INSERT`, etc.) | `sql://server/database` | Full SQL text | Row counts, column names, row previews |
+| **Detailed** | Classified operation (`Select`) | `sql://server/database/TableName` | Full SQL text | Row counts, column names, row previews |
+| **Summarised** | Classified operation (`Select`) | `sql://database/TableName` | None | Row counts, column names, row previews |
 
-The default is **Detailed**.
+The default is **Detailed**. Response content is controlled by `LogResponseContent` (default: `true`) and `ResponseDetail` independently of verbosity — see [Response Payload Capture](#response-payload-capture-v2370) below.
 
 ### Diagram Label Examples
 
@@ -236,6 +236,33 @@ CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
 | **BDDfy** | `using TestTrackingDiagrams.BDDfy.xUnit3;` |
 
 > If the test context is unavailable (e.g. during startup, migration, or `DbContext` initialisation), the fetcher may throw — but `TestInfoResolver` catches this internally and simply skips logging for that command. No null guard is needed.
+
+---
+
+## Response Payload Capture (v2.37.0+)
+
+Response arrows in diagrams now show actual data instead of being empty. The `ResponseDetail` option controls the level of detail:
+
+| `ResponseDetail` | Example output |
+|---|---|
+| `RowCountOnly` | `3 rows` |
+| `RowCountAndColumns` *(default)* | `3 rows [Name, Preference, CreatedAt]` |
+| `FullRows` | JSON row preview (up to `MaxResponseRows`) |
+
+Response content is shown at **all** verbosity levels when `LogResponseContent = true` (the default). Set `LogResponseContent = false` to restore previous empty-arrow behaviour.
+
+### Tuning Response Output
+
+```csharp
+new SqlTrackingInterceptorOptions
+{
+    Verbosity = SqlTrackingVerbosity.Summarised,
+    LogResponseContent = true,                          // default — show response data
+    ResponseDetail = SqlResponseDetail.RowCountOnly,    // just "3 rows" instead of column names
+    MaxResponseRows = 10,                               // capture up to 10 rows (default: 5)
+    MaxValueDisplayLength = 200                          // truncate cell values at 200 chars (default: 500)
+}
+```
 
 ---
 

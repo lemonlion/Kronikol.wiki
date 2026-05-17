@@ -220,6 +220,27 @@ Or use `TrackingComponentRegistry.GetUnusedComponents()` to find services that w
 
 ---
 
+## Response Payload Capture (v2.37.0+)
+
+Response arrows in diagrams show document data from `cursor.firstBatch` instead of being empty. At **Detailed** and **Summarised** verbosity, response content includes metadata and document previews. At **Raw**, the full BSON reply is always shown.
+
+Response content is shown at **all** verbosity levels when `LogResponseContent = true` (the default). Set `LogResponseContent = false` to restore previous empty-arrow behaviour.
+
+### Tuning Response Output
+
+```csharp
+new MongoDbTrackingOptions
+{
+    Verbosity = MongoDbTrackingVerbosity.Summarised,
+    LogResponseContent = true,          // default — show response data
+    MaxResponseDocuments = 10           // capture up to 10 documents (default: 5)
+}
+```
+
+> **Note:** MongoDB uses `MaxResponseDocuments` instead of `MaxResponseRows` since responses contain BSON documents rather than tabular rows.
+
+---
+
 ## Event Correlation
 
 The subscriber uses `ConcurrentDictionary<int, PendingOperation>` keyed by `RequestId` to correlate `CommandStartedEvent` → `CommandSucceededEvent`/`CommandFailedEvent`. This handles concurrent operations correctly — multiple in-flight commands on different connections don't interfere with each other.

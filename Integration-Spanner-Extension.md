@@ -59,20 +59,25 @@ All paths use `SpannerOperationClassifier` to classify operations and `SpannerTr
 #### `SpannerTrackingVerbosity.Summarised`
 
 - **Label**: Short keyword (e.g. `SELECT`, `INSERT`, `Commit`)
-- **Content**: Omitted
+- **Request content**: Omitted
+- **Response content**: Row counts, column names, row previews (when `LogResponseContent = true`)
 - **URI**: `spanner:///TableName` or `spanner:///unknown`
 
 #### `SpannerTrackingVerbosity.Detailed`
 
 - **Label**: Operation with table name (e.g. `SELECT FROM Users`, `INSERT INTO Orders`)
-- **Content**: SQL text (if `LogSqlText = true`)
+- **Request content**: SQL text (if `LogSqlText = true`)
+- **Response content**: Row counts, column names, row previews (when `LogResponseContent = true`)
 - **URI**: `spanner:///TableName`
 
 #### `SpannerTrackingVerbosity.Raw`
 
 - **Label**: Full SQL text
-- **Content**: SQL text + parameters (if `LogParameters = true`)
+- **Request content**: SQL text + parameters (if `LogParameters = true`)
+- **Response content**: Row counts, column names, row previews (when `LogResponseContent = true`)
 - **URI**: `spanner:///databaseId/TableName`
+
+Response content is shown at **all** verbosity levels when `LogResponseContent = true` (the default). Set `LogResponseContent = false` to restore previous empty-arrow behaviour.
 
 ---
 
@@ -336,6 +341,32 @@ If you already use the [[Integration Dapper Extension]], it can also intercept `
 | **URI scheme** | `spanner:///` | `sql:///` |
 
 Use the Spanner extension when you want Spanner-specific operation visibility. Use the Dapper extension if you only need basic SQL classification.
+
+---
+
+### Response Payload Capture (v2.36.5+)
+
+Response arrows in diagrams show actual data instead of being empty. The `ResponseDetail` option controls the level of detail:
+
+| `ResponseDetail` | Example output |
+|---|---|
+| `RowCountOnly` | `3 rows` |
+| `RowCountAndColumns` *(default)* | `3 rows [Name, Email, CreatedAt]` |
+| `FullRows` | JSON row preview (up to `MaxResponseRows`) |
+
+Streaming responses (`ExecuteStreamingSql`, `StreamingRead`) are accumulated and logged after stream completion or disposal. `CommitResponse` and `ExecuteBatchDmlResponse` are also formatted.
+
+### Tuning Response Output
+
+```csharp
+new SpannerTrackingOptions
+{
+    Verbosity = SpannerTrackingVerbosity.Summarised,
+    LogResponseContent = true,                                  // default — show response data
+    ResponseDetail = SpannerResponseDetail.RowCountOnly,        // just "3 rows" instead of column names
+    MaxResponseRows = 10                                        // capture up to 10 rows (default: 5)
+}
+```
 
 ---
 
