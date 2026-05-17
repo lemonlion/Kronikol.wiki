@@ -6,7 +6,7 @@ This makes it immediately visible *what was verified* at each point in a test fl
 
 ---
 
-## Automatic Assertion Tracking (Recommended)
+## Automatic Assertion Tracking (Beta, but recommended)
 
 **Added in v2.30.7**
 
