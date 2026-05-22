@@ -54,7 +54,7 @@ This registers:
 
 ### ClientNamesToServiceNames — Matching Semantics
 
-`ClientNamesToServiceNames` uses **exact dictionary key lookup** first, then falls back to **contains matching** (v3.0.21+). The exact key is tried first; if no exact match is found, the resolver scans all dictionary keys and returns the first value whose key is a substring of the actual client name.
+`ClientNamesToServiceNames` uses **exact dictionary key lookup** first, then falls back to **ends-with matching** (v3.0.21+). The exact key is tried first; if no exact match is found, the resolver scans all dictionary keys and returns the first value whose key is a suffix of the actual client name.
 
 For **typed HttpClients** registered via `services.AddHttpClient<TClient>()`, `IHttpClientFactory` uses the **full type name** as the client name. For example:
 
@@ -73,16 +73,16 @@ ClientNamesToServiceNames =
 
 For **named HttpClients** registered via `services.AddHttpClient("my-client")`, the key is the string you passed.
 
-**Refit / source-generated clients (v3.0.21+):** Refit and other source generators produce complex client names like `Refit.Implementation.Generated+SomeModule+IIntelligenceAiApiClient`. Thanks to contains matching, you can use the interface name as the key:
+**Refit / source-generated clients (v3.0.21+):** Refit and other source generators produce complex client names like `Refit.Implementation.Generated+SomeModule+IIntelligenceAiApiClient`. Thanks to ends-with matching, you can use the interface name as the key:
 
 ```csharp
 ClientNamesToServiceNames =
 {
-    { "IIntelligenceAiApiClient", "Intelligence AI" }  // ✅ matches via contains
+    { "IIntelligenceAiApiClient", "Intelligence AI" }  // ✅ matches via ends-with
 }
 ```
 
-> **Diagnostic tip (v2.28.12+):** When `DiagnosticMode=true`, the diagnostic report includes an **Unmatched HTTP Client Names** section that lists all `clientName` values that didn't match any `ClientNamesToServiceNames` key (neither exact nor contains), along with request counts. This makes misconfigured mappings immediately visible.
+> **Diagnostic tip (v2.28.12+):** When `DiagnosticMode=true`, the diagnostic report includes an **Unmatched HTTP Client Names** section that lists all `clientName` values that didn't match any `ClientNamesToServiceNames` key (neither exact nor ends-with), along with request counts. This makes misconfigured mappings immediately visible.
 
 > **Framework-specific options classes** (`XUnitTestTrackingMessageHandlerOptions`, `NUnitTestTrackingMessageHandlerOptions`, `BDDfyTestTrackingMessageHandlerOptions`, `LightBddTestTrackingMessageHandlerOptions`, `ReqNRollTestTrackingMessageHandlerOptions`) extend `TestTrackingMessageHandlerOptions` and auto-populate `CurrentTestInfoFetcher` from the framework's test context. Each framework package also provides a `CurrentTestInfo` static class with a `Fetcher` property — use `CurrentTestInfo.Fetcher` when you need to set `CurrentTestInfoFetcher` on extension options.
 
