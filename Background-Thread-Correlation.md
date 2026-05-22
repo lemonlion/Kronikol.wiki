@@ -55,13 +55,15 @@ builder.ConfigureTestServices(services =>
 
 This registers `TestTrackingContextMiddleware` (via `IStartupFilter`) which reads the `kronikol-test-name` and `kronikol-test-id` headers from each incoming request and calls `TestIdentityScope.Begin(name, id)` for the duration of the request. Because `AsyncLocal` propagates into `Task.Run`, any background work dispatched during that request will inherit the test identity automatically — no manual `TestIdentityScope.Begin()` calls needed.
 
+> **Idempotent (v3.0.20+):** `AddTestTrackingContextPropagation()` is safe to call more than once — for example, from both a base `WebApplicationFactory` and a derived one. Only one `TestTrackingContextStartupFilter` will be registered regardless of how many times the method is called.
+
 > **When to use this:** Your SUT receives an HTTP request from the test, then dispatches fire-and-forget work (e.g. `Task.Run(() => httpClient.PostAsync(...))`) within that request. Without this middleware, the background thread would have no `HttpContext` and no `TestIdentityScope`, causing the tracking handler to silently skip logging. With it, the `AsyncLocal` scope flows into the background thread.
 
 **Resolution order for all trackers (v2.28.16+):**
 
 | Priority | Source | When Available |
 |----------|--------|----------------|
-| 1 | HTTP request headers (`IHttpContextAccessor`) | Code running inside the SUT's request pipeline (e.g. `WebApplicationFactory` scenarios) |
+| 1 | HTTP request headers (`IHttpContextAccessor`) | Code running inside the SUT's request pipeline (e.g. `WebApplicationFactory` scenarios). Both `kronikol-test-name` **and** `kronikol-test-id` headers must be present; if only one is present the handler falls through to Priority 2. |
 | 2 | `CurrentTestInfoFetcher` delegate | Code running on the test thread where the framework's `TestContext` is accessible |
 | 3 | `TestIdentityScope.Current` | Code wrapped in `TestIdentityScope.Begin(...)`, set via `SetFromMessage()`, or established by `TestTrackingContextMiddleware` (v3.0.19+) — propagates via `AsyncLocal` |
 | 4 | Message headers (`kronikol-test-name` / `kronikol-test-id`) | Consumer/subscriber receives a message produced during a tracked test (v2.34.0+) |
