@@ -45,12 +45,12 @@ These two registration methods serve **different purposes** and are typically us
 
 | Method | What it registers | Purpose |
 |---|---|---|
-| `TrackDependenciesForDiagrams()` | Replaces `IHttpClientFactory` with `TestTrackingHttpClientFactory`, registers `TestTrackingMessageHandlerOptions`, `IHttpContextAccessor` | Track **HTTP** traffic between SUT and dependencies |
+| `TrackDependenciesForDiagrams()` | Registers `TrackingHttpMessageHandlerBuilderFilter` (v3.0.21+), `TestTrackingMessageHandlerOptions`, `IHttpContextAccessor` | Track **HTTP** traffic between SUT and dependencies |
 | `TrackMessagesForDiagrams()` | Registers `MessageTracker` and `IHttpContextAccessor` | Track **non-HTTP** interactions (Kafka, Service Bus, EventGrid, etc.) |
 
-They are **not** alternatives to each other. If your SUT has both HTTP dependencies and messaging, register both. If you need HTTP tracking **without** replacing `IHttpClientFactory` (e.g. because you have existing handler pipelines), don't use either — instead, register `IHttpContextAccessor` and `TestTrackingMessageHandlerOptions` yourself, then use one of the patterns on this page (Pattern 2 Option B, Pattern 5, Pattern 8) to inject the tracking handler.
+They are **not** alternatives to each other. If your SUT has both HTTP dependencies and messaging, register both. If you need HTTP tracking **without** the built-in filter (e.g. because you want more control over which clients are tracked), don't use either — instead, register `IHttpContextAccessor` and `TestTrackingMessageHandlerOptions` yourself, then use one of the patterns on this page (Pattern 2 Option B, Pattern 5, Pattern 8) to inject the tracking handler.
 
-> **⚠️ `TrackDependenciesForDiagrams` replaces `IHttpClientFactory` entirely.** This means any existing `IHttpMessageHandlerBuilderFilter` registrations (e.g. JustEat HttpClient Interception's `HttpClientInterceptionFilter`) will be bypassed — they only work with the default `IHttpClientFactory` pipeline. If your project uses handler builder filters, use Pattern 5 or Pattern 8 below instead, which inject `TestTrackingMessageHandler` into the existing pipeline without replacing the factory.
+> **✅ (v3.0.21+) `TrackDependenciesForDiagrams` now uses `IHttpMessageHandlerBuilderFilter`** instead of replacing `IHttpClientFactory`. This means custom filter registrations (e.g. JustEat HttpClient Interception's `HttpClientInterceptionFilter`, Polly, logging filters) coexist correctly with Kronikol's tracking. The `builder.Name` is automatically passed as `clientName` for `ClientNamesToServiceNames` resolution (with contains-based fallback for Refit-generated names). In versions prior to v3.0.21, `TrackDependenciesForDiagrams` replaced `IHttpClientFactory` entirely — if you were using Pattern 5 or Pattern 8 as a workaround, you can now safely switch back to `TrackDependenciesForDiagrams`.
 
 > **Note (v2.28.22+):** Requests to `override.com` (ASP.NET Core TestServer's internal base address) are automatically excluded from tracking. If you see unpaired entries to `override.com` in your diagnostic report, upgrade to v2.28.22+. To customise the list of excluded hosts, set `ExcludedHosts` on your options:
 > ```csharp
@@ -171,7 +171,7 @@ var factory = new WebApplicationFactory<Program>()
 >
 > See [[Framework Integration Guides]] for the full list.
 
-`TrackDependenciesForDiagrams()` replaces the entire `IHttpClientFactory` with `TestTrackingHttpClientFactory`, which returns `HttpClient` instances that use `TestTrackingMessageHandler` as their handler — so every outgoing call is automatically tracked.
+`TrackDependenciesForDiagrams()` registers a `TrackingHttpMessageHandlerBuilderFilter` (v3.0.21+) that adds `TestTrackingMessageHandler` to every HttpClient pipeline via the standard `IHttpMessageHandlerBuilderFilter` mechanism — so every outgoing call is automatically tracked while other filters (Polly, logging, custom) continue to work.
 
 For a full description of all the options (`PortsToServiceNames`, `FixedNameForReceivingService`, `CallerName`, `HeadersToForward`, etc.), see the [[HTTP Tracking Setup]] reference.
 
