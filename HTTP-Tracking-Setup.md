@@ -54,7 +54,13 @@ This registers:
 
 ### ClientNamesToServiceNames — Matching Semantics
 
-`ClientNamesToServiceNames` uses **exact dictionary key lookup** first, then falls back to **ends-with matching** (v3.0.21+). The exact key is tried first; if no exact match is found, the resolver scans all dictionary keys and returns the first value whose key is a suffix of the actual client name.
+`ClientNamesToServiceNames` uses a tiered resolution strategy (v3.0.23+):
+
+1. **Exact match** — The full client name is looked up as a dictionary key
+2. **EndsWith with boundary** — If the client name (stripped of assembly qualification) ends with a key, and the preceding character is non-alphanumeric (e.g. `+`, `.`, `-`), the match succeeds
+3. **Contains (assembly-qualified names only)** — For Refit v9 and other source generators that produce assembly-qualified client names (containing `, `), a case-sensitive `Contains` check is used as a final fallback
+
+The `Contains` fallback is restricted to assembly-qualified names to prevent false positives on simple names (e.g. key `"Client"` should not match `"MyBetterClient"`).
 
 For **typed HttpClients** registered via `services.AddHttpClient<TClient>()`, `IHttpClientFactory` uses the **full type name** as the client name. For example:
 
@@ -73,12 +79,12 @@ ClientNamesToServiceNames =
 
 For **named HttpClients** registered via `services.AddHttpClient("my-client")`, the key is the string you passed.
 
-**Refit / source-generated clients (v3.0.21+):** Refit and other source generators produce complex client names like `Refit.Implementation.Generated+SomeModule+IIntelligenceAiApiClient`. Thanks to ends-with matching, you can use the interface name as the key:
+**Refit / source-generated clients (v3.0.21+):** Refit and other source generators produce complex client names. For Refit v8-style names like `Refit.Implementation.Generated+SomeModule+IIntelligenceAiApiClient`, ends-with matching works (the `+` is a valid boundary). For Refit v9 assembly-qualified names like `...IntelligenceAiIIntelligenceAiApiClient, Data.Insights.Api, Version=1.0.0.0, ...`, the contains fallback matches:
 
 ```csharp
 ClientNamesToServiceNames =
 {
-    { "IIntelligenceAiApiClient", "Intelligence AI" }  // ✅ matches via ends-with
+    { "IIntelligenceAiApiClient", "Intelligence AI" }  // ✅ matches both Refit v8 (EndsWith) and v9 (Contains)
 }
 ```
 

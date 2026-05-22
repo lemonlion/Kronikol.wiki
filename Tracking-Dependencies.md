@@ -985,6 +985,88 @@ builder.ConfigureTestServices(services =>
 | Mixed patterns | Custom `IHttpClientFactory` for full control |
 | Many named clients with dynamic service names | `IHttpMessageHandlerBuilderFilter` (Pattern 8) |
 | Refit clients (`AddRefitClient<T>()`) | `IHttpMessageHandlerBuilderFilter` with substring matching (Pattern 9) |
+| `TestWebHostDriverBase<T>` (non-WebApplicationFactory) | `ConfigureAll<HttpClientFactoryOptions>` with explicit `IStartupFilter` (Pattern 10) |
+
+---
+
+## Pattern 10: `TestWebHostDriverBase<T>` / Raw `WebHostBuilder` (Non-WebApplicationFactory Hosts)
+
+When your test infrastructure uses a raw `WebHostBuilder` (e.g. `TestWebHostDriverBase<T>` from shared libraries) rather than `WebApplicationFactory<T>`, `IHttpMessageHandlerBuilderFilter` registrations may not be invoked (timing differences in service configuration). Use `ConfigureAll<HttpClientFactoryOptions>` instead.
+
+### When to use this
+
+- Your test host wraps `new WebHostBuilder()` or `IWebHost` directly
+- `TrackDependenciesForDiagrams` or custom `IHttpMessageHandlerBuilderFilter` registrations don't fire
+- You need to inject tracking into Refit/typed/named client pipelines
+
+### Working Pattern
+
+```csharp
+public static IServiceCollection TrackSutHttpDependencyCallsInKronikol(
+    this IServiceCollection services)
+{
+    // 1. Register context propagation (AsyncLocal flows into Task.Run)
+    services.AddTestTrackingContextPropagation();
+
+    // 2. Inject tracking into ALL HttpClient pipelines via ConfigureAll
+    services.ConfigureAll<HttpClientFactoryOptions>(options =>
+    {
+        options.HttpMessageHandlerBuilderActions.Add(builder =>
+        {
+            // Filter by client name — Refit generates names containing the interface
+            if (builder.Name?.Contains(nameof(IMyRefitClient), StringComparison.OrdinalIgnoreCase) != true)
+                return;
+
+            builder.AdditionalHandlers.Add(new TestTrackingMessageHandler(
+                new ReqNRollTestTrackingMessageHandlerOptions
+                {
+                    CallerName = "My Service",
+                    FixedNameForReceivingService = "Target Service",
+                    CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
+                }));
+        });
+    });
+
+    return services;
+}
+```
+
+### Why `ConfigureAll<HttpClientFactoryOptions>` works
+
+`ConfigureAll` attaches handler builder actions to the `HttpClientFactoryOptions` for **all** named clients. These actions run when `DefaultHttpClientFactory` builds a handler pipeline — regardless of when the service was registered relative to the host startup. This bypasses the timing issue that can prevent `IHttpMessageHandlerBuilderFilter` from firing in non-`WebApplicationFactory` hosts.
+
+### Why `TrackDependenciesForDiagrams` may not work here
+
+`TrackDependenciesForDiagrams` registers a `TrackingHttpMessageHandlerBuilderFilter` — an `IHttpMessageHandlerBuilderFilter`. In `WebApplicationFactory<T>` scenarios this works because the factory rebuilds the DI container with test services. In raw `WebHostBuilder` test hosts, the filter may be registered too late or the `DefaultHttpClientFactory` may already be resolved before the filter is registered.
+
+### Alternative: Use `ClientNamesToServiceNames` for multiple clients
+
+If you have many Refit clients and want a single registration:
+
+```csharp
+services.ConfigureAll<HttpClientFactoryOptions>(options =>
+{
+    options.HttpMessageHandlerBuilderActions.Add(builder =>
+    {
+        var trackingOptions = new ReqNRollTestTrackingMessageHandlerOptions
+        {
+            CallerName = "My Service",
+            ClientNamesToServiceNames =
+            {
+                { "IIntelligenceAiApiClient", "Intelligence AI" },
+                { "IPaymentApiClient", "Payment Service" },
+                { "INotificationClient", "Notification Service" },
+            },
+            CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
+        };
+
+        builder.AdditionalHandlers.Add(
+            new TestTrackingMessageHandler(trackingOptions, clientName: builder.Name));
+    });
+});
+```
+
+The `ClientNamesToServiceNames` resolver will match Refit v9 assembly-qualified names via contains matching (v3.0.23+).
 
 ---
 
