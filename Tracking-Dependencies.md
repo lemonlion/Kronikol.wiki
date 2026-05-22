@@ -16,11 +16,13 @@ This captured data is then used to generate PlantUML sequence diagrams showing e
 
 ### `InnerHandler` Default Behaviour
 
-`TestTrackingMessageHandler` sets `InnerHandler ??= new HttpClientHandler()` in its constructor. This means a newly constructed instance always has an `InnerHandler` set. This is convenient when using it as a primary handler or in a manually constructed chain, but it has an important consequence:
+> **v3.0.19+:** `TestTrackingMessageHandler` no longer pre-sets `InnerHandler` in the constructor. It is lazily initialised to `HttpClientHandler` on first `SendAsync` only if nothing else has set it. This means you can now use it directly with `AddHttpMessageHandler<T>()`, `IHttpMessageHandlerBuilderFilter`, or any other pipeline builder pattern — no workarounds needed.
 
-- It is **incompatible with `AddHttpMessageHandler<T>()`** when registered as a delegating handler, because the `IHttpClientFactory` pipeline builder expects `InnerHandler` to be `null` so it can wire the chain automatically.
+<details><summary>Pre-v3.0.19 behaviour (click to expand)</summary>
 
-If you need to use `TestTrackingMessageHandler` with `AddHttpMessageHandler`, override `InnerHandler` after construction:
+Prior to v3.0.19, `TestTrackingMessageHandler` set `InnerHandler ??= new HttpClientHandler()` in its constructor. This caused `InvalidOperationException` when used with `IHttpClientFactory`'s `CreateHandlerPipeline()`, which expects `InnerHandler` to be `null` so it can wire the chain automatically.
+
+The old workaround was:
 
 ```csharp
 httpClientBuilder.AddHttpMessageHandler(sp =>
@@ -31,7 +33,11 @@ httpClientBuilder.AddHttpMessageHandler(sp =>
 });
 ```
 
-Alternatively, use `ConfigurePrimaryHttpMessageHandler` (where having `InnerHandler` already set is fine), or use the `IHttpMessageHandlerBuilderFilter` approach shown in [[#Pattern 8|Pattern 8]] below.
+This is no longer necessary — the handler now works correctly in all pipeline scenarios without modification.
+
+</details>
+
+You can still use `ConfigurePrimaryHttpMessageHandler` if you prefer, or use the `IHttpMessageHandlerBuilderFilter` approach shown in [[#Pattern 8|Pattern 8]] below.
 
 ### `TrackDependenciesForDiagrams` vs `TrackMessagesForDiagrams`
 
@@ -831,6 +837,140 @@ This ensures the interception layer returns a 200 for the suffixed URL directly,
 
 ---
 
+## Pattern 9: Refit Clients with `IHttpMessageHandlerBuilderFilter` (v3.0.19+)
+
+Refit's `AddRefitClient<T>()` registers a named HTTP client using an internally-generated name (e.g. `Refit.Implementation.Generated+...`). This makes it hard to target the correct pipeline using `AddHttpMessageHandler` by name. The `IHttpMessageHandlerBuilderFilter` approach (Pattern 8) combined with substring matching is the recommended way to inject tracking.
+
+> **v3.0.19 simplification:** Prior versions required a `SafeTrackingDelegatingHandler` wrapper because `TestTrackingMessageHandler` pre-set `InnerHandler`. This is no longer needed — the handler's lazy `InnerHandler` initialization works correctly in all pipeline scenarios.
+
+### Step 1: Register Tracking via `IHttpMessageHandlerBuilderFilter`
+
+```csharp
+internal sealed class RefitTrackingBuilderFilter(
+    TestTrackingMessageHandlerOptions options) : IHttpMessageHandlerBuilderFilter
+{
+    public Action<HttpMessageHandlerBuilder> Configure(Action<HttpMessageHandlerBuilder> next) =>
+        builder =>
+        {
+            next(builder); // preserve existing Refit configuration
+
+            // Refit-generated names contain the interface name as a substring
+            if (builder.Name?.Contains("IMyApiClient", StringComparison.OrdinalIgnoreCase) != true)
+                return;
+
+            builder.AdditionalHandlers.Add(new TestTrackingMessageHandler(options));
+        };
+}
+```
+
+Register it in `ConfigureTestServices`:
+
+```csharp
+builder.ConfigureTestServices(services =>
+{
+    var options = new XUnitTestTrackingMessageHandlerOptions
+    {
+        CallerName = "My Service",
+        FixedNameForReceivingService = "External AI API"
+    };
+
+    services.AddSingleton<IHttpMessageHandlerBuilderFilter>(
+        _ => new RefitTrackingBuilderFilter(options));
+});
+```
+
+### Step 2: Context Propagation for Fire-and-Forget (`Task.Run`) Scenarios
+
+When the SUT dispatches HTTP calls inside `Task.Run` or other fire-and-forget patterns, `IHttpContextAccessor.HttpContext` is `null` on the background thread. The `TestTrackingMessageHandler` falls back to `TestIdentityScope.Current` (which propagates via `AsyncLocal`).
+
+To automatically set `TestIdentityScope` from incoming test request headers, register the context propagation middleware:
+
+```csharp
+builder.ConfigureTestServices(services =>
+{
+    services.AddTestTrackingContextPropagation();
+});
+```
+
+This registers `TestTrackingContextMiddleware` via `IStartupFilter`, which:
+1. Reads `kronikol-test-name` and `kronikol-test-id` headers from the incoming request
+2. Calls `TestIdentityScope.Begin(name, id)` for the duration of the request
+3. The `AsyncLocal`-based scope propagates into any `Task.Run`, `ThreadPool.QueueUserWorkItem`, or other async dispatch within that request
+
+**Resolution order in `Task.Run`:**
+1. ~~HTTP headers (null — no `HttpContext` on background thread)~~
+2. ~~`CurrentTestInfoFetcher` (may throw — no framework `TestContext` available)~~
+3. **`TestIdentityScope.Current` — set by the middleware, propagated via `AsyncLocal`** ✓
+
+### Step 3: Waiting for Fire-and-Forget Completion
+
+Tests that trigger fire-and-forget work need to wait for it to complete before asserting on the diagrams. Common approaches:
+
+**Option A: Semaphore drain** — If your SUT uses a throttle semaphore:
+
+```csharp
+[AfterScenario]
+public static async Task FlushPendingBackgroundCalls()
+{
+    await Task.Delay(500); // Allow Task.Run to start
+
+    var field = typeof(MyService)
+        .GetField("Throttle", BindingFlags.NonPublic | BindingFlags.Static)!;
+    var semaphore = (SemaphoreSlim)field.GetValue(null)!;
+
+    for (var i = 0; i < MaxConcurrent; i++)
+        await semaphore.WaitAsync();
+    semaphore.Release(MaxConcurrent);
+}
+```
+
+**Option B: Poll for expected log entries:**
+
+```csharp
+await WaitForCondition(() =>
+    RequestResponseLogger.RequestAndResponseLogs
+        .Count(l => l.TestId == testId && l.ServiceName == "External AI API") >= 2);
+```
+
+### Complete Example: Refit + Fire-and-Forget
+
+```csharp
+// ─── SUT Registration (Program.cs) ──────────────────────────────
+services.AddRefitClient<IExternalAiClient>()
+    .ConfigureHttpClient(c => c.BaseAddress = new Uri("https://ai.example.com"));
+
+// ─── Service that uses fire-and-forget ──────────────────────────
+public class MyService(IExternalAiClient aiClient)
+{
+    public void ProcessAsync(Request request)
+    {
+        // Fire-and-forget — no await
+        Task.Run(async () =>
+        {
+            await aiClient.AnalyseAsync(request.Data);
+        });
+    }
+}
+
+// ─── Test Configuration ─────────────────────────────────────────
+builder.ConfigureTestServices(services =>
+{
+    // 1. Propagate test identity into Task.Run via AsyncLocal
+    services.AddTestTrackingContextPropagation();
+
+    // 2. Inject tracking into Refit's named client pipeline
+    var options = new XUnitTestTrackingMessageHandlerOptions
+    {
+        CallerName = "My Service",
+        FixedNameForReceivingService = "External AI"
+    };
+    services.AddSingleton<IHttpMessageHandlerBuilderFilter>(
+        _ => new RefitTrackingBuilderFilter(options));
+});
+```
+
+---
+
 ## Quick Reference: Choosing the Right Approach
 
 | Your SUT's HttpClient Pattern | Recommended Approach |
@@ -844,6 +984,7 @@ This ensures the interception layer returns a 200 for the suffixed URL directly,
 | Library-owned clients (Backchannel, etc.) | `PostConfigure<TOptions>` to replace the `HttpClient`/`HttpMessageHandler` |
 | Mixed patterns | Custom `IHttpClientFactory` for full control |
 | Many named clients with dynamic service names | `IHttpMessageHandlerBuilderFilter` (Pattern 8) |
+| Refit clients (`AddRefitClient<T>()`) | `IHttpMessageHandlerBuilderFilter` with substring matching (Pattern 9) |
 
 ---
 

@@ -42,13 +42,28 @@ using (TestIdentityScope.Begin(testName, testId))
 }
 ```
 
+### Automatic Context Propagation Middleware (v3.0.19+)
+
+For SUT code that dispatches work via `Task.Run` or similar fire-and-forget patterns **within an HTTP request**, you can automatically establish `TestIdentityScope` from the incoming request's tracking headers using `AddTestTrackingContextPropagation()`:
+
+```csharp
+builder.ConfigureTestServices(services =>
+{
+    services.AddTestTrackingContextPropagation();
+});
+```
+
+This registers `TestTrackingContextMiddleware` (via `IStartupFilter`) which reads the `kronikol-test-name` and `kronikol-test-id` headers from each incoming request and calls `TestIdentityScope.Begin(name, id)` for the duration of the request. Because `AsyncLocal` propagates into `Task.Run`, any background work dispatched during that request will inherit the test identity automatically — no manual `TestIdentityScope.Begin()` calls needed.
+
+> **When to use this:** Your SUT receives an HTTP request from the test, then dispatches fire-and-forget work (e.g. `Task.Run(() => httpClient.PostAsync(...))`) within that request. Without this middleware, the background thread would have no `HttpContext` and no `TestIdentityScope`, causing the tracking handler to silently skip logging. With it, the `AsyncLocal` scope flows into the background thread.
+
 **Resolution order for all trackers (v2.28.16+):**
 
 | Priority | Source | When Available |
 |----------|--------|----------------|
 | 1 | HTTP request headers (`IHttpContextAccessor`) | Code running inside the SUT's request pipeline (e.g. `WebApplicationFactory` scenarios) |
 | 2 | `CurrentTestInfoFetcher` delegate | Code running on the test thread where the framework's `TestContext` is accessible |
-| 3 | `TestIdentityScope.Current` | Code wrapped in `TestIdentityScope.Begin(...)` or set via `SetFromMessage()` — propagates via `AsyncLocal` |
+| 3 | `TestIdentityScope.Current` | Code wrapped in `TestIdentityScope.Begin(...)`, set via `SetFromMessage()`, or established by `TestTrackingContextMiddleware` (v3.0.19+) — propagates via `AsyncLocal` |
 | 4 | Message headers (`kronikol-test-name` / `kronikol-test-id`) | Consumer/subscriber receives a message produced during a tracked test (v2.34.0+) |
 | 5 | `TestIdentityScope.GlobalFallback` | Pre-existing background threads (Change Feed Processor, Hangfire, hosted services) |
 | 6 | Returns `null` | Operation is silently not logged |
