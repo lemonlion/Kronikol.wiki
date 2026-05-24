@@ -331,8 +331,6 @@ Then share it across tests via xUnit's `IClassFixture<CosmosFixture>` or `IColle
 | `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Returns the current test's name and ID. **Required** — if `null`, requests are forwarded but not logged |
 | `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Optional — returns the current BDD step type (Given/When/Then) |
 | `HttpContextAccessor` | `IHttpContextAccessor?` | `null` | Optional — enables dual-resolution of test identity from HTTP headers. Auto-resolved by DI extensions (v2.26.3+). See [[HTTP Tracking Setup#Dual-Resolution Test Identity (v2.23.0+)]] |
-
-> **v2.23.0+ Dual-Resolution:** `CosmosTrackingMessageHandler` accepts an optional `IHttpContextAccessor? httpContextAccessor` constructor parameter. When provided, the handler resolves test identity from HTTP request headers first (propagated by `TestTrackingMessageHandler` through the SUT pipeline), then falls back to `CurrentTestInfoFetcher`. **v2.26.3+:** Set `HttpContextAccessor` on `CosmosTrackingMessageHandlerOptions` instead — the tracker reads it automatically. See [[HTTP Tracking Setup#Dual-Resolution Test Identity (v2.23.0+)]] for full details and examples.
 | `ExcludedHeaders` | `HashSet<string>` | See below | Headers to exclude from diagrams in Raw/Detailed mode |
 | `SetupVerbosity` | `CosmosTrackingVerbosity?` | `null` | Verbosity override for the Setup phase. See [[Phase-Aware Tracking]] |
 | `ActionVerbosity` | `CosmosTrackingVerbosity?` | `null` | Verbosity override for the Action phase. See [[Phase-Aware Tracking]] |
@@ -341,6 +339,8 @@ Then share it across tests via xUnit's `IClassFixture<CosmosFixture>` or `IColle
 | `AutoCorrelateWrites` | `bool` | `true` | When `true`, tracked write operations (Create, Upsert, Replace) auto-populate `TestCorrelationStore` for parallel-safe background thread correlation (e.g. Change Feed Processor attribution). See [Change Feed Correlation](#change-feed-correlation) |
 | `ChangeFeedKeyExtractor` | `Func<string, string, string>?` | `null` | Optional custom key extractor for Change Feed correlation. When `null`, uses the default key format `cosmos:{ServiceName}:{documentId}` |
 | `LogResponseContent` | `bool` | `true` | When `true`, response arrows show the HTTP response body at all verbosity levels. Set to `false` for empty response arrows (previous behaviour) |
+
+> **v2.23.0+ Dual-Resolution:** `CosmosTrackingMessageHandler` accepts an optional `IHttpContextAccessor? httpContextAccessor` constructor parameter. When provided, the handler resolves test identity from HTTP request headers first (propagated by `TestTrackingMessageHandler` through the SUT pipeline), then falls back to `CurrentTestInfoFetcher`. **v2.26.3+:** Set `HttpContextAccessor` on `CosmosTrackingMessageHandlerOptions` instead — the tracker reads it automatically. See [[HTTP Tracking Setup#Dual-Resolution Test Identity (v2.23.0+)]] for full details and examples.
 
 ### Default Excluded Headers
 

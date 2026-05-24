@@ -87,14 +87,14 @@ public class MyWebAppFactory : WebApplicationFactory<Program>
 | `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Required — provides current test context |
 | `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Optional step type for BDD frameworks |
 | `HttpContextAccessor` | `IHttpContextAccessor?` | `null` | Optional — enables dual-resolution of test identity from HTTP headers. Auto-resolved by DI extensions (v2.26.3+). See [[HTTP Tracking Setup#Dual-Resolution Test Identity (v2.23.0+)]] |
-
-> **v2.23.0+ Dual-Resolution:** `EventBridgeTrackingMessageHandler` accepts an optional `IHttpContextAccessor? httpContextAccessor` constructor parameter for resolving test identity from HTTP request headers when running inside the SUT's request pipeline. **v2.26.3+:** Set `HttpContextAccessor` on `EventBridgeTrackingMessageHandlerOptions` instead — the tracker reads it automatically. See [[HTTP Tracking Setup#Dual-Resolution Test Identity (v2.23.0+)]] for details.
 | `ExcludedOperations` | `HashSet<EventBridgeOperation>` | Tag + ListEventBuses ops | Operations to skip logging |
 | `ExcludedHeaders` | `HashSet<string>` | AWS auth/SDK headers | Headers to omit from logs |
 | `SetupVerbosity` | `EventBridgeTrackingVerbosity?` | `null` | Verbosity override for the Setup phase. See [[Phase-Aware Tracking]] |
 | `ActionVerbosity` | `EventBridgeTrackingVerbosity?` | `null` | Verbosity override for the Action phase. See [[Phase-Aware Tracking]] |
 | `TrackDuringSetup` | `bool` | `true` | When `false`, tracking is suppressed during Setup. See [[Phase-Aware Tracking]] |
 | `TrackDuringAction` | `bool` | `true` | When `false`, tracking is suppressed during Action. See [[Phase-Aware Tracking]] |
+
+> **v2.23.0+ Dual-Resolution:** `EventBridgeTrackingMessageHandler` accepts an optional `IHttpContextAccessor? httpContextAccessor` constructor parameter for resolving test identity from HTTP request headers when running inside the SUT's request pipeline. **v2.26.3+:** Set `HttpContextAccessor` on `EventBridgeTrackingMessageHandlerOptions` instead — the tracker reads it automatically. See [[HTTP Tracking Setup#Dual-Resolution Test Identity (v2.23.0+)]] for details.
 
 ### Default Excluded Operations
 

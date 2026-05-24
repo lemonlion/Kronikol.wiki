@@ -60,9 +60,9 @@ In **Detailed** verbosity, labels include directional arrows indicating the data
 | Direction | Arrow | Examples |
 |---|---|---|
 | Read | `←` | `Find ← users`, `Aggregate ← orders`, `Count ← items`, `Distinct ← items`, `Watch ← orders`, `GetMore ← users`, `ListIndexes ← users` |
-| Write | `→` | `Insert (×5) → users`, `Update → orders`, `Delete → orders`, `BulkWrite → users`, `DropCollection → temp` |
+| Write | `→` | `Insert (×5) → users`, `Update → orders`, `Delete → orders`, `BulkWrite → users`, `CreateIndex → users`, `DropCollection → temp` |
 | Read-modify-write | `↔` | `FindAndModify ↔ users` |
-| Schema / Admin | _(none)_ | `CreateIndex`, `ServerStatus`, `CommitTransaction` |
+| No collection | _(none)_ | `ServerStatus`, `CommitTransaction`, `DropDatabase` |
 
 ### Pipeline Stage Annotations
 
@@ -75,7 +75,7 @@ For `Aggregate` and `Watch` operations, the label includes the pipeline stage na
 
 Collections ending in `.files` or `.chunks` are automatically annotated with `(GridFS)`:
 
-- `Find (GridFS) ← uploads.files`
+- `Find ← uploads.files (GridFS)`
 
 ### Document Count Annotation
 
@@ -190,15 +190,14 @@ builder.ConfigureTestServices(services =>
 | `AutoCorrelateWrites` | `bool` | `true` | When `true`, tracked write operations (Insert, Update, FindAndModify) auto-populate `TestCorrelationStore` for parallel-safe background thread correlation (e.g. Change Stream attribution). See [Change Stream Correlation](#change-stream-correlation) |
 | `LogResponseContent` | `bool` | `true` | Include response content (documents from `cursor.firstBatch`) in diagram response arrows at all verbosity levels (v2.37.3+). At Raw, the full reply is always shown regardless. Set to `false` to restore previous empty-arrow behaviour |
 | `MaxResponseDocuments` | `int` | `10` | Maximum number of documents to include from `cursor.firstBatch` in response content (v2.37.0+) |
-
-> **v2.23.0+ Dual-Resolution:** `MongoDbTrackingSubscriber` accepts an optional `IHttpContextAccessor? httpContextAccessor` constructor parameter for resolving test identity from HTTP request headers when running inside the SUT's request pipeline. See [[HTTP Tracking Setup#Dual-Resolution Test Identity (v2.23.0+)]] for details.
-
 | `IgnoredCommands` | `HashSet<string>` | See below | Commands to ignore entirely (not logged even when test info is available) |
 | `TrackGetMore` | `bool` | `false` | Whether to track `getMore` cursor continuation commands |
 | `SetupVerbosity` | `MongoDbTrackingVerbosity?` | `null` | Verbosity override for the Setup phase. See [[Phase-Aware Tracking]] |
 | `ActionVerbosity` | `MongoDbTrackingVerbosity?` | `null` | Verbosity override for the Action phase. See [[Phase-Aware Tracking]] |
 | `TrackDuringSetup` | `bool` | `true` | When `false`, tracking is suppressed during Setup. See [[Phase-Aware Tracking]] |
 | `TrackDuringAction` | `bool` | `true` | When `false`, tracking is suppressed during Action. See [[Phase-Aware Tracking]] |
+
+> **v2.23.0+ Dual-Resolution:** `MongoDbTrackingSubscriber` accepts an optional `IHttpContextAccessor? httpContextAccessor` constructor parameter for resolving test identity from HTTP request headers when running inside the SUT's request pipeline. See [[HTTP Tracking Setup#Dual-Resolution Test Identity (v2.23.0+)]] for details.
 
 ### Default Ignored Commands
 
