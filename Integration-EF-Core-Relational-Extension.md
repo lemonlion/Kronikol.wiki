@@ -212,7 +212,7 @@ var optionsBuilder = new DbContextOptionsBuilder<MyDbContext>()
 | `TrackDuringSetup` | `bool` | `true` | When `false`, tracking is suppressed during Setup. See [[Phase-Aware Tracking]] |
 | `TrackDuringAction` | `bool` | `true` | When `false`, tracking is suppressed during Action. See [[Phase-Aware Tracking]] |
 | `LogResponseContent` | `bool` | `true` | Include response data in diagram arrows at all verbosity levels (v2.37.0+). Set to `false` to restore previous empty-arrow behaviour |
-| `MaxResponseRows` | `int` | `5` | Maximum rows to capture in response content |
+| `MaxResponseRows` | `int` | `10` | Maximum rows to capture in response content |
 | `MaxValueDisplayLength` | `int` | `500` | Truncate individual cell values beyond this length |
 | `ResponseDetail` | `SqlResponseDetail` | `RowCountAndColumns` | Level of detail for response content: `RowCountOnly`, `RowCountAndColumns`, or `FullRows` |
 
@@ -259,7 +259,7 @@ new SqlTrackingInterceptorOptions
     Verbosity = SqlTrackingVerbosity.Summarised,
     LogResponseContent = true,                          // default — show response data
     ResponseDetail = SqlResponseDetail.RowCountOnly,    // just "3 rows" instead of column names
-    MaxResponseRows = 10,                               // capture up to 10 rows (default: 5)
+    MaxResponseRows = 10,                               // capture up to 10 rows (default: 10)
     MaxValueDisplayLength = 200                          // truncate cell values at 200 chars (default: 500)
 }
 ```

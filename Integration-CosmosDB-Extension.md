@@ -67,7 +67,7 @@ The classifier recognises these Cosmos operations from the SDK's HTTP traffic:
 | `Query` | `POST /docs` with `x-ms-documentdb-isquery: true` |
 | `List` | `GET /docs` (no document ID) |
 | `ExecStoredProc` | `POST /sprocs/{id}` |
-| `Batch` | `POST /colls/{id}` with batch content type |
+| `Batch` | `POST /docs/{resourceId}` |
 | `Other` | SDK metadata requests (partition key ranges, collection reads, etc.) |
 
 In **Summarised** mode, `Other` operations (SDK metadata) are silently skipped.
@@ -338,6 +338,8 @@ Then share it across tests via xUnit's `IClassFixture<CosmosFixture>` or `IColle
 | `ActionVerbosity` | `CosmosTrackingVerbosity?` | `null` | Verbosity override for the Action phase. See [[Phase-Aware Tracking]] |
 | `TrackDuringSetup` | `bool` | `true` | When `false`, tracking is suppressed during Setup. See [[Phase-Aware Tracking]] |
 | `TrackDuringAction` | `bool` | `true` | When `false`, tracking is suppressed during Action. See [[Phase-Aware Tracking]] |
+| `AutoCorrelateWrites` | `bool` | `true` | When `true`, tracked write operations (Create, Upsert, Replace) auto-populate `TestCorrelationStore` for parallel-safe background thread correlation (e.g. Change Feed Processor attribution). See [Change Feed Correlation](#change-feed-correlation) |
+| `ChangeFeedKeyExtractor` | `Func<string, string, string>?` | `null` | Optional custom key extractor for Change Feed correlation. When `null`, uses the default key format `cosmos:{ServiceName}:{documentId}` |
 | `LogResponseContent` | `bool` | `true` | When `true`, response arrows show the HTTP response body at all verbosity levels. Set to `false` for empty response arrows (previous behaviour) |
 
 ### Default Excluded Headers
@@ -576,6 +578,38 @@ public async Task Returns_500_when_Cosmos_throttles()
 }
 ```
 
-### Background Thread Correlation
+### Change Feed Correlation
 
-If your application uses Cosmos change feed processors, the background polling generates tracking entries on threads where `TestContext.Current` is unavailable. See [[Background Thread Correlation]] for how to correctly attribute these to the originating test.
+If your application uses a Change Feed Processor, background polling generates tracking entries on threads where `TestContext.Current` is unavailable. This extension provides `ChangeFeedCorrelation` to attribute change items back to the originating test using `TestCorrelationStore`.
+
+When `AutoCorrelateWrites` is `true` (the default), every tracked write (Create, Upsert, Replace) populates `TestCorrelationStore` with the document ID. When the Change Feed processes that document, `ChangeFeedCorrelation` looks up the test identity from the store.
+
+#### `ChangeFeedCorrelation.Wrap<T>()`
+
+Wraps a Change Feed Processor delegate to establish `TestIdentityScope` for each batch of change items:
+
+```csharp
+var processor = container.GetChangeFeedProcessorBuilder<MyDocument>(
+        "processor",
+        ChangeFeedCorrelation.Wrap<MyDocument>(
+            async (changes, ct) =>
+            {
+                foreach (var change in changes)
+                    await ProcessChange(change);
+            },
+            serviceName: "CosmosDB",
+            idSelector: doc => doc.Id))  // optional — defaults to "id" property
+    .Build();
+```
+
+#### `ChangeFeedCorrelation.WrapJson()`
+
+For `JsonElement`-based change feeds:
+
+```csharp
+ChangeFeedCorrelation.WrapJson(
+    async (changes, ct) => { /* process changes */ },
+    serviceName: "CosmosDB")
+```
+
+See [[Background Thread Correlation]] and [[Parallel-Safe Background Correlation]] for more details on the correlation system.

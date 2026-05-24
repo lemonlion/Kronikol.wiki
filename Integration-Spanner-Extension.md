@@ -317,14 +317,14 @@ options.ExcludedOperations = new HashSet<SpannerOperation>
 | `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Required: provides test context for log correlation |
 | `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Optional — returns the current BDD step type |
 | `LogSqlText` | `bool` | `true` | Include SQL text in logged content (Detailed mode) |
-| `LogParameters` | `bool` | `false` | Include command parameters in logged content (Raw mode) |
+| `LogParameters` | `bool` | `false` | ~~Include command parameters in logged content (Raw mode)~~ **Obsolete** — Raw verbosity now always includes parameters. This property is no longer used |
 | `ExcludedOperations` | `HashSet<SpannerOperation>` | `[]` | Operations to skip (e.g. `CreateSession`, `DeleteSession`) |
 | `SetupVerbosity` | `SpannerTrackingVerbosity?` | `null` | Verbosity override for the Setup phase. See [[Phase-Aware Tracking]] |
 | `ActionVerbosity` | `SpannerTrackingVerbosity?` | `null` | Verbosity override for the Action phase. See [[Phase-Aware Tracking]] |
 | `TrackDuringSetup` | `bool` | `true` | When `false`, tracking is suppressed during Setup |
 | `TrackDuringAction` | `bool` | `true` | When `false`, tracking is suppressed during Action |
 | `LogResponseContent` | `bool` | `true` | Include response data in diagram response arrows at all verbosity levels (v2.37.3+). Set to `false` to restore previous empty-arrow behaviour |
-| `MaxResponseRows` | `int` | `5` | Maximum rows to capture in response content |
+| `MaxResponseRows` | `int` | `10` | Maximum rows to capture in response content |
 | `ResponseDetail` | `SpannerResponseDetail` | `RowCountAndColumns` | Level of detail for response content: `RowCountOnly`, `RowCountAndColumns`, or `FullRows` |
 
 ---
@@ -364,7 +364,7 @@ new SpannerTrackingOptions
     Verbosity = SpannerTrackingVerbosity.Summarised,
     LogResponseContent = true,                                  // default — show response data
     ResponseDetail = SpannerResponseDetail.RowCountOnly,        // just "3 rows" instead of column names
-    MaxResponseRows = 10                                        // capture up to 10 rows (default: 5)
+    MaxResponseRows = 10                                        // capture up to 10 rows (default: 10)
 }
 ```
 

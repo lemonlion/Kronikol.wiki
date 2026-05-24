@@ -77,7 +77,7 @@ Each generated project contains:
 |---|---|
 | `*.csproj` | Project file with all required package references |
 | `appsettings.componenttests.json` | Configuration for downstream service URLs |
-| `AssertionTracking.cs` | `[assembly: TrackAssertions]` opt-in for automatic assertion rewriting |
+| `AssertionTracking.cs` | `[assembly: TrackAssertions]` opt-in for automatic assertion rewriting (**removed in v2.37.1** — see [Assertion Tracking](#assertion-tracking) below to opt in manually) |
 | `Infrastructure/BaseFixture.cs` | `WebApplicationFactory` setup with dependency tracking (xUnit/NUnit/MSTest/TUnit) |
 | `Infrastructure/TestRun.cs` | Report generation on test run completion |
 | `Scenarios/SampleFeature.cs` | Working example test demonstrating assertions + HTTP calls |

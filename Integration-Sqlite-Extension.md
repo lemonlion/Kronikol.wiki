@@ -52,7 +52,7 @@ await tracked.OpenAsync();
 |---|---|---|
 | `ServiceName` | `"SQLite"` | Participant name in diagrams |
 | `Verbosity` | `Detailed` | `Raw`, `Detailed`, or `Summarised` |
-| `LogSqlText` | `false` | Include full SQL text in Detailed mode |
+| `LogSqlText` | `true` | Include full SQL text in Detailed mode |
 | `LogParameters` | `false` | Include parameter values |
 | `DependencyCategory` | `"SQLite"` | Controls participant shape/colour |
 | `UriScheme` | `"sqlite"` | URI scheme in diagram URIs |

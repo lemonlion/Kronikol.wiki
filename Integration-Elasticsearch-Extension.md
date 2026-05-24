@@ -25,7 +25,7 @@ dotnet add package Kronikol.Extensions.Elasticsearch
 | Level | Method shown | URI shown | Request body | Response body |
 |---|---|---|---|---|
 | **Raw** | `Search /orders` | Full request URI | Yes | Yes |
-| **Detailed** | `Search → orders` | `elasticsearch:///orders` | Yes | No |
+| **Detailed** | `Search → orders` | `elasticsearch:///orders` | Yes | Controlled by `LogResponseContent` (v2.37.0+) |
 | **Summarised** | `Search` | `elasticsearch:///` | No | No |
 
 The default is **Detailed**.

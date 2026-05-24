@@ -51,13 +51,21 @@ await tracked.OpenAsync();
 | Property | Default | Description |
 |---|---|---|
 | `ServiceName` | `"Oracle"` | Participant name in diagrams |
+| `CallerName` | `"Caller"` | The caller participant name |
 | `Verbosity` | `Detailed` | `Raw`, `Detailed`, or `Summarised` |
-| `LogSqlText` | `false` | Include full SQL text in Detailed mode |
+| `CurrentTestInfoFetcher` | `null` | Returns the current test's name and ID. **Required** for wrapping approach |
+| `HttpContextAccessor` | `null` | Optional — enables dual-resolution of test identity from HTTP headers |
+| `LogSqlText` | `true` | Include full SQL text in Detailed mode |
 | `LogParameters` | `false` | Include parameter values |
 | `DependencyCategory` | `"Oracle"` | Controls participant shape/colour |
 | `UriScheme` | `"oracle"` | URI scheme in diagram URIs |
+| `ExcludedOperations` | `[]` | Operations to exclude from tracking |
+| `SetupVerbosity` | `null` | Verbosity override for the Setup phase. See [[Phase-Aware Tracking]] |
+| `ActionVerbosity` | `null` | Verbosity override for the Action phase. See [[Phase-Aware Tracking]] |
+| `TrackDuringSetup` | `true` | When `false`, tracking is suppressed during Setup |
+| `TrackDuringAction` | `true` | When `false`, tracking is suppressed during Action |
 | `LogResponseContent` | `true` | Include response data in diagram arrows at all verbosity levels (v2.37.0+) |
-| `MaxResponseRows` | `5` | Maximum rows to capture in response content |
+| `MaxResponseRows` | `10` | Maximum rows to capture in response content |
 | `MaxValueDisplayLength` | `500` | Truncate individual cell values beyond this length |
 | `ResponseDetail` | `RowCountAndColumns` | `RowCountOnly`, `RowCountAndColumns`, or `FullRows` |
 

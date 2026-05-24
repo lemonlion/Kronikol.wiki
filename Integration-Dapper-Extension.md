@@ -170,6 +170,7 @@ transaction.Commit(); // Logged as "Commit"
 | `CallerName` | `string` | `"Caller"` | The participant name shown for the service making database calls |
 | `Verbosity` | `DapperTrackingVerbosity` | `Detailed` | Controls diagram detail level (`Raw`, `Detailed`, `Summarised`) |
 | `CurrentTestInfoFetcher` | `Func<(string Name, string Id)?>?` | `null` | Returns the current test's name and ID. **Required** — if `null`, commands execute normally but are not logged |
+| `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Optional — returns the current BDD step type (Given/When/Then) |
 | `LogParameters` | `bool` | `false` | Whether to include command parameters in the logged content |
 | `LogSqlText` | `bool` | `true` | Whether to include the full SQL text in the logged content (Detailed mode) |
 | `ExcludedOperations` | `HashSet<DapperOperation>` | `[]` | Operations to skip logging for (e.g., exclude `BeginTransaction`/`Commit`) |
@@ -181,7 +182,7 @@ transaction.Commit(); // Logged as "Commit"
 | `TrackDuringSetup` | `bool` | `true` | When `false`, tracking is suppressed during Setup. See [[Phase-Aware Tracking]] |
 | `TrackDuringAction` | `bool` | `true` | When `false`, tracking is suppressed during Action. See [[Phase-Aware Tracking]] |
 | `LogResponseContent` | `bool` | `true` | Include response data in diagram response arrows at all verbosity levels (v2.37.3+). Set to `false` to restore previous empty-arrow behaviour |
-| `MaxResponseRows` | `int` | `5` | Maximum rows to capture in response content |
+| `MaxResponseRows` | `int` | `10` | Maximum rows to capture in response content |
 | `MaxValueDisplayLength` | `int` | `500` | Truncate individual cell values beyond this length |
 | `ResponseDetail` | `SqlResponseDetail` | `RowCountAndColumns` | Level of detail for response content: `RowCountOnly`, `RowCountAndColumns`, or `FullRows` |
 
@@ -239,7 +240,7 @@ new DapperTrackingOptions
     Verbosity = DapperTrackingVerbosity.Summarised,
     LogResponseContent = true,                          // default — show response data
     ResponseDetail = SqlResponseDetail.RowCountOnly,    // just "3 rows" instead of column names
-    MaxResponseRows = 10,                               // capture up to 10 rows (default: 5)
+    MaxResponseRows = 10,                               // capture up to 10 rows (default: 10)
     MaxValueDisplayLength = 200                          // truncate cell values at 200 chars (default: 500)
 }
 ```

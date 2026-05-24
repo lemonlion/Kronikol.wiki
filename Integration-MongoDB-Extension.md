@@ -59,10 +59,29 @@ In **Detailed** verbosity, labels include directional arrows indicating the data
 
 | Direction | Arrow | Examples |
 |---|---|---|
-| Read | `←` | `Find ← users`, `Aggregate ← orders`, `Count ← items` |
-| Write | `→` | `Insert (×5) → users`, `Delete → orders`, `DropCollection → temp` |
-| Read-modify-write | `↔` | `FindAndModify ↔ users`, `Update ↔ orders` |
+| Read | `←` | `Find ← users`, `Aggregate ← orders`, `Count ← items`, `Distinct ← items`, `Watch ← orders`, `GetMore ← users`, `ListIndexes ← users` |
+| Write | `→` | `Insert (×5) → users`, `Update → orders`, `Delete → orders`, `BulkWrite → users`, `DropCollection → temp` |
+| Read-modify-write | `↔` | `FindAndModify ↔ users` |
 | Schema / Admin | _(none)_ | `CreateIndex`, `ServerStatus`, `CommitTransaction` |
+
+### Pipeline Stage Annotations
+
+For `Aggregate` and `Watch` operations, the label includes the pipeline stage names when available. For example:
+
+- `Aggregate ($match, $group, $sort) ← orders`
+- `Watch ($changeStream) ← orders`
+
+### GridFS Detection
+
+Collections ending in `.files` or `.chunks` are automatically annotated with `(GridFS)`:
+
+- `Find (GridFS) ← uploads.files`
+
+### Document Count Annotation
+
+Insert operations with multiple documents include a count:
+
+- `Insert (×5) → users`
 
 ### Collection Name Extraction
 
@@ -168,8 +187,9 @@ builder.ConfigureTestServices(services =>
 | `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Optional — returns the current BDD step type (Given/When/Then) |
 | `ExcludedOperations` | `HashSet<MongoDbOperation>` | `[]` | Operations to suppress from tracking entirely (e.g. suppress `ListDatabases` or `ServerStatus` noise) |
 | `LogFilterText` | `bool` | `true` | When `true`, includes the filter document text in **Detailed** mode request content |
+| `AutoCorrelateWrites` | `bool` | `true` | When `true`, tracked write operations (Insert, Update, FindAndModify) auto-populate `TestCorrelationStore` for parallel-safe background thread correlation (e.g. Change Stream attribution). See [Change Stream Correlation](#change-stream-correlation) |
 | `LogResponseContent` | `bool` | `true` | Include response content (documents from `cursor.firstBatch`) in diagram response arrows at all verbosity levels (v2.37.3+). At Raw, the full reply is always shown regardless. Set to `false` to restore previous empty-arrow behaviour |
-| `MaxResponseDocuments` | `int` | `5` | Maximum number of documents to include from `cursor.firstBatch` in response content (v2.37.0+) |
+| `MaxResponseDocuments` | `int` | `10` | Maximum number of documents to include from `cursor.firstBatch` in response content (v2.37.0+) |
 
 > **v2.23.0+ Dual-Resolution:** `MongoDbTrackingSubscriber` accepts an optional `IHttpContextAccessor? httpContextAccessor` constructor parameter for resolving test identity from HTTP request headers when running inside the SUT's request pipeline. See [[HTTP Tracking Setup#Dual-Resolution Test Identity (v2.23.0+)]] for details.
 
@@ -233,11 +253,50 @@ new MongoDbTrackingOptions
 {
     Verbosity = MongoDbTrackingVerbosity.Summarised,
     LogResponseContent = true,          // default — show response data
-    MaxResponseDocuments = 10           // capture up to 10 documents (default: 5)
+    MaxResponseDocuments = 10           // capture up to 10 documents (default: 10)
 }
 ```
 
 > **Note:** MongoDB uses `MaxResponseDocuments` instead of `MaxResponseRows` since responses contain BSON documents rather than tabular rows.
+
+---
+
+## Change Stream Correlation
+
+If your application uses MongoDB Change Streams, background processing generates tracking entries on threads where test context is unavailable. `ChangeStreamCorrelation` attributes change items back to the originating test using `TestCorrelationStore`.
+
+When `AutoCorrelateWrites` is `true` (the default), every tracked write (Insert, Update, FindAndModify) populates `TestCorrelationStore` with the document ID. When the Change Stream processes that document, `ChangeStreamCorrelation` looks up the test identity from the store.
+
+### `ChangeStreamCorrelation.Wrap<T>()`
+
+Wraps a single-item Change Stream handler:
+
+```csharp
+ChangeStreamCorrelation.Wrap<MyDocument>(
+    async item =>
+    {
+        await ProcessChange(item);
+    },
+    serviceName: "MongoDB",
+    idSelector: doc => doc.Id)  // optional — defaults to "id"/"Id" property
+```
+
+### `ChangeStreamCorrelation.WrapBatch<T>()`
+
+Wraps a batch handler:
+
+```csharp
+ChangeStreamCorrelation.WrapBatch<MyDocument>(
+    async items =>
+    {
+        foreach (var item in items)
+            await ProcessChange(item);
+    },
+    serviceName: "MongoDB",
+    idSelector: doc => doc.Id)
+```
+
+See [[Background Thread Correlation]] and [[Parallel-Safe Background Correlation]] for more details on the correlation system.
 
 ---
 
