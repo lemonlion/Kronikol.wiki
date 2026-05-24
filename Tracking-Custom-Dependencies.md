@@ -354,6 +354,7 @@ RequestResponseLogger.Log(new RequestResponseLog(
 | `Timestamp` | `DateTimeOffset?` | `null` | Controls ordering within the sequence diagram. If not set, entries may appear in an unexpected order. |
 | `ActivityTraceId` | `string?` | `null` | Correlates with Internal Flow Tracking spans. Required for internal flow popups to show activity for this interaction. |
 | `ActivitySpanId` | `string?` | `null` | Identifies the specific span for Internal Flow Tracking correlation. |
+| `DependencyCategory` | `string?` | `null` | The dependency category for participant shape/colour. Set via `LogPair()`'s `dependencyCategory` parameter or as a mutable property after construction. |
 | `FocusFields` | `string[]?` | `null` | Field names to highlight in the diagram (used by `DiagramFocus`). Typically set automatically by `TestTrackingMessageHandler`. |
 | `IsActionStart` | `bool` | `false` | Marks this entry as the boundary between setup and action phases. Typically set automatically by the implicit setup detection. |
 

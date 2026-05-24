@@ -117,34 +117,6 @@ This uses `DecorateAll<PublisherClient>` and `DecorateAll<SubscriberClient>` int
 
 > **v2.27.14 Breaking Change:** `TrackingPublisherClient` now inherits from `PublisherClient` (previously a composition wrapper). `TrackingSubscriberClient` now inherits from `SubscriberClient`. The `Inner` property and existing API remain available.
 
-### DI Registration — Tracker Only (v2.23.11+)
-
-> Registers a singleton `PubSubTracker` without decorating client registrations. Use this if you manually construct wrapper clients.
-
-```csharp
-// In your test's ConfigureTestServices:
-services.AddPubSubTestTracking(options =>
-{
-    options.ServiceName = "PubSub";
-    options.CallerName = "OrdersApi";
-    options.CurrentTestInfoFetcher = CurrentTestInfo.Fetcher;
-});
-```
-
-Then use the tracker when creating wrapper clients:
-
-```csharp
-// Resolve from DI:
-var tracker = sp.GetRequiredService<PubSubTracker>();
-var publisher = await PublisherClient.CreateAsync(topicName);
-var trackingPublisher = new TrackingPublisherClient(publisher, new PubSubTrackingOptions
-{
-    ServiceName = "PubSub",
-    CallerName = "OrdersApi",
-    CurrentTestInfoFetcher = /* same as above */
-});
-```
-
 ### Manual Configuration
 
 ```csharp

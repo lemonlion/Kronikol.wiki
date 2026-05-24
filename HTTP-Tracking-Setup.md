@@ -33,7 +33,7 @@ builder.ConfigureServices(services =>
 This registers:
 - `TestTrackingMessageHandlerOptions` as a singleton
 - `IHttpContextAccessor` for extracting tracking headers from incoming requests
-- `IHttpClientFactory` as `TestTrackingHttpClientFactory` (returns `HttpClient` instances with the tracking `DelegatingHandler`)
+- `IHttpMessageHandlerBuilderFilter` as `TrackingHttpMessageHandlerBuilderFilter` (automatically injects the tracking `DelegatingHandler` into every `HttpClient` built by `IHttpClientFactory`)
 
 ## TestTrackingMessageHandlerOptions
 

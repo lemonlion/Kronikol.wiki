@@ -41,7 +41,7 @@ The default value is `DiagramFormat.PlantUml`, so existing configurations contin
    ```html
    <div class="plantuml-browser" id="puml-0" data-plantuml="@startuml ...">Loading diagram...</div>
    ```
-4. Two JavaScript files are loaded from the official PlantUML CDN:
+4. Two JavaScript files are loaded from jsdelivr:
    - `viz-global.js` (~1.4 MB) — the Graphviz layout engine
    - `plantuml.js` (~6.6 MB) — the PlantUML engine compiled to JavaScript
 5. An `IntersectionObserver` watches each diagram element. When a diagram scrolls within **200px of the viewport**, the observer triggers `window.plantuml.render()` to render it in-place as an inline SVG.

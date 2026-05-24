@@ -85,7 +85,9 @@ internal class ConfiguredLightBddScopeAttribute : LightBddScopeAttribute
         var testAssembly = Assembly.GetAssembly(typeof(ConfiguredLightBddScopeAttribute))!;
 
         // Wire up Kronikol report generation into LightBDD's report pipeline
-        configuration.ReportWritersConfiguration().CreateStandardReportsWithDiagrams(
+        // Note: The legacy configuration.ReportWritersConfiguration().CreateStandardReportsWithDiagrams()
+        // overload still works but is deprecated.
+        configuration.CreateStandardReportsWithDiagrams(
             new ReportConfigurationOptions
             {
                 SpecificationsTitle = "My API Specifications"
