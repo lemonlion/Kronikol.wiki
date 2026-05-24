@@ -29,6 +29,7 @@ Google Cloud Bigtable uses gRPC internally, so `DelegatingHandler` interception 
 | Check and mutate | `BigtableOperation.CheckAndMutateRow` | Conditional mutation (read-modify-write) |
 | Read-modify-write | `BigtableOperation.ReadModifyWriteRow` | Atomic read-modify-write on a single row |
 | Sample row keys | `BigtableOperation.SampleRowKeys` | Get a sample of row keys for splitting |
+| Fallback | `Other` | Unrecognised methods |
 
 ---
 

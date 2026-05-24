@@ -306,11 +306,26 @@ TrackingDiagramOverride.InsertPlantUml("note over MyApi : Custom note");
 TrackingDiagramOverride.StartOverride();
 TrackingDiagramOverride.EndOverride();
 
+// Explicitly mark the beginning of the setup phase (produces a visual separator in the diagram)
+TrackingDiagramOverride.StartSetup();
+
 // Explicitly mark the boundary between setup and action phases
 TrackingDiagramOverride.StartAction();
 ```
 
-> **Setup separation:** When `SeparateSetup = true` is set on `ReportConfigurationOptions`, HTTP calls made before `StartAction()` are wrapped in a visual "Setup" partition in the diagram.
+> **Setup separation:** When `SeparateSetup = true` is set on `ReportConfigurationOptions`, HTTP calls made before `StartAction()` are wrapped in a visual "Setup" partition in the diagram. Call `StartSetup()` to explicitly mark the beginning of the setup phase.
+
+---
+
+### `CurrentTestInfo`
+
+The `Kronikol.TUnit` package provides a `CurrentTestInfo` static class whose `Fetcher` property returns a `Func<(string Name, string Id)>` delegate that resolves the current test's identity. This is used by all extension `CurrentTestInfoFetcher` options:
+
+```csharp
+using Kronikol.TUnit;
+
+options.CurrentTestInfoFetcher = CurrentTestInfo.Fetcher;
+```
 
 ---
 

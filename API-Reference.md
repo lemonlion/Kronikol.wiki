@@ -50,7 +50,7 @@
 | `DataFormat` | Enum: `Json`, `Xml`, `Yaml`. Format for generated report data files (`Specifications.*`, `TestRunReport.*`). |
 | `CiMetadata` | Record: `Provider`, `BuildId`, `BuildNumber`, `Branch`, `CommitSha`, `PipelineName`, `PipelineUrl`, `RunUrl`. Embedded in reports when CI environment is detected. |
 | `Feature` | Record: `DisplayName`, `Description?`, `Endpoint?`, `Labels?[]`, `Scenarios[]`. |
-| `Scenario` | Record: `Id`, `DisplayName`, `IsHappyPath`, `Result`, `ErrorMessage?`, `ErrorStackTrace?`, `BackgroundSteps?`, `Rule?`. `BackgroundSteps` contains common prefix steps extracted by `BackgroundStepsDetector`. |
+| `Scenario` | Record: `Id`, `DisplayName`, `IsHappyPath`, `Result`, `Duration?` (TimeSpan), `ErrorMessage?`, `ErrorStackTrace?`, `Steps?` (ScenarioStep[]), `BackgroundSteps?`, `Labels?` (string[]), `Categories?` (string[]), `Rule?`, `OutlineId?` (string), `ExampleValues?`, `Attachments?`. `BackgroundSteps` contains common prefix steps extracted by `BackgroundStepsDetector`. |
 | `ScenarioStep` | Record representing a test scenario step with `Keyword`, `Text`, `Status`, `Duration`, `BypassReason?`, `SubSteps[]`, `Parameters[]`, `Comments[]`, `Attachments[]`, `DocString?`, `DocStringMediaType?`, `TextSegments[]`. |
 | `BackgroundStepsDetector` | Static class; `DetectAndExtract(Scenario[])` groups scenarios by `Rule`, finds the longest common step prefix within each group, moves matched steps to `Scenario.BackgroundSteps`, and trims them from `Scenario.Steps`. No-op for single-scenario groups or groups with no common prefix. See [[Step Tracking#Background Steps]]. |
 | `StepParameter` | Record representing step parameters with `Name`, `Kind` (`StepParameterKind`), `InlineValue?`, `TabularValue?`, `TreeValue?`. |

@@ -257,11 +257,26 @@ TrackingDiagramOverride.InsertPlantUml("note over MyApi : Custom note");
 TrackingDiagramOverride.StartOverride();
 TrackingDiagramOverride.EndOverride();
 
+// Explicitly mark the beginning of the setup phase (produces a visual separator in the diagram)
+TrackingDiagramOverride.StartSetup();
+
 // Explicitly mark the boundary between setup and action phases
 TrackingDiagramOverride.StartAction();
 ```
 
-> **Setup separation:** When `SeparateSetup = true` is set on `ReportConfigurationOptions`, HTTP calls made before `StartAction()` are wrapped in a visual "Setup" partition in the diagram.
+> **Setup separation:** When `SeparateSetup = true` is set on `ReportConfigurationOptions`, HTTP calls made before `StartAction()` are wrapped in a visual "Setup" partition in the diagram. Call `StartSetup()` to explicitly mark the beginning of the setup phase.
+
+---
+
+### `CurrentTestInfo`
+
+The `Kronikol.MSTest` package provides a `CurrentTestInfo` static class whose `Fetcher` property returns a `Func<(string Name, string Id)>` delegate that resolves the current test's identity. This is used by all extension `CurrentTestInfoFetcher` options:
+
+```csharp
+using Kronikol.MSTest;
+
+options.CurrentTestInfoFetcher = CurrentTestInfo.Fetcher;
+```
 
 ---
 
@@ -295,3 +310,43 @@ TrackingDiagramOverride.StartAction();
 - MSTest's `TestContext` is not statically accessible like NUnit's `TestContext.CurrentContext` or xUnit v3's `TestContext.Current`. Kronikol.MSTest uses an `AsyncLocal<TestContext>` internally to make the test context available to the HTTP tracking pipeline.
 - The `[TestInitialize]` and `[TestCleanup]` methods are provided by `DiagrammedComponentTest`. If your base fixture needs its own initialize/cleanup logic, call the base methods.
 - For data-driven tests (`[DataRow]`), each data row is tracked as a separate scenario in the report.
+
+---
+
+## Customisation Options
+
+### ReportConfigurationOptions
+
+| Property | Default | Description |
+|----------|---------|-------------|
+| `SpecificationsTitle` | `"Service Specifications"` | Title shown at the top of reports |
+| `PlantUmlServerBaseUrl` | `"https://plantuml.com/plantuml"` | PlantUML server URL |
+| `HtmlSpecificationsFileName` | `"Specifications"` | Output filename for specs HTML |
+| `HtmlTestRunReportFileName` | `"TestRunReport"` | Output filename for test run HTML |
+| `YamlSpecificationsFileName` | `"Specifications"` | Output filename for YAML specs |
+| `HtmlSpecificationsCustomStyleSheet` | `Stylesheets.VioletThemeStyleSheet` | Custom CSS appended to specs HTML |
+| `ExcludedHeaders` | `[]` | HTTP headers to exclude from diagrams |
+| `SeparateSetup` | `false` | When `true`, HTTP calls made before `StartAction()` are wrapped in a visual "Setup" partition in the diagram |
+| `HighlightSetup` | `true` | When `true` (and `SeparateSetup` is enabled), the setup partition is rendered with a background colour |
+
+### MSTestTestTrackingMessageHandlerOptions
+
+| Property | Default | Description |
+|----------|---------|-------------|
+| `CallerName` | `"Caller"` | Name of the calling service in diagrams |
+| `FixedNameForReceivingService` | `null` | When set, all downstream services use this name |
+| `PortsToServiceNames` | `{}` | Maps ports to human-readable downstream service names |
+| `ClientNamesToServiceNames` | `{}` | Maps named HTTP client names to service names |
+
+---
+
+## Faking Downstream Dependencies (Correctly)
+
+When your SUT calls downstream HTTP services, those calls must flow through `TestTrackingMessageHandler` to produce proper HTTP-style diagram arrows (with method, status code, headers, body). **Do not** mock service client interfaces and use `MessageTracker` to manually log HTTP interactions — this produces event-style (blue) arrows that are misleading.
+
+Recommended approaches:
+- **In-memory fake APIs** — `WebApplicationFactory` instances that serve canned responses (see [[Example Project]])
+- **[JustEat HttpClient Interception](https://github.com/justeattakeaway/httpclient-interception)** — handler-level interception, chain with `TestTrackingMessageHandler`
+- **[WireMock.Net](https://github.com/WireMock-Net/WireMock.Net)** — real HTTP server on a random port, map in `PortsToServiceNames`
+
+See [[Tracking Dependencies#faking-dependencies-getting-proper-http-tracking]] for detailed examples of each approach.

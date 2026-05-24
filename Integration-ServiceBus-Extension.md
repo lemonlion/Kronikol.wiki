@@ -171,7 +171,7 @@ Because `ServiceBusSender` and `ServiceBusReceiver` are sealed classes in the Az
 
 ```
 ServiceBusClient (real)
-  └── TrackingServiceBusClient (wrapper)
+  └── TrackingServiceBusClient (subclass, extends ServiceBusClient)
        ├── CreateSender() → TrackingServiceBusSender (wraps ServiceBusSender)
        └── CreateReceiver() → TrackingServiceBusReceiver (wraps ServiceBusReceiver)
 ```
