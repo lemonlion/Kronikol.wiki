@@ -273,12 +273,12 @@ Wraps a single-item Change Stream handler:
 
 ```csharp
 ChangeStreamCorrelation.Wrap<MyDocument>(
-    async item =>
+    async (item, ct) =>
     {
         await ProcessChange(item);
     },
     serviceName: "MongoDB",
-    idSelector: doc => doc.Id)  // optional — defaults to "id"/"Id" property
+    idSelector: doc => doc.Id)
 ```
 
 ### `ChangeStreamCorrelation.WrapBatch<T>()`
@@ -287,7 +287,7 @@ Wraps a batch handler:
 
 ```csharp
 ChangeStreamCorrelation.WrapBatch<MyDocument>(
-    async items =>
+    async (items, ct) =>
     {
         foreach (var item in items)
             await ProcessChange(item);

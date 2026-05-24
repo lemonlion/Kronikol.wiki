@@ -164,7 +164,7 @@ public abstract class BaseFixture : DiagrammedComponentTest
             });
     }
 
-    public override void Dispose()
+    public new void Dispose()
     {
         Client?.Dispose();
         base.Dispose();

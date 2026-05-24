@@ -144,7 +144,6 @@ When enabled, two files are generated in the `Reports/` directory:
 
 | File | Description |
 |------|-------------|
-| `ComponentDiagram.puml` | Raw PlantUML C4 source. This is a plain text file that can be version-controlled and diffed to detect architectural changes between commits. |
 | `ComponentDiagram.html` | A standalone HTML page containing the PlantUML source in a collapsible `<details>` element. Can be opened directly in a browser. |
 
 The filenames can be customised via `ComponentDiagramOptions.FileName`.
@@ -675,7 +674,7 @@ public record ComponentDiagramOptions
     public bool ShowSystemFlameChart { get; set; } = true;
     public int LowCoverageThreshold { get; set; } = 3;
     public int MaxFlameChartTests { get; set; } = 50;
-    public ArrowColorMode ArrowColorMode { get; set; } = ArrowColorMode.ByStatus;
+    public ArrowColorMode ArrowColorMode { get; set; } = ArrowColorMode.DependencyType;
     public Dictionary<string, string>? DependencyColors { get; set; }
 }
 ```

@@ -74,6 +74,11 @@ services.TrackMessagesForDiagrams(new MessageTrackerOptions
 | `CurrentStepTypeFetcher` | `null` | Optional BDD step type fetcher for framework integration. |
 | `SerializerOptions` | `null` | `JsonSerializerOptions` for serialising payloads. Uses default options when `null`. |
 | `UseHttpContextCorrelation` | `false` | When `true`, reads test info from `IHttpContextAccessor` request headers first (same dual-layer correlation as the legacy constructor), falling back to `CurrentTestInfoFetcher` when `HttpContext` is null. See [Migrating from Legacy Registration](#migrating-from-legacy-registration) below. |
+| `DependencyCategory` | `"MessageQueue"` | Dependency category for participant shape/colour in diagrams |
+| `SetupVerbosity` | `null` | Verbosity override for the Setup phase (`MessageTrackerVerbosity?`). See [[Phase-Aware Tracking]] |
+| `ActionVerbosity` | `null` | Verbosity override for the Action phase (`MessageTrackerVerbosity?`). See [[Phase-Aware Tracking]] |
+| `TrackDuringSetup` | `true` | When `false`, tracking is suppressed during Setup |
+| `TrackDuringAction` | `true` | When `false`, tracking is suppressed during Action |
 
 ### Migrating from Legacy Registration
 

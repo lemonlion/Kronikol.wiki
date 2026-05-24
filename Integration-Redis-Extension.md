@@ -213,7 +213,7 @@ The following `IDatabase` method families are tracked (produce diagram entries):
 - **String**: `StringGet`, `StringSet`, `StringIncrement`, `StringDecrement`, `StringGetDelete`, `StringGetSet`, `StringAppend`, `StringGetRange`, `StringGetWithExpiry`, `StringGetSetExpiry`, `StringGetLease`, `StringSetAndGet`, `StringSetRange`, `StringDelete`
 - **Key**: `KeyDelete`, `KeyExists`, `KeyExpire`, `KeyPersist`
 - **Hash**: `HashGet`, `HashGetAll`, `HashGetLease`, `HashSet`, `HashDelete`
-- **Increment / Decrement / KeyExists**: `HashIncrement` (classified as `Increment`), `HashDecrement` (classified as `Decrement`), `HashExists` (classified as `KeyExists`) — these `IDatabase.Hash*` methods are mapped to their underlying Redis commands (`INCR`, `DECR`, `EXISTS`) and appear in diagrams under those operation names, not as Hash operations
+- **Increment / Decrement / KeyExists**: `HashIncrement` (classified as `Increment`), `HashDecrement` (classified as `Decrement`), `HashExists` (classified as `KeyExists`) — these `IDatabase.Hash*` methods are mapped to internal classification codes (`INCR`, `DECR`, `EXISTS`) and appear in diagrams under those operation names, not as Hash operations
 - **List**: `ListLeftPush`, `ListRightPush`, `ListLeftPop`, `ListRightPop`, `ListRange`, `ListRightPopLeftPush`, `ListMove`
 - **Set**: `SetAdd`, `SetMembers`, `SetRemove`, `SetPop`, `SetContains`
 - **Pub/Sub**: `Publish`
