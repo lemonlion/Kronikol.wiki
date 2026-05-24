@@ -130,6 +130,7 @@ builder.ConfigureTestServices(services =>
 | `Verbosity` | `AtlasDataApiTrackingVerbosity` | `Detailed` | Controls detail level (`Raw`, `Detailed`, `Summarised`) |
 | `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Returns current test name and ID |
 | `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Returns current BDD step type |
+| `HttpContextAccessor` | `IHttpContextAccessor?` | `null` | Optional — enables dual-resolution of test identity from HTTP headers |
 | `ExcludedHeaders` | `HashSet<string>` | `Authorization`, `User-Agent`, `api-key`, `apiKey` | Headers to exclude from diagram notes |
 | `ExcludedOperations` | `HashSet<AtlasDataApiOperation>` | `[]` | Operations to suppress from tracking |
 | `SetupVerbosity` | `AtlasDataApiTrackingVerbosity?` | `null` | Verbosity override for Setup phase |

@@ -178,8 +178,7 @@ var handler = new BigQueryTrackingMessageHandler(trackingOptions, new HttpClient
 | `Verbosity` | `BigQueryTrackingVerbosity` | `Detailed` | Controls how much detail appears in the diagram (`Raw`, `Detailed`, `Summarised`) |
 | `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Returns the current test's name and ID. **Required** — if `null`, requests are forwarded but not logged |
 | `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Optional — returns the current BDD step type (Given/When/Then) |
-
-> **v2.23.0+ Dual-Resolution:** `BigQueryTrackingMessageHandler` accepts an optional `IHttpContextAccessor? httpContextAccessor` constructor parameter for resolving test identity from HTTP request headers when running inside the SUT's request pipeline. See [[HTTP Tracking Setup#Dual-Resolution Test Identity (v2.23.0+)]] for details.
+| `HttpContextAccessor` | `IHttpContextAccessor?` | `null` | Optional — enables dual-resolution of test identity from HTTP headers |
 
 > **v2.23.0+ Dual-Resolution:** `BigQueryTrackingMessageHandler` accepts an optional `IHttpContextAccessor? httpContextAccessor` constructor parameter for resolving test identity from HTTP request headers when running inside the SUT's request pipeline. See [[HTTP Tracking Setup#Dual-Resolution Test Identity (v2.23.0+)]] for details.
 | `ExcludedHeaders` | `HashSet<string>` | See below | Headers to exclude from diagrams in Raw/Detailed mode |
@@ -226,7 +225,8 @@ var tracker = new BigQueryTracker(new BigQueryTrackingMessageHandlerOptions
 });
 
 // Classify and log
-var op = BigQueryOperationClassifier.Classify(HttpMethod.Post, "/bigquery/v2/projects/my-project/queries");
+var request = new HttpRequestMessage(HttpMethod.Post, "/bigquery/v2/projects/my-project/queries");
+var op = BigQueryOperationClassifier.Classify(request);
 var (reqId, traceId) = tracker.LogRequest(op, "SELECT * FROM dataset.table");
 
 // ... execute BigQuery operation ...

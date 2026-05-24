@@ -212,7 +212,7 @@ For tracking when a function or handler **consumes** a message, use `TrackConsum
 ```csharp
 messageTracker.TrackConsumeEvent(
     protocol: "Consume (Service Bus)",
-    sourceName: "Service Bus",
+    consumerName: "Service Bus",
     sourceUri: new Uri($"servicebus://service-bus/{queueOrTopic}"),
     payload: message);
 ```

@@ -107,7 +107,7 @@ public class ConfiguredLightBddScopeAttribute : LightBddScopeAttribute
 - The scope class **extends `LightBddScopeAttribute`** (which uses TUnit's `[Before(Assembly)]`/`[After(Assembly)]` hooks internally).
 - `CreateStandardReportsWithDiagrams` hooks into LightBDD's native report pipeline, so reports are generated automatically when the test run ends.
 
-> **Note:** The xUnit v3 package offers a `LightBddConfiguration.CreateStandardReportsWithDiagrams()` overload that also registers automatic raw argument capture for rich sub-table rendering of complex objects. This feature is not yet available in the TUnit package — use `[assembly: CaptureLightBddArguments]` or call `CapturedScenarioArguments.Capture()` manually if you need rich rendering.
+> **Note:** The `LightBddConfiguration.CreateStandardReportsWithDiagrams()` overload (called directly on `LightBddConfiguration` rather than on `ReportWritersConfiguration()`) also registers a `TUnitArgumentCaptureDecorator` that automatically captures raw test method arguments for rich sub-table rendering of complex objects. To use it, call `configuration.CreateStandardReportsWithDiagrams(options)` instead of `configuration.ReportWritersConfiguration().CreateStandardReportsWithDiagrams(options)`.
 
 ---
 
@@ -315,12 +315,12 @@ Passed to `CreateStandardReportsWithDiagrams`:
 
 | Property | Default | Description |
 |----------|---------|-------------|
-| `SpecificationsTitle` | `"Specifications"` | Title shown at the top of reports |
-| `PlantUmlServerBaseUrl` | `"https://www.plantuml.com/plantuml"` | PlantUML server URL |
+| `SpecificationsTitle` | `"Service Specifications"` | Title shown at the top of reports |
+| `PlantUmlServerBaseUrl` | `"https://plantuml.com/plantuml"` | PlantUML server URL |
 | `HtmlSpecificationsFileName` | `"Specifications"` | Output filename for specs HTML |
 | `HtmlTestRunReportFileName` | `"TestRunReport"` | Output filename for test run HTML |
 | `YamlSpecificationsFileName` | `"Specifications"` | Output filename for YAML specs |
-| `HtmlSpecificationsCustomStyleSheet` | `null` | Custom CSS appended to specs HTML |
+| `HtmlSpecificationsCustomStyleSheet` | `Stylesheets.VioletThemeStyleSheet` | Custom CSS appended to specs HTML |
 | `ExcludedHeaders` | `[]` | HTTP headers to exclude from diagrams |
 | `SeparateSetup` | `false` | When `true`, HTTP calls made during GIVEN steps are wrapped in a visual "Setup" partition in the diagram |
 | `HighlightSetup` | `true` | When `true` (and `SeparateSetup` is enabled), the setup partition is rendered with a background colour |

@@ -221,6 +221,7 @@ Streaming calls are tracked at the initiation level (not per-message) to keep di
 | Server Streaming | `GrpcOperation.ServerStreamingCall` |
 | Client Streaming | `GrpcOperation.ClientStreamingCall` |
 | Duplex Streaming | `GrpcOperation.DuplexStreamingCall` |
+| Other | `GrpcOperation.Other` |
 
 ## Message Serialization
 

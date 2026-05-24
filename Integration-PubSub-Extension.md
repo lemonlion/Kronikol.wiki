@@ -166,6 +166,7 @@ new PubSubTrackingOptions
 | `Verbosity` | `PubSubTrackingVerbosity` | `Detailed` | Verbosity level (`Raw`, `Detailed`, `Summarised`) |
 | `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Required: provides test context for log correlation |
 | `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Optional — returns the current BDD step type (Given/When/Then) |
+| `HttpContextAccessor` | `IHttpContextAccessor?` | `null` | Optional — enables dual-resolution of test identity from HTTP headers |
 
 > **v2.23.0+ Dual-Resolution:** `PubSubTracker` accepts an optional `IHttpContextAccessor? httpContextAccessor` constructor parameter for resolving test identity from HTTP request headers when running inside the SUT's request pipeline. See [[HTTP Tracking Setup#Dual-Resolution Test Identity (v2.23.0+)]] for details. The `AddPubSubTestTracking()` DI helper (v2.23.11+) resolves this automatically.
 | `SetupVerbosity` | `PubSubTrackingVerbosity?` | `null` | Verbosity override for the Setup phase. See [[Phase-Aware Tracking]] |
@@ -173,6 +174,7 @@ new PubSubTrackingOptions
 | `TrackDuringSetup` | `bool` | `true` | When `false`, tracking is suppressed during Setup. See [[Phase-Aware Tracking]] |
 | `TrackDuringAction` | `bool` | `true` | When `false`, tracking is suppressed during Action. See [[Phase-Aware Tracking]] |
 | `PropagateTestIdentity` | `bool` | `true` | When `true`, publishers inject `kronikol-test-name` / `kronikol-test-id` into `PubsubMessage.Attributes` and subscribers extract them to establish `TestIdentityScope`. See [[Background Thread Correlation#Solution 1b: Automatic Message Header Propagation (v2.34.0+)]] |
+| `AutoCorrelateOnConsume` | `bool` | `true` | When `true`, consumed messages auto-populate `TestCorrelationStore` for parallel-safe background thread correlation |
 
 ## ITrackingComponent
 

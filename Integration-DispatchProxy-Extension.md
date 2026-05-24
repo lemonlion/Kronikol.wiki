@@ -42,7 +42,9 @@ services.ReplaceWithTracked<TService>(
     implementation,           // TService — the real/fake implementation
     serviceName,              // string — participant name in diagrams
     testInfoFetcher,          // Func<(string Name, string Id)>? — test context fetcher (optional)
-    logMode                   // TrackingLogMode — Immediate or Deferred (default: Immediate)
+    logMode,                  // TrackingLogMode — Immediate or Deferred (default: Immediate)
+    httpContextAccessor,      // IHttpContextAccessor? — for dual-resolution test identity (optional, default: null)
+    dependencyCategory        // string? — dependency category for participant shape/colour in diagrams (optional, default: null)
 );
 ```
 
@@ -77,6 +79,7 @@ services.ReplaceWithTracked<TService>(
 | `SerializerOptions` | `TrackingSerializerOptions?` | `null` | Controls how arguments/return values are serialised (max depth, indentation, type filtering) |
 | `LogMode` | `TrackingLogMode` | `Immediate` | `Immediate` logs via `RequestResponseLogger.LogPair()`. `Deferred` queues via `PendingRequestResponseLogs` for cross-thread scenarios. |
 | `CurrentTestInfoFetcher` | `Func<(string, string)>?` | `null` | Provides the current test name and ID. Required for `Immediate` mode. For `Deferred` mode, the `DeferredLogFlushHandler` supplies test info at flush time. |
+| `DependencyCategory` | `string?` | `null` | Dependency category string for participant shape/colour in diagrams |
 
 > **v2.23.0+ Dual-Resolution:** `TrackingProxyOptions` has an `HttpContextAccessor` property (`IHttpContextAccessor?`). When set, the proxy resolves test identity from HTTP request headers first, then falls back to `CurrentTestInfoFetcher`. The MediatR extension and the `ReplaceWithTrackingProxy` simplified overload (v2.26.3+) auto-resolve this from DI. See [[HTTP Tracking Setup#Dual-Resolution Test Identity (v2.23.0+)]] for details.
 

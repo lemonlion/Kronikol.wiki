@@ -320,12 +320,12 @@ TrackingDiagramOverride.StartAction();
 
 | Property | Default | Description |
 |----------|---------|-------------|
-| `SpecificationsTitle` | `"Specifications"` | Title shown at the top of reports |
-| `PlantUmlServerBaseUrl` | `"https://www.plantuml.com/plantuml"` | PlantUML server URL |
+| `SpecificationsTitle` | `"Service Specifications"` | Title shown at the top of reports |
+| `PlantUmlServerBaseUrl` | `"https://plantuml.com/plantuml"` | PlantUML server URL |
 | `HtmlSpecificationsFileName` | `"Specifications"` | Output filename for specs HTML |
 | `HtmlTestRunReportFileName` | `"TestRunReport"` | Output filename for test run HTML |
 | `YamlSpecificationsFileName` | `"Specifications"` | Output filename for YAML specs |
-| `HtmlSpecificationsCustomStyleSheet` | `null` | Custom CSS appended to specs HTML |
+| `HtmlSpecificationsCustomStyleSheet` | `Stylesheets.VioletThemeStyleSheet` | Custom CSS appended to specs HTML |
 | `ExcludedHeaders` | `[]` | HTTP headers to exclude from diagrams |
 | `SeparateSetup` | `false` | When `true`, HTTP calls made before `StartAction()` are wrapped in a visual "Setup" partition in the diagram |
 | `HighlightSetup` | `true` | When `true` (and `SeparateSetup` is enabled), the setup partition is rendered with a background colour |

@@ -123,20 +123,22 @@ services.AddMassTransit(cfg =>
 If you need more control:
 
 ```csharp
-var tracker = new MassTransitTracker(new MassTransitTrackingOptions
+var options = new MassTransitTrackingOptions
 {
     ServiceName = "RabbitMQ",
     CallerName = "My API",
     CurrentTestInfoFetcher = () => /* ... */
-});
+};
+
+var tracker = new MassTransitTracker(options);
 
 services.AddMassTransit(cfg =>
 {
     cfg.UsingRabbitMq((ctx, rabbit) =>
     {
-        rabbit.ConnectSendObserver(new TrackingSendObserver(tracker));
-        rabbit.ConnectPublishObserver(new TrackingPublishObserver(tracker));
-        rabbit.ConnectConsumeObserver(new TrackingConsumeObserver(tracker));
+        rabbit.ConnectSendObserver(new TrackingSendObserver(tracker, options));
+        rabbit.ConnectPublishObserver(new TrackingPublishObserver(tracker, options));
+        rabbit.ConnectConsumeObserver(new TrackingConsumeObserver(tracker, options));
 
         rabbit.ConfigureEndpoints(ctx);
     });

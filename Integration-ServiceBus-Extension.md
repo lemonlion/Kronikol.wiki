@@ -73,6 +73,8 @@ The classifier recognises these Service Bus operations:
 | `RenewSessionLock` | `RenewSessionLockAsync` |
 | `GetSessionState` | `GetSessionStateAsync` |
 | `SetSessionState` | `SetSessionStateAsync` |
+| `StartProcessing` | `StartProcessingAsync` |
+| `StopProcessing` | `StopProcessingAsync` |
 
 ---
 
@@ -159,6 +161,7 @@ This overload is preserved for backward compatibility and uses the same `Decorat
 | `TrackDuringSetup` | `bool` | `true` | When `false`, tracking is suppressed during Setup. See [[Phase-Aware Tracking]] |
 | `TrackDuringAction` | `bool` | `true` | When `false`, tracking is suppressed during Action. See [[Phase-Aware Tracking]] |
 | `PropagateTestIdentity` | `bool` | `true` | When `true`, senders inject `kronikol-test-name` / `kronikol-test-id` into `ApplicationProperties` and receivers extract them to establish `TestIdentityScope`. See [[Background Thread Correlation#Solution 1b: Automatic Message Header Propagation (v2.34.0+)]] |
+| `AutoCorrelateOnConsume` | `bool` | `true` | When `true`, received messages auto-populate `TestCorrelationStore` for parallel-safe background thread correlation |
 
 ---
 

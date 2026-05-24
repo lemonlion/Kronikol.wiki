@@ -142,6 +142,7 @@ The `SpecificationsDataFormat` controls the format of the machine-readable speci
 | `FixedNameForReceivingService` | `string?` | `null` | When set, overrides the receiving service name in all diagram arrows. Useful when the target service name is dynamic or when you want a consistent name. Also configurable on `TestTrackingMessageHandlerOptions`. See [[HTTP Tracking Setup]]. |
 | `SpecificationsShowStepNumbers` | `bool` | `true` | When `true`, shows hierarchical step numbers (e.g. `1.`, `2.`, `2.1.`, `2.1.1.`) in the Specifications HTML report. |
 | `TestRunReportShowStepNumbers` | `bool` | `false` | When `true`, shows hierarchical step numbers in the TestRunReport HTML report. |
+| `InlineBackgroundSteps` | `bool` | `false` | When `true`, background steps are inlined into each scenario rather than shown separately. |
 | `CustomCss` | `string?` | `null` | Extra CSS injected in a separate `<style>` block after the default stylesheet. Allows customising report appearance without replacing the entire stylesheet. |
 | `CustomFaviconBase64` | `string?` | `null` | Base64-encoded data URI for a custom favicon. Set to e.g. `"data:image/png;base64,ABC123..."` to override the browser tab icon. |
 | `CustomLogoHtml` | `string?` | `null` | Raw HTML injected inside a `<div class="custom-logo">` before the report title `<h1>`. Useful for adding a company logo, e.g. `"<img src='data:image/png;base64,...' alt='Logo'>"`. |

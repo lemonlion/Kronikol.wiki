@@ -150,6 +150,7 @@ new EventHubsTrackingOptions
 | `TrackDuringSetup` | `bool` | `true` | When `false`, tracking is suppressed during Setup. See [[Phase-Aware Tracking]] |
 | `TrackDuringAction` | `bool` | `true` | When `false`, tracking is suppressed during Action. See [[Phase-Aware Tracking]] |
 | `PropagateTestIdentity` | `bool` | `true` | When `true`, producers inject `kronikol-test-name` / `kronikol-test-id` into `EventData.Properties` and consumers extract them to establish `TestIdentityScope`. See [[Background Thread Correlation#Solution 1b: Automatic Message Header Propagation (v2.34.0+)]] |
+| `AutoCorrelateOnConsume` | `bool` | `true` | When `true`, consumed events auto-populate `TestCorrelationStore` for parallel-safe background thread correlation |
 
 ## ITrackingComponent
 

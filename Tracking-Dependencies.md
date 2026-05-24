@@ -893,7 +893,7 @@ builder.ConfigureTestServices(services =>
 ```
 
 This registers `TestTrackingContextMiddleware` via `IStartupFilter`, which:
-1. Reads `kronikol-test-name` and `kronikol-test-id` headers from the incoming request
+1. Reads `test-tracking-current-test-name` and `test-tracking-current-test-id` headers from the incoming request
 2. Calls `TestIdentityScope.Begin(name, id)` for the duration of the request
 3. The `AsyncLocal`-based scope propagates into any `Task.Run`, `ThreadPool.QueueUserWorkItem`, or other async dispatch within that request
 

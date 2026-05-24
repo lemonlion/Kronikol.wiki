@@ -586,7 +586,8 @@ public static ComponentRelationship[] ExtractRelationships(
 public static string GeneratePlantUml(
     ComponentRelationship[] relationships,
     ComponentDiagramOptions? options = null,
-    Dictionary<string, RelationshipStats>? stats = null);
+    Dictionary<string, RelationshipStats>? stats = null,
+    bool useC4 = true);
 ```
 
 ### `ComponentDiagramReportGenerator` (static class)
@@ -641,7 +642,6 @@ public record StatsChange(
 
 ```csharp
 public record ComponentDiagramResult(
-    string PumlFilePath,    // Absolute path to the generated .puml file
     string HtmlFilePath,    // Absolute path to the generated .html file
     string PlantUml);       // The raw PlantUML string
 ```
@@ -655,7 +655,8 @@ public record ComponentRelationship(
     string Protocol,            // "HTTP" or custom protocol name
     HashSet<string> Methods,    // Distinct method names
     int CallCount,              // Total calls across all tests
-    int TestCount);             // Distinct test count
+    int TestCount,              // Distinct test count
+    string? DependencyCategory = null);
 ```
 
 ### `ComponentDiagramOptions` (record)

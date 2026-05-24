@@ -284,6 +284,25 @@ Unlike the CosmosDB extension (which uses a `DelegatingHandler`) or the EF Core 
 |---|---|---|
 | `WithRedisTestTracking(options)` | `IDatabase` | Wraps the database with a tracking proxy |
 | `GetTrackedDatabase(options, db)` | `IConnectionMultiplexer` | Gets a database from the multiplexer and wraps it |
+| `AddRedisConnectionMultiplexerTracking(options)` | `IServiceCollection` | Decorates `IConnectionMultiplexer` registrations so all databases obtained from DI are automatically tracked |
+
+### RedisTrackingConnectionMultiplexer
+
+`RedisTrackingConnectionMultiplexer` is a `DispatchProxy` wrapping `IConnectionMultiplexer` so that `GetDatabase()` automatically returns `RedisTrackingDatabase` instances. This is useful when production code resolves `IConnectionMultiplexer` from DI and calls `GetDatabase()` itself, rather than resolving `IDatabase` directly.
+
+### `AddRedisConnectionMultiplexerTracking()` DI Extension
+
+The `AddRedisConnectionMultiplexerTracking()` extension method decorates existing `IConnectionMultiplexer` registrations with `RedisTrackingConnectionMultiplexer`, so every `IDatabase` obtained via `GetDatabase()` is automatically tracked — no production code changes required.
+
+```csharp
+services.AddRedisConnectionMultiplexerTracking(options =>
+{
+    options.ServiceName = "Redis";
+    options.CurrentTestInfoFetcher = CurrentTestInfo.Fetcher;
+});
+```
+
+This is an alternative to `AddRedisTestTracking()` (Option A) for codebases that resolve `IConnectionMultiplexer` rather than `IDatabase` from DI.
 
 ---
 

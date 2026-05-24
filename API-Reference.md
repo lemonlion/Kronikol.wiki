@@ -49,11 +49,11 @@
 | `ReportGenerator` | Generates HTML and YAML report files from features, scenarios, and diagrams. `CreateStandardReportsWithDiagrams()` is the main entry point; also exposes `GenerateHtmlReport()`, `GenerateSpecificationsData()`, `GenerateTestRunReportData()`, and `GenerateTestRunReportSchema()` for custom pipelines. |
 | `DataFormat` | Enum: `Json`, `Xml`, `Yaml`. Format for generated report data files (`Specifications.*`, `TestRunReport.*`). |
 | `CiMetadata` | Record: `Provider`, `BuildId`, `BuildNumber`, `Branch`, `CommitSha`, `PipelineName`, `PipelineUrl`, `RunUrl`. Embedded in reports when CI environment is detected. |
-| `Feature` | Record: `DisplayName`, `Endpoint?`, `Scenarios[]`. |
+| `Feature` | Record: `DisplayName`, `Description?`, `Endpoint?`, `Labels?[]`, `Scenarios[]`. |
 | `Scenario` | Record: `Id`, `DisplayName`, `IsHappyPath`, `Result`, `ErrorMessage?`, `ErrorStackTrace?`, `BackgroundSteps?`, `Rule?`. `BackgroundSteps` contains common prefix steps extracted by `BackgroundStepsDetector`. |
-| `ScenarioStep` | Record representing a test scenario step with `Keyword`, `Text`, `Status`, `Duration`, `TableText?`, `DocString?`, `DocStringMediaType?`, `Comments[]`, `Parameters[]`, `Attachments[]`. |
+| `ScenarioStep` | Record representing a test scenario step with `Keyword`, `Text`, `Status`, `Duration`, `BypassReason?`, `SubSteps[]`, `Parameters[]`, `Comments[]`, `Attachments[]`, `DocString?`, `DocStringMediaType?`, `TextSegments[]`. |
 | `BackgroundStepsDetector` | Static class; `DetectAndExtract(Scenario[])` groups scenarios by `Rule`, finds the longest common step prefix within each group, moves matched steps to `Scenario.BackgroundSteps`, and trims them from `Scenario.Steps`. No-op for single-scenario groups or groups with no common prefix. See [[Step Tracking#Background Steps]]. |
-| `StepParameter` | Record representing step parameters with `Name`, `Value`, `InlineValue?`, `TabularValue?`, `TreeValue?`. |
+| `StepParameter` | Record representing step parameters with `Name`, `Kind` (`StepParameterKind`), `InlineValue?`, `TabularValue?`, `TreeValue?`. |
 | `FileAttachment` | Record: `Name`, `RelativePath`. Represents a file attachment associated with a test step or scenario for inclusion in reports. Created via `Track.Attachment()` or framework-specific attachment APIs. See [[Step Tracking#File Attachments]]. |
 | `WholeTestFlowVisualization` | Enum: `None`, `FlameChart`, `ActivityDiagram`, `Both`. Controls whole-test-flow visualization in the HTML report. |
 | `InternalFlowHasDataBehavior` | Enum: `ShowLinkOnHover`, `ShowLink`. Controls how internal flow links appear on diagram arrows when span data exists. |

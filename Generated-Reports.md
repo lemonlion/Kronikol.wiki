@@ -12,7 +12,7 @@ After tests complete, the following files are written to the `Reports` folder in
 | `ComponentDiagram.html` | C4-style component diagram showing service relationships | Yes | No | When `GenerateComponentDiagram = true` |
 | `CiSummary.md` | CI-friendly markdown summary with failure details | Inline PlantUML | Partially | When `WriteCiSummary = true` |
 
-> **Data format:** The `.yml` extension is the default for `Specifications` and `TestRunReport` data files. Set `SpecificationsDataFormat` or `TestRunReportDataFormat` to `ReportDataFormat.Json` to produce `.json` files instead.
+> **Data format:** The `.yml` extension is the default for `Specifications` and `TestRunReport` data files. Set `SpecificationsDataFormat` or `TestRunReportDataFormat` to `DataFormat.Json` to produce `.json` files instead.
 
 > **File names:** All file names are configurable via `HtmlSpecificationsFileName`, `HtmlTestRunReportFileName`, and `YamlSpecificationsFileName` on `ReportConfigurationOptions`.
 
@@ -178,7 +178,7 @@ Both HTML reports include:
 - **Background steps** — When multiple scenarios in a feature (or Rule) share the same leading steps, those steps are automatically detected and rendered in a collapsible "Background" section above the scenario steps. This avoids repetition and mirrors the Gherkin `Background` keyword. See [[Step Tracking#Background Steps]].
 - **File attachments** — Steps can include `FileAttachment` entries (name + relative path) that are rendered as downloadable links in the report. Attachments can be added via `Track.Attachment()` (any framework), LightBDD's step attachment API, or ReqNRoll's `IReqnrollOutputHelper.AddAttachment()`. See [[Step Tracking#File Attachments]].
 - **Step comments** — Steps with a `Comments` property render comment text below the step. In LightBDD, comments are added via `StepExecution.Current.Comment()`. See [[Tags and Attributes#Step Comments]].
-- **Database toggle** — When any diagram in the report contains a `database` participant (from CosmosDB, EF Core, MongoDB, DynamoDB, Redis, or any extension that renders as a database shape), a **"Databases Shown" / "Databases Hidden"** toggle button appears in the toolbar. Clicking it hides all database participants and their associated arrows, simplifying the diagram to show only service-to-service communication. The toggle works at both report level and scenario level. See [[Tracking Custom Dependencies]] for how participants are assigned the `database` shape.
+- **Database toggle** — When any diagram in the report contains a `database` or `collections` participant (from CosmosDB, EF Core, MongoDB, DynamoDB, Spanner, BigQuery, Redis, distributed caches, or any extension that renders as a database/collections shape), a **"Databases Shown" / "Databases Hidden"** toggle button appears in the toolbar. Clicking it hides all database and cache participants and their associated arrows, simplifying the diagram to show only service-to-service communication. The toggle works at both report level and scenario level. See [[Tracking Custom Dependencies]] for how participants are assigned the `database` or `collections` shape.
 
 ### Execution Result Statuses
 

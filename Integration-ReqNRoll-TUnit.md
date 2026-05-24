@@ -321,12 +321,12 @@ Pass these when calling `ReqNRollReportGenerator.CreateStandardReportsWithDiagra
 
 | Property | Default | Description |
 |----------|---------|-------------|
-| `SpecificationsTitle` | `"Specifications"` | Title shown at the top of reports |
-| `PlantUmlServerBaseUrl` | `"https://www.plantuml.com/plantuml"` | PlantUML server URL for diagram rendering |
+| `SpecificationsTitle` | `"Service Specifications"` | Title shown at the top of reports |
+| `PlantUmlServerBaseUrl` | `"https://plantuml.com/plantuml"` | PlantUML server URL for diagram rendering |
 | `HtmlSpecificationsFileName` | `"Specifications"` | Output filename for the specifications HTML |
 | `HtmlTestRunReportFileName` | `"TestRunReport"` | Output filename for the test run HTML |
 | `YamlSpecificationsFileName` | `"Specifications"` | Output filename for the YAML specs |
-| `HtmlSpecificationsCustomStyleSheet` | `null` | Custom CSS to append to the specifications HTML |
+| `HtmlSpecificationsCustomStyleSheet` | `Stylesheets.VioletThemeStyleSheet` | Custom CSS to append to the specifications HTML |
 | `ExcludedHeaders` | `[]` | HTTP headers to exclude from diagrams |
 | `RequestResponsePostProcessor` | `null` | Post-processing function for request/response content in diagrams |
 | `SeparateSetup` | `false` | When `true`, HTTP calls made during GIVEN steps are wrapped in a visual "Setup" partition in the diagram |
@@ -437,7 +437,7 @@ Scenario: Create cake from recipe
   Then it should match the recipe
 ```
 
-The DocString content type (e.g. `json`) is captured as the `DocStringMediaType`.
+The `DocStringMediaType` field exists on the `ScenarioStep` record but is **not currently populated automatically** by the ReqNRoll adapter. It will always be `null`.
 
 ---
 

@@ -318,12 +318,12 @@ Pass these when calling `ReqNRollReportGenerator.CreateStandardReportsWithDiagra
 
 | Property | Default | Description |
 |----------|---------|-------------|
-| `SpecificationsTitle` | `"Specifications"` | Title shown at the top of reports |
-| `PlantUmlServerBaseUrl` | `"https://www.plantuml.com/plantuml"` | PlantUML server URL for diagram rendering |
+| `SpecificationsTitle` | `"Service Specifications"` | Title shown at the top of reports |
+| `PlantUmlServerBaseUrl` | `"https://plantuml.com/plantuml"` | PlantUML server URL for diagram rendering |
 | `HtmlSpecificationsFileName` | `"Specifications"` | Output filename for the specifications HTML |
 | `HtmlTestRunReportFileName` | `"TestRunReport"` | Output filename for the test run HTML |
 | `YamlSpecificationsFileName` | `"Specifications"` | Output filename for the YAML specs |
-| `HtmlSpecificationsCustomStyleSheet` | `null` | Custom CSS to append to the specifications HTML |
+| `HtmlSpecificationsCustomStyleSheet` | `Stylesheets.VioletThemeStyleSheet` | Custom CSS to append to the specifications HTML |
 | `ExcludedHeaders` | `[]` | HTTP headers to exclude from diagrams |
 | `RequestResponsePostProcessor` | `null` | Post-processing function for request/response content in diagrams |
 | `SeparateSetup` | `false` | When `true`, HTTP calls made during GIVEN steps are wrapped in a visual "Setup" partition in the diagram |
@@ -345,14 +345,11 @@ Pass these when calling `TrackDependenciesForDiagrams` and `CreateTestTrackingCl
 
 ## <a name="reqnroll-report-enhancement"></a>ReqNRoll Report Enhancement
 
-The standard custom reports (HTML specifications, HTML test run report, YAML specs) are always generated in the Reports directory regardless of this setting. When ReqNRoll's built-in HTML formatter is additionally enabled (via the `formatters.html` section in `reqnroll.json`), the library also enhances the generated native ReqNRoll report with sequence diagram images. Each scenario in that report receives:
+> **Note:** The CUCUMBER_MESSAGES-based report enhancement mechanism (`ReqNRollReportEnhancer`) described in earlier versions of this documentation has been removed from the codebase. The `ReqNRollReportEnhancer` class still exists in the API surface for backward compatibility, but the CUCUMBER_MESSAGES injection logic is no longer present.
 
-- A **Sequence Diagram** image attachment (rendered by the PlantUML server)
-- A **PlantUML Code** text attachment with the raw diagram source
+The standard custom reports (HTML specifications, HTML test run report, YAML specs) are always generated in the Reports directory. When ReqNRoll's built-in HTML formatter is additionally enabled (via the `formatters.html` section in `reqnroll.json`), it will produce its own native report, but diagram injection into that native report is not currently functional.
 
-This works by injecting Cucumber Message `attachment` records into the report's embedded `window.CUCUMBER_MESSAGES` JSON array after the formatter has written the file. Each attachment is linked to the last scenario step (the final Given/When/Then step) so that Cucumber React's rendering pipeline can find and display them. The `ReqNRollReportEnhancer` is registered automatically when you call `ReqNRollReportGenerator.CreateStandardReportsWithDiagrams()` — no additional setup is needed beyond enabling the formatter.
-
-### How to enable
+### How to enable the native ReqNRoll report (without diagram enhancement)
 
 Add the `formatters` section to your `reqnroll.json`:
 
@@ -364,9 +361,7 @@ Add the `formatters` section to your `reqnroll.json`:
 }
 ```
 
-After tests complete, the enhanced report will be at `bin/Debug/net10.0/reqnroll_report.html`.
-
-> **Note:** The enhancement runs via `AppDomain.ProcessExit` to ensure the ReqNRoll formatter has finished writing the HTML file before post-processing it.
+After tests complete, the native ReqNRoll report will be at `bin/Debug/net10.0/reqnroll_report.html`, but it will not contain sequence diagram attachments. Use the Kronikol-generated reports in the `Reports/` directory for diagrams.
 
 ---
 
@@ -461,7 +456,7 @@ Scenario: Create cake from recipe
   Then it should match the recipe
 ```
 
-The DocString content type (e.g. `json`) is captured as the `DocStringMediaType`.
+The `DocStringMediaType` field exists on the `ScenarioStep` record but is **not currently populated automatically** by the ReqNRoll adapter. It will always be `null`.
 
 ---
 

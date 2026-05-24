@@ -452,8 +452,11 @@ StepCollector.Options = new StepTrackingOptions
     WhenTriggersAction = true,                   // Given/But → Setup phase, When/Then → Action phase
     ShowStepDelimiters = true,                   // Inject step delimiter bars into sequence diagrams
     IncludeTrackedAssertionsInStepList = true,   // Track.That() assertions appear as sub-steps (v2.33.56)
-    InlineBackgroundSteps = false                // Show background steps inline instead of extracted (v2.33.71)
 };
+
+// InlineBackgroundSteps is a ReportConfigurationOptions property, not StepTrackingOptions.
+// Set it on the options passed to CreateStandardReportsWithDiagrams():
+// new ReportConfigurationOptions { InlineBackgroundSteps = false }
 ```
 
 | Option | Default | Description |
@@ -463,7 +466,7 @@ StepCollector.Options = new StepTrackingOptions
 | `WhenTriggersAction` | `true` | Step keywords trigger phase transitions (Given/But → Setup, When/Then → Action) |
 | `ShowStepDelimiters` | `true` | Inject step delimiter hnote bars into sequence diagrams at each top-level step |
 | `IncludeTrackedAssertionsInStepList` | `true` | When `false`, `Track.That()` assertions still appear in diagrams but are not added as sub-steps in the step list |
-| `InlineBackgroundSteps` | `false` | When `true`, background steps are shown inline within each scenario instead of being extracted into a separate Background section |
+| `InlineBackgroundSteps` | `false` | When `true`, background steps are shown inline within each scenario instead of being extracted into a separate Background section. **Note:** This property belongs to `ReportConfigurationOptions`, not `StepTrackingOptions` — set it on the options passed to `CreateStandardReportsWithDiagrams()`. |
 
 ### Disabling Step Tracking
 

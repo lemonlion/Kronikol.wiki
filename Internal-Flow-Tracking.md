@@ -128,6 +128,8 @@ The `AutoInstrumentation` filter recognises these `ActivitySource` names:
 - `OpenTelemetry.Instrumentation.AspNetCore`
 - `OpenTelemetry.Instrumentation.SqlClient`
 - `OpenTelemetry.Instrumentation.EntityFrameworkCore`
+- `Kronikol.Grpc`
+- `Grpc.Net.Client`
 
 ### Manual Source Filtering
 
@@ -156,7 +158,7 @@ new ReportConfigurationOptions
 | `InternalFlowActivitySources` | `string[]?` | `null` | Activity source names to include when `InternalFlowSpanGranularity` is `Manual`. Ignored for other granularity settings. |
 | `InternalFlowNoDataBehavior` | `InternalFlowNoDataBehavior` | `HideLink` | What happens when an arrow has no captured spans. `HideLink` (default) removes the clickable link. `ShowMessage` shows "No internal activity captured". `VisualDistinction` visually marks the arrow differently. |
 | `InternalFlowHasDataBehavior` | `InternalFlowHasDataBehavior` | `ShowLinkOnHover` | What happens when an arrow has captured spans. `ShowLinkOnHover` (default) shows the clickable link only on hover. `ShowLink` always shows the link. |
-| `InternalFlowShowFlameChart` | `bool` | `false` | When `true`, adds a flame chart visualisation alongside the main content. |
+| `InternalFlowShowFlameChart` | `bool` | `true` | When `true`, adds a flame chart visualisation alongside the main content. |
 | `InternalFlowFlameChartPosition` | `InternalFlowFlameChartPosition` | `BehindWithToggle` | Where the flame chart appears. `Underneath` places it below the main content. `BehindWithToggle` shows a toggle button to switch between the main view and the flame chart. |
 | `InternalFlowContentStrategy` | `InternalFlowContentStrategy` | `Embedded` | How segment data is stored. `Embedded` includes all data inline in the HTML. `SeparateFragments` writes each segment to a separate file in `InternalFlowFragmentsFolderName`. |
 | `InternalFlowFragmentsFolderName` | `string` | `"spans"` | Folder name for separate fragment files when `InternalFlowContentStrategy` is `SeparateFragments`. Relative to the reports folder. |

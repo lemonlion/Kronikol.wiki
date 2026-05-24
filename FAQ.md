@@ -44,6 +44,7 @@ See [Filtering and Redacting Diagram Content — My Diagrams Are Too Wide](Filte
 
 Yes — two options:
 1. **Browser-side rendering** (default): Uses a self-hosted PlantUML JS library (TeaVM-compiled) that runs entirely in the browser. No server needed. See [[PlantUML Browser Rendering]].
+2. **IKVM local rendering**: Runs PlantUML in-process via IKVM (Java-to-.NET bridge). No network calls. See [[Integration PlantUML IKVM]].
 
 ---
 
@@ -62,7 +63,6 @@ This usually means a decoupled processing pattern — the consumer thread has `A
 **What's the difference between GlobalFallback and TestCorrelationStore?**
 
 `GlobalFallback` is a single process-wide static — only safe for serial execution. `TestCorrelationStore` is a concurrent dictionary keyed by work-item, so each test's operations are attributed correctly even under parallel execution. Use `TestCorrelationStore` for new code; `GlobalFallback` for legacy serial-only fixtures. See [[Parallel-Safe Background Correlation#comparison-table]].
-2. **IKVM local rendering**: Runs PlantUML in-process via IKVM (Java-to-.NET bridge). No network calls. See [[Integration PlantUML IKVM]].
 
 ---
 

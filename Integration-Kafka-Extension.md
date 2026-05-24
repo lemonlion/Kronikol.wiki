@@ -24,7 +24,7 @@ dotnet add package Kronikol.Extensions.Kafka
 
 | Level | Method shown | URI shown | Message content |
 |---|---|---|---|
-| **Raw** | `Produce → orders-topic partition[2]@42` | `kafka:///orders-topic/2@42` | Key + Value |
+| **Raw** | `ProduceAsync orders-topic[2]@42` | `kafka:///orders-topic/2@42` | Key + Value |
 | **Detailed** | `Produce → orders-topic` | `kafka:///orders-topic` | Key + Value |
 | **Summarised** | `Produce` | `kafka:///` | None |
 
@@ -34,9 +34,9 @@ The default is **Detailed**.
 
 | Operation | Raw | Detailed | Summarised |
 |---|---|---|---|
-| Produce (async) | `Produce → orders-topic partition[2]@42` | `Produce → orders-topic` | `Produce` |
-| Produce (sync) | `Produce → orders-topic partition[0]@10` | `Produce → orders-topic` | `Produce` |
-| Consume | `Consume ← orders-topic partition[0]@42` | `Consume ← orders-topic` | `Consume` |
+| Produce (async) | `ProduceAsync orders-topic[2]@42` | `Produce → orders-topic` | `Produce` |
+| Produce (sync) | `Produce orders-topic[0]@10` | `Produce → orders-topic` | `Produce` |
+| Consume | `Consume orders-topic[0]@42` | `Consume ← orders-topic` | `Consume` |
 | Subscribe | `Subscribe orders-topic` | `Subscribe orders-topic` | `Subscribe` |
 | Unsubscribe | `Unsubscribe` | `Unsubscribe` | `Unsubscribe` |
 | Commit | `Commit` | `Commit` | `Commit` |
@@ -209,6 +209,8 @@ services.AddSingleton<IProducer<string, string>>(sp =>
 | `TrackDuringSetup` | `bool` | `true` | When `false`, tracking is suppressed during Setup. See [[Phase-Aware Tracking]] |
 | `TrackDuringAction` | `bool` | `true` | When `false`, tracking is suppressed during Action. See [[Phase-Aware Tracking]] |
 | `PropagateTestIdentity` | `bool` | `true` | When `true`, producers inject `kronikol-test-name` / `kronikol-test-id` headers and consumers extract them to establish `TestIdentityScope`. See [[Background Thread Correlation#Solution 1b: Automatic Message Header Propagation (v2.34.0+)]] |
+| `AutoCorrelateOnConsume` | `bool` | `true` | When `true`, consumed messages auto-populate `TestCorrelationStore` for parallel-safe background thread correlation |
+| `ConsumeKeyExtractor` | `Func<string, string, string>?` | `null` | Optional custom key extractor for consume correlation |
 
 ### Selective Tracking
 
