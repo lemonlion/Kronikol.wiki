@@ -116,6 +116,7 @@
 * [[Diagnostics and Debugging]]
 * [[CI Summary Integration]]
 * [[CI Artifact Upload]]
+* [[Merging Parallel Reports]]
 
 **Reference**
 * [[Example Project]]
