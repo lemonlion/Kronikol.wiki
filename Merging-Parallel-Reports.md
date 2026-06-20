@@ -1,4 +1,4 @@
-# Merging Parallel Reports
+## Overview
 
 When a test suite is large, it is often faster to split it across several CI runners that each execute a subset of the tests in parallel. Kronikol can then combine each runner's output into a **single combined `TestRunReport.html`** — with the same information as if every test had run together in one process (including one merged Component Diagram across all runners' traffic, internal-flow popups, and flame charts).
 
@@ -78,14 +78,14 @@ jobs:
         shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
       # Run this shard's subset of the tests (split however you like).
       - run: dotnet test --filter "Shard=${{ matrix.shard }}"
         env:
           # Ensure your ReportConfigurationOptions sets GenerateMergeableData = true.
           KRONIKOL_SHARD: ${{ matrix.shard }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: report-shard-${{ matrix.shard }}
           path: '**/Reports/TestRunReport.json'
@@ -94,13 +94,13 @@ jobs:
     needs: test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v5
       - run: dotnet tool install --global Kronikol.Tool
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v5
         with:
           path: ./artifacts          # all report-shard-* artifacts land here
       - run: kronikol merge ./artifacts -o TestRunReport.html -t "Combined Test Run"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: combined-report
           path: TestRunReport.html
