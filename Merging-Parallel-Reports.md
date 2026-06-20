@@ -131,8 +131,9 @@ MergeableReportRenderer.Render(merged, "TestRunReport.html");
 
 ## Limitations
 
-- Inline step-parameter highlighting and step doc-strings are not yet carried through the mergeable data format. Step text, status, durations, substeps and attachments are preserved.
 - `GenerateMergeableData` only applies to the JSON data format.
+
+> Step rendering is full-fidelity: inline parameter highlighting, tabular/tree/inline parameters, doc-strings, comments, bypass reasons, substeps and attachments are all carried through the merge.
 
 ---
 
