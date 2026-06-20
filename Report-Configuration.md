@@ -64,6 +64,7 @@ new ReportConfigurationOptions
     GenerateTestRunReport = true,         // Set to false to skip HTML test run report
     GenerateSpecificationsData = true,    // Set to false to skip YAML/JSON/XML specifications data
     GenerateTestRunReportData = true,     // Set to false to skip test run report data file
+    GenerateMergeableData = false,        // Set to true to emit a mergeable report (see Merging Parallel Reports)
     GenerateTestRunReportSchema = true,   // Set to false to skip schema file
     SetupHighlightColor = "#F6F6F6",     // Background colour for setup partition
     ExpectedTestCount = null              // Guard against partial test runs overwriting specs
@@ -155,6 +156,7 @@ The `SpecificationsDataFormat` controls the format of the machine-readable speci
 | `GenerateTestRunReport` | `bool` | `true` | When `false`, skips generating the HTML test run report. |
 | `GenerateSpecificationsData` | `bool` | `true` | When `false`, skips generating the specifications data file (YAML/JSON/XML). |
 | `GenerateTestRunReportData` | `bool` | `true` | When `false`, skips generating the test run report data file. |
+| `GenerateMergeableData` | `bool` | `false` | When `true` (and the data format is JSON), enriches `TestRunReport.json` with everything needed to reconstruct a full HTML report later — component relationships, internal-flow data, whole-test-flow fragments and CI metadata — so several files can be combined with `kronikol merge`. See [Merging Parallel Reports](Merging-Parallel-Reports). The file is larger than the standard report. |
 | `GenerateTestRunReportSchema` | `bool` | `true` | When `false`, skips generating the test run report schema file (`.schema.json` or `.schema.xsd`). |
 | `SetupHighlightColor` | `string` | `"#F6F6F6"` | Background colour for the setup partition when `SeparateSetup` and `HighlightSetup` are both `true`. |
 | `ExpectedTestCount` | `Func<int>?` | `null` | When set, report generation is skipped if the actual test count is less than the expected count. Guards against partial test runs overwriting complete specifications. |
