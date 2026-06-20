@@ -131,9 +131,9 @@ MergeableReportRenderer.Render(merged, "TestRunReport.html");
 
 ## Limitations
 
-- `GenerateMergeableData` only applies to the JSON data format.
+- The merge always produces a combined **`TestRunReport.html`** — the same rich, interactive report a single combined run would generate. The only constraint is on the *input*: each runner's enriched intermediate data must be in the JSON format (`TestRunReportDataFormat = DataFormat.Json`, the default). `GenerateMergeableData` is ignored for the XML and YAML data formats, since those aren't read back by `kronikol merge`.
 
-> Step rendering is full-fidelity: inline parameter highlighting, tabular/tree/inline parameters, doc-strings, comments, bypass reasons, substeps and attachments are all carried through the merge.
+> Step rendering in the combined HTML is full-fidelity: inline parameter highlighting, tabular/tree/inline parameters, doc-strings, comments, bypass reasons, substeps and attachments are all carried through the merge.
 
 ---
 
