@@ -39,6 +39,7 @@
 * [[Integration BigQuery Extension]]
 * [[Integration Bigtable Extension]]
 * [[Integration BlobStorage Extension]]
+* [[Integration ClickHouse Extension]]
 * [[Integration CloudStorage Extension]]
 * [[Integration CosmosDB Extension]]
 * [[Integration Dapper Extension]]
