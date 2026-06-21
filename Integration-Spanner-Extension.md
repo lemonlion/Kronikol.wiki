@@ -220,7 +220,7 @@ services.AddSingleton<ISpannerConnectionFactory>(sp =>
 ```
 
 The `IHttpContextAccessor` overload (v2.27.3+) resolves test identity in this order:
-1. `IHttpContextAccessor` → reads `X-Test-Name` / `X-Test-Id` headers set by `TestTrackingMessageHandler`
+1. `IHttpContextAccessor` → reads `test-tracking-current-test-name` / `test-tracking-current-test-id` headers set by `TestTrackingMessageHandler`
 2. Falls back to `CurrentTestInfoFetcher` (AsyncLocal) — works when called from the test thread directly
 
 ##### With Spanner.InMemoryEmulator
