@@ -340,6 +340,8 @@ Wrapping assertions in lambdas with `Track.That()` can introduce **nullable anal
 
 4. **Conditional styling**: A `<<assertionNote>>` PlantUML style (smaller font, rounded corners) is only emitted when assertion notes are present in the diagram.
 
+5. **From external captures** (v3.0.44+): `kronikol ingest` / `IngestPipeline` renders the identical note for every `assertion` event in the tests NDJSON (text, passed/failed, message) — e.g. every Playwright `expect(...)` via the Playwright reporter — and lists it as a sub-step of the enclosing step. See [[Ingesting External Captures|Ingesting-External-Captures]].
+
 ---
 
 ## Expression Formatting

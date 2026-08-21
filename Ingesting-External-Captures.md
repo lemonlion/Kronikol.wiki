@@ -32,6 +32,22 @@ One line per **request** *or* **response**. The shape is exactly the `httpIntera
 | `metaType` | | `Default` or `Event` (fire-and-forget styling). |
 | `activityTraceId` / `activitySpanId` | | W3C ids for cross-linking to Tempo/Jaeger. |
 | `trackingIgnore` | | `true` to store but not draw. |
+| `kind` | | `ui` for a **user action** (see below); `step` / `assertion` for diagram markers emitted by an interaction capturer (the tests NDJSON is the usual source of those). Absent = an ordinary request/response. |
+| `durationMs` | | `ui` records: the interval the action owns — calls that start inside it nest under it in the diagram. |
+
+### User actions (`kind: "ui"`)
+
+What the *person* (or the browser test acting as one) did — `Navigate to`, `Click`, `Fill`, … — rendered as a single one-way arrow from an actor to the service, with the calls the app made in response nested beneath it. Playwright's step tree is the natural source (the sidekick reporter is the reference implementation of the planned `@kronikol/playwright` reporter).
+
+```json
+{"kind":"ui","type":"Request","method":"Click \"Accept trial\"","uri":"http://localhost:4000/intelligence-pro/overview","serviceName":"web","callerName":"User","callerDependencyCategory":"User","content":"Click getByRole('button', { name: 'Accept trial' })","timestamp":"2026-08-21T10:00:06Z","durationMs":4000,"testId":"0af7651916cd43dd8448eb211c80319c","requestResponseId":"7f7c…"}
+```
+
+- `method` is the arrow label, `content` the note (full title / locator), `callerName` the actor (`User` by default; `callerDependencyCategory: "User"` gives it the actor shape and colour wherever it appears), `serviceName` the thing acted on.
+- No response record: a user action has no reply arrow.
+- `durationMs` should run to the next action (or the test end) — that is what makes "everything the app did after the click" nest under the click.
+
+.NET: `InteractionRecord.UserAction(testId, label, pageUrl, timestamp, durationMs, detail)`; `RequestResponseLog.IsUserAction`; `DependencyCategories.User`.
 
 Unknown properties are ignored, so capturers can add their own diagnostics. Anything you want *rendered* goes in `content` (the diagram note) — e.g. fold tokens/sec or a coalescing verdict into the JSON body.
 
@@ -49,6 +65,16 @@ A companion NDJSON of `start` / `step` / `end` events supplies each scenario's o
 {"event":"end","testId":"0af7651916cd43dd8448eb211c80319c","status":"failed","durationMs":9000,"error":"expected 1 got 2","timestamp":"2026-08-21T10:00:09Z"}
 ```
 
+```json
+{"event":"step","testId":"…","text":"the user accepts the trial","keyword":"When","timestamp":"2026-08-21T10:00:05.5Z","durationMs":4500,"status":"passed"}
+{"event":"step","testId":"…","text":"the button is clicked","level":1,"timestamp":"2026-08-21T10:00:05.9Z","status":"passed"}
+{"event":"assertion","testId":"…","text":"\"trial banner\" to be visible","status":"passed","timestamp":"2026-08-21T10:00:08Z"}
+{"event":"assertion","testId":"…","text":"\"customers\" to have text 42","status":"failed","error":"Expected 42, received 41","timestamp":"2026-08-21T10:00:09Z"}
+```
+
+- **Steps draw in the diagram too.** A top-level `step` (`level` 0 or absent) injects the same black `hnote across <<stepDelimiter>>` bar at its `timestamp` that [[Step Tracking|Step-Tracking]] emits (`keyword text`, or just `text`); nested steps (`level` > 0) are sub-steps in the step list only. `status` / `durationMs` / `error` fill the step row.
+- **`assertion` events** draw the same green ✓ / red ✗ `hnote across <<assertionNote>>` that [[Assertion Tracking|Assertion-Tracking]] emits (a failed one shows `error` under the text) and appear as sub-steps of the enclosing step (`StepTrackingOptions.IncludeTrackedAssertionsInStepList`). The report's Show/Hide Steps and Show/Hide Assertions toggles apply exactly as for in-process tracking.
+- Markers are placed by timestamp in call-tree order — inside whatever call was in flight at that moment.
 - `status` accepts the Playwright / Jest / JUnit vocabularies: `passed`, `failed`, `timedOut`, `interrupted`, `skipped`, `pending`, `bypassed` (anything unknown is `Failed`).
 - `feature` groups scenarios under one heading (a spec file, a class); without it they land in the default feature (`Ingested`, or `--feature`).
 - Tests seen only in the interaction file still become scenarios (verdict `Passed` by default — there is no outcome information without an `end` record).

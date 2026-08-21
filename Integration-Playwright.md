@@ -84,6 +84,22 @@ Browser ──(test-tracking-current-test-name / -current-test-id / -caller-name
 
 ---
 
+## The user in the diagram — actions, steps and assertions (reporter)
+
+Attribution gets the backend calls into the right scenario; the **Playwright reporter pattern** gets the *cause* in too. A reporter reads Playwright's own step tree at `onTestEnd` and writes Kronikol records — no spec changes:
+
+| Playwright | Kronikol record | Rendered as |
+|---|---|---|
+| `pw:api` actions — `Navigate to`, `Click`, `Fill`, `Press`, `Select option`, `Hover`, … | interaction `kind: "ui"` (`callerName: "User"`, `serviceName: "web"`, `method` = label, `durationMs` = until the next action) | one arrow from the **`User` actor** to the app, with the HTTP calls it caused nested under it |
+| `test.step(...)` | tests NDJSON `step` (`level` = nesting depth, `status`, `durationMs`, `error`; `Given/When/Then` prefix → `keyword`) | black step delimiter bar (top level) / sub-step |
+| `expect(...)` | tests NDJSON `assertion` (`status`, `error`) | green ✓ / red ✗ note with the failure message; sub-step of the enclosing step |
+
+Labels are trimmed by default (`Click "Accept trial"`, `Open /intelligence-pro/overview`, `"heading" to have text`) with Playwright's full title in the note; a `raw` style keeps the titles verbatim. The reporter finds the test's scenario id in a `kronikol-test-id` attachment the fixture adds (`testInfo.attach('kronikol-test-id', { body: identity.testId })`). Hook/fixture steps are skipped.
+
+The reference implementation (TypeScript, ~150 lines) lives in the sidekick-intelligence-e2e repo (`tests/kronikol-reporter.ts` + the label helpers in `tests/kronikol.ts`) and is the first concrete piece of the planned `@kronikol/playwright` package — see `NODE_PORT_PLAN.md` in the Kronikol repo. Record shapes: [[Ingesting External Captures|Ingesting-External-Captures]].
+
+**.NET parity note:** Playwright .NET has no reporter/step API, so there is no automatic equivalent here; a .NET suite that wants user actions in its diagrams records them explicitly — e.g. log an `InteractionRecord.UserAction(...)` (or a `RequestResponseLog { IsUserAction = true }`) around the page calls it cares about, and use `TrackingDiagramOverride.InsertPlantUml` / `Track.That(...)` for steps and assertions as any .NET test does.
+
 ## Other languages
 
 The header names and the "test mints the trace, trace id = test id" convention are the contract for the planned `@kronikol/playwright` (Node) fixture and the Java port — a TypeScript Playwright fixture needs only `context.setExtraHTTPHeaders({...})` with the same five headers. See [[Ingesting External Captures]] for the capture format those ports share.

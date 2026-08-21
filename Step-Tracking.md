@@ -484,6 +484,7 @@ Step delimiters are emitted by **all step-aware integrations**:
 - **StepTracking IL weaver** — automatically for `[GivenStep]`, `[WhenStep]`, `[ThenStep]`, etc.
 - **BDDfy adapter** (v2.33.23+) — automatically for each BDDfy step during execution
 - **LightBDD adapter** (v2.33.23+) — automatically via `StepTrackingStepDecorator`
+- **Ingested captures** (v3.0.44+) — `kronikol ingest` / `IngestPipeline` draws the same bar for every top-level `step` event in the tests NDJSON (e.g. a Playwright `test.step`, via the Playwright reporter) — see [[Ingesting External Captures|Ingesting-External-Captures]]
 
 Delimiters are only injected for top-level steps; nested sub-steps do not produce additional delimiters.
 
