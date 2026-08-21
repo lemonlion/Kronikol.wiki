@@ -33,6 +33,12 @@
 * [[Integration ReqNRoll xUnit2]]
 * [[Integration ReqNRoll xUnit3]]
 * [[Integration ReqNRoll TUnit]]
+* [[Integration Playwright]]
+
+**Uninstrumentable / polyglot backends**
+* [[Integration ProxyTap Extension]]
+* [[Ingesting External Captures]]
+* [[Capture-Time Redaction]]
 
 **Extensions**
 * [[Integration AtlasDataApi Extension]]

@@ -16,6 +16,10 @@ For an overview of the project, see the [README](https://github.com/lemonlion/Kr
 
 - [Quick Start (xUnit)](Quick-Start-(xUnit))
 - [Framework Integration Guides](Framework-Integration-Guides)
+- [Playwright Adapter](Integration-Playwright) — browser-driven E2E: per-test identity headers on every request
+- [ProxyTap Extension](Integration-ProxyTap-Extension) — out-of-process capture for backends you cannot instrument
+- [Ingesting External Captures](Ingesting-External-Captures) — the NDJSON format and `kronikol ingest`
+- [Capture-Time Redaction](Capture-Time-Redaction) — keep secrets out of every data file
 - [CosmosDB Extension](Integration-CosmosDB-Extension)
 - [EF Core Relational Extension](Integration-EF-Core-Relational-Extension)
 - [Redis Extension](Integration-Redis-Extension)
