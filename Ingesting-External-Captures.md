@@ -74,7 +74,7 @@ A companion NDJSON of `start` / `step` / `end` events supplies each scenario's o
 
 - **Steps draw in the diagram too.** A top-level `step` (`level` 0 or absent) injects the same black `hnote across <<stepDelimiter>>` bar at its `timestamp` that [[Step Tracking|Step-Tracking]] emits (`keyword text`, or just `text`); nested steps (`level` > 0) are sub-steps in the step list only. `status` / `durationMs` / `error` fill the step row.
 - **`assertion` events** draw the same green ✓ / red ✗ `hnote across <<assertionNote>>` that [[Assertion Tracking|Assertion-Tracking]] emits (a failed one shows `error` under the text) and appear as sub-steps of the enclosing step (`StepTrackingOptions.IncludeTrackedAssertionsInStepList`). The report's Show/Hide Steps and Show/Hide Assertions toggles apply exactly as for in-process tracking.
-- Markers are placed by timestamp in call-tree order — inside whatever call was in flight at that moment.
+- Markers are placed by timestamp in call-tree order: under the **user action** in flight at that moment (a `kind: "ui"` record whose interval contains the timestamp), otherwise at top level — never inside a backend call.
 - `status` accepts the Playwright / Jest / JUnit vocabularies: `passed`, `failed`, `timedOut`, `interrupted`, `skipped`, `pending`, `bypassed` (anything unknown is `Failed`).
 - `feature` groups scenarios under one heading (a spec file, a class); without it they land in the default feature (`Ingested`, or `--feature`).
 - Tests seen only in the interaction file still become scenarios (verdict `Passed` by default — there is no outcome information without an `end` record).
