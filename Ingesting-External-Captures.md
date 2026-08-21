@@ -78,7 +78,7 @@ kronikol ingest ./captures --tests ./captures/tests.ndjson -o ./Reports -t "E2E 
 | `--no-component-diagram` | | Skip `ComponentDiagram.html`. |
 | `--no-redact`, `--redact-header <name>` | redact on | Capture-time redaction of credential headers during replay ([[Capture-Time-Redaction]]). |
 | `--allow-empty` | | Generate even when nothing was ingested. |
-| `--chronological` | off | Strict timestamp order. By default each response is placed directly after its request (pairs ordered by request time), so concurrent calls stay readable — and collapsible, since collapsing works on adjacent pairs. |
+| `--chronological` | off | Strict timestamp order. By default each test is ordered as a call tree — each response directly after its request, calls a service made while handling a request nested inside it, siblings by request time — so concurrent calls stay readable — and collapsible, since collapsing works on adjacent pairs. |
 | `--fold-unknown <name>` | off | Collect interactions whose `testId` is not in `--tests` (or *all* interactions when there is no tests file) into one scenario with this name — warm-ups, health probes, manual browsing, background jobs — instead of one hex-named scenario per trace. |
 
 Exit codes: `0` ok, `1` runtime failure (nothing found, malformed line), `2` usage.
@@ -95,13 +95,13 @@ var result = IngestPipeline.Run(new IngestRequest
     Options = options,
     // Optional: one scenario for everything no test caused (default: a scenario per unknown test id).
     FoldUnknownTestsInto = new UnknownTestFold("Traffic outside any test", "session"),
-    // Optional: strict timeline instead of response-after-request pairing (default true).
-    PairResponsesWithRequests = true,
+    // Optional: strict timeline instead of call-tree order (default true).
+    CallTreeOrdering = true,
 });
 Console.WriteLine(result.TestRunReportHtml);
 ```
 
-The pipeline reads everything, clears the store (`ClearExistingLogs`), sorts by timestamp, folds unknown tests if asked, places each response directly after its request (`PairResponsesWithRequests`), normalises each log's `TestName` from the tests file, resets the diagram cache, synthesises `Feature[]` and calls `ReportGenerator.CreateStandardReportsWithDiagrams`. Because it goes through `RequestResponseLogger.Log`, `RequestResponseLogger.Redaction` applies during replay. The readers open files with `FileShare.ReadWrite`, so a capture can be ingested while its writer (a proxy tap, a test fixture) still holds it open — live/incremental reporting works.
+The pipeline reads everything, clears the store (`ClearExistingLogs`), sorts by timestamp, folds unknown tests if asked, orders each test as a call tree (`CallTreeOrdering`: response after request, nested calls inside, siblings by request time), normalises each log's `TestName` from the tests file, resets the diagram cache, synthesises `Feature[]` and calls `ReportGenerator.CreateStandardReportsWithDiagrams`. Because it goes through `RequestResponseLogger.Log`, `RequestResponseLogger.Redaction` applies during replay. The readers open files with `FileShare.ReadWrite`, so a capture can be ingested while its writer (a proxy tap, a test fixture) still holds it open — live/incremental reporting works.
 
 ---
 
