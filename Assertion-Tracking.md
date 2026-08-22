@@ -379,6 +379,26 @@ When any test in the report uses assertion tracking, a **"Show Assertions" / "Hi
 
 ---
 
+## Capitalisation
+
+**Added in v3.0.45**
+
+An assertion label is a sentence the reader has to scan quickly, and producers rarely agree on how to write one: `could not arm the mock`, `expect to be`, `"dialog" to be hidden`. The report normalises them — the first **letter** after the ✓/✗ marker is upper-cased, so a note reads `✓ The mock answers 200` and the step-list row reads the same.
+
+The exceptions are deliberate:
+
+- a label starting with a **quote or bracket** (`✓ "Overview" is visible`) is left exactly as it is — the quoted literal is the producer's content, and re-casing a locator would corrupt it;
+- Gherkin steps are never touched (the keyword already supplies the capital);
+- the change is culture-invariant, Unicode-aware and idempotent.
+
+One helper, `Kronikol.Reports.StepText`, does it for both views: `ReportConfigurationOptions.CapitaliseStepText` (default `true`) gates the step list and the static `StepText.CapitaliseEnabled` (default `true`) gates the diagram notes, including the ones `Track.That()` emits. `kronikol ingest --no-capitalise` turns both off. What is left lower-cased — the quoted literals, and anything a producer slipped past — is reported as a `StepsNotStartingWithCapital` diagnostic with examples, so the gap is visible rather than merely present.
+
+### Assertions from external runs
+
+An [[ingested run|Ingesting-External-Captures]] emits `{"event":"assertion","text":"…","status":"passed|failed","error":"…"}` in the tests NDJSON and gets exactly the same ✓/✗ note, the same sub-step row and the same capitalisation rule — including artefacts attached to the enclosing step (see [[Step Tracking|Step-Tracking#attachments-from-external-runs]]).
+
+---
+
 ## Prerequisites
 
 `Track.That()` and the IL weaver both resolve the current test identity using the following priority order:

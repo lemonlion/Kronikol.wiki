@@ -2,7 +2,11 @@ The `Kronikol.Extensions.ProxyTap` package is Kronikol's first **out-of-process*
 
 Use it when the system under test is **polyglot, third-party or legacy** — services you cannot add `TestTrackingMessageHandler` / `TestTrackingContextMiddleware` to — and you still want per-test sequence diagrams of every hop.
 
-> **Two capture topologies.** Kronikol's classic model (*topology A*) instruments the system under test: handlers and middleware inside the backend record the calls. The proxy-tap model (*topology B*) leaves the backend untouched: a browser or test fixture stamps identity headers, they ride the real request through the services, and a tap on each hop is the sink. Both produce the same `RequestResponseLog` entries and the same reports.
+> **Three capture topologies.** Kronikol's classic model (*topology A*) instruments the system under test: handlers and middleware inside the backend record the calls. The proxy-tap model (*topology B*) leaves the backend untouched: a browser or test fixture stamps identity headers, they ride the real request through the services, and a tap on each hop is the sink. The span model (*topology C*, [[Integration Otlp Extension]]) tees the OTLP traces the services already export and maps their client spans. All three produce the same `RequestResponseLog` entries and the same reports.
+
+> **Tapping a database hop?** `ProxyTap` speaks HTTP. For the Redis and MongoDB hops of the same stack use [[Integration TcpTap Extension]] — the same tee shape and the same options, over a byte-for-byte TCP tee with RESP and OP_MSG decoders, producing arrows identical to the in-process [[Integration Redis Extension]] / [[Integration MongoDB Extension]].
+
+> **When a hop cannot be proxied** — a binary or compressed protocol, an in-process driver, a cloud SDK — use [[Integration Otlp Extension]] instead, or as well: it attributes by W3C trace id rather than by header, and `kronikol ingest --merge-duplicates` folds the two views of a call that both taps saw into one arrow (see [[Ingesting External Captures]]).
 
 ---
 
@@ -101,7 +105,46 @@ One `IHostedService` per tap starts it with the host and stops it on shutdown. C
 | `Phase` | `Unknown` | `TestPhase` stamped on entries. |
 | `EmitActivities` / `SynthesizeTraceparent` | `true` / `true` | Spans on `ProxyTap.ActivitySource`; mint a `traceparent` when the caller sent none. |
 | `ForwardTimeout` / `ConnectTimeout` | 200 s / 5 s | Upstream deadlines. |
+| `InFlightRegistry` | `null` | Publish the identity of every request in flight to `ServiceName`, so a capturer that cannot read headers can attribute what it sees — see [In-flight identity](#in-flight-identity-lending-a-database-tap-an-identity). |
 | `Log` / `Name` | `null` | Diagnostics callback and display name. |
+
+---
+
+## In-flight identity: lending a database tap an identity
+
+**Added in v3.0.45**
+
+A tap on an HTTP hop reads the test identity straight off the request headers. A tap on a **database connection** cannot: the Redis and MongoDB wire protocols have nowhere to put a `test-tracking-current-test-id`, and the connection is pooled besides. The only honest source left is *which test was the service handling when the query left it* — and the HTTP tap in front of that service knows.
+
+`InFlightIdentityRegistry` is that channel. Point one or more taps at it and each registers every request it forwards, for as long as it is in flight:
+
+```csharp
+var inFlight = new InFlightIdentityRegistry();          // or InFlightIdentityRegistry.Shared
+
+services.AddProxyTap(o =>
+{
+    o.CallerName = "graphql";
+    o.ServiceName = "data-insights";
+    o.InFlightRegistry = inFlight;                      // publish who data-insights is working for
+    // …
+});
+
+// The database capturer asks, per captured command:
+var identity = inFlight.MostRecentFor("data-insights");
+var testId = identity?.Id ?? fallbackTestId;
+```
+
+| Member | |
+|---|---|
+| `Register(serviceName, testName, testId)` | Returns a handle; dispose it when the request completes. The tap does this in a `using` covering every exit, so a failed forward cannot leave a stale identity behind. |
+| `MostRecentFor(serviceName)` | The identity of the **most recently started** request still in flight, or `null` when the service is idle. Most recent, not first: a call a service makes belongs to the request it is currently handling, and nested work always starts after its cause. |
+| `CountFor(serviceName)` / `ActiveServices` | Diagnostics. |
+| `Clear()` | Forget everything (tests, restarts). |
+| `Shared` | A process-wide instance for hosts that would rather not thread one through. |
+
+Service names match case-insensitively, and the whole thing is thread-safe.
+
+**Prefer ingest-time window attribution.** With one worker `MostRecentFor` is exact; with several it is a best guess, and it couples the database tap to an HTTP tap in the same process. `kronikol ingest --attribute-by-window` reconstructs the same answer deterministically from the tests NDJSON's timeline, works for any capturer in any process, and is documented in [[Ingesting External Captures|Ingesting-External-Captures#attribution-without-a-test-id]]. The registry is the live option for suites that genuinely run tests in parallel; nothing is published unless `InFlightRegistry` is set.
 
 ---
 

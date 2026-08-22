@@ -98,7 +98,93 @@ Labels are trimmed by default (`Click "Accept trial"`, `Open /intelligence-pro/o
 
 The reference implementation (TypeScript, ~150 lines) lives in the sidekick-intelligence-e2e repo (`tests/kronikol-reporter.ts` + the label helpers in `tests/kronikol.ts`) and is the first concrete piece of the planned `@kronikol/playwright` package — see `NODE_PORT_PLAN.md` in the Kronikol repo. Record shapes: [[Ingesting External Captures|Ingesting-External-Captures]].
 
+### Screenshots and artefacts
+
+**Added in v3.0.45**
+
+The same reporter turns Playwright's artefacts into report content. For each entry in `result.attachments`, append an `attachment` record to the tests NDJSON — the path Playwright already wrote, plus its content type:
+
+```ts
+for (const a of result.attachments) {
+  if (a.name === 'kronikol-test-id') continue;
+  const path = a.path ?? writeInlineBody(a);   // inline bodies land outside the tap directory
+  appendTestRecord({ event: 'attachment', testId, name: a.name, path,
+                     mediaType: a.contentType, timestamp: new Date().toISOString() });
+}
+```
+
+Playwright's own `screenshot: 'only-on-failure'` and `trace/video: 'retain-on-failure'` need no extra work — the failure screenshot arrives as `image/png` and renders inline with a lightbox, `trace.zip` and `video.webm` render as links. Start/end screenshots are an auto fixture away:
+
+```ts
+const screenshots = [async ({ page }, use, testInfo) => {
+  page.once('load', () => page.screenshot().then(
+    body => testInfo.attach('screenshot-start.png', { body, contentType: 'image/png' })).catch(() => {}));
+  await use();
+  if (!page.isClosed())
+    await page.screenshot().then(
+      body => testInfo.attach('screenshot-end.png', { body, contentType: 'image/png' })).catch(() => {});
+}, { auto: true }] as const;
+```
+
+Two rules the fixture must obey: capture at the first `load` (at fixture setup the page is still `about:blank`), and **swallow every error** — nothing in a reporting fixture may fail a test. Under playwright-bdd, `AfterStep` attaches one image per Gherkin step; Playwright ≥ 1.50 files attachments made inside a step on that step, and Kronikol's `step` index puts them on the matching step row.
+
+Links belong here too: a `path` that is a `http`/`https` URL is rendered as a plain link and never copied — that is how a "Playwright report" or "Grafana trace" entry gets onto every scenario.
+
+`kronikol ingest --attachments-base <dir>` resolves relative paths; `--clean-attachments` empties `attachments/` first so the folder holds exactly this run's files. Full contract: [[Ingesting External Captures|Ingesting-External-Captures#attachments-event-attachment]].
+
 **.NET parity note:** Playwright .NET has no reporter/step API, so there is no automatic equivalent here; a .NET suite that wants user actions in its diagrams records them explicitly — e.g. log an `InteractionRecord.UserAction(...)` (or a `RequestResponseLog { IsUserAction = true }`) around the page calls it cares about, and use `TrackingDiagramOverride.InsertPlantUml` / `Track.That(...)` for steps and assertions as any .NET test does.
+
+## playwright-bdd — Gherkin features, and the structure comes for free
+
+[playwright-bdd](https://vitalets.github.io/playwright-bdd/) runs `.feature` files on Playwright: `bddgen`
+generates a spec per feature, each Gherkin step becomes a `test.step` titled "`<Keyword> text`", tags become
+Playwright tags, a `Rule` becomes a `describe`, a `Background` a `beforeEach` and an outline one test per
+example row. The reporter pattern above already gets bars and notes out of that — but playwright-bdd can also
+emit the **Cucumber Messages** protocol, which carries the whole Gherkin model, and Kronikol reads it directly.
+
+```ts
+// playwright.config.ts
+import { defineConfig } from '@playwright/test';
+import { defineBddConfig, cucumberReporter } from 'playwright-bdd';
+
+const testDir = defineBddConfig({
+  features: 'features/**/*.feature',
+  steps: 'steps/**/*.ts',
+  outputDir: '.features-gen',          // gitignore this
+});
+
+export default defineConfig({
+  testDir,
+  reporter: [
+    ['./kronikol-reporter.ts'],                                            // ui / assertion / identity
+    cucumberReporter('message', { outputFile: '../.logs/cucumber/messages.ndjson' }),
+  ],
+});
+```
+
+Run `npx bddgen` before `npx playwright test`, then ingest both files:
+
+```bash
+kronikol ingest .logs/taps --tests .logs/taps/tests.jsonl   --cucumber-messages .logs/cucumber/messages.ndjson -o .logs/kronikol
+```
+
+Two rules make this work:
+
+- **Write the messages file outside the capture directory.** `kronikol ingest` (and `IngestPipeline`) scan
+  input directories recursively for `*.ndjson`/`*.jsonl` and would try to replay a messages file as traffic.
+- **Attach the identity.** A `Before` hook that attaches the 32-hex Kronikol test id as `kronikol-test-id` is
+  what joins the Gherkin scenario to the traffic the fixture captured — the same attachment the reporter reads:
+
+  ```ts
+  const { Before } = createBdd(test);
+  Before(async ({ $testInfo }) => {
+    await $testInfo.attach('kronikol-test-id', { body: identity.testId, contentType: 'text/plain' });
+  });
+  ```
+
+With both sources present the messages win for structure and the reporter still supplies assertions, UI
+actions and attachments; with the messages file absent the reporter alone still produces keyword bars and
+✓/✗ notes, so the recipe degrades cleanly. Full mapping: [[Integration Cucumber Messages]].
 
 ## Other languages
 

@@ -1,5 +1,7 @@
 The `Kronikol.Extensions.MongoDB` package adds MongoDB operation tracking to your test diagrams using the driver's built-in command monitoring events. Instead of opaque internal database calls, your sequence diagrams show classified operations like `Find → users` with a clean `mongodb:///mydb/users` URI.
 
+> **Can't change the service?** [[Integration TcpTap Extension]] is the out-of-process alternative: a byte-for-byte TCP tee with an OP_MSG decoder that you point the service's connection string at. It compiles the same classifier source as this page's extension, so `Find ← users: mongodb:///mydb/users` comes out identical — no code change, no driver dependency, any language. Standalone topologies only, and the tap never learns the connection string.
+
 > **Using a shared library or abstraction layer?** If your code doesn't use the MongoDB driver directly — e.g. it goes through a shared repository library, wrapper, or custom abstraction — this extension won't be able to hook into the driver's command monitoring. See [[Tracking Custom Dependencies]] for alternative approaches including `RequestResponseLogger.LogPair()`, `TrackingProxy<T>`, and `MessageTracker`.
 
 ---

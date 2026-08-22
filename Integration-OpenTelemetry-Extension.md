@@ -2,6 +2,8 @@
 
 The `Kronikol` core library automatically captures `System.Diagnostics.Activity` spans during test execution via a non-invasive `ActivityListener`. These spans are used by [[Internal Flow Tracking]] to show what happened *inside* the SUT between HTTP boundaries.
 
+> **Not to be confused with [[Integration Otlp Extension]].** This page is about spans *from the test process*, used to enrich the internal-flow popups behind an arrow. `Kronikol.Extensions.Otlp` goes the other way: it receives OTLP exports *from other processes* over `POST /v1/traces` and turns their database and HTTP **client** spans into diagram arrows of their own — the capture path for hops you cannot instrument or proxy.
+
 ---
 
 ## Zero-Config (Default)

@@ -285,6 +285,14 @@ Each Rule's background is detected independently.
 
 If you use Gherkin `Background:` blocks in your `.feature` files, the background steps flow through to each scenario at the ReqNRoll level. The detector identifies them as a common prefix and extracts them into the Background section automatically — no additional configuration needed.
 
+### Explicit backgrounds from an external run
+
+**Added in v3.0.45**
+
+An [[ingested run|Ingesting-External-Captures]] can say so directly: a `step` event with `"background": true` goes straight into `Scenario.BackgroundSteps` and draws **no** delimiter bar (a background is not part of the run's timeline). When any scenario in a feature supplies an explicit background, the heuristic detector is not run at all — a producer that knows its Gherkin is never second-guessed.
+
+The detector also stays out of the way when the steps carry **no keywords**: a common prefix of `Open the overview` across two Playwright-style scenarios is a coincidence, not a `Background:`, and extracting it would invent structure the run never had.
+
 ---
 
 ## File Attachments
@@ -331,6 +339,27 @@ During report generation (`CreateStandardReportsWithDiagrams`), all attachment s
 Files that don't exist on disk are left unchanged. Paths already pointing to `attachments/` are not processed (to avoid double-copying from frameworks like LightBDD that manage their own attachment copies).
 
 Duplicate file names from different source paths are automatically deduplicated (e.g. `report.txt`, `report_2.txt`).
+
+A file that cannot be copied — a capturer still holds it, the disk is full — is left pointing at where it is and recorded as an `AttachmentFailure` diagnostic. One screenshot is never worth the whole report.
+
+### Attachments from external runs
+
+**Added in v3.0.45**
+
+A runner outside the .NET process attaches artefacts with an `attachment` event in the tests NDJSON:
+
+```json
+{"event":"attachment","testId":"…","name":"screenshot-end.png","path":"/run/.logs/attachments/abc/screenshot-end.png","mediaType":"image/png","step":1}
+{"event":"attachment","testId":"…","name":"Grafana trace","path":"http://localhost:3900/explore?traceId=…"}
+```
+
+`step` is the 0-based index of the top-level step it belongs to (absent → the scenario); `mediaType` decides how it renders — `image/*` inline with a lightbox, anything else as a link — instead of relying on the file extension; and a `http`/`https` `path` is a **link**, left untouched and never copied. `kronikol ingest --attachments-base <dir>` resolves relative paths, `--clean-attachments` empties the folder first so it holds exactly this run's files. Full contract: [[Ingesting External Captures|Ingesting-External-Captures#attachments-event-attachment]].
+
+`FileAttachment` carries the declared type as a third, optional positional value:
+
+```csharp
+new FileAttachment("screenshot-end.png", path, "image/png");
+```
 
 ### ReqNRoll Automatic Capture
 
@@ -487,6 +516,14 @@ Step delimiters are emitted by **all step-aware integrations**:
 - **Ingested captures** (v3.0.44+) — `kronikol ingest` / `IngestPipeline` draws the same bar for every top-level `step` event in the tests NDJSON (e.g. a Playwright `test.step`, via the Playwright reporter) — see [[Ingesting External Captures|Ingesting-External-Captures]]
 
 Delimiters are only injected for top-level steps; nested sub-steps do not produce additional delimiters.
+
+### Capitalisation
+
+**Added in v3.0.45**
+
+A delimiter that prepends a keyword already starts with a capital (`Given the mock is armed`) and the text after it keeps the author's casing. A delimiter with **no** keyword — the `Step: text` form, and every keyword-less step in an ingested run — has its first letter upper-cased, so the bar reads as a sentence however the producer phrased it. Text whose first character is an opening quote or bracket is left exactly as it is.
+
+`Kronikol.Reports.StepText` is the single implementation: `ReportConfigurationOptions.CapitaliseStepText` (default `true`) gates the step **list**, and the process-wide `StepText.CapitaliseEnabled` (also `true`) gates the **diagram**, so the picture and the list read alike. `kronikol ingest --no-capitalise` turns both off for an ingested run. Full rule: [[Ingesting External Captures|Ingesting-External-Captures#capitalisation-step-labels-read-as-sentences]].
 
 ### Report Toggle
 

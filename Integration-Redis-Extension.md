@@ -1,5 +1,7 @@
 The `Kronikol.Extensions.Redis` package adds Redis cache operation tracking to your test diagrams with **cache hit/miss visualization**. Instead of invisible Redis operations, your sequence diagrams show classified operations like `Get (Hit): redis://db0/user:123` or `Set: redis://db0/session:abc`.
 
+> **Can't change the service?** [[Integration TcpTap Extension]] is the out-of-process alternative: a byte-for-byte TCP tee with a RESP2/RESP3 decoder that you point the service's Redis client at. It compiles the same classifier source as this page's extension, so `Get (Hit): redis://db0/user:123` comes out identical — no code change, no client library, any language.
+
 > **Using a shared library or abstraction layer?** If your code doesn't use StackExchange.Redis `IDatabase` directly — e.g. it goes through a shared caching library, `IDistributedCache`, or custom abstraction — this extension won't be able to intercept the underlying calls. See [[Tracking Custom Dependencies]] for alternative approaches including `RequestResponseLogger.LogPair()`, `TrackingProxy<T>`, and `MessageTracker`.
 
 ---

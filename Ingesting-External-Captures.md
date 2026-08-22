@@ -32,6 +32,7 @@ One line per **request** *or* **response**. The shape is exactly the `httpIntera
 | `metaType` | | `Default` or `Event` (fire-and-forget styling). |
 | `activityTraceId` / `activitySpanId` | | W3C ids for cross-linking to Tempo/Jaeger. |
 | `trackingIgnore` | | `true` to store but not draw. |
+| `capturedBy` | | Which capture path produced the record — `wire` (a proxy/TCP tap that decoded the protocol) or `span` (an OTLP receiver). Only used by `--merge-duplicates` (see below). |
 | `kind` | | `ui` for a **user action** (see below); `step` / `assertion` for diagram markers emitted by an interaction capturer (the tests NDJSON is the usual source of those). Absent = an ordinary request/response. |
 | `durationMs` | | `ui` records: the interval the action owns — calls that start inside it nest under it in the diagram. |
 
@@ -80,6 +81,77 @@ A companion NDJSON of `start` / `step` / `end` events supplies each scenario's o
 - Tests seen only in the interaction file still become scenarios (verdict `Passed` by default — there is no outcome information without an `end` record).
 - **Make the tests file per-run** (truncate it at run start). Kronikol renders exactly what it is handed; a file accumulated across runs will render every old test too.
 
+### The full step and scenario vocabulary
+
+A runner that knows Gherkin — or a reporter that can reconstruct it — can say so without a
+[[Cucumber Messages|Integration-Cucumber-Messages]] file. Everything below is optional; a producer that
+emits only `event`/`testId`/`text` still works exactly as before.
+
+**`start`** — what the scenario *is*:
+
+| Field | Meaning |
+|---|---|
+| `featureDescription` | The prose under `Feature:` → `Feature.Description`. Taken from the first scenario of the feature that carries one. |
+| `description` | The prose under `Scenario:` → `Scenario.Description`, rendered above the step list. |
+| `rule` | The `Rule:` this scenario sits under → `Scenario.Rule`; scenarios group by it. |
+| `tags` | `["@gemma","@category:smoke","@endpoint:/overview","@happy-path"]` — the leading `@` is optional. The ReqNRoll conventions apply: `@category:x` → `Categories`, `@endpoint:x` → the feature's `Endpoint`, `@happy-path` (`happy_path`, `happypath`) → `IsHappyPath`, everything else → `Labels`. **A tag carried by every scenario of a feature also becomes the feature's own label** — in Gherkin that is exactly what a feature tag is. |
+| `outlineId` | The name of the `Scenario Outline` this row came from. Rows sharing it render as one parameterised group. |
+| `exampleValues` | `{ "plan": "pro" }` — this row's `Examples:` columns, which drive the pivot table and the row's display name. |
+
+**`step`** — what the step *was*:
+
+| Field | Meaning |
+|---|---|
+| `background: true` | The step came from `Background:` → `Scenario.BackgroundSteps`. It draws **no** delimiter bar: a background is not part of the run's timeline. When any scenario supplies an explicit background, the heuristic [[background detector\|Step-Tracking]] is not run at all. |
+| `keywordType` | `Context` \| `Action` \| `Outcome` \| `Conjunction` \| `Unknown` — Cucumber's `PickleStepType`. Used for phase assignment when the literal `keyword` cannot be trusted; `Conjunction` inherits the previous step's meaning, exactly as `And`/`But` do. `keyword` is still what the report renders. |
+| `docString` / `docStringMediaType` | A doc-string argument and its content type (`json`, `xml`), rendered as a highlighted code block under the step. |
+| `table` | `[["name","plan"],["ada","pro"]]` — first row is the header. Becomes the step's `table` parameter and a toggle in the step line. A ragged row is padded; a header-only table is ignored. |
+| `stackTrace` | Added to the step's comments under `error`. |
+| `bypassReason` | Why the step was skipped, when `status` is `bypassed`. |
+
+**`end`** gains `stackTrace` → `Scenario.ErrorStackTrace`.
+
+```json
+{"event":"start","testId":"…","testName":"Overview renders for pro","feature":"overview.feature","featureDescription":"The overview summarises the account.","description":"A returning customer opens the overview.","rule":"Only signed-in customers see figures","tags":["@gemma","@category:smoke"],"outlineId":"Overview renders for <plan>","exampleValues":{"plan":"pro"},"timestamp":"2026-08-22T10:00:00Z"}
+{"event":"step","testId":"…","keyword":"Given","keywordType":"Context","background":true,"text":"the account exists","timestamp":"2026-08-22T10:00:00.2Z"}
+{"event":"step","testId":"…","keyword":"When","keywordType":"Action","text":"these customers are seeded","table":[["name","plan"],["ada","pro"]],"durationMs":900,"timestamp":"2026-08-22T10:00:01Z"}
+```
+
+### Attachments (`event: "attachment"`)
+
+Screenshots, traces, videos and links a runner produced, carried into the report as scenario- or
+step-level artefacts:
+
+```json
+{"event":"attachment","testId":"…","name":"screenshot-start.png","path":"C:/run/.logs/attachments/abc/screenshot-start.png","mediaType":"image/png","step":0,"timestamp":"2026-08-22T10:00:01Z"}
+{"event":"attachment","testId":"…","name":"trace.zip","path":"/run/test-results/trace.zip","mediaType":"application/zip","timestamp":"2026-08-22T10:00:09Z"}
+{"event":"attachment","testId":"…","name":"Grafana trace","path":"http://localhost:3900/explore?traceId=…","timestamp":"2026-08-22T10:00:09Z"}
+```
+
+| Field | Meaning |
+|---|---|
+| `name` | Display name. Defaults to the file name. |
+| `path` | An absolute path, a path relative to `--attachments-base`, **or a URL**. A file is copied into `<reports>/attachments/` and the link rewritten; a `http`/`https` URL is left exactly as it is and rendered as a plain link. |
+| `mediaType` | The IANA type. `image/*` renders inline with a lightbox; anything else renders as a link. Without it the extension is sniffed (`.png .jpg .jpeg .gif .webp .svg .avif .bmp` are inline). |
+| `step` | 0-based index of the **top-level** step the artefact belongs to. Absent → the scenario itself. An index that no longer resolves falls back to the scenario, so an artefact is never silently lost. |
+
+`--clean-attachments` empties `<reports>/attachments/` before generating, so the folder holds exactly this
+run's files — nothing else ever removes stale copies, and a host that renders several runs into one folder
+relies on that, which is why it is off by default.
+
+### `ResultWhenUnknown` — read this before trusting a green report
+
+A test that has interactions but **no `end` record** — a worker that crashed, a run that was killed, a
+capturer that only ever writes `start` — renders as **`Passed`**. That is a compatibility decision, not a
+judgement: ingest predates the tests file, and a capture that is nothing but interactions has no verdicts
+at all, so marking every such scenario red would make the common case (replay a tap capture to see the
+diagrams) look like a catastrophe.
+
+The consequence is worth stating plainly: **a test whose process died mid-run renders as passed.** If your
+producer always writes an `end` record — Kronikol's Playwright reporter does, on failure and on timeout —
+set `IngestRequest.ResultWhenUnknown = ExecutionResult.Failed` and a missing verdict becomes the alarm it
+should be. CI pipelines that gate on the report should.
+
 .NET types: `TestRunRecord`, `NdjsonTestRunReader`, `FeatureSynthesizer`.
 
 ---
@@ -106,6 +178,15 @@ kronikol ingest ./captures --tests ./captures/tests.ndjson -o ./Reports -t "E2E 
 | `--allow-empty` | | Generate even when nothing was ingested. |
 | `--chronological` | off | Strict timestamp order. By default each test is ordered as a call tree — each response directly after its request, calls a service made while handling a request nested inside it, siblings by request time — so concurrent calls stay readable — and collapsible, since collapsing works on adjacent pairs. |
 | `--fold-unknown <name>` | off | Collect interactions whose `testId` is not in `--tests` (or *all* interactions when there is no tests file) into one scenario with this name — warm-ups, health probes, manual browsing, background jobs — instead of one hex-named scenario per trace. |
+| `--merge-duplicates` | off | Fold the wire and span views of the same call into one arrow — see [Merging the wire and the span views](#merging-the-wire-and-the-span-views). |
+| `--strict` | off | Fail on the first malformed capture line. By default torn lines are skipped and counted — see [Torn lines](#torn-lines-a-killed-capturer-must-not-cost-you-the-report). |
+| `--no-capitalise` | on | Leave step and assertion labels exactly as the producer wrote them — see [Capitalisation](#capitalisation-step-labels-read-as-sentences). |
+| `--attribute-by-window [id]` | off | Attribute interactions that carry no `testId` to the test that was running at their timestamp; the optional value is the capturer's fallback marker (`session`) — see [Attribution without a test id](#attribution-without-a-test-id). |
+| `--phase-from-steps` | off | Give interactions the phase of the `Given`/`When`/`Then` step they happened during, so `SeparateSetup` / `HighlightSetup` work for an ingested run. |
+| `--attachments-base <dir>` | cwd | Resolve relative `attachment` paths against this directory. |
+| `--clean-attachments` | off | Empty the report's `attachments/` folder first, so it holds exactly this run's artefacts. |
+| `--cucumber-messages <file>` | — | A Cucumber Messages NDJSON (repeatable) — the Gherkin structure of a BDD run. Wins over `--tests` for the scenarios it owns; see [Cucumber Messages](#cucumber-messages). |
+| `--include-hooks` | off | Keep the Cucumber hook steps (`BeforeEach hook`, …) in the step list. |
 
 Exit codes: `0` ok, `1` runtime failure (nothing found, malformed line), `2` usage.
 
@@ -128,6 +209,168 @@ Console.WriteLine(result.TestRunReportHtml);
 ```
 
 The pipeline reads everything, clears the store (`ClearExistingLogs`), sorts by timestamp, folds unknown tests if asked, orders each test as a call tree (`CallTreeOrdering`: response after request, nested calls inside, siblings by request time), normalises each log's `TestName` from the tests file, resets the diagram cache, synthesises `Feature[]` and calls `ReportGenerator.CreateStandardReportsWithDiagrams`. Because it goes through `RequestResponseLogger.Log`, `RequestResponseLogger.Redaction` applies during replay. The readers open files with `FileShare.ReadWrite`, so a capture can be ingested while its writer (a proxy tap, a test fixture) still holds it open — live/incremental reporting works.
+
+---
+
+## Cucumber Messages
+
+A BDD runner knows more than the tests format can express — which steps came from a `Background:`, which
+`Rule:` a scenario belongs to, which `Examples:` row produced it, what the data table under a step held. Any
+runner that emits the **Cucumber Messages** protocol (playwright-bdd's `cucumberReporter('message')`,
+`cucumber-js --format message`, Cucumber-JVM `--plugin message:…`) can hand Kronikol that structure directly:
+
+```bash
+kronikol ingest ./captures --tests ./captures/tests.ndjson   --cucumber-messages ./cucumber/messages.ndjson -o ./Reports
+```
+
+`--cucumber-messages <file>` is repeatable (one per shard or worker); `--include-hooks` keeps the runner's
+before/after hooks as steps. The two sources combine as **messages win for structure** — feature description,
+rule, background, keywords, tables, doc strings, example values and step outcomes come from Gherkin, while
+`--tests` still contributes assertions, UI actions, attachments and the identity. Scenarios the messages do
+not own are kept as they were. The join is a `kronikol-test-id` attachment carrying the 32-hex test id.
+
+Keep the messages file **outside** the directories you pass as inputs — they are scanned recursively for
+`*.ndjson`/`*.jsonl` and a messages file is not an interaction capture.
+
+Full mapping table, tag conventions and diagnostics: [[Integration Cucumber Messages]].
+
+---
+
+## Merging the wire and the span views
+
+When a stack is captured from both sides — a [[proxy or TCP tap|Integration-ProxyTap-Extension]] that decodes the wire, and an [[OTLP tap|Integration-Otlp-Extension]] that reads the spans the services already export — the same call arrives twice: the wire record has the payload, the status and the hit/miss label but had to *guess* which test it belongs to; the span record carries the exact trace id but usually no payload. `kronikol ingest --merge-duplicates` (`IngestRequest.MergeDuplicateInteractions`, with `MergeOverlapThreshold`, default `0.8`) folds them into one arrow: the span's `testId`/`traceId`/`activityTraceId`/`activitySpanId` win, the wire's `content`/`statusCode`/label win, and the merged request carries an `x-kronikol-captured-by: wire + span` pseudo-header so the note says where the arrow came from.
+
+Two records are the same call when caller, service, the **verb** of the label (first word — `Get (Hit)` matches `GET`, `Find ← Trial` matches `Find`) and the last path segment of the URI (the Redis key, the Mongo collection) all agree, and their `[start, end]` intervals overlap by at least the threshold of the *shorter* interval. Matching is greedy by best overlap and strictly one-to-one, so a burst of N near-identical calls pairs off N times instead of collapsing. Capturers should stamp `capturedBy: "wire"` or `"span"` (`Kronikol.Ingestion.InteractionMerger.WireSource` / `.SpanSource`); without it the source is inferred — a record with a span id and no content is span-like, one with content and no span id is wire-like — and anything ambiguous is left alone. Unmatched records are never dropped.
+
+---
+
+## Attribution without a test id
+
+A capturer on an HTTP hop reads the test identity off the request headers. A capturer on a **database
+connection** cannot: the Redis and MongoDB wire protocols have nowhere to put one, and the connection is
+pooled besides. Two answers, in order of preference:
+
+**Ingest-time window attribution** (`--attribute-by-window`, `IngestRequest.AttributeByTestWindow`). An
+interaction with no `testId` — or with the capturer's placeholder marker, named by
+`--attribute-by-window session` / `WindowAttributionFallbackId` — is given to the test whose
+`[start.timestamp, end.timestamp]` window contains its own timestamp. The rule is deliberately boring so a
+reader can predict it:
+
+- **overlapping windows → the test that started latest wins** (the innermost test in flight);
+- a tie on start time resolves to the first window in the file;
+- a record in no window is left exactly as it is, so `--fold-unknown` still collects it;
+- a **response follows its request** (matched by `requestResponseId`), never its own timestamp — a slow
+  query answered after the test's `end` record must not be orphaned or, worse, given to the next test;
+- a test killed before its `end` record is bounded by the last timestamp seen for it.
+
+Deterministic, and exactly right for a suite running one worker at a time.
+
+**An in-flight registry** (`Kronikol.Extensions.ProxyTap.InFlightIdentityRegistry`) is the live alternative
+for concurrent suites — see [[Integration ProxyTap Extension|Integration-ProxyTap-Extension]]. It couples
+the database tap to an HTTP tap in the same process, which is why window attribution is the default advice.
+
+### Dropping traffic nobody asked for
+
+A session-wide capturer also sees the seeder, the health probes, the warm-up. `IngestRequest.DropUnattributed`
+is a predicate evaluated on every record that is *still* unattributed after window attribution — by the same
+definition it uses, plus "names a test that does not exist" when `FoldUnknownTestsInto` is set. Returning
+`true` discards the record **and its paired response**, so a dropped request never leaves a reply arrow
+behind. Drops are counted in `IngestResult.Diagnostics`; a predicate that throws keeps the record and says so.
+
+```csharp
+DropUnattributed = record => record.ServiceName == "redis",   // the tee also sees the seeder
+```
+
+Programmatic only — there is no CLI flag, because a predicate is not a command-line argument.
+
+### Phases from steps
+
+`--phase-from-steps` (`IngestRequest.PhaseFromSteps`) gives an interaction the phase of the top-level step
+whose window contains it: `Given`/`Context` → `Setup`, `When`/`Then` (`Action`/`Outcome`) → `Action`,
+`And`/`But`/`Conjunction` inherit the previous step's phase. A step's window is its `timestamp` plus its
+`durationMs`. Only records whose own `phase` is absent or `Unknown` are touched, so a capturer that knows
+better still wins. This is what makes [[Phase Aware Tracking|Phase-Aware-Tracking]]'s `SeparateSetup` and
+`HighlightSetup` partitions work for an ingested run — until now they needed the in-process
+`TestPhaseContext`.
+
+---
+
+## Resilience: a broken part must not cost you the whole report
+
+### Torn lines: a killed capturer must not cost you the report
+
+A process killed mid-write leaves a truncated last line. By default such a line is **skipped and counted**,
+not thrown: `kronikol ingest` prints `N malformed line(s) skipped` with the file, line number and the first
+80 characters of each, and every entry appears in `IngestResult.Diagnostics` as `MalformedLine`. A run that
+died halfway still produces a report from every complete line.
+
+`--strict` (`IngestRequest.StrictParsing`) restores the old behaviour — a `FormatException` naming the line —
+for a pipeline where a producer emitting garbage should be loud.
+
+The readers take an optional collector directly if you need the same tolerance yourself:
+
+```csharp
+var malformed = new List<MalformedLine>();
+var records = NdjsonInteractionReader.ReadFile(path, malformed);
+```
+
+### Diagrams: one broken scenario costs you that scenario
+
+Producing or rendering a diagram can fail for reasons that have nothing to do with the other scenarios — a
+node render that timed out, a PlantUML server 5xx, a formatting processor that could not parse one body.
+Each scenario's diagram production **and** each render call is isolated: the scenario that failed shows a
+red note in place of its picture
+
+```
+hnote across <<renderError>> #ffdddd
+⚠ diagram could not be generated: TimeoutException: the render process did not answer
+end note
+```
+
+every other diagram is untouched, and the failure is recorded as a `RenderFailure` diagnostic naming the
+scenario. Report *outputs* are isolated the same way: an HTML file, a data file or the component diagram
+that cannot be written is recorded as an `OutputFailure` and every other output is still produced.
+
+### Capitalisation: step labels read as sentences
+
+Step and assertion labels arrive from wildly inconsistent producers — a Playwright assertion message, a
+LightBDD sub-step, a hand-written `expect(x, "message")`. `ReportConfigurationOptions.CapitaliseStepText`
+(default **on**; `--no-capitalise` off) upper-cases the first **letter** of every step and assertion label
+that carries **no Gherkin keyword**:
+
+- leading whitespace and marker glyphs (`✓ ✗ ⚠ • -`) are skipped, so `✓ the envelope was empty` becomes
+  `✓ The envelope was empty`;
+- a label whose first non-marker character is an opening quote or bracket (`" ' ( [ {` and the typographic
+  ones) is left **exactly** as it is — the quoted literal is the producer's content, and re-casing it would
+  corrupt a locator or an identifier;
+- a step **with** a keyword is never touched: the rendered line already starts with the capitalised keyword
+  (`Given the mock is armed`) and the author's casing after it is meaningful;
+- culture-invariant, Unicode-aware (`é`→`É`, `ł`→`Ł`), idempotent.
+
+The rule is applied once, over the finished model, so the HTML, JSON, XML and YAML views of a step cannot
+disagree — and the diagram's step bars and ✓/✗ notes go through the same helper
+(`Kronikol.Reports.StepText`), so the picture and the step list read alike. What is left over — the quoted
+literals it deliberately skips, and anything a producer slipped past it — is reported as
+`StepsNotStartingWithCapital` with the first five examples, so the gap is visible instead of merely present.
+
+### Diagnostics
+
+`IngestResult.Diagnostics` is a read-only list of `DiagnosticEntry(Kind, Message, ScenarioId?)`, printed by
+`kronikol ingest` and meant to be surfaced by a host (a dashboard, a CI summary):
+
+| Kind | |
+|---|---|
+| `MalformedLine` | A capture line was skipped (file, line number, first 80 characters). |
+| `RenderFailure` | A diagram could not be produced or rendered; that scenario shows the placeholder note. |
+| `OutputFailure` | One report output failed; the others were still written. |
+| `StepsNotStartingWithCapital` | Labels that still do not read as sentences, with examples. |
+| `UnattributedInteractions` | How many records window attribution claimed, and how many are still unattributed. |
+| `DroppedUnattributed` | How many records `DropUnattributed` discarded. |
+| `AttachmentFailure` | An artefact could not be copied or deleted. |
+| `Other` | Anything without a dedicated kind yet — e.g. how many records took their phase from a step. |
+
+Empty is the happy path. Report generation is diagnostics, never a reason for a run to fail: nothing here
+throws.
 
 ---
 

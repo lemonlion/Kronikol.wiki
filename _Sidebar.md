@@ -37,7 +37,10 @@
 
 **Uninstrumentable / polyglot backends**
 * [[Integration ProxyTap Extension]]
+* [[Integration TcpTap Extension]]
+* [[Integration Otlp Extension]]
 * [[Ingesting External Captures]]
+* [[Integration Cucumber Messages]]
 * [[Capture-Time Redaction]]
 
 **Extensions**

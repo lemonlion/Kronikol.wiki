@@ -48,6 +48,44 @@ var options = new ReportConfigurationOptions
 };
 ```
 
+### Structured diagnostics (`IngestResult.Diagnostics`)
+
+**Added in v3.0.45**
+
+`ReportDiagnostics.Analyse()` produces human-readable strings for the footer. Alongside it there is now a **machine-readable** channel for the things a host wants to act on — a dashboard that shows per-scenario counts, a CI summary that states them, a live bar that asserts they are zero.
+
+`IngestPipeline.Run` returns them on `IngestResult.Diagnostics`, a read-only list of `DiagnosticEntry(Kind, Message, ScenarioId?)`, and `kronikol ingest` prints them:
+
+| `DiagnosticKind` | Raised when |
+|---|---|
+| `MalformedLine` | A capture line could not be parsed and was skipped (file, line number, first 80 characters). |
+| `RenderFailure` | A diagram could not be produced or rendered; that scenario shows a red placeholder note instead. |
+| `OutputFailure` | One report output (an HTML file, a data file, the component diagram) failed; the others were still written. |
+| `StepsNotStartingWithCapital` | Step or assertion labels that still do not read as sentences, with the first five examples. |
+| `UnattributedInteractions` | How many records window attribution claimed, and how many remain unattributed. |
+| `DroppedUnattributed` | How many records `IngestRequest.DropUnattributed` discarded. |
+| `AttachmentFailure` | An artefact could not be copied or deleted. |
+| `Other` | Anything without a dedicated kind yet. |
+
+```csharp
+var result = IngestPipeline.Run(request);
+foreach (var entry in result.Diagnostics)
+    Console.WriteLine(entry);            // "RenderFailure [abc123]: Rendering the diagram locally failed: TimeoutException: …"
+
+var lowercase = result.Diagnostics.Count(d => d.Kind == DiagnosticKind.StepsNotStartingWithCapital);
+```
+
+An empty list is the happy path. **Report generation is diagnostics, never a reason for a run to fail**: a diagram that cannot be rendered, an output that cannot be written and a torn capture line are all recorded and stepped over, so a partial report always beats no report. A host generating a report of its own can collect the same entries:
+
+```csharp
+var collector = new ReportDiagnosticsCollector();
+using (ReportDiagnosticsScope.Begin(collector))
+    ReportGenerator.CreateStandardReportsWithDiagrams(features, start, end, options);
+var entries = collector.Entries;
+```
+
+The scope is an `AsyncLocal`, so it flows into the parallel output workers and two generations running at once in one process keep their diagnostics apart.
+
 ---
 
 ## Activity Source Discovery
