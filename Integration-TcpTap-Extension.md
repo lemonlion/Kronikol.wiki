@@ -34,7 +34,7 @@ Per connection the tap:
 4. **Filters the handshake at the decoder, not at render** (see [Security](#security) below): authentication and topology chatter never reach a sink.
 5. **Attributes** each pair (see [Attribution](#attribution)) and **logs** a `Request` and a `Response` entry with the real command and reply timestamps, so the existing call-tree ordering nests the DB calls under the HTTP request that was in flight, and `CollapseConsecutiveIdenticalCalls` folds cache bursts into `loop ×N`.
 
-A decoder that throws is caught, counted in `DecodeErrors`, logged once, and switched off **for that connection only** — the connection keeps forwarding. A tap is never the reason a request fails.
+A decoder that throws is caught and counted. When the error is *recoverable* — the decoder lost its place (the `MaxBufferedBytes` cap, a pending-queue overflow, a protocol error on a connection that had been decoding fine) — the tap **resets** it and decoding resumes at the next command boundary (`DecoderResets`, see [Diagnostics](#diagnostics)); when the bytes are not the protocol at all, decoding is switched off **for that connection only** (`DecodingDisabledConnections`). The connection keeps forwarding either way, and neither outcome is silent: each is a `Log` line, an `OnCaptureDegraded` event and a `Diagnostics()` entry. A tap is never the reason a request fails.
 
 ---
 
@@ -142,7 +142,10 @@ A wire tap has **no per-request identity**: the bytes on a Redis socket carry no
 | `EmitActivities` | `true` | Client spans on `TcpTap.ActivitySource` (`Kronikol.TcpTap`), stamped with the real command and reply times. Free when nothing is listening. |
 | `KeyRedaction` / `ValueRedaction` | `null` | `Func<string,string>` applied to keys and to recorded values **before** anything reaches a sink. |
 | `ChannelCapacity` | `1024` | Segments buffered per connection between the pumps and the decoder. Full = drop and count. |
-| `MaxBufferedBytes` | `8 MiB` | Undecoded bytes a decoder may hold per direction before it gives up on that connection. |
+| `MaxBufferedBytes` | `8 MiB` | Undecoded bytes a decoder may hold per direction for one unfinished message. A Redis bulk payload never counts against it (payloads over `MaxBulkBytes` are streamed past) and a MongoDB message longer than it is skipped, so crossing it means the stream is **desynchronised**: the decoder is reset (`ResyncAfterOverflow`) or, if that is off, stops decoding the connection. |
+| `ResyncAfterOverflow` | `true` | After a recoverable decode error, reset the decoder and resume at the next command boundary instead of disabling decoding for the rest of the connection. The first interaction after a reset is stamped `[resynchronised — pairing uncertain]` (+ `x-kronikol-capture: resynced`). Off = disable, still counted and reported. |
+| `OnCaptureDegraded` | `null` | `Action<CaptureDegradation>` called as capture-loss events happen — see [Diagnostics](#diagnostics). |
+| `DecodingStallBytes` | `1 MiB` | Heuristic stall detector for `Diagnostics()`: this many bytes forwarded since the last recorded interaction adds a "decoding may have stalled" entry. `null` = off. |
 | `ReadBufferBytes` | `32 KiB` | Socket read size. |
 | `AcceptBacklog` | `128` | Listener backlog. |
 | `ConnectTimeout` / `DrainTimeout` | 5 s / 2 s | Upstream connect; how long `DisposeAsync` waits for live connections so their captures land. |
@@ -157,6 +160,7 @@ A wire tap has **no per-request identity**: the bytes on a Redis socket carry no
 | `ExcludedKeyPrefixes` | `__Booksleeve_`, `__redis__` | Keys never recorded. StackExchange.Redis probes `__Booksleeve_TieBreak` on every connection it opens: a real `GET`, but not something your code asked for. |
 | `DefaultDatabase` | `0` | The index a fresh connection starts on, before any `SELECT`. |
 | `CapturePubSub` | `true` | Whether `PUBLISH` is recorded. Delivered messages are unsolicited and never recorded either way. |
+| `MaxBulkBytes` | `null` = `BodyCapBytes` (else `MaxBufferedBytes`) | A bulk payload longer than this is never buffered: it is streamed past, keeping a preview and the length on the wire — see [Values larger than the capture cap](#values-larger-than-the-capture-cap). Never above `MaxBufferedBytes`; `EffectiveMaxBulkBytes` says which cap is in force. |
 
 ### `MongoTapOptions`
 
@@ -193,6 +197,18 @@ These map one-for-one onto `RedisTrackingVerbosity` / `MongoDbTrackingVerbosity`
 - Notes: the value for a string write, `field=value` for a hash write, the message for a publish, the elements for a list/set push; the reply value (aggregates rendered as `[a, b]`, maps as `{k=v}`).
 - Unsolicited traffic — RESP3 pushes, and RESP2 arrays headed `message`/`pmessage`/`smessage`/`invalidate` — is skipped without consuming a pending command, so a subscription connection cannot desynchronise the queue.
 - An error reply becomes `StatusCode` 500 with the error text as the note.
+
+#### Values larger than the capture cap
+
+The decoder is a **streaming** parser (`RespStreamParser`): it never needs a whole value in memory. A bulk payload — a `SET` value, a `GET` reply, any element of an `MGET` array — longer than `RedisTapOptions.MaxBulkBytes` (default = `BodyCapBytes`, 64 KB) is consumed segment by segment as it passes: the first bytes are kept as a preview, the rest are counted and let go. The interaction is still recorded exactly where it belongs in the FIFO, a `GET` of a 10 MB value is still a `Get (Hit)`, and the note is the preview followed by
+
+```
+ …[bulk string truncated: 4,400,751 bytes on the wire, 65,408 kept]
+```
+
+(the preview leaves room for the marker under `BodyCapBytes`, so the record-time cap never cuts it off). `RespValue.Truncated` / `DeclaredLength` carry the same facts for code that reads values directly. Each such payload increments `OversizePayloadsSkipped` / `BytesSkipped` and raises an `OversizePayloadSkipped` event — it is a normal, expected thing for a cache of big JSON blobs, reported so you can see it happened. Memory per connection is bounded by the caps, not by the data; `MaxBufferedBytes` only bounds the bytes held for an *unfinished* value (a header line, sub-cap payloads, the elements of an open aggregate), which is why crossing it now means "desynchronised stream" rather than "big value".
+
+MongoDB has the equivalent: a message longer than `MaxBufferedBytes` (a big `find` batch, a bulk insert) is skipped by its header's `messageLength`; a skipped *reply* still closes its arrow with the note `[reply of N bytes skipped — larger than the capture cap]`, a skipped *command* records nothing (its `$db`/collection are inside the skipped BSON) but is counted and reported.
 
 ### MongoDB (OP_MSG, with the legacy handshake passed through)
 
@@ -263,7 +279,40 @@ A warm cache produces long runs of identical arrows. Enable collapsing on the re
 
 ## Diagnostics
 
-Every tap exposes counters worth surfacing on a dashboard: `ConnectionsAccepted`, `LiveConnections`, `InteractionsCaptured`, `DecodeErrors`, `SegmentsDropped` (+ the per-direction pair), `BytesClientToServer` / `BytesServerToClient`. A non-zero `SegmentsDropped` means the decoder could not keep up and **capture** lost data — forwarding never does. A non-zero `DecodeErrors` means at least one connection stopped being decoded; the `Log` callback says why.
+**Capture loss is never silent.** A tap can lose *capture* (never forwarding) in a handful of ways, and each one is a counter, a `Log` line, an `OnCaptureDegraded` event as it happens, and an entry in `Diagnostics()` afterwards — so the fact reaches the report, not just a log file.
+
+### Counters
+
+| Counter | Meaning | Healthy value |
+|---|---|---|
+| `ConnectionsAccepted` / `LiveConnections` | Connections through the tap, ever / now. | — |
+| `InteractionsCaptured` | Command/reply pairs recorded. | growing while traffic flows |
+| `BytesClientToServer` / `BytesServerToClient` | Bytes forwarded each way. | — |
+| `OversizePayloadsSkipped` / `BytesSkipped` / `LargestOversizePayload` | Payloads longer than the cap that were streamed past (Redis) or skipped (MongoDB); their interactions were still recorded, as previews. | any — expected for big cache values |
+| `DecoderResets` | Times a decoder lost its place and was reset to resume at the next command boundary (`ResyncAfterOverflow`). Interactions after a reset may be mis-paired until the connection goes idle; the first is stamped. | 0 |
+| `DecodingDisabledConnections` | Connections whose decoding was abandoned for good (not the protocol, resync off, or eight resets without recording anything). Everything on them after that moment is missing from the diagrams. | **0** |
+| `SegmentsDropped` (+ per direction) | Byte segments the decode queue could not take (`ChannelCapacity`); the decoder could not keep up. Interactions on that connection may be missing or mis-paired. | 0 |
+| `ConnectionsClosedMidMessage` | Connections that closed with a command unanswered or a message only partly received; the last interaction(s) were not recorded. | 0 (a few at teardown are normal) |
+| `DecodeErrors` | Every decode problem of any kind — the specific counters above say which. | 0 |
+| `LastInteractionAt` / `BytesSinceLastInteraction` | When something was last recorded, and how much has flowed since — the stall detector's input. | — |
+
+### `OnCaptureDegraded`
+
+`TcpTapOptions.OnCaptureDegraded : Action<CaptureDegradation>` is called on the decoder task as each event happens, with `CaptureDegradation(Tap, ConnectionId, Kind, Detail)` and `Kind` one of `OversizePayloadSkipped`, `DecoderReset`, `DecodingDisabled`, `SegmentsDropped` (at most once per connection per minute — it is the hot path), `ConnectionClosedMidMessage`. Use it to flag the tap on a dashboard the moment it happens — `if (d.Kind is DecodingDisabled) mark the tap degraded` — rather than at report time. An exception thrown by the callback is caught and logged.
+
+### `Diagnostics()`
+
+`TcpTap.Diagnostics()` returns `IReadOnlyList<DiagnosticEntry>` (kind `DiagnosticKind.CaptureDegraded`): one entry per non-zero counter, worded for the report —
+
+```
+tap-di-redis: decoding disabled on 1 connection(s) — redis arrows on them after 14:03:35Z are missing (TapProtocolException: …)
+tap-di-redis: 3 oversize payload(s) streamed past (largest 9,123,456 B, 27,174,912 B not kept) — values recorded as previews
+tap-di-redis: decoder reset 1 time(s) after a desynchronised stream — interactions after a reset may be mis-paired …
+tap-di-redis: 12 segment(s) dropped because the decode queue was full (…) — interactions may be missing or mis-paired; forwarding was unaffected
+tap-di-redis: 2 connection(s) closed mid-message — their last command(s) were not recorded
+```
+
+— plus a heuristic **stall** entry when at least `DecodingStallBytes` (default 1 MiB) have been forwarded since the last recorded interaction (`… B have flowed since the last recorded interaction at 15:45:56Z — decoding may have stalled, or the traffic is all excluded chatter`). Empty when capture was complete. Collect the lists from every tap before the ingest and hand them in as host diagnostics so they land in `IngestResult.Diagnostics` and the report — see [[Diagnostics and Debugging]].
 
 ---
 
@@ -273,7 +322,7 @@ Every tap exposes counters worth surfacing on a dashboard: `ConnectionsAccepted`
 - **TLS is not terminated.** The tap tees bytes; an encrypted connection is forwarded intact and decodes to nothing. Tap the plaintext hop, or terminate TLS elsewhere.
 - **Replica sets and sharded clusters.** A standalone advertises no other address, so the driver keeps talking to the tap. A replica set's `hello` returns the members' real addresses (`hosts`, `me`) and the driver will connect to **those**, routing around the tap. The supported shape is a standalone (or a `directConnection=true` client whose seed is the tap).
 - **Exhaust cursors** (`exhaustAllowed` with a stream of `moreToCome` replies) are forwarded and not paired.
-- **One decoder per connection.** A tap joined mid-stream (a connection already open before the tap started) cannot resynchronise; it drops its pending queue and keeps forwarding.
+- **One decoder per connection, and resync is a best effort.** A decoder that loses its place (a dropped segment, a pending-queue overflow, the `MaxBufferedBytes` cap) is reset and re-arms at the next command boundary — a segment starting with `*<n>\r\n$` for Redis, a plausible message header for MongoDB. Replies have no boundary marker, so a reply still in flight at the reset may pair with the wrong command until the connection goes idle; the first interaction after a reset is stamped `[resynchronised — pairing uncertain]` to keep that honest, and `DecoderResets` counts it. Eight resets without a single interaction recorded in between give up on the connection (`DecodingDisabledConnections`). A tap cannot join a connection that was already open before it started.
 - The tap is a participant in the path: latencies include one extra loopback hop (small, but not zero).
 
 ---

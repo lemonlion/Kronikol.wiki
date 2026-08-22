@@ -189,6 +189,7 @@ kronikol ingest ./captures --tests ./captures/tests.ndjson -o ./Reports -t "E2E 
 | `--clean-attachments` | off | Empty the report's `attachments/` folder first, so it holds exactly this run's artefacts. |
 | `--cucumber-messages <file>` | — | A Cucumber Messages NDJSON (repeatable) — the Gherkin structure of a BDD run. Wins over `--tests` for the scenarios it owns; see [Cucumber Messages](#cucumber-messages). |
 | `--include-hooks` | off | Keep the Cucumber hook steps (`BeforeEach hook`, …) in the step list. |
+| `--diagnostic <kind>:<message>` | — | Carry a host diagnostic into the report (repeatable) — typically a tap's capture health, e.g. `"CaptureDegraded:tap-di-redis: decoding disabled on 1 connection(s)"`. The kind is a `DiagnosticKind` name (anything else, or no colon, counts as `Other`); the message is free text. See [Host diagnostics](#host-diagnostics). |
 
 Exit codes: `0` ok, `1` runtime failure (nothing found, malformed line), `2` usage.
 
@@ -400,10 +401,32 @@ literals it deliberately skips, and anything a producer slipped past it — is r
 | `DroppedOutsideRunWindow` | How many records lay before the run began or after it ended (`--run-window`), with the window. |
 | `TitlesNotStartingWithCapital` | Feature/rule/scenario titles that still start with a lower-case letter, with examples. |
 | `AttachmentFailure` | An artefact could not be copied or deleted. |
+| `CaptureDegraded` | A capture component — a tap, a sink — lost or skipped data (a decoder that gave up on a connection, an oversize payload streamed past, export payloads dropped or refused, a failed forward); forwarding was never affected. Raised by the **host** through `HostDiagnostics` / `--diagnostic`, never by the ingest itself. |
 | `Other` | Anything without a dedicated kind yet — e.g. how many records took their phase from a step. |
 
 Empty is the happy path. Report generation is diagnostics, never a reason for a run to fail: nothing here
 throws.
+
+### Host diagnostics
+
+The ingest can only report what it sees in the files. The host that ran the capture usually knows more —
+a `TcpTap` whose decoder gave up on a connection (every arrow after that moment is missing, and the file
+looks healthy), an `OtlpTap` that dropped export payloads, a `ProxyTap` that answered `502`.
+`IngestRequest.HostDiagnostics` (`IReadOnlyList<DiagnosticEntry>`, default empty) carries that knowledge
+into the report **verbatim**: the entries come first in `IngestResult.Diagnostics`, appear in the collapsed
+**"Report diagnostics"** block of `TestRunReport.html` (kind badge, message, scenario id) and in the
+top-level `diagnostics` array of `TestRunReport.json` (`{ kind, message, scenarioId }`, described by
+`TestRunReport.schema.json`). Every tap exposes the same surface — `TcpTap.Diagnostics()`,
+`ProxyTap.Diagnostics()`, `OtlpTap.Diagnostics()` — one `CaptureDegraded` entry per non-zero problem counter,
+worded for a report reader, empty while healthy:
+
+```csharp
+HostDiagnostics = [.. redisTap.Diagnostics(), .. otlpTap.Diagnostics(), .. proxyTaps.SelectMany(t => t.Diagnostics())],
+```
+
+On the command line the same thing is `--diagnostic "<kind>:<message>"` (repeatable). With an empty list
+nothing changes — no HTML block, an empty `diagnostics` array, the result exactly as before. Details and
+the rendering rules: [[Diagnostics-and-Debugging]] → *Host diagnostics*.
 
 ---
 

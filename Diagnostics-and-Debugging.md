@@ -65,6 +65,9 @@ var options = new ReportConfigurationOptions
 | `UnattributedInteractions` | How many records window attribution claimed, and how many remain unattributed. |
 | `DroppedUnattributed` | How many records `IngestRequest.DropUnattributed` discarded. |
 | `AttachmentFailure` | An artefact could not be copied or deleted. |
+| `DroppedOutsideRunWindow` | How many records lay before the run began or after it ended (`DropOutsideRunWindow`). |
+| `TitlesNotStartingWithCapital` | Feature/rule/scenario titles that still start with a lower-case letter. |
+| `CaptureDegraded` | A **capture component** — a tap, a sink — lost or skipped data: a decoder that gave up on a connection, an oversize payload streamed past as a preview, export payloads dropped or refused, a forward that failed. Forwarding was never affected. Raised by the host, not by the ingest — see [Host diagnostics](#host-diagnostics-ingestrequesthostdiagnostics). |
 | `Other` | Anything without a dedicated kind yet. |
 
 ```csharp
@@ -85,6 +88,38 @@ var entries = collector.Entries;
 ```
 
 The scope is an `AsyncLocal`, so it flows into the parallel output workers and two generations running at once in one process keep their diagnostics apart.
+
+### Host diagnostics (`IngestRequest.HostDiagnostics`)
+
+**Added in v3.0.45**
+
+The ingest can only report what it sees. A host often knows more — above all the **capture health** of the components that produced the files: a `TcpTap` whose RESP decoder hit the buffer cap and stopped decoding one connection (every Redis arrow after that moment is missing, and the capture file looks perfectly healthy), an `OtlpTap` that dropped export payloads because its queue was full, a `ProxyTap` that answered `502` because the upstream was down. `IngestRequest.HostDiagnostics` is how that knowledge gets into the report:
+
+```csharp
+var result = IngestPipeline.Run(new IngestRequest
+{
+    InteractionFiles = captures,
+    TestsFile = tests,
+    Options = options,
+    // One CaptureDegraded entry per non-zero problem counter, worded for a report reader — or anything else.
+    HostDiagnostics = [.. redisTap.Diagnostics(), .. mongoTap.Diagnostics(), .. otlpTap.Diagnostics(), .. proxyTaps.SelectMany(t => t.Diagnostics())],
+});
+```
+
+Every capture component exposes the same surface — `TcpTap.Diagnostics()`, `ProxyTap.Diagnostics()`, `OtlpTap.Diagnostics()` → `IReadOnlyList<DiagnosticEntry>`, empty while healthy — so a host can collect them all the same way. The entries are carried **verbatim** and land in three places:
+
+1. **`IngestResult.Diagnostics`** — first, ahead of what the ingest itself records, so `kronikol ingest` prints them and a dashboard sees them with everything else.
+2. **`TestRunReport.html`** — a collapsed **"Report diagnostics"** block under the summary (after the failure clusters, when there are any): `Report diagnostics (3: CaptureDegraded ×2, MalformedLine)`, one line per entry with a kind badge (amber for `CaptureDegraded`, red for render/output/attachment failures), the message and the scenario id when there is one. The block shows *every* diagnostic recorded before the outputs are written — host entries, skipped lines, diagram render failures — and is absent when there are none, so a report without it is a report with nothing to say.
+3. **`TestRunReport.json`** (and the mergeable JSON) — a top-level `diagnostics` array of `{ "kind", "message", "scenarioId" }`; `TestRunReport.schema.json` describes it (`$defs/diagnostic`, `kind` an enum of the `DiagnosticKind` names). Empty array when nothing was recorded.
+
+The CLI form is `kronikol ingest --diagnostic "<kind>:<message>"` (repeatable; the kind is a `DiagnosticKind` name, anything else — or no colon — counts as `Other`):
+
+```bash
+kronikol ingest ./captures --tests ./captures/tests.ndjson \
+  --diagnostic "CaptureDegraded:tap-di-redis: decoding disabled on 1 connection(s) — Redis arrows after 14:03:35Z are missing"
+```
+
+Nothing changes when the list is empty: no section in the HTML, an empty `diagnostics` array in the JSON, `IngestResult.Diagnostics` exactly as before. The lesson behind the feature: *when arrows are missing, check the capture component's counters before reasoning about the app — and a capture give-up must be a report diagnostic, never only a log line.*
 
 ---
 
