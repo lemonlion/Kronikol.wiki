@@ -41,10 +41,43 @@ The default value is `DiagramFormat.PlantUml`, so existing configurations contin
    ```html
    <div class="plantuml-browser" id="puml-0" data-plantuml="@startuml ...">Loading diagram...</div>
    ```
-4. Two JavaScript files are loaded from jsdelivr:
+4. Two JavaScript files are fetched from jsdelivr (the user's fork of the official build, `TrackingDefaults.PlantUmlJsCdnBase`):
    - `viz-global.js` (~1.4 MB) — the Graphviz layout engine
-   - `plantuml.js` (~6.6 MB) — the PlantUML engine compiled to JavaScript
-5. An `IntersectionObserver` watches each diagram element. When a diagram scrolls within **200px of the viewport**, the observer triggers `window.plantuml.render()` to render it in-place as an inline SVG.
+   - `plantuml.js` (~7 MB) — the PlantUML engine compiled to JavaScript
+5. An `IntersectionObserver` watches each diagram element. When a diagram scrolls within **200px of the viewport**, the observer triggers `window.plantuml.render()` to render it in-place as an inline SVG — in a **Web Worker**, never on the page's main thread (see the next section).
+
+---
+
+## How Rendering Runs (3.0.45+)
+
+Before 3.0.45 the engine was two `<script defer>` tags: the page was not interactive until 7 MB of JavaScript had compiled, every diagram rendered on the main thread one at a time, and a note toggle on a large diagram froze the page for seconds. The measured picture on a real 83-scenario report with 14 diagrams of 200–540 KB each: 1.7–5.6 s before the page responded, 28–46 s to render everything with the main thread blocked for 22–39 s of it, 4–7 s per note toggle.
+
+Now the report page hosts the engine in **Web Workers**:
+
+- **Bootstrap.** A small shim in the report fetches `viz-global.js` + `plantuml.js` as text, inlines them with a worker host (`plantuml-worker-host.js`, a minimal DOM + SVG serializer the engine renders into) into one Blob, and creates workers from it. One worker starts immediately; up to `BrowserRenderWorkers` (default 4, capped by the viewer's `navigator.hardwareConcurrency`) start lazily once the first diagram is done, so parallel engine compiles never delay the first picture. `body.plantuml-ready` is set as soon as the HTML is parsed — well under 300 ms regardless of engine size.
+- **Rendering.** `window.plantuml.render(lines, targetId)` keeps its old shape for every caller; the worker sends back the SVG string and the shim writes it with `innerHTML`, which fires the callers' `MutationObserver`s exactly as the engine's own DOM insertion did. The render queue keeps one fragment per worker in flight. Worker output is identical to main-thread output (same geometry, element and text counts — the worker measures text with an `OffscreenCanvas`, the same fonts as the page); the fidelity test in `BrowserRenderWorkerTests` pins that.
+- **Cache and prefetch.** Every successful render goes into a per-page cache keyed by fragment source (`BrowserRenderCacheMegabytes`, default 64, oldest-first eviction; a render that produced a failure is never cached). A note/assertion/step/database toggle re-splits the diagram and most fragments come out byte-identical to what is on screen: the toggle paths call `window.plantuml.prefetch(fragments)` so the workers render every new fragment in parallel and the sequential swap is a series of cache hits. Identical fragments across diagrams dedupe the same way.
+- **Failures.** A worker error takes the same path as a synchronous engine throw used to: the too-large re-split retry, or the red block with the collapsed **Raw PlantUML** `<details>`. The engine's text failures (see below) are detected in the worker and handed back as text, so `describeEngineFailure` describes them as before.
+- **Telemetry.** `window.__kronikolRender` exposes `{ mode: 'worker' | 'main-thread', workers, renders, cacheHits, workerMs, injectMs, errors, inFlight, maxInFlight, engineFetchMs, fallbackReason }` — useful when a report feels slow ("is it actually in worker mode?").
+
+**`file://` reports.** Reports are usually opened straight from disk. Chrome refuses `new Worker('file://…')`, and a Blob worker created by a `file://` page cannot load *anything* over the network (not even `importScripts` of the CDN). That is why the page fetches the engine text itself (jsDelivr sends `Access-Control-Allow-Origin: *`, so a `file://` page may) and inlines it into the worker Blob. If `PlantUmlJsCdnBase` is ever pointed at a host without CORS, the fetch fails and the page takes the fallback below.
+
+**Browser support.** Blob workers + `OffscreenCanvas` 2D + `DecompressionStream`: Chrome/Edge 69+, Firefox 105+, Safari 16.4+. Older browsers take the fallback automatically.
+
+**Fallback — the main-thread engine.** When Workers, `fetch`, Blob URLs or `OffscreenCanvas` are unavailable, when `BrowserRenderWorkers` is `0`, or when the engine cannot be fetched (offline with a cold browser cache, a corporate proxy, a CSP on a hosted report), the shim injects the two script tags and renders on the main thread, one diagram at a time — the pre-3.0.45 behaviour. `window.__kronikolRender.mode` is `'main-thread'` and `fallbackReason` says why. Offline-with-cached-engine is no worse than before: the browser serves the cached CDN responses to the fetch.
+
+**Options** (`ReportConfigurationOptions`, see [[Report Configuration]]): `BrowserRenderWorkers` (default `4`; `0` = main thread), `BrowserRenderCacheMegabytes` (default `64`; `0` disables the cache), `BrowserFragmentMaxHeight` (default `12000` px; 4,000–6,000 renders ~20 % faster on note-heavy reports at the cost of more fragment seams). The CLI exposes `kronikol ingest --browser-render-workers <n>`.
+
+**Measured** (headless Chromium; `tests/Kronikol.Tests.EndToEnd` large-report fixture — 6 note-dominated diagrams, 40 request/DB/reply steps each with 2–8 KB JSON notes, ~10 fragments on the biggest; and the real 20-diagram report above):
+
+| | page interactive | full render | main thread blocked | worst task | note toggle |
+|---|---|---|---|---|---|
+| fixture, main thread (≤ 3.0.44) | 4.1 s | 13.2 s | 11.4 s | 452 ms | 2.6 s |
+| fixture, 4 workers + cache (3.0.45) | 0.44 s | 4.4 s | 0.0 s | 0 ms | 0.57 s |
+| real report, main thread | 1.7–5.6 s | 27.7–46.0 s | 22–39 s | 0.9–4.8 s | 3.9–7.1 s |
+| real report, 4 workers + cache | 0.08 s | 8.5–9.2 s | 0.1–0.2 s | 71–76 ms | 0.88–0.93 s |
+
+The measurement harness behind these numbers lives in `tools/render-bench/` (reference material, not part of the build).
 
 ---
 
