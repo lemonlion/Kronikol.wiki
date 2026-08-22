@@ -123,6 +123,15 @@ These options are ignored when using `PlantUmlRendering.BrowserJs`:
 
 ---
 
+## When the Engine Cannot Draw a Diagram
+
+plantuml.js reports two failures by writing into the diagram's place instead of throwing:
+
+- **`java.lang.RuntimeException: Diagram too large for browser rendering: 413164x3671 (max 4096)`** — the rendered image is wider or taller than the engine's canvas. The report shows it as a red *Diagram too large for client-side rendering* block with the engine's text and a collapsed **Raw PlantUML** `<details>`. The usual cause is one unbreakable line in a note (PlantUML's `wrapWidth` wraps at spaces only); the library now breaks whitespace-free runs longer than 120 characters and re-indents capture-truncated JSON (see [[Content Formatting#Formatting Pipeline]]), so this should not recur for captured bodies — if it does, the raw source tells you which line.
+- **`Syntax Error? (Assumed diagram type: class)`** — the engine could not parse the source, or (for a sequence diagram) there was nothing to draw: a source with no participants and no arrows answers exactly this way, at the last header line. The report never sends an empty body to the engine (the "nothing to draw with the current filters" message stands in, on the initial render and on every re-render), and a real syntax error gets the same **Raw PlantUML** `<details>` under the error image.
+
+Neither failure stalls the page: both render paths treat *any* engine output as completion (with a 15 s per-fragment timeout as the backstop), never cache a failure as a result, and move on to the next diagram. Earlier versions waited for an `<svg>` on re-render, so one too-large fragment left `window._plantumlRendering` stuck and, after the 15 s force-reset, let renders overlap in the engine's shared state — diagrams after that point came out blank, stale or wrong.
+
 ## Teoz Layout Engine
 
 The [Teoz layout engine](https://plantuml.com/teoz) is a newer PlantUML layout engine that supports:

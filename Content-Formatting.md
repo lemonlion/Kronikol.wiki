@@ -372,6 +372,8 @@ Raw body → PreFormattingProcessor → Library formatting (JSON pretty-print) �
 
 The distinction matters because the library's built-in formatting does several things automatically:
 - Pretty-prints JSON bodies with indentation
+- Re-indents a JSON body that a capture cap cut short (`…truncated (N chars total)`, `…[bulk string truncated: …]`) by structure — the valid prefix is laid out one property per line and the marker goes on its own line; a body that is not a valid JSON *prefix* stays plain text
+- Breaks any whitespace-free run longer than 120 characters (a minified payload, a base64 blob, a long URL) across lines, preferring a punctuation boundary and never inside a `<tag>` — PlantUML's `wrapWidth` wraps at spaces only, so without this one such line makes a note hundreds of thousands of pixels wide, which the browser engine refuses ("Diagram too large for browser rendering")
 - Lays out headers in `[Key=Value]` format
 - Handles content-type detection
 
@@ -709,7 +711,7 @@ private static string RedactEnding(this string value, Regex regex, int length = 
 
 ### Splitting Long Words
 
-Tokens, Base64-encoded values, and other long unbroken strings can make diagram notes extremely wide, sometimes exceeding PlantUML's rendering limits. Break them across lines:
+Tokens, Base64-encoded values, and other long unbroken strings can make diagram notes extremely wide, sometimes exceeding PlantUML's rendering limits. The library now does this itself for every note (runs longer than 120 characters are broken, see [[Content Formatting#Formatting Pipeline]]), so a post-processor is only needed for a tighter limit or a different break rule:
 
 ```csharp
 private static string SplitWordsOverMaxLength(this string value, int maxLength = 200)
