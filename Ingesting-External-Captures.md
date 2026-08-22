@@ -180,7 +180,9 @@ kronikol ingest ./captures --tests ./captures/tests.ndjson -o ./Reports -t "E2E 
 | `--fold-unknown <name>` | off | Collect interactions whose `testId` is not in `--tests` (or *all* interactions when there is no tests file) into one scenario with this name — warm-ups, health probes, manual browsing, background jobs — instead of one hex-named scenario per trace. |
 | `--merge-duplicates` | off | Fold the wire and span views of the same call into one arrow — see [Merging the wire and the span views](#merging-the-wire-and-the-span-views). |
 | `--strict` | off | Fail on the first malformed capture line. By default torn lines are skipped and counted — see [Torn lines](#torn-lines-a-killed-capturer-must-not-cost-you-the-report). |
-| `--no-capitalise` | on | Leave step and assertion labels exactly as the producer wrote them — see [Capitalisation](#capitalisation-step-labels-read-as-sentences). |
+| `--no-capitalise` | on | Leave step and assertion labels **and feature/rule/scenario titles** exactly as the producer wrote them — see [Capitalisation](#capitalisation-step-labels-read-as-sentences). |
+| `--run-window` | off | Keep only this run's traffic: drop interaction pairs whose request lies before the earliest tests record (a `testrun`/`started` marker, if the host writes one) or after the `testrun` end marker — see [The run window](#the-run-window-only-this-runs-traffic) |
+| `--run-start <iso>` / `--run-end <iso>` | — | Explicit run window bounds (UTC); each implies `--run-window` |
 | `--attribute-by-window [id]` | off | Attribute interactions that carry no `testId` to the test that was running at their timestamp; the optional value is the capturer's fallback marker (`session`) — see [Attribution without a test id](#attribution-without-a-test-id). |
 | `--phase-from-steps` | off | Give interactions the phase of the `Given`/`When`/`Then` step they happened during, so `SeparateSetup` / `HighlightSetup` work for an ingested run. |
 | `--attachments-base <dir>` | cwd | Resolve relative `attachment` paths against this directory. |
@@ -283,6 +285,25 @@ DropUnattributed = record => record.ServiceName == "redis",   // the tee also se
 
 Programmatic only — there is no CLI flag, because a predicate is not a command-line argument.
 
+### The run window: only this run's traffic
+
+Taps that append for as long as the stack is up, read against a tests file that is per run, fold the
+**previous run's** traffic (its test ids are no longer in the tests file) and the stack's start-up into
+`--fold-unknown` — which then dwarfs the run it is meant to describe. `--run-window`
+(`IngestRequest.DropOutsideRunWindow`) drops every interaction pair whose **request** lies before the run
+began or after it ended, before attribution, and counts them as `DroppedOutsideRunWindow`. The window is:
+
+- explicit: `--run-start <iso>` / `--run-end <iso>` (`RunStartedAt` / `RunEndedAt`; each implies the flag);
+- else derived from the tests records: **start** = the earliest record of any kind — a host that writes
+  `{"event":"testrun","testId":"__run__","status":"started","timestamp":…}` before the runner starts keeps the
+  runner's own set-up (a global login) inside the run; **end** = the latest `testrun` marker that is not
+  `started` (a reporter's `onEnd` verdict), else **open**, so a run that died never loses its late traffic;
+- with no tests records and no explicit start nothing is dropped, and an `Other` diagnostic says why.
+
+A pair is judged on its earliest timestamp, so a late response to an in-run request stays. Traffic inside the
+window that belongs to no test — set-up, a health probe — is untouched and still reaches `--fold-unknown` /
+`DropUnattributed`.
+
 ### Phases from steps
 
 `--phase-from-steps` (`IngestRequest.PhaseFromSteps`) gives an interaction the phase of the top-level step
@@ -343,9 +364,19 @@ that carries **no Gherkin keyword**:
 - a label whose first non-marker character is an opening quote or bracket (`" ' ( [ {` and the typographic
   ones) is left **exactly** as it is — the quoted literal is the producer's content, and re-casing it would
   corrupt a locator or an identifier;
+- a label whose **first word is a camelCase identifier** (`graphqlErrorMessages reads…`, `iPhone…`) is left alone for
+  the same reason, and is not counted as a violation;
 - a step **with** a keyword is never touched: the rendered line already starts with the capitalised keyword
   (`Given the mock is armed`) and the author's casing after it is meaningful;
 - culture-invariant, Unicode-aware (`é`→`É`, `ł`→`Ł`), idempotent.
+
+**Titles too.** `ReportConfigurationOptions.CapitaliseTitles` (default **on**; the same `--no-capitalise` turns
+it off) applies the same helper to every **feature, rule and scenario title** — and to an outline's template
+title, so its members still group — so a Gherkin `Scenario: the overview renders` is shown as `The overview
+renders` in every view, including the living documentation. Quoted, bracketed, numeric and symbolic titles are
+left alone; example display names are never touched. `DiagnosticKind.TitlesNotStartingWithCapital` counts what
+is left. Because a scenario's `stableId` is computed from the displayed title, a title the rule changes gets a
+new `stableId` (titles that already start with a capital are unaffected).
 
 The rule is applied once, over the finished model, so the HTML, JSON, XML and YAML views of a step cannot
 disagree — and the diagram's step bars and ✓/✗ notes go through the same helper
@@ -366,6 +397,8 @@ literals it deliberately skips, and anything a producer slipped past it — is r
 | `StepsNotStartingWithCapital` | Labels that still do not read as sentences, with examples. |
 | `UnattributedInteractions` | How many records window attribution claimed, and how many are still unattributed. |
 | `DroppedUnattributed` | How many records `DropUnattributed` discarded. |
+| `DroppedOutsideRunWindow` | How many records lay before the run began or after it ended (`--run-window`), with the window. |
+| `TitlesNotStartingWithCapital` | Feature/rule/scenario titles that still start with a lower-case letter, with examples. |
 | `AttachmentFailure` | An artefact could not be copied or deleted. |
 | `Other` | Anything without a dedicated kind yet — e.g. how many records took their phase from a step. |
 

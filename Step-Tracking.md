@@ -523,7 +523,7 @@ Delimiters are only injected for top-level steps; nested sub-steps do not produc
 
 A delimiter that prepends a keyword already starts with a capital (`Given the mock is armed`) and the text after it keeps the author's casing. A delimiter with **no** keyword — the `Step: text` form, and every keyword-less step in an ingested run — has its first letter upper-cased, so the bar reads as a sentence however the producer phrased it. Text whose first character is an opening quote or bracket is left exactly as it is.
 
-`Kronikol.Reports.StepText` is the single implementation: `ReportConfigurationOptions.CapitaliseStepText` (default `true`) gates the step **list**, and the process-wide `StepText.CapitaliseEnabled` (also `true`) gates the **diagram**, so the picture and the list read alike. `kronikol ingest --no-capitalise` turns both off for an ingested run. Full rule: [[Ingesting External Captures|Ingesting-External-Captures#capitalisation-step-labels-read-as-sentences]].
+`Kronikol.Reports.StepText` is the single implementation: `ReportConfigurationOptions.CapitaliseStepText` (default `true`) gates the step **list**, and the process-wide `StepText.CapitaliseEnabled` (also `true`) gates the **diagram**, so the picture and the list read alike. `kronikol ingest --no-capitalise` turns both off for an ingested run. The feature, rule and scenario **titles** go through the same helper (`ReportConfigurationOptions.CapitaliseTitles`, default `true`, off with the same flag), so headings read as sentences too. Full rule: [[Ingesting External Captures|Ingesting-External-Captures#capitalisation-step-labels-read-as-sentences]].
 
 ### Report Toggle
 
