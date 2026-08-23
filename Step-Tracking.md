@@ -267,7 +267,9 @@ public void Seed_test_data() { /* ... */ }
 
 **Added in v2.33.46 | Restricted to ReqNRoll in v2.33.71**
 
-When multiple ReqNRoll scenarios within the same feature (or the same [[Rule|Generated-Reports#rules]]) share a common prefix of steps, those steps are automatically extracted into a collapsible **Background** section in the report. This mirrors how Gherkin's `Background:` keyword works — the shared setup steps appear once in a dedicated section rather than being duplicated across every scenario.
+When multiple ReqNRoll scenarios within the same feature (or the same [[Rule|Generated-Reports#rules]]) share a common prefix of steps, those steps are extracted into `Scenario.BackgroundSteps`. This mirrors how Gherkin's `Background:` keyword works — and a Gherkin `Background:` block, or a `background: true` record from an external capture, lands in the same place without the heuristic running at all.
+
+**Since v3.0.48 they render inline**, first, in the scenario's one **Steps** list rather than behind their own collapsible section. Set `SeparateBackgroundSteps = true` on `ReportConfigurationOptions` for the old two-section layout.
 
 > **Note**: Background step detection only applies to ReqNRoll scenarios (v2.33.71+). Other frameworks (xUnit, TUnit, NUnit, LightBDD, BDDfy) do not use this feature.
 
@@ -283,7 +285,24 @@ If a group has only one scenario, or the scenarios share no common prefix, no ba
 
 ### Report Rendering
 
-Background steps render as a **collapsed** `<details>` section (labelled "Background") above the "Steps" section in each scenario. Click to expand and see the shared setup steps.
+Background steps are the first entries of the scenario's **Steps** list, each marked `step-background` (a muted left accent) so the seam is still visible. Numbering runs continuously across the whole list, and the list is open by default.
+
+This is also the order everything else already used: interaction attribution and the `stepPath` addresses in the data files count background steps first (`b0`, `b1`, then `0`, `1`), so the rendered list and the data now read in the same order.
+
+Two options control it, both on `ReportConfigurationOptions` (see [[Report Configuration]]):
+
+| Option | Default | Effect |
+|---|---|---|
+| `SeparateBackgroundSteps` | `false` | `true` restores the collapsible **Background Steps** section above **Steps**. Each section then numbers and collapses keywords independently, so the **Steps** list opens with its own `Given`. |
+| `CollapseRepeatedStepKeywords` | `true` | A step repeating the primary keyword in force displays as `And`, so a background `Given` followed by a scenario `Given` reads `Given / And` rather than `Given / Given`. |
+
+Both are rendering choices. The keyword every data output emits is the one the producer recorded — the `And` is a projection applied while writing HTML, never a change to the model. That matters mechanically: `BackgroundStepsDetector` assigns the *same array instance* to every scenario in a Rule group, and the HTML and the data writers run concurrently.
+
+**Localisation is a known limit.** `CollapseRepeatedStepKeywords` recognises the English keywords (and the Cucumber keyword types `Context`/`Action`/`Outcome`/`Conjunction`). A localised keyword — `Angenommen`, `Étant donné` — passes through untouched and switches collapsing off until the next keyword the collapser understands, so a non-English feature file renders exactly as it did before. ReqNRoll supplies an English keyword enum, so this only affects the Cucumber-messages ingest path.
+
+**Step delimiter bars.** A diagram's `<<stepDelimiter>>` bars come from the tracked step stream, and explicit background steps never had one (`InteractionRecord.Background`); heuristically-detected ones do. Combining the two lists into one makes that difference slightly more visible, but nothing about which steps get a bar changed. What did change in 3.0.48 is that a bar's label is now truncated at 1,400 characters — past ~1,458 the JS PlantUML engine overflows its own stack and the scenario loses every diagram it had. See [[Large Response and Diagram Handling#statement-length-limits-3048]].
+
+Both HTML reports go through the same renderer, so Specifications and TestRunReport always agree.
 
 ### Rule-Scoped Backgrounds
 
@@ -496,9 +515,9 @@ StepCollector.Options = new StepTrackingOptions
     IncludeTrackedAssertionsInStepList = true,   // Track.That() assertions appear as sub-steps (v2.33.56)
 };
 
-// InlineBackgroundSteps is a ReportConfigurationOptions property, not StepTrackingOptions.
+// Background-step layout is a ReportConfigurationOptions concern, not StepTrackingOptions.
 // Set it on the options passed to CreateStandardReportsWithDiagrams():
-// new ReportConfigurationOptions { InlineBackgroundSteps = false }
+// new ReportConfigurationOptions { SeparateBackgroundSteps = true }
 ```
 
 | Option | Default | Description |
@@ -508,7 +527,7 @@ StepCollector.Options = new StepTrackingOptions
 | `WhenTriggersAction` | `true` | Step keywords trigger phase transitions (Given/But → Setup, When/Then → Action) |
 | `ShowStepDelimiters` | `true` | Inject step delimiter hnote bars into sequence diagrams at each top-level step |
 | `IncludeTrackedAssertionsInStepList` | `true` | When `false`, `Track.That()` assertions still appear in diagrams but are not added as sub-steps in the step list |
-| `InlineBackgroundSteps` | `false` | When `true`, background steps are shown inline within each scenario instead of being extracted into a separate Background section. **Note:** This property belongs to `ReportConfigurationOptions`, not `StepTrackingOptions` — set it on the options passed to `CreateStandardReportsWithDiagrams()`. |
+| `SeparateBackgroundSteps` | `false` | When `true`, background steps get their own collapsible **Background Steps** section instead of being listed inline with the scenario's own. **Note:** This property belongs to `ReportConfigurationOptions`, not `StepTrackingOptions` — set it on the options passed to `CreateStandardReportsWithDiagrams()`. |
 
 ### Disabling Step Tracking
 

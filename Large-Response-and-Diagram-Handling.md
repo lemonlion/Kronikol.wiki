@@ -16,3 +16,33 @@ Additionally:
 - **Lines exceeding 800 characters** (`MaxLineWidth`) are wrapped to prevent rendering issues.
 
 When a split occurs, the new diagram continues with the same participants and auto-numbered steps, maintaining visual continuity.
+
+---
+
+## Statement-Length Limits (3.0.48+)
+
+Splitting happens *between* lines. It cannot help when a **single statement** is longer than PlantUML's parser accepts — and the parser does not report that as a length problem:
+
+- an over-long **message** or **block opener** matches no parse rule, so the parser abandons the whole diagram and the fragment renders as `Syntax Error?`, taking every other call in it down with it;
+- an over-long **coloured note bar** overflows the engine's own JavaScript stack (`RangeError: Maximum call stack size exceeded`) and produces no SVG at all.
+
+**The limits belong to the JavaScript engine, not to PlantUML.** Measured both ways: real Java PlantUML (via `Kronikol.PlantUml.Ikvm`, and by extension `PlantUmlRendering.Local`) draws a 6,000-character message, a 2,000-character `loop` label and a 3,000-character coloured `hnote` without complaint. The caps below are a concession to the TeaVM build that `BrowserJs` and `NodeJs` rendering use — which is also the default, and the one that produces a self-contained report anyone can open. Because the same generated source may be rendered either way, the cap is applied when the source is written rather than when a renderer is chosen: a report rendered through `Local` or `Server` pays for a limit its renderer does not have.
+
+Kronikol caps what it emits against the engine it ships (`plantuml-js …@v1.2026.3beta6-patched`); the constants sit under the measurements so a small engine drift does not reopen the bug:
+
+| Statement | Measured cap | Kronikol's constant |
+|---|---|---|
+| `caller -[#colour]> service: label` | **exactly 2,000** characters of *whole trimmed statement* — a longer participant alias leaves a shorter label, not a longer statement | `MaxMessageStatementChars` = 2,000 |
+| `loop`, `alt`, `opt`, `group` | 1,476–1,484 | `MaxBlockLabelChars` = 1,471 |
+| `hnote across … #black:<color:white>…` (the step-delimiter bar) | 1,458 | `MaxColouredNoteBarChars` = 1,400 |
+| note bodies, `note over a : …`, uncoloured `hnote across` | 16,371–16,398 | `MaxNoteLineChars` = 16,000 |
+
+`PlantUmlCreator`'s `maxUrlLength` (default 100) controls where a long URL **wraps for display**, not how long the label may get: a 5,300-character path becomes 53 display chunks joined by a literal `\n` escape plus indentation, and one 5,410-character statement. That is what this cap exists for.
+
+**Nothing is lost when a request label is truncated.** The untruncated `PathAndQuery` is appended to the note beside the arrow, under a `[Full path]` heading and chunked like every other note value, so it stays visible, searchable and copyable. Note bodies are not capped at the message limit, and the step-delimiter bar is the only note form that is capped low — a Gherkin step carrying a long doc string is truncated there rather than costing the scenario every diagram it had.
+
+A truncated statement ends with `…`.
+
+**Backstop.** Every generated line passes through one guard in `DiagramBuilder`, which classifies it (message, block opener, coloured note bar, note, note body, comment, directive) and caps only what the engine caps — so a future emitter that forgets cannot reintroduce the failure. Notes, comments, preprocessor directives and participant declarations are left exactly as they were.
+
+**Diagnosis.** If a statement past the limit ever does reach the engine, the `BrowserJs` renderer's failure block now names the offending line, its kind and its length, instead of showing a bare `Syntax Error?` with the raw source.
