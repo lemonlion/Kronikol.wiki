@@ -23,7 +23,7 @@ No ASP.NET Core host is required — the tap is built on `HttpListener` and bind
 ## How It Works
 
 ```
-browser/test ──► tap :8082 ──► graphql :8081 ──► tap :9192 ──► data-insights :9091 ──► ...
+browser/test ──► tap :8082 ──► nodeService :8081 ──► tap :9192 ──► dotnetService :9091 ──► ...
                   │ records                        │ records
                   ▼                                ▼
             RequestResponseLogger  /  NDJSON file  (IRequestResponseSink)
@@ -52,14 +52,14 @@ await using var tap = new ProxyTap(new ProxyTapOptions
     ListenPort = 8082,
     ForwardBaseUri = new Uri("http://localhost:8081"),
     CallerName = "web",        // the participant that dials the tap
-    ServiceName = "graphql",   // the participant the tap forwards to
+    ServiceName = "nodeService",   // the participant the tap forwards to
 });
 await tap.StartAsync();
 
 // Point the caller at :8082 instead of :8081 — it sees identical traffic.
 ```
 
-Then generate reports exactly as you would for in-process tracking (`ReportGenerator.CreateStandardReportsWithDiagrams(features, start, end, options)`); every tapped call renders as an arrow between `web` and `graphql` in the scenario whose `Id` equals the resolved test id.
+Then generate reports exactly as you would for in-process tracking (`ReportGenerator.CreateStandardReportsWithDiagrams(features, start, end, options)`); every tapped call renders as an arrow between `web` and `nodeService` in the scenario whose `Id` equals the resolved test id.
 
 ### With dependency injection
 
@@ -69,7 +69,7 @@ services.AddProxyTapTestTracking(o =>
     o.ListenPort = 8082;
     o.ForwardBaseUri = new Uri("http://localhost:8081");
     o.CallerName = "web";
-    o.ServiceName = "graphql";
+    o.ServiceName = "nodeService";
 });
 ```
 
@@ -123,14 +123,14 @@ var inFlight = new InFlightIdentityRegistry();          // or InFlightIdentityRe
 
 services.AddProxyTap(o =>
 {
-    o.CallerName = "graphql";
-    o.ServiceName = "data-insights";
-    o.InFlightRegistry = inFlight;                      // publish who data-insights is working for
+    o.CallerName = "nodeService";
+    o.ServiceName = "dotnetService";
+    o.InFlightRegistry = inFlight;                      // publish who dotnetService is working for
     // …
 });
 
 // The database capturer asks, per captured command:
-var identity = inFlight.MostRecentFor("data-insights");
+var identity = inFlight.MostRecentFor("dotnetService");
 var testId = identity?.Id ?? fallbackTestId;
 ```
 
@@ -153,7 +153,7 @@ Service names match case-insensitively, and the whole thing is thread-safe.
 `RequestResponseLogger` is a process-wide static store, so a tap running **in the same process as report generation** (a test host, an orchestrator) can log directly — the default sink. A tap running **in another process** (a sidecar, a polyglot harness) cannot reach that store: give it an `NdjsonInteractionWriter` sink and replay the file with **`kronikol ingest`** (see [[Ingesting External Captures]]). Use both at once to get the live in-process report *and* a replayable artifact:
 
 ```csharp
-using var file = new NdjsonInteractionWriter(".logs/taps/web-graphql.ndjson");
+using var file = new NdjsonInteractionWriter(".logs/taps/web-nodeService.ndjson");
 o.Sink = new CompositeRequestResponseSink(RequestResponseLoggerSink.Instance, file);
 ```
 
