@@ -305,9 +305,10 @@ best-effort read.
 Agents reach for `Read` by default, and on a Kronikol report that ends the session with the question
 unanswered. Two things prevent it.
 
-**The skill.** `templates/skills/kronikol-test-debugging/` in the Kronikol repository is a Claude Code
-skill carrying the rule, the four-layer model, the command ladder, recipes keyed to what a user actually
-says, and the traps. Copy the folder into your project's `.claude/skills/`:
+**The skill.** [`templates/skills/kronikol-test-debugging/`](https://github.com/lemonlion/Kronikol/tree/main/templates/skills/kronikol-test-debugging) in the Kronikol
+repository is a Claude Code skill carrying the rule, the four-layer model, the command ladder, recipes
+keyed to what a user actually says, and the traps. Copy the folder into your project's
+`.claude/skills/`:
 
 ```
 .claude/skills/kronikol-test-debugging/
@@ -317,7 +318,10 @@ says, and the traps. Copy the folder into your project's `.claude/skills/`:
 ```
 
 The skill's description tells the agent to load it whenever a Kronikol report exists and the question is
-about test behaviour.
+about test behaviour. The individual files:
+[SKILL.md](https://github.com/lemonlion/Kronikol/tree/main/templates/skills/kronikol-test-debugging/SKILL.md) ·
+[references/commands.md](https://github.com/lemonlion/Kronikol/tree/main/templates/skills/kronikol-test-debugging/references/commands.md) ·
+[scripts/query.py](https://github.com/lemonlion/Kronikol/tree/main/templates/skills/kronikol-test-debugging/scripts/query.py).
 
 **The ladder.** What the skill teaches, in one line:
 

@@ -1,6 +1,8 @@
-> **Debugging a run afterwards?** Give the agent the `kronikol-test-debugging` skill and it will use
-> [`kronikol query`](Querying-Reports) rather than trying to read the report — which does not fit in a
-> context window. See [Querying-Reports § Using it from an AI agent](Querying-Reports#using-it-from-an-ai-agent).
+> **Debugging a run afterwards?** Give the agent the
+> [**kronikol-test-debugging** skill](https://github.com/lemonlion/Kronikol/tree/main/templates/skills/kronikol-test-debugging)
+> and it will use [`kronikol query`](Querying-Reports) rather than trying to read the report — which
+> does not fit in a context window. Copy that folder into your project's `.claude/skills/`; see
+> [Querying-Reports § Using it from an AI agent](Querying-Reports#using-it-from-an-ai-agent).
 
 Rather than integrating the library manually, why not get an AI agent (e.g. Claude/Gemini) to do it for you? Here is an example prompt for you to use, just replace `{Component/Integration/AcceptanceTestProject}` with the name or full path of your Component/Acceptance/Integration test project.
 
