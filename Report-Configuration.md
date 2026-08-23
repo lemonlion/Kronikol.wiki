@@ -89,6 +89,7 @@ The `SpecificationsDataFormat` controls the format of the machine-readable speci
 |---|---|---|---|
 | `TestRunReportDataFormat` | `DataFormat` | `Json` | Format for the test run data file. `Json` (default), `Yaml`, or `Xml`. |
 | `SpecificationsDataFormat` | `DataFormat` | `Yaml` | Format for the specifications data file. `Yaml` (default), `Json`, or `Xml`. |
+| `TestRunReportFullStepDetail` | `bool` | `true` | When `true`, every step in the data file carries its full detail: parameters (inline values, data tables, tree values), text segments, doc string, comments and bypass reason. This is what makes a parameterised failure legible from the data file alone. Step detail is measured in kilobytes against megabytes of payload, so turn it off only if file size genuinely matters. A step's `failureMessage`, `sourceFile` and `sourceLine` are written either way. Added in 3.0.47; before it, the richer step mapping ran only for the mergeable file, which is off by default. |
 
 | Property | Type | Default | Description |
 |---|---|---|---|

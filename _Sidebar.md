@@ -123,6 +123,7 @@
   * [File Attachments](Step-Tracking#file-attachments)
 * [[Tabular Attributes]]
 * [[Large Response and Diagram Handling]]
+* [[Querying Reports]]
 * [[Diagnostics and Debugging]]
 * [[CI Summary Integration]]
 * [[CI Artifact Upload]]

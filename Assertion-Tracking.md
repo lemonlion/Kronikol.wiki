@@ -73,6 +73,31 @@ The `expression` parameter is read from the original source file using PDB seque
 
 **Your source code stays unchanged** — the instrumentation is only applied to the compiled output.
 
+### Where a failed assertion's detail ends up
+
+The failure message and the source location reach three places:
+
+| Where | Form |
+|---|---|
+| The sequence diagram | a red assertion note carrying `✗ <expression>` and the message |
+| The step list in `TestRunReport.html` | the assertion as a sub-step of its step |
+| `TestRunReport.json` (3.0.47+) | `failureMessage`, `sourceFile` and `sourceLine` on the assertion sub-step |
+
+Before 3.0.47 the message and the file/line reached the diagram *and nothing else* — the sub-step stored
+only the expression text and a pass/fail flag. Anything reading the data file could learn that an
+assertion failed but not why, which is the one thing worth knowing. They are now fields on the sub-step,
+so:
+
+```bash
+kronikol query failures ./Reports
+kronikol query assertions ./Reports --failed
+```
+
+both answer "why did it fail" without a diagram. See [Querying-Reports](Querying-Reports).
+
+Note that assertions reach `steps` at all only when `IncludeTrackedAssertionsInStepList` is on. With it
+off, the diagram remains their only home — `kronikol query note` finds them there.
+
 ### Suppressing Instrumentation
 
 You can selectively opt out of assertion tracking using either attributes or pragma comments.

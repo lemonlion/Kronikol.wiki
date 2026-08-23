@@ -42,6 +42,10 @@ A machine-readable structured data file containing the complete test run results
 
 > **Data format:** The default format is JSON (`TestRunReportDataFormat = DataFormat.Json`). Set to `DataFormat.Yaml` or `DataFormat.Xml` to produce `.yml` or `.xml` files instead.
 
+> **Reading it by hand — or with an agent — is not the way in.** A real report reaches 10 MB, with single
+> embedded diagrams past 600 KB. Use [`kronikol query`](Querying-Reports), which answers questions about
+> the file without loading it. This page documents the *contract*; that page documents how to use it.
+
 ### Schema
 
 The top-level structure contains the test run time window and a list of features with nested scenarios:
@@ -73,8 +77,17 @@ The top-level structure contains the test run time window and a list of features
               "text": "a valid order request",
               "status": "Passed",
               "durationSeconds": 0.1,
+              "failureMessage": null,
+              "sourceFile": null,
+              "sourceLine": null,
+              "parameters": [],
+              "docString": null,
+              "comments": [],
               "subSteps": []
             }
+          ],
+          "annotations": [
+            { "index": 4, "kind": "Row", "text": "Row 3" }
           ],
           "diagrams": [
             "@startuml\nTestClient -> OrderService : POST /api/orders\nOrderService --> TestClient : 201 Created\n@enduml"
@@ -93,7 +106,17 @@ The top-level structure contains the test run time window and a list of features
               "statusCode": null,
               "traceId": "guid",
               "requestResponseId": "guid",
-              "timestamp": "2026-01-01T10:00:01.000Z"
+              "timestamp": "2026-01-01T10:00:01.000Z",
+              "metaType": "Default",
+              "dependencyCategory": null,
+              "callerDependencyCategory": null,
+              "phase": "Action",
+              "isUserAction": false,
+              "activityTraceId": "0af7651916cd43dd8448eb211c80319c",
+              "activitySpanId": "b7ad6b7169203331",
+              "capturedBy": null,
+              "durationMs": 50.0,
+              "stepPath": "0"
             },
             {
               "type": "Response",
@@ -123,9 +146,35 @@ The top-level structure contains the test run time window and a list of features
 | Field | Description |
 |---|---|
 | `diagrams` | Array of PlantUML source text strings for this scenario. A scenario may have multiple diagrams (e.g. when using focused views). Empty array when no diagrams are available. |
-| `httpInteractions` | Array of tracked HTTP request/response log entries for this scenario, in chronological order. Each entry includes the full method, URI, headers, content body, service names, status code, and timestamps. |
-| `traceId` | Groups a request and its corresponding response together. |
+| `httpInteractions` | Array of tracked HTTP request/response log entries for this scenario, in chronological order. Each entry includes the full method, URI, headers, content body, service names, status code, and timestamps. Diagram markers (step bars, assertion notes, custom PlantUML fragments and the Setup/Action boundary) are excluded — they belong to the sequence diagram and carry no interaction of their own. |
+| `traceId` | Groups a request and its corresponding response together. **This is Kronikol's own identifier, not a W3C trace id** — for that, see `activityTraceId`. |
 | `requestResponseId` | Unique identifier for each individual log entry. |
+| `stableId` | Deterministic cross-run identifier: feature name, outline id, scenario display name and — since 3.0.47 — the scenario's example values. Use it to match the same test across runs. **The example values were added because without them every row of a scenario outline hashed identically**, so a cross-run diff could not tell row 1 from row 3. Parameterised scenarios therefore have different `stableId`s from 3.0.47 onwards; anything storing them historically sees a one-off discontinuity. |
+| `annotations` | Diagram markers carrying information found nowhere else in the file: which row of a [tabular input](Tabular-Attributes) was in flight (`kind: "Row"`), and fragments injected with `DefaultTrackingDiagramOverride.InsertPlantUml` (`kind: "Custom"`). `index` is the position in `httpInteractions` the marker preceded. Step and assertion markers are deliberately absent — those are already structured in `steps`. |
+
+#### Interaction fields
+
+Everything the sequence diagram knows about a call travels with it in the data file:
+
+| Field | Description |
+|---|---|
+| `metaType` | `Default` for a request/response exchange, `Event` for a fire-and-forget publish. See [Event-Annotations](Event-Annotations). |
+| `dependencyCategory`, `callerDependencyCategory` | What kind of thing each end is — database, cache, queue — which drives participant shape and arrow colour in the diagram. |
+| `phase` | `Setup`, `Action`, or `Unknown` when phase detection is off. See [Phase-Aware-Tracking](Phase-Aware-Tracking). |
+| `isUserAction` | A UI interaction (click, navigate) rather than a dependency call. |
+| `activityTraceId`, `activitySpanId` | **The W3C ids — the bridge from a report to your OpenTelemetry traces and application logs.** Unlike `traceId`, which is Kronikol's own pair identifier. |
+| `capturedBy` | Which capture path produced the entry: `wire` (a proxy or TCP tap) or `span` (an OpenTelemetry receiver). Matters when capture fidelity is itself the bug. |
+| `durationMs` | Wall-clock milliseconds for the call, derived from the request and response timestamps — or taken verbatim when the capturer measured it and sent `durationMs` (see [Ingesting-External-Captures](Ingesting-External-Captures)). Repeated on both halves of a pair; `null` when the request went unanswered. |
+| `stepPath` | Which step the call happened under: an index into the scenario's steps, `b`-prefixed for a background step (`b0`, `0`, `1`). `null` before the first step, and whenever attribution could not be trusted — a test doing work on a background thread can enqueue a record after the following step's marker, and Kronikol leaves the field empty and raises a `StepAttributionMismatch` diagnostic rather than guessing. See [Background-Thread-Correlation](Background-Thread-Correlation). |
+
+#### Step fields
+
+| Field | Description |
+|---|---|
+| `failureMessage` | Why the step or assertion failed. Present on both the standard and mergeable files regardless of `TestRunReportFullStepDetail` — the smaller file exists to save payload bytes, not to withhold why a test failed. |
+| `sourceFile`, `sourceLine` | Where a tracked assertion lives, when the caller supplied it. See [Assertion-Tracking](Assertion-Tracking). |
+| `parameters`, `textSegments` | The step's inputs: inline values, data tables with columns and rows, tree values. Present unless [`TestRunReportFullStepDetail`](Report-Configuration) is turned off. |
+| `docString`, `docStringMediaType`, `comments`, `bypassReason` | The rest of the step's Gherkin detail. |
 
 > **Note:** The `diagrams` and `httpInteractions` fields are only present when diagram/tracking data is available (i.e. when `CreateStandardReportsWithDiagrams` is used). When calling `GenerateTestRunReportData` directly without passing diagrams or logs, these fields are omitted.
 

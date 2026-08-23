@@ -49,6 +49,7 @@ For an overview of the project, see the [README](https://github.com/lemonlion/Kr
 - [CI Summary Integration](CI-Summary-Integration)
 - [CI Artifact Upload](CI-Artifact-Upload)
 - [Merging Parallel Reports](Merging-Parallel-Reports)
+- [Querying Reports](Querying-Reports) — `kronikol query`: debug a run without reading the 10 MB report, and the AI agent skill that uses it
 - [PlantUML Server Configuration](PlantUML-Server-Configuration)
 - [Example Project](Example-Project)
 - [API Reference](API-Reference)

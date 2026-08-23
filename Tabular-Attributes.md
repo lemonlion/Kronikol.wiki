@@ -100,6 +100,29 @@ public async Task Creating_cake_without_ingredient_returns_error(
 5. **`TabularInputs<T>`** is an `IReadOnlyList<T>` — iterate with `foreach` to process all rows in one test execution.
 6. **`TabularOutputs<T>`** collects actual results via `RecordActualResult()` and compares them positionally against expected rows.
 
+### Telling which row a call belongs to
+
+Iterating a `TabularInputs<T>` emits a yellow band into the sequence diagram — `Row 1`, `Row 2` — so the
+calls beneath it are attributable to the case that produced them. From 3.0.47 those bands are also
+exported to `TestRunReport.json` as scenario `annotations`:
+
+```json
+"annotations": [
+  { "index": 0,  "kind": "Row", "text": "Row 1" },
+  { "index": 12, "kind": "Row", "text": "Row 2" }
+]
+```
+
+`index` is the position in `httpInteractions` the band preceded. Previously the band existed only as
+PlantUML inside the diagram string, so "which row was in flight when this call happened" was answerable
+by reading the diagram and no other way. Now:
+
+```bash
+kronikol query annotations ./Reports s3
+```
+
+See [Querying-Reports](Querying-Reports) and [Generated-Reports](Generated-Reports#key-fields).
+
 ---
 
 ## When to Use Tabular Attributes

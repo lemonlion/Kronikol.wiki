@@ -255,6 +255,13 @@ Consumption (TrackConsumeEvent):
 
 The `DependencyCategory` property on `MessageTrackerOptions` determines the PlantUML participant shape for the **`ServiceName`** participant. The `CallerDependencyCategory` property controls the shape of the **`CallerName`** participant.
 
+Both values, and the `metaType` that distinguishes an event from a request/response exchange, are also
+written to `TestRunReport.json` on each interaction from 3.0.47 — so tooling reading the data file can
+tell a cache from a database from a queue, and an event from a call, the same way the diagram does. See
+[Generated-Reports](Generated-Reports#interaction-fields) and
+[Querying-Reports](Querying-Reports). Previously an event was indistinguishable from a plain request
+outside the diagram.
+
 > **⚠️ Important:** `DependencyCategory` is applied to the `ServiceName` participant, NOT to `CallerName` or the per-call `destinationName`. If your `ServiceName` is the SUT (e.g. in consumption), setting `DependencyCategory = "MessageQueue"` will cause the SUT to render as a `queue`. Use `CallerDependencyCategory` instead when the broker is the caller.
 
 | DependencyCategory Value | DependencyType | PlantUML Shape | Colour | When to Use |

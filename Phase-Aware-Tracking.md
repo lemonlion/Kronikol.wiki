@@ -23,6 +23,14 @@ However, **verbosity overrides still work for non-BDD users** via a deferred var
 | **StepTracking** | Automatically from step attributes — `[GivenStep]`/`[ButStep]` → Setup; `[WhenStep]`/`[ThenStep]` → Action (see [[Step Tracking]]) |
 | **Non-BDD** | Call `TrackingDiagramOverride.StartAction()` to define the boundary. `StartSetup()` is also available but optional. Verbosity overrides work via deferred variants when only `StartAction()` is used. |
 
+### Phase in the data file
+
+Every interaction in `TestRunReport.json` carries its `phase` (`Setup`, `Action` or `Unknown`) from
+3.0.47 — see [Generated-Reports](Generated-Reports#interaction-fields). Before that, whether a call
+happened during setup or during the action under test was visible in the diagram and absent from the data
+file, so anything analysing a report had no way to separate the two. `kronikol query http <report> s3/i47`
+prints it.
+
 ---
 
 ## Quick Start

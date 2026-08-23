@@ -2,6 +2,16 @@
 
 Kronikol includes several diagnostic tools to help you understand what's being tracked, identify configuration issues, and debug missing or unexpected diagram content.
 
+Two entry points, for two different questions:
+
+| The question | Use |
+|---|---|
+| **Why did this test do what it did?** | [`kronikol query`](Querying-Reports) — the run, the failures, one scenario's calls and payloads, answered from `TestRunReport.json` without opening it |
+| **Why is the report itself wrong or empty?** | `DiagnosticMode` and the rest of this page — is the tracking attached, did a tap drop data, are interactions unattributed |
+
+Reach for `query` first when the report exists and looks plausible; reach for `DiagnosticMode` when the
+report is missing things you know happened.
+
 ---
 
 ## Diagnostic Mode
@@ -68,6 +78,7 @@ var options = new ReportConfigurationOptions
 | `DroppedOutsideRunWindow` | How many records lay before the run began or after it ended (`DropOutsideRunWindow`). |
 | `TitlesNotStartingWithCapital` | Feature/rule/scenario titles that still start with a lower-case letter. |
 | `CaptureDegraded` | A **capture component** — a tap, a sink — lost or skipped data: a decoder that gave up on a connection, an oversize payload streamed past as a preview, export payloads dropped or refused, a forward that failed. Forwarding was never affected. Raised by the host, not by the ingest — see [Host diagnostics](#host-diagnostics-ingestrequesthostdiagnostics). |
+| `StepAttributionMismatch` | A step delimiter in the log stream did not line up with the step it should have opened, so the interactions after it carry no `stepPath`. Expected when a test does work on a background thread, where a record can enqueue after the following step's marker — see [Background-Thread-Correlation](Background-Thread-Correlation). Kronikol leaves the field empty rather than attributing a call to the wrong step. |
 | `Other` | Anything without a dedicated kind yet. |
 
 ```csharp

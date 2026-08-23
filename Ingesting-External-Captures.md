@@ -34,7 +34,13 @@ One line per **request** *or* **response**. The shape is exactly the `httpIntera
 | `trackingIgnore` | | `true` to store but not draw. |
 | `capturedBy` | | Which capture path produced the record — `wire` (a proxy/TCP tap that decoded the protocol) or `span` (an OTLP receiver). Only used by `--merge-duplicates` (see below). |
 | `kind` | | `ui` for a **user action** (see below); `step` / `assertion` for diagram markers emitted by an interaction capturer (the tests NDJSON is the usual source of those). Absent = an ordinary request/response. |
-| `durationMs` | | `ui` records: the interval the action owns — calls that start inside it nest under it in the diagram. |
+| `durationMs` | | How long the call took, when you measured it. Use it when you send one record for a whole call rather than a request/response pair — Kronikol otherwise derives duration from the two timestamps and a lone record would have none. For `ui` records it is the interval the action owns, so calls starting inside it nest under it in the diagram. It reaches `httpInteractions[].durationMs` in the report from 3.0.47; before that it was consumed for flow nesting and then dropped, making the round trip lossy. |
+
+> **The round trip is lossless from 3.0.47.** Every field above now survives into
+> `TestRunReport.json` — `phase`, `metaType`, both dependency categories, the W3C ids, `capturedBy` and
+> `durationMs`. Previously a capturer could send `activityTraceId`, watch Kronikol store it and the
+> diagram use it, and then find it absent from the data file. See
+> [Generated-Reports](Generated-Reports#interaction-fields).
 
 ### User actions (`kind: "ui"`)
 
@@ -378,6 +384,13 @@ renders` in every view, including the living documentation. Quoted, bracketed, n
 left alone; example display names are never touched. `DiagnosticKind.TitlesNotStartingWithCapital` counts what
 is left. Because a scenario's `stableId` is computed from the displayed title, a title the rule changes gets a
 new `stableId` (titles that already start with a capital are unaffected).
+
+> **`stableId` changed in 3.0.47.** A scenario's example values are now part of the hash. Without them
+> every row of a scenario outline sharing a display name hashed identically — measured on the checked-in
+> ReqNRoll example: 6 scenarios, 4 distinct ids, with three rows of one outline colliding. Since the
+> field is documented as the key for matching a test across runs, and per-row matching is exactly the case
+> that matters, they now differ. Parameterised scenarios therefore get new ids once; anything storing them
+> historically sees a single discontinuity. Non-parameterised scenarios are unaffected.
 
 The rule is applied once, over the finished model, so the HTML, JSON, XML and YAML views of a step cannot
 disagree — and the diagram's step bars and ✓/✗ notes go through the same helper

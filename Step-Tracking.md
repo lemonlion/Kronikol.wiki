@@ -145,6 +145,16 @@ The report shows:
 
 Both value types and reference types are captured. Value types are boxed for display.
 
+Captured parameters — inline values, data tables with their columns and rows, and tree values — are in
+`TestRunReport.json` as well as the HTML from 3.0.47, so a parameterised failure shows the inputs that
+produced it in the file tooling reads. Previously the richer step mapping ran only for the mergeable file,
+which is off by default, so a data-file reader saw a step's text and status and none of its inputs. Turn
+it off with [`TestRunReportFullStepDetail = false`](Report-Configuration) if the file size matters more.
+
+A failing step also carries its `failureMessage` there — `CollectedStep.ErrorMessage` was collected and
+then dropped in the conversion to `ScenarioStep`, so with nested sub-steps you could see *that* the test
+failed without seeing which step carried which message.
+
 ---
 
 ## Method Name Humanization
@@ -224,6 +234,9 @@ The report shows:
 | | | ✓ _order.Currency.Should().Be("GBP") |
 
 This requires both `Kronikol.StepTracking` and `Kronikol.AssertionTracking` packages to be installed.
+
+From 3.0.47 a failing assertion sub-step also carries `failureMessage`, `sourceFile` and `sourceLine` in
+the data file — see [Assertion-Tracking](Assertion-Tracking#where-a-failed-assertions-detail-ends-up).
 
 > **Other adapters**: Assertion sub-steps also work inside **ReqNRoll** step definitions (v2.33.22+), **LightBDD** steps (v2.33.39+), and **BDDfy** steps (v2.33.23+) — any framework that brackets steps with `StepCollector.StartStep/CompleteStep`.
 

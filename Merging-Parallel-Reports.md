@@ -135,6 +135,17 @@ MergeableReportRenderer.Render(merged, "TestRunReport.html");
 
 > Step rendering in the combined HTML is full-fidelity: inline parameter highlighting, tabular/tree/inline parameters, doc-strings, comments, bypass reasons, substeps and attachments are all carried through the merge.
 
+### What the mergeable file still adds
+
+From 3.0.47 the *standard* `TestRunReport.json` also carries full step detail by default
+([`TestRunReportFullStepDetail`](Report-Configuration)), so parameters, text segments, doc strings and
+comments are no longer a reason to enable `GenerateMergeableData`. What remains exclusive to the mergeable
+file is the run-level data the merge needs to rebuild an HTML report: `componentRelationships`,
+precomputed `internalFlowSegments`, the per-scenario `wholeTestFlow` fragments and `ciMetadata`. Enable it
+when you intend to merge; the standard file is what you read.
+
+`kronikol query` reads both, and prints a header line when the file it was given is a merged one.
+
 ---
 
 ## See also
