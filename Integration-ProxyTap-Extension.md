@@ -23,7 +23,7 @@ No ASP.NET Core host is required — the tap is built on `HttpListener` and bind
 ## How It Works
 
 ```
-browser/test ──► tap :8082 ──► graphql :8081 ──► tap :9192 ──► data-insights :9091 ──► ...
+browser/test ──► tap :8082 ──► graphql :8081 ──► tap :9192 ──► myDotnetService :9091 ──► ...
                   │ records                        │ records
                   ▼                                ▼
             RequestResponseLogger  /  NDJSON file  (IRequestResponseSink)
@@ -124,13 +124,13 @@ var inFlight = new InFlightIdentityRegistry();          // or InFlightIdentityRe
 services.AddProxyTap(o =>
 {
     o.CallerName = "graphql";
-    o.ServiceName = "data-insights";
-    o.InFlightRegistry = inFlight;                      // publish who data-insights is working for
+    o.ServiceName = "myDotnetService";
+    o.InFlightRegistry = inFlight;                      // publish who myDotnetService is working for
     // …
 });
 
 // The database capturer asks, per captured command:
-var identity = inFlight.MostRecentFor("data-insights");
+var identity = inFlight.MostRecentFor("myDotnetService");
 var testId = identity?.Id ?? fallbackTestId;
 ```
 

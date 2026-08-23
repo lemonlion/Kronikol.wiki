@@ -75,7 +75,7 @@ If your test framework already runs under a Kronikol adapter (xUnit/NUnit/MSTest
 
 ```
 Browser ──(test-tracking-current-test-name / -current-test-id / -caller-name / -trace-id, traceparent)──►
-   your web app ──► graphql ──► data-insights ──► …
+   your web app ──► graphql ──► myDotnetService ──► …
 ```
 
 - A Kronikol-instrumented hop reads name+id (`TestTrackingContextMiddleware`) and its outbound handlers re-stamp all four.

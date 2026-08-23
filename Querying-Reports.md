@@ -39,7 +39,7 @@ A report is four layers, and only one of them is large:
 Every command prints the first three freely and, where a payload would go, prints a pointer instead:
 
 ```
-i12-i39  redis GET data-insights:v1:location*  ×28  b:4bdea521 2.7 KB
+i12-i39  redis GET myDotnetService:v1:location*  ×28  b:4bdea521 2.7 KB
 ```
 
 That says something exists, how big it is, that it occurred 28 times, and exactly what to ask for to see

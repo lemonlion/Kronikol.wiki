@@ -19,7 +19,7 @@ The package takes **no client-library dependency** — no StackExchange.Redis, n
 ## How it works
 
 ```
-data-insights ──► redis tap :6499 ──► redis :6379
+myDotnetService ──► redis tap :6499 ──► redis :6379
               └─► mongo tap :27199 ─► mongod :27017
                         │ decodes a copy
                         ▼
@@ -50,7 +50,7 @@ await using var tap = new RedisTap(new RedisTapOptions
     ListenPort = 6499,
     ForwardHost = "localhost",
     ForwardPort = 6379,
-    CallerName = "data-insights",   // the participant that dials the tap
+    CallerName = "myDotnetService",   // the participant that dials the tap
     // ServiceName defaults to "redis", DependencyCategory to DependencyCategories.Redis
 });
 await tap.StartAsync();
@@ -66,7 +66,7 @@ await using var tap = new MongoTap(new MongoTapOptions
     ListenPort = 27199,
     ForwardHost = "localhost",
     ForwardPort = 27017,
-    CallerName = "data-insights",
+    CallerName = "myDotnetService",
     // ServiceName defaults to "mongo", DependencyCategory to DependencyCategories.MongoDB
 });
 await tap.StartAsync();
@@ -81,7 +81,7 @@ services.AddRedisTapTestTracking(o =>
 {
     o.ListenPort = 6499;
     o.ForwardPort = 6379;
-    o.CallerName = "data-insights";
+    o.CallerName = "myDotnetService";
     o.Sink = new CompositeRequestResponseSink(
         RequestResponseLoggerSink.Instance,
         new NdjsonInteractionWriter(".logs/taps/redis.ndjson"));
@@ -91,7 +91,7 @@ services.AddMongoTapTestTracking(o =>
 {
     o.ListenPort = 27199;
     o.ForwardPort = 27017;
-    o.CallerName = "data-insights";
+    o.CallerName = "myDotnetService";
 });
 ```
 
@@ -106,9 +106,9 @@ user -[#7D3C98]> web: Open /intelligence/overview
   web -[#438DD5]> graphql: POST: /sidekick (query GetInsightsData)
     graphql -[#438DD5]> dataInsights: POST: /insights/…
       loop ×6 · 1–3 ms
-      dataInsights -[#F39C12]> redis: Get (Hit): /data-insights-api:period:216149122232148:OneWeek:…
+      dataInsights -[#F39C12]> redis: Get (Hit): /myDotnetService-api:period:216149122232148:OneWeek:…
       end
-      dataInsights -[#E74C3C]> mongo: Find ← Trial: /data-insights-Development/Trial
+      dataInsights -[#E74C3C]> mongo: Find ← Trial: /myDotnetService-Development/Trial
 ```
 
 `redis` renders as a `collections` participant in cache orange and `mongo` as a `database` participant in red — the palette entries `DependencyCategories.Redis` / `.MongoDB` already carry (see [[Tracking Dependencies]]). Notes carry the key/value and the filter/documents, capped at `BodyCapBytes`.
