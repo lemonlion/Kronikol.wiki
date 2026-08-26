@@ -95,6 +95,41 @@ Without lazy rendering, 1,500 diagrams would block the browser's main thread for
 
 ---
 
+## Note Payload JSON ⇄ YAML Toggle (3.0.59+)
+
+Hovering a diagram note whose body is JSON shows a **`Y`** button in the note's top-right button cluster (beside **−**). Clicking it re-renders the note's payload as YAML; the button becomes **`J`** and clicking again restores the original JSON view. The payoff is strings containing `\n` escapes — SQL queries, stack traces, scripts — which the JSON view shows as one soft-wrapped line but the YAML view renders as a literal block scalar with the original line breaks and indentation:
+
+```yaml
+query: |-
+  SELECT o.id,
+         o.total
+  FROM orders o
+  WHERE o.status = 'open'
+```
+
+The toggle is entirely client-side: nothing extra is embedded in the report, and already-generated reports gain the feature once they use the updated script asset.
+
+### Eligibility
+
+The JSON is recovered from the note text in the browser by reversing the generation-time transforms (gray headers dropped, backslash doubling halved, focus markup stripped, creole escapes removed, wrap breaks re-joined), then gated by `JSON.parse`:
+
+- **Parses** → the note is eligible and the button appears on hover.
+- **Doesn't parse** → no button. This automatically excludes capture-truncated JSON prefixes, GraphQL-formatted bodies, form-urlencoded and plain-text bodies, the `[binary content]` placeholder, server-side chunked continuation notes, and requests whose note carries a `[Full path]` block. The failure mode is "toggle unavailable", never wrong output.
+
+Eligibility is computed lazily on the note's first hover and cached — nothing runs at page load or per render.
+
+### Bytes fidelity
+
+YAML is emitted from the reconstructed JSON *text's* tokens, never from a parsed JavaScript value, so three things a JS object cannot represent pass through verbatim: int64s beyond 2^53 (e.g. `9007199254740993`), duplicate keys, and the original order of integer-like keys. JSON `\uXXXX` escapes decode to their characters (the same readability choice the .NET side makes with `UnsafeRelaxedJsonEscaping`). Strings a block scalar cannot faithfully represent — containing `\r` or other control characters, lines with trailing whitespace, or whitespace-free runs over 120 characters — fall back to a double-quoted scalar, never worse than the JSON view. The SVG copy-text feature yields the YAML lines exactly as displayed.
+
+**One narrow caveat:** a payload containing a literal `~` directly before characters the creole escaper protects (e.g. `~/` before a second `//` on the same line) is indistinguishable from an escape and reconstructs one character off; if the result still parses, the YAML view can show subtly wrong bytes. The JSON view is always exact.
+
+### Interaction with other controls
+
+The format is per-note state, exactly like expand/truncate: it survives expand/truncate/collapse, the headers toggle, the assertion/step/database filters, and client-side fragment splitting. Truncation and the long-note arrows count the *displayed* lines — a 3-line JSON note whose SQL unfolds to 50 YAML lines becomes a "long" note in YAML view. The collapsed one-line preview always uses the original JSON text. Notes with `FocusFields` emphasis lose the emphasis markup in YAML view (the JSON view keeps it).
+
+---
+
 ## Comparison with Other Rendering Options
 
 | Aspect | `PlantUml` + `Server` (default) | `PlantUml` + `Local` | `PlantUml` + `BrowserJs` |
