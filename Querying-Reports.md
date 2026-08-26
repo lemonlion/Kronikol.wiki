@@ -252,6 +252,28 @@ addresses either way.
 | `--group` | fold runs of identical calls into one row with `×N` |
 | `--where '$.success = false'` | body-content predicate — see below |
 
+##### `--group-by`
+
+```bash
+kronikol query interactions report.json --group-by service,status --sort errors
+```
+
+```
+service      status               calls  errors   median      max  bodies
+payments     OK                      38       0    12 ms    80 ms       4
+payments     InternalServerError      2       2   230 ms   410 ms       1
+```
+
+Generic bucketing over the index: dimensions (comma list, any order) are `service`, `method`, `status`,
+`path` (URI path, query stripped), `step`, `phase`, `category`, `kind` (metaType) and `capturedBy`.
+`bodies` counts distinct response bodies in the bucket — 120 calls with 1 body is one fact. Status,
+duration and error classification come from the exactly-paired response and the shared error classifier,
+so a `Created` here is a success exactly as it is in `services`. Index-only unless combined with
+`--where`; composes with every filter; default sort is calls descending with `--sort errors|duration`.
+It is distinct from `--group`, which folds *adjacent identical* calls in sequence order — the two don't
+compose. `services` remains the curated view and the only answerer of negative questions; `--group-by`
+is the general form.
+
 ##### `--where`
 
 ```bash

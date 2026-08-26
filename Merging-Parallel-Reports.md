@@ -145,6 +145,9 @@ precomputed `internalFlowSegments`, the per-scenario `wholeTestFlow` fragments a
 when you intend to merge; the standard file is what you read.
 
 `kronikol query` reads both, and prints a header line when the file it was given is a merged one.
+Aggregations cross runner boundaries for free: `kronikol query values merged.json --path '$.status'` and
+`kronikol query interactions merged.json --group-by service,status` cover every runner's scenarios in
+one table — the cross-runner comparison a merged file exists to enable.
 
 ---
 

@@ -260,7 +260,8 @@ written to `TestRunReport.json` on each interaction from 3.0.47 — so tooling r
 tell a cache from a database from a queue, and an event from a call, the same way the diagram does. See
 [Generated-Reports](Generated-Reports#interaction-fields) and
 [Querying-Reports](Querying-Reports). Previously an event was indistinguishable from a plain request
-outside the diagram.
+outside the diagram. `kronikol query interactions <report> --group-by kind` buckets a run by that
+`metaType`, splitting events from request/response traffic in one table.
 
 > **⚠️ Important:** `DependencyCategory` is applied to the `ServiceName` participant, NOT to `CallerName` or the per-call `destinationName`. If your `ServiceName` is the SUT (e.g. in consumption), setting `DependencyCategory = "MessageQueue"` will cause the SUT to render as a `queue`. Use `CallerDependencyCategory` instead when the broker is the caller.
 
