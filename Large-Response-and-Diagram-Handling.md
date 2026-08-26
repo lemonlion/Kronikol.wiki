@@ -45,6 +45,11 @@ Kronikol caps what it emits against the engine it ships (measured on `plantuml-j
 
 A truncated statement ends with `…`.
 
+Capture-time truncation of *bodies* (`…truncated (N chars total)`) is visible from the query tool too:
+`kronikol query values` and `kronikol query diff` surface the marker the same way `kronikol query body`
+does, so an aggregate or a diff computed over a capped body is never mistaken for one over the full
+payload.
+
 **Backstop.** Every generated line passes through one guard in `DiagramBuilder`, which classifies it (message, block opener, coloured note bar, note, note body, comment, directive) and caps only what the engine caps — so a future emitter that forgets cannot reintroduce the failure. Notes, comments, preprocessor directives and participant declarations are left exactly as they were.
 
 **Diagnosis.** If a statement past the limit ever does reach the engine, the `BrowserJs` renderer's failure block now names the offending line, its kind and its length, instead of showing a bare `Syntax Error?` with the raw source.

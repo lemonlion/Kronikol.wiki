@@ -121,6 +121,10 @@ by reading the diagram and no other way. Now:
 kronikol query annotations ./Reports s3
 ```
 
+And when the question is *which example row differs and how*, `kronikol query compare s3 s7` puts two
+rows' scenarios side by side and names the first differing body, ready for
+`kronikol query diff s3/i47 s7/i47` — which prints only the differing paths, never two payloads.
+
 See [Querying-Reports](Querying-Reports) and [Generated-Reports](Generated-Reports#key-fields).
 
 ---
