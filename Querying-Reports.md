@@ -208,6 +208,9 @@ request and the response.
 | `--grep T` | substring match on the URI |
 | `--group` | fold runs of identical calls into one row with `×N` |
 
+Statuses, durations and response body pointers come from exact request/response pairing on
+`requestResponseId`, so interleaved parallel calls to the same service each show their own status.
+
 #### `http <report> s3/i47 [flags]`
 
 The interaction in full: direction, participants, method, URI, status, duration, owning step, W3C trace
@@ -224,10 +227,25 @@ body: 2.7 KB · b:4bdea521 (×28 in this report)
 |---|---|
 | `--headers` | the header block |
 | `--keys` | the body's shape: a line per path, with type and a sample |
-| `--path $.a.b[2].c` | one value |
+| `--path '$.a.b[2].c'` | one value — grammar below |
 | `--lines 20-60` | a window of the pretty-printed body |
 | `--body` | all of it, subject to the budget |
 | `--out FILE` | write it out and print one line |
+
+The path grammar (shared by every command that takes a path):
+
+| Segment | Meaning |
+|---|---|
+| `.name` | object property |
+| `[2]` | array index |
+| `[*]` | every element — one row per match, each with its concrete path (`$.items[2].price = 4173`), paged |
+| `['a.b']` | bracket-quoted property, for keys containing dots |
+| `.length()` | terminal only: array → element count, object → property count, string → char count |
+
+**Single-quote paths** — `--path '$.items[*].price'` — because `[*]` is shell-active in both bash and
+PowerShell. A miss suggests the nearest key that does exist (`$.data.custmers is not in this body —
+nearest: $.data.customers`), and a result too big for the budget describes itself — kind, element count,
+size, the flags that window it — instead of refusing.
 
 #### `body <report> b:4bdea521 [same payload flags]`
 
