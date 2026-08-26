@@ -365,6 +365,14 @@ s3/i47  $.data.customers[2].total = 4173
 This is the command for "the number on screen is wrong" — it finds where the number entered the system,
 which is a question a fully passing test suite still leaves open.
 
+For numbers, add `--number`: the needle and every candidate token are compared *numerically*, across
+formatting — `grep "4,173.00" --number` finds the raw `4173`, and a body's `"4.173,00"` (European
+decimal comma) is read under both separator conventions so it matches `4173` too. On JSON bodies a
+numeric match is always a value match, so `--number` always emits paths, and when the matched text
+differed from the needle it says so (`$.display = "4,173.00" (≈ 4173)`). `--tolerance 0.5` (absolute)
+or `--tolerance 1%` (relative) widens the match; the default is exact with a tiny relative epsilon so
+`4173.0` matches `4173`.
+
 #### `compare <report> s3 s7`
 
 Two scenarios side by side: example values, the first differing steps, the first differing calls, and how
