@@ -49,6 +49,13 @@ Payloads are not hidden. A body is very often *the* answer, because it is where 
 comes from. The discipline is to reach one deliberately, by address, rather than sweeping all of them
 into view on the way past.
 
+### Aggregate before you fetch
+
+When the question is about a field across many calls — "what did `$.status` ever hold?", "did any item
+have a negative price?" — the `values` command answers it in one shot, reading every body internally and
+printing only distinct values with counts and addresses. Reach for `http`/`body` only when one specific
+payload matters; reach for `values` when the answer is spread across many.
+
 ---
 
 ## Addressing
@@ -189,6 +196,40 @@ Example-row markers (`Row 3`) and fragments injected with
 `DefaultTrackingDiagramOverride.InsertPlantUml`, each with the interaction index it preceded. Step and
 assertion markers are excluded, being already structured in `steps`. See
 [Tabular-Attributes](Tabular-Attributes).
+
+### Aggregation
+
+#### `values <report> [s3] --path '$.status' [flags]`
+
+`SELECT value, COUNT(*) … GROUP BY value` where the column is a JSON path evaluated across every matched
+body:
+
+```
+$.status across 44 response bodies (7 distinct bodies)
+  "APPROVED"   ×41   e.g. s3/i12
+  "DECLINED"   ×2    s3/i40, s7/i2
+  (absent)     ×1    s3/i50
+12 calls carried no body
+```
+
+| Flag | Effect |
+|---|---|
+| `--path '$.x'` | required; the full path grammar applies — `--path '$.items[*].price'` counts every element of every body |
+| `--service X`, `--status 5xx`, `--method M`, `--step 2`, `--grep URI` | the same filters `interactions` takes |
+| `--stats` | numeric summary — count/absent/non-numeric/distinct, min/median/max/sum/mean, with the address of each extreme |
+| `--request` / `--both` | target request bodies, or both (rows tagged `req`/`resp`); the default is the response body, because that is where debugging answers live |
+
+Scope is the whole run, or one scenario with an address. **Counting is per occurrence, not per distinct
+body** — the question is "what did the system see", and it saw the same body every time it arrived (each
+distinct body is still parsed only once). A body the path misses is counted as `(absent)`: silence would
+hide exactly the bug — "one response was missing the field" — this command exists to find. Bodiless
+calls, calls with no response to evaluate, and non-JSON bodies are footnoted, never silently dropped.
+
+```
+$.total across 44 response bodies
+  count 43 · absent 1 · non-numeric 0 · distinct 7
+  min 12.5 (s3/i4) · median 380 · max 4173 (s3/i47) · sum 18240.5 · mean 424.2
+```
 
 ### Payloads
 

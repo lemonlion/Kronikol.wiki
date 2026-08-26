@@ -6,7 +6,7 @@ Two entry points, for two different questions:
 
 | The question | Use |
 |---|---|
-| **Why did this test do what it did?** | [`kronikol query`](Querying-Reports) — the run, the failures, one scenario's calls and payloads, answered from `TestRunReport.json` without opening it |
+| **Why did this test do what it did?** | [`kronikol query`](Querying-Reports) — the run, the failures, one scenario's calls and payloads, what a service returned **across every call** (`values`), answered from `TestRunReport.json` without opening it |
 | **Why is the report itself wrong or empty?** | `DiagnosticMode` and the rest of this page — is the tracking attached, did a tap drop data, are interactions unattributed |
 
 Reach for `query` first when the report exists and looks plausible; reach for `DiagnosticMode` when the

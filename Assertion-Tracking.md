@@ -93,7 +93,10 @@ kronikol query failures ./Reports
 kronikol query assertions ./Reports --failed
 ```
 
-both answer "why did it fail" without a diagram. See [Querying-Reports](Querying-Reports).
+both answer "why did it fail" without a diagram. See [Querying-Reports](Querying-Reports). When the
+failure is about an aggregate — "the total is wrong", "one of the responses was missing the field" —
+`kronikol query values ./Reports --path '$.total' --stats` is the follow-up: every value the field held,
+counted, with the address of each extreme.
 
 Note that assertions reach `steps` at all only when `IncludeTrackedAssertionsInStepList` is on. With it
 off, the diagram remains their only home — `kronikol query note` finds them there.
