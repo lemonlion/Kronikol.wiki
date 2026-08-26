@@ -216,6 +216,7 @@ $.status across 44 response bodies (7 distinct bodies)
 |---|---|
 | `--path '$.x'` | required; the full path grammar applies — `--path '$.items[*].price'` counts every element of every body |
 | `--service X`, `--status 5xx`, `--method M`, `--step 2`, `--grep URI` | the same filters `interactions` takes |
+| `--where '$.status = APPROVED'` | body-content predicate, same grammar as `interactions --where` |
 | `--stats` | numeric summary — count/absent/non-numeric/distinct, min/median/max/sum/mean, with the address of each extreme |
 | `--request` / `--both` | target request bodies, or both (rows tagged `req`/`resp`); the default is the response body, because that is where debugging answers live |
 
@@ -235,10 +236,11 @@ $.total across 44 response bodies
 
 None of these prints a payload that was not named.
 
-#### `interactions <report> s3 [flags]`
+#### `interactions <report> [s3] [flags]`
 
 One row per request: address, service, method and path, status, duration, and body pointers for the
-request and the response.
+request and the response. Without an address it covers the whole run — rows print full `s3/i47`
+addresses either way.
 
 | Flag | Effect |
 |---|---|
@@ -248,6 +250,24 @@ request and the response.
 | `--step 2` | only calls inside that step |
 | `--grep T` | substring match on the URI |
 | `--group` | fold runs of identical calls into one row with `×N` |
+| `--where '$.success = false'` | body-content predicate — see below |
+
+##### `--where`
+
+```bash
+kronikol query interactions report.json s3 --where '$.success = false'
+kronikol query interactions report.json --where '$.items[*].price < 0' --where 'req:$.currency = GBP'
+```
+
+Grammar: `[req:]PATH OP LITERAL`, with ops `= != < > <= >= ~ !~ exists !exists` (`exists` takes no
+literal) and literals `null`/`true`/`false`, numbers, quoted or bare strings. Both sides numeric means a
+numeric comparison; otherwise case-insensitive string comparison; `~` is substring. Wildcard paths use
+*any*-semantics — `$.items[*].price < 0` passes when any element satisfies. Repeated `--where` is AND
+(OR is deliberately absent: run the command twice). The default target is the response body; a `req:`
+prefix targets the request per-expression, and `--request` shifts the default. A call whose targeted
+body is missing or not JSON fails the predicate, and the footer reports how many were excluded that way.
+`--where` works on `interactions` and `values`. Single-quote the expression — `>` and `[*]` are
+shell-active.
 
 Statuses, durations and response body pointers come from exact request/response pairing on
 `requestResponseId`, so interleaved parallel calls to the same service each show their own status.
