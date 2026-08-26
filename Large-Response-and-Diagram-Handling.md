@@ -30,7 +30,7 @@ Splitting happens *between* lines. It cannot help when a **single statement** is
 
 > **Measuring this is easy to get wrong.** When a message statement is too long the parser falls back to reading the source as a *class* diagram, and that fallback often succeeds — drawing classes named after the tokens, echoing the label text, and emitting no `Syntax Error?` banner at all. A check of the form "is the label in the SVG?" therefore passes for both outcomes. The signal that separates them is that a sequence diagram draws each participant **twice**, as a head box and a foot box.
 
-Kronikol caps what it emits against the engine it ships (`plantuml-js …@v1.2026.3beta6-patched`); the constants sit under the measurements so a small engine drift does not reopen the bug:
+Kronikol caps what it emits against the engine it ships (measured on `plantuml-js …@v1.2026.3beta6-patched`, re-verified unchanged on the `@v1.2026.6-patched` build that replaced it in 3.0.50); the constants sit under the measurements so a small engine drift does not reopen the bug:
 
 | Statement | Measured cap | Kronikol's constant |
 |---|---|---|

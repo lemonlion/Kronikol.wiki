@@ -41,9 +41,9 @@ The default value is `DiagramFormat.PlantUml`, so existing configurations contin
    ```html
    <div class="plantuml-browser" id="puml-0" data-plantuml="@startuml ...">Loading diagram...</div>
    ```
-4. Two JavaScript files are fetched from jsdelivr (the user's fork of the official build, `TrackingDefaults.PlantUmlJsCdnBase`):
+4. Two JavaScript files are fetched from jsdelivr (a fork holding the patched engine build, `TrackingDefaults.PlantUmlJsCdnBase`):
    - `viz-global.js` (~1.4 MB) — the Graphviz layout engine
-   - `plantuml.js` (~7 MB) — the PlantUML engine compiled to JavaScript
+   - `plantuml.js` (~7 MB) — the PlantUML engine compiled to JavaScript. Since 3.0.50 this is npm [`@plantuml/core`](https://www.npmjs.com/package/@plantuml/core) 1.2026.6 (MIT) with the hardcoded 4096×4096 px canvas limit patched to 98304×98304 — an ES module, which every consumer (worker host, main-thread fallback, the Node renderer) loads by rewriting or `import()`ing its trailing `export` statement. It renders ~15–25 % faster and emits ~35 % smaller SVG than the 1.2026.3beta6 build it replaced.
 5. An `IntersectionObserver` watches each diagram element. When a diagram scrolls within **200px of the viewport**, the observer triggers `window.plantuml.render()` to render it in-place as an inline SVG — in a **Web Worker**, never on the page's main thread (see the next section).
 
 ---
@@ -64,7 +64,7 @@ Now the report page hosts the engine in **Web Workers**:
 
 **Browser support.** Blob workers + `OffscreenCanvas` 2D + `DecompressionStream`: Chrome/Edge 69+, Firefox 105+, Safari 16.4+. Older browsers take the fallback automatically.
 
-**Fallback — the main-thread engine.** When Workers, `fetch`, Blob URLs or `OffscreenCanvas` are unavailable, when `BrowserRenderWorkers` is `0`, or when the engine cannot be fetched (offline with a cold browser cache, a corporate proxy, a CSP on a hosted report), the shim injects the two script tags and renders on the main thread, one diagram at a time — the pre-3.0.45 behaviour. `window.__kronikolRender.mode` is `'main-thread'` and `fallbackReason` says why. Offline-with-cached-engine is no worse than before: the browser serves the cached CDN responses to the fetch.
+**Fallback — the main-thread engine.** When Workers, `fetch`, Blob URLs or `OffscreenCanvas` are unavailable, when `BrowserRenderWorkers` is `0`, or when the engine cannot be fetched (offline with a cold browser cache, a corporate proxy, a CSP on a hosted report), the shim injects the two script tags and renders on the main thread, one diagram at a time — the pre-3.0.45 behaviour. (The ES-module engine build defines nothing when evaluated as a classic script, so on this path the shim detects the missing `plantumlLoad` and `import()`s the engine instead — same renders, still on the main thread.) `window.__kronikolRender.mode` is `'main-thread'` and `fallbackReason` says why. Offline-with-cached-engine is no worse than before: the browser serves the cached CDN responses to the fetch.
 
 **Options** (`ReportConfigurationOptions`, see [[Report Configuration]]): `BrowserRenderWorkers` (default `4`; `0` = main thread), `BrowserRenderCacheMegabytes` (default `64`; `0` disables the cache), `BrowserFragmentMaxHeight` (default `12000` px; 4,000–6,000 renders ~20 % faster on note-heavy reports at the cost of more fragment seams). The CLI exposes `kronikol ingest --browser-render-workers <n>`.
 
@@ -74,6 +74,7 @@ Now the report page hosts the engine in **Web Workers**:
 |---|---|---|---|---|---|
 | fixture, main thread (≤ 3.0.44) | 4.1 s | 13.2 s | 11.4 s | 452 ms | 2.6 s |
 | fixture, 4 workers + cache (3.0.45) | 0.44 s | 4.4 s | 0.0 s | 0 ms | 0.57 s |
+| fixture, 4 workers + cache, `@plantuml/core` engine (3.0.50) | 0.37 s | 3.7 s | 0.0 s | 0 ms | 0.47 s |
 | real report, main thread | 1.7–5.6 s | 27.7–46.0 s | 22–39 s | 0.9–4.8 s | 3.9–7.1 s |
 | real report, 4 workers + cache | 0.08 s | 8.5–9.2 s | 0.1–0.2 s | 71–76 ms | 0.88–0.93 s |
 
@@ -160,7 +161,7 @@ These options are ignored when using `PlantUmlRendering.BrowserJs`:
 
 plantuml.js reports two failures by writing into the diagram's place instead of throwing:
 
-- **`java.lang.RuntimeException: Diagram too large for browser rendering: 413164x3671 (max 4096)`** — the rendered image is wider or taller than the engine's canvas. The report shows it as a red *Diagram too large for client-side rendering* block with the engine's text and a collapsed **Raw PlantUML** `<details>`. The usual cause is one unbreakable line in a note (PlantUML's `wrapWidth` wraps at spaces only); the library now breaks whitespace-free runs longer than 120 characters and re-indents capture-truncated JSON (see [[Content Formatting#Formatting Pipeline]]), so this should not recur for captured bodies — if it does, the raw source tells you which line.
+- **`java.lang.RuntimeException: Diagram too large for browser rendering: 413164x3671 (max 98304)`** — the rendered image is wider or taller than the engine's canvas (the shipped build raises the stock 4096 px limit to 98304 px; builds before 3.0.50 printed the unpatched `(max 4096)` in this message even though the enforced limit was already 98304). The report shows it as a red *Diagram too large for client-side rendering* block with the engine's text and a collapsed **Raw PlantUML** `<details>`. The usual cause is one unbreakable line in a note (PlantUML's `wrapWidth` wraps at spaces only); the library now breaks whitespace-free runs longer than 120 characters and re-indents capture-truncated JSON (see [[Content Formatting#Formatting Pipeline]]), so this should not recur for captured bodies — if it does, the raw source tells you which line.
 - **`Syntax Error? (Assumed diagram type: class)`** — the engine could not parse the source, or (for a sequence diagram) there was nothing to draw: a source with no participants and no arrows answers exactly this way, at the last header line. The report never sends an empty body to the engine (the "nothing to draw with the current filters" message stands in, on the initial render and on every re-render), and a real syntax error gets the same **Raw PlantUML** `<details>` under the error image.
 
 Neither failure stalls the page: both render paths treat *any* engine output as completion (with a 15 s per-fragment timeout as the backstop), never cache a failure as a result, and move on to the next diagram. Earlier versions waited for an `<svg>` on re-render, so one too-large fragment left `window._plantumlRendering` stuck and, after the 15 s force-reset, let renders overlap in the engine's shared state — diagrams after that point came out blank, stale or wrong.

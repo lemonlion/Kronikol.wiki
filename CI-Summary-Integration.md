@@ -122,7 +122,7 @@ new ReportConfigurationOptions
 ```
 
 **How it works:**
-1. On first use, the renderer downloads `plantuml.js` (~7 MB) and `viz-global.js` (~1.4 MB) from the PlantUML JS CDN and caches them to `%LOCALAPPDATA%/Kronikol/plantuml-js/`
+1. On first use, the renderer downloads `plantuml.js` (~7 MB) and `viz-global.js` (~1.4 MB) from the PlantUML JS CDN and caches them to `%LOCALAPPDATA%/Kronikol/plantuml-js/<engine-tag>/` (the directory carries the CDN tag, so an engine upgrade re-downloads instead of silently reusing the old build)
 2. A small render script (embedded resource) is extracted alongside them
 3. The report's diagrams go through **one** `node` process (`NodeJsPlantUmlRenderer.RenderMany`, NDJSON `{"id","source"}` in / `{"id","svg"}` or `{"id","error"}` out, since 3.0.45): node start, engine compile and warm-up — 0.8–1.4 s per diagram when every diagram had its own process — are paid once per report, and a diagram the engine refuses gets its own error (and the usual placeholder note) without affecting the others. The engine is compiled through `vm.Script` with a V8 code cache kept next to it (`plantuml.js.v8cache`, ~160 ms → ~1 ms; rebuilt automatically when a node upgrade makes V8 reject it). The single-diagram mode (`NodeJsPlantUmlRenderer.Render`, source on stdin, SVG on stdout) still exists for one-off renders.
 4. The SVG is embedded as a base64 data URI in the Markdown
