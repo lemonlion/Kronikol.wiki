@@ -373,6 +373,26 @@ differed from the needle it says so (`$.display = "4,173.00" (≈ 4173)`). `--to
 or `--tolerance 1%` (relative) widens the match; the default is exact with a tiny relative epsilon so
 `4173.0` matches `4173`.
 
+#### `trace <report> <id | prefix | s3/i47>`
+
+Follows a W3C trace id — the `activityTraceId` every interaction carries since 3.0.47, the same id in
+your OTel traces and application logs — across the whole run. Takes the full id, an unambiguous prefix
+of at least 8 hex characters, or an interaction address (that call's trace):
+
+```
+trace 4bf92f35… — 7 calls across 2 scenarios
+  +0 ms     s3/i12   api        POST /orders            202      span 00f067aa
+  +12 ms    s3/i14   payments   POST /charge            200      span a1b2c3d4
+  +80 ms    s7/i2    payments   POST /charge            500      span e5f60718
+! spans 2 scenarios (s3, s7) — shared state or fixture leakage
+```
+
+Rows are chronological with offsets from the first call (file order, flagged, when a timestamp is
+missing). The cross-scenario warning is the command's second job: a trace id that leaks across scenarios
+is the classic flaky-test smell, and nothing else in the tool can see it. Parent span ids are not
+captured, so this is the chronology of the trace, not its tree. An ambiguous prefix exits 2 listing the
+candidates; an unenriched report is told to re-run on a current Kronikol.
+
 #### `compare <report> s3 s7`
 
 Two scenarios side by side: example values, the first differing steps, the first differing calls, and how
