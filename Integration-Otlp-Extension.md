@@ -193,5 +193,5 @@ o.Sink = new CompositeRequestResponseSink(RequestResponseLoggerSink.Instance, fi
 
 - [[Integration ProxyTap Extension]] — the wire-side tee (topology B).
 - [[Ingesting External Captures]] — the NDJSON format, `kronikol ingest`, and the wire/span merge.
-- [[Integration OpenTelemetry Extension]] — the *other* direction: exporting Kronikol's own in-process tracking as OTel spans.
+- [[Exporting to OpenTelemetry]] — the *other* direction: exporting Kronikol's captures as OTel spans (`OtlpExporter`, `OtlpExportSink`, `kronikol export`).
 - [[Capture-Time Redaction]] — keeping secrets out of captured content.

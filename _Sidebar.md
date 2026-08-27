@@ -39,6 +39,7 @@
 * [[Integration ProxyTap Extension]]
 * [[Integration TcpTap Extension]]
 * [[Integration Otlp Extension]]
+* [[Exporting to OpenTelemetry]]
 * [[Ingesting External Captures]]
 * [[Integration Cucumber Messages]]
 * [[Capture-Time Redaction]]
