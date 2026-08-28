@@ -111,7 +111,7 @@ The toggle is entirely client-side: nothing extra is embedded in the report, and
 
 ### Eligibility
 
-The JSON is recovered from the note text in the browser by reversing the generation-time transforms (gray headers dropped, backslash doubling halved, focus markup stripped, creole escapes removed, wrap breaks re-joined), then gated by `JSON.parse`:
+The JSON is recovered from the note text in the browser by reversing the generation-time transforms (gray headers dropped, focus markup stripped, creole escapes removed, wrap breaks re-joined), then gated by `JSON.parse`. Since 3.0.62 the note source carries the payload's backslash bytes verbatim — PlantUML block notes render backslash sequences literally, so a wire `\n` escape now *displays* as `\n` (older releases doubled every backslash, showing `\\n`); the one exception is `\t`, which PlantUML always renders as a real tab:
 
 - **Parses** → the note is eligible and the button appears on hover.
 - **Doesn't parse** → no button. This automatically excludes capture-truncated JSON prefixes, GraphQL-formatted bodies, form-urlencoded and plain-text bodies, the `[binary content]` placeholder, server-side chunked continuation notes, and requests whose note carries a `[Full path]` block. The failure mode is "toggle unavailable", never wrong output.
