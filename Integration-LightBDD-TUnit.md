@@ -56,12 +56,14 @@ Your `<ItemGroup>` should look like this:
 
 ```xml
 <ItemGroup>
-    <PackageReference Include="Kronikol.LightBDD.TUnit" Version="2.31.0" />
-    <PackageReference Include="LightBDD.TUnit" Version="3.12.0" />
+    <PackageReference Include="Kronikol.LightBDD.TUnit" Version="3.0.61" />
+    <PackageReference Include="LightBDD.TUnit" Version="3.12.1" />
 </ItemGroup>
 ```
 
 > **Note:** TUnit uses Microsoft.Testing.Platform (not `Microsoft.NET.Test.Sdk`). The LightBDD.TUnit package handles the test runner configuration automatically. You do **not** need to install `TUnit`, `xunit.v3`, or `Microsoft.NET.Test.Sdk` separately.
+
+> **Important:** use `LightBDD.TUnit` **3.12.1 or later**. 3.12.0 was compiled against the pre-1.x TUnit API and crashes at test-assembly load (`MissingFieldException: TUnit.Core.Sources.AfterClassHooks`) when combined with the modern TUnit line that `Kronikol.LightBDD.TUnit` 3.0.61+ resolves.
 
 ---
 
