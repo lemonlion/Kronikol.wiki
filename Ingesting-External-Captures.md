@@ -103,6 +103,9 @@ emits only `event`/`testId`/`text` still works exactly as before.
 | `tags` | `["@gemma","@category:smoke","@endpoint:/overview","@happy-path"]` — the leading `@` is optional. The ReqNRoll conventions apply: `@category:x` → `Categories`, `@endpoint:x` → the feature's `Endpoint`, `@happy-path` (`happy_path`, `happypath`) → `IsHappyPath`, everything else → `Labels`. **A tag carried by every scenario of a feature also becomes the feature's own label** — in Gherkin that is exactly what a feature tag is. |
 | `outlineId` | The name of the `Scenario Outline` this row came from. Rows sharing it render as one parameterised group. |
 | `exampleValues` | `{ "plan": "pro" }` — this row's `Examples:` columns, which drive the pivot table and the row's display name. |
+| `examplesBlockName` | Name of the `Examples:` block this row came from (`Examples: the merchant gained share`). Rows of a named block render under a separator band carrying the name and a per-block pass/fail count (3.0.64+). |
+| `examplesBlockDescription` | The free text under the `Examples:` header, rendered in the block's band. |
+| `examplesBlockIndex` | 0-based position of the block within the outline — orders and separates blocks (needed when blocks are unnamed). Bands render only when an outline has more than one block or a named one. |
 
 **`step`** — what the step *was*:
 
@@ -118,7 +121,7 @@ emits only `event`/`testId`/`text` still works exactly as before.
 **`end`** gains `stackTrace` → `Scenario.ErrorStackTrace`.
 
 ```json
-{"event":"start","testId":"…","testName":"Overview renders for pro","feature":"overview.feature","featureDescription":"The overview summarises the account.","description":"A returning customer opens the overview.","rule":"Only signed-in customers see figures","tags":["@gemma","@category:smoke"],"outlineId":"Overview renders for <plan>","exampleValues":{"plan":"pro"},"timestamp":"2026-08-22T10:00:00Z"}
+{"event":"start","testId":"…","testName":"Overview renders for pro","feature":"overview.feature","featureDescription":"The overview summarises the account.","description":"A returning customer opens the overview.","rule":"Only signed-in customers see figures","tags":["@gemma","@category:smoke"],"outlineId":"Overview renders for <plan>","exampleValues":{"plan":"pro"},"examplesBlockName":"paying plans","examplesBlockIndex":0,"timestamp":"2026-08-22T10:00:00Z"}
 {"event":"step","testId":"…","keyword":"Given","keywordType":"Context","background":true,"text":"the account exists","timestamp":"2026-08-22T10:00:00.2Z"}
 {"event":"step","testId":"…","keyword":"When","keywordType":"Action","text":"these customers are seeded","table":[["name","plan"],["ada","pro"]],"durationMs":900,"timestamp":"2026-08-22T10:00:01Z"}
 ```

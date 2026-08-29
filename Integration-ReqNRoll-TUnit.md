@@ -454,5 +454,8 @@ Your project namespace ends in `.TUnit`, which collides with `TUnit.Core` refere
 - Ensure `[AfterTestRun]` calls `ReqNRollReportGenerator.CreateStandardReportsWithDiagrams`
 - If any test has failed, the specifications HTML and YAML files will be blank (by design — they only generate on fully passing runs). The `TestRunReport.html` will still be generated regardless.
 
+### Steps appear twice in the report (duplicate `And` lines with identical durations)
+Your `reqnroll.json` lists both `Kronikol.ReqNRoll.TUnit` and `Kronikol.ReqNRoll.Core` in `bindingAssemblies`, so ReqNRoll discovers the tracking hooks twice (the base class and its framework subclass) and runs every hook on both instances. On Kronikol 3.0.64 or later this is harmless — the hooks detect the duplicate discovery and only the owning instance records anything, so each step is captured once. On earlier versions, upgrade, or remove the `Kronikol.ReqNRoll.Core` entry from `bindingAssemblies` — it has been redundant since 3.0.18, the framework assembly alone is sufficient.
+
 ### And/But keywords show as Given/When/Then
 Ensure you are using `Kronikol.ReqNRoll.TUnit` version 2.0.78-beta or later. Earlier versions used `StepDefinitionType` (which collapses keywords) instead of `StepDefinitionKeyword`.

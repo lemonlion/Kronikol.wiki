@@ -224,7 +224,7 @@ Both HTML reports include:
 - **Custom branding** — Inject custom CSS, favicon, and logo HTML via `ReportConfigurationOptions`.
 - **DocString rendering** — Steps with a `DocString` property render a `<pre>` code block below the step text. When a `DocStringMediaType` is specified (e.g. `json`, `xml`), it is used for syntax highlighting.
 - **Rules grouping** — Scenarios with a `Rule` property are grouped under a collapsible rule heading. Background step detection is scoped per-rule when rules are present.
-- **Examples / Scenario Outline tables** — Scenarios sharing an `OutlineId` are rendered as examples tables with parameter columns and per-row status icons.
+- **Examples / Scenario Outline tables** — Scenarios sharing an `OutlineId` are rendered as examples tables with parameter columns and per-row status icons. When an outline has multiple named `Examples:` blocks, a separator band carrying the block name, its optional description and a per-block pass/fail count is drawn between the row groups (3.0.64+; see [Named Examples blocks](#named-examples-blocks) below).
 - **Failure clustering** — Failed scenarios are automatically grouped by similar error messages and stack traces. When multiple scenarios fail with the same root cause, the report collapses them under a single cluster heading, making it easier to identify systemic failures.
 - **Expected/Actual diff rendering** — When a failed scenario's error message contains "Expected: X" / "Actual: Y" patterns (common in assertion libraries), the report automatically parses these and renders an inline visual diff highlighting the differences.
 - **Background steps** — A Gherkin `Background:` block, or the leading steps multiple scenarios in a feature (or Rule) share, are rendered as the first entries of the scenario's one **Steps** list, marked with a muted left accent, and numbered continuously with the rest. A repeated primary keyword collapses to `And`. Set `SeparateBackgroundSteps = true` to put them back in their own collapsible section. The Features Summary step counts include background steps too (3.0.48+). See [[Step Tracking#background-steps]].
@@ -333,6 +333,50 @@ Additional features on parameterized groups:
 - **Scenario link** — Deep-linkable anchor for the group
 - **Per-row deep linking** — Each row has a `data-scenario-id` attribute. Navigating to `#scenario-test-a-1` will open the group and select the matching row.
 - **Search highlighting** — When using the search bar, matching rows within parameterized groups are highlighted with a blue outline and the first matching row is auto-selected.
+
+### Named Examples blocks
+
+A Gherkin scenario outline may split its rows across several `Examples:` blocks, each with an
+optional name and free-text description:
+
+```gherkin
+Scenario Outline: Market share movement is reported
+    ...
+    Examples: the merchant gained share
+        | Period  | Change |
+        | OneWeek | 2.50   |
+
+    Examples: the merchant lost share
+        movement is negative
+        | Period    | Change |
+        | FourWeeks | -2.50  |
+```
+
+From 3.0.64, the parameter table keeps its single header and aligned columns and draws a
+full-width **separator band** before each block's rows, carrying:
+
+- the block name (`Examples: the merchant gained share`; an unnamed block sitting among named
+  ones shows the bare `Examples` keyword),
+- a per-block pass/fail count (`2/2 passed`, or `1 failed, 1/2 passed`),
+- the block's description, when the author wrote one.
+
+Row numbering runs continuously across blocks, band rows are inert (clicking one selects
+nothing), the bands appear in both the flat and grouped table variants of the flatten toggle,
+and searching for a block name or description finds the section and highlights that block's rows.
+
+Bands only render when the outline actually has block structure — more than one block, or a
+named block. A single unnamed `Examples:` block (the overwhelmingly common case) and all
+non-Gherkin adapters render exactly as before.
+
+Block identity is captured by:
+
+- **ReqNRoll live tracking** — resolved from the feature-level Cucumber messages Reqnroll 3.3+
+  embeds in its generated code. On older ReqNRoll/SpecFlow-generated projects (no embedded
+  messages) the fields stay empty and the report renders as before.
+- **Cucumber Messages ingest** (`kronikol ingest`) — read from the `gherkinDocument` envelopes.
+- **Generic NDJSON ingest** — via the optional `examplesBlockName` / `examplesBlockDescription` /
+  `examplesBlockIndex` fields on the `start` event (see [[Ingesting External Captures]]).
+- **Merged reports** — block identity survives the mergeable-JSON round trip (see [[Merging Parallel Reports]]).
 
 ### Configuration
 

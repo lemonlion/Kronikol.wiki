@@ -60,7 +60,7 @@ kronikol merge ./artifacts -o TestRunReport.html -t "Nightly Build"
 
 ### How merging works
 
-- **Features** are grouped by name, so a feature split across runners is recombined; its scenarios are unioned (deduplicated by scenario id).
+- **Features** are grouped by name, so a feature split across runners is recombined; its scenarios are unioned (deduplicated by scenario id). Scenario-outline rows keep their `Examples:` block identity (name, description, index) across the merge, so a split outline reassembles its named-block separator bands (3.0.64+).
 - **Component relationships** are re-aggregated across runners (call counts and test counts sum; method sets are unioned), producing **one** merged Component Diagram.
 - **Internal-flow** popups and **whole-test-flow** fragments are unioned across runners.
 - **Times** use the earliest start and latest end across all runners.
