@@ -183,6 +183,7 @@ kronikol ingest ./captures --tests ./captures/tests.ndjson -o ./Reports -t "E2E 
 | `--collapse` / `--no-collapse`, `--collapse-threshold <n>` | on / 2 | Collapse consecutive identical calls into a `loop ×N` fragment. |
 | `--max-arrows <n>` | unlimited | Cap pairs per diagram (`… +N more calls omitted …`). |
 | `--browser-render-workers <n>` | `4` | Web Workers the browserjs report renders diagrams on, capped by the viewer's CPU count; `0` renders on the main thread. Sets `ReportConfigurationOptions.BrowserRenderWorkers` (see [[PlantUML Browser Rendering]]). |
+| `--note-format <json\|yaml>` | `json` | Initial display format for JSON note payloads in the browserjs report; `yaml` starts every eligible payload in the derived YAML view (readers can still switch either way in the report). Sets `ReportConfigurationOptions.NotePayloadFormat` (see [[PlantUML Browser Rendering#note-payload-json--yaml-toggle-3059]]). |
 | `--no-component-diagram` | | Skip `ComponentDiagram.html`. |
 | `--no-redact`, `--redact-header <name>` | redact on | Capture-time redaction of credential headers during replay ([[Capture-Time-Redaction]]). |
 | `--allow-empty` | | Generate even when nothing was ingested. |

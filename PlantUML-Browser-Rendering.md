@@ -109,6 +109,16 @@ query: |-
 
 The toggle is entirely client-side: nothing extra is embedded in the report, and already-generated reports gain the feature once they use the updated script asset. It is listed alongside the rest of the report features in [[Generated Reports#report-features]].
 
+### Bulk toggles and the default format (3.0.66+)
+
+Beside the **Headers/Assertions/Steps/Databases** toggles — at report level and on each scenario's diagram toolbar — sits a compact **JSON/YAML** dropdown (no label; hover it for the "Note payload format" tooltip):
+
+- **Report-level dropdown** — converts every eligible note in every scenario, syncs all scenario dropdowns to the same value, and becomes the default for diagrams that have not rendered yet (a scenario opened later renders straight into the chosen format).
+- **Scenario-level dropdown** — converts only that scenario's notes, including its not-yet-rendered diagrams. It deliberately does not move the report-level dropdown or affect other scenarios.
+- Ineligible notes (plain text, GraphQL, truncated JSON, …) are untouched by bulk commands; per-note `Y`/`J` buttons still work afterwards for fine control.
+
+Reports can also *start* in YAML: set `ReportConfigurationOptions.NotePayloadFormat = NotePayloadFormat.Yaml` (or `kronikol ingest --note-format yaml`). Every eligible JSON payload then renders as YAML from the first paint, the dropdowns start on **YAML**, and every toggle still works to go back. See [[Report Configuration]].
+
 ### Eligibility
 
 The JSON is recovered from the note text in the browser by reversing the generation-time transforms (gray headers dropped, focus markup stripped, creole escapes removed, wrap breaks re-joined), then gated by `JSON.parse`. Since 3.0.62 the note source carries the payload's backslash bytes verbatim — PlantUML block notes render backslash sequences literally, so a wire `\n` escape now *displays* as `\n` (older releases doubled every backslash, showing `\\n`); the one exception is `\t`, which PlantUML always renders as a real tab:
@@ -128,7 +138,11 @@ The block scalar header records the trailing newline: `|` when the string ends w
 
 ### Interaction with other controls
 
-The format is per-note state, exactly like expand/truncate: it survives expand/truncate/collapse, the headers toggle, the assertion/step/database filters, and client-side fragment splitting. Truncation and the long-note arrows count the *displayed* lines — a 3-line JSON note whose SQL unfolds to 50 YAML lines becomes a "long" note in YAML view. The collapsed one-line preview always uses the original JSON text. Notes with `FocusFields` emphasis lose the emphasis markup in YAML view (the JSON view keeps it).
+The format is per-note state, exactly like expand/truncate: it survives expand/truncate/collapse, the headers toggle, the assertion/step/database filters, and client-side fragment splitting. Truncation and the long-note arrows count the *displayed* lines — a 3-line JSON note whose SQL unfolds to 50 YAML lines becomes a "long" note in YAML view. The collapsed one-line preview always uses the original JSON text — a collapsed note in a YAML-mode diagram previews its JSON until expanded (the preview is a content hint, and the per-note format button is hidden while collapsed). Notes with `FocusFields` emphasis lose the emphasis markup in YAML view (the JSON view keeps it).
+
+The dropdowns show the last *bulk* command (initially the report's configured default); per-note `Y`/`J` clicks do not move them — the same contract as per-note **+**/**−** not moving the Details radio.
+
+The context menu's copy entries follow the displayed format: on a YAML-toggled note, **Copy box text** (and **Copy full/current box text** on a truncated note) yields the YAML exactly as displayed — "full box text" means the un-truncated *current view*, not the raw JSON — and **Copy Highlighted Text** normalises the selection against the displayed YAML. Creole `~` escapes from the render source never reach the clipboard in either view (both fixed in 3.0.66; before that, Copy box text on a YAML note returned the original JSON).
 
 ---
 
