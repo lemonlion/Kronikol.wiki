@@ -8,7 +8,7 @@ The library automatically handles large content using three splitting mechanisms
 |---|---|---|
 | **Encoded PlantUML length** | 2,000 characters (`DefaultMaxEncodedDiagramLength`) | When the URL-encoded PlantUML exceeds this limit, the diagram is split to stay within PlantUML server URL length limits. |
 | **Response note size** | 15,000 characters (`MaxResponseNoteChunkLength`) | Large response bodies are split across multiple diagram segments with "Continued From Previous Diagram" / "Continued On Next Diagram" markers. |
-| **Estimated diagram height** | 12,000 pixels (`MaxEstimatedDiagramHeight`; for `BrowserJs` reports `ReportConfigurationOptions.BrowserFragmentMaxHeight`) | When the estimated rendered height exceeds this limit (calculated from arrow count × 45px + note lines × 18px), the diagram is split to prevent excessively tall images. In the browser the split produces separately rendered fragments (`div.puml-fragment`); smaller fragments render and re-render faster on the render workers (4,000–6,000 measured ~20 % faster on note-heavy reports) at the cost of more fragment seams — see [[PlantUML Browser Rendering#How Rendering Runs (3.0.45+)]]. |
+| **Estimated diagram height** | 12,000 pixels (`MaxEstimatedDiagramHeight`; for `BrowserJs` reports `ReportConfigurationOptions.BrowserFragmentMaxHeight`) | When the estimated rendered height exceeds this limit (calculated from arrow count × 45px + note lines × 18px), the diagram is split to prevent excessively tall images. In the browser the split produces separately rendered fragments (`div.puml-fragment`); smaller fragments render and re-render faster on the render workers (4,000–6,000 measured ~20 % faster on note-heavy reports) at the cost of more fragment seams — see [[PlantUML Browser Rendering#how-rendering-runs-3045]]. |
 
 Additionally:
 
@@ -43,6 +43,8 @@ Kronikol caps what it emits against the engine it ships (measured on `plantuml-j
 
 **Nothing is lost when a request label is truncated.** The untruncated `PathAndQuery` is appended to the note beside the arrow, under a `[Full path]` heading and chunked like every other note value, so it stays visible, searchable and copyable. Note bodies are not capped at the message limit, and the step-delimiter bar is the only note form that is capped low — a Gherkin step carrying a long doc string is truncated there rather than costing the scenario every diagram it had.
 
+The request label is not the only capped emitter. User-action arrow labels (a long Playwright locator is one message statement), response arrow labels, and `loop`/`partition` labels (capped at the block-opener limit) are cut the same way. Only the request label gets the `[Full path]` note preservation; the others are simply truncated with the marker.
+
 A truncated statement ends with `…`.
 
 Capture-time truncation of *bodies* (`…truncated (N chars total)`) is visible from the query tool too:
@@ -52,4 +54,4 @@ payload.
 
 **Backstop.** Every generated line passes through one guard in `DiagramBuilder`, which classifies it (message, block opener, coloured note bar, note, note body, comment, directive) and caps only what the engine caps — so a future emitter that forgets cannot reintroduce the failure. Notes, comments, preprocessor directives and participant declarations are left exactly as they were.
 
-**Diagnosis.** If a statement past the limit ever does reach the engine, the `BrowserJs` renderer's failure block now names the offending line, its kind and its length, instead of showing a bare `Syntax Error?` with the raw source.
+**Diagnosis.** If a statement past the limit ever does reach the engine, the `BrowserJs` renderer's failure block now names the offending line, its kind and its length, instead of showing a bare `Syntax Error?` with the raw source. See [[PlantUML Browser Rendering#when-the-engine-cannot-draw-a-diagram]] for the browser-side view of both failure modes.

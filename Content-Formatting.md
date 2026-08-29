@@ -377,6 +377,8 @@ The distinction matters because the library's built-in formatting does several t
 - Lays out headers in `[Key=Value]` format
 - Handles content-type detection
 
+Since 3.0.62 the pipeline carries a payload's backslash bytes into the diagram note verbatim. Earlier versions doubled every backslash for PlantUML escaping, so a wire `\n` escape displayed as `\\n`; PlantUML block notes actually render backslash sequences literally, so the doubling was never needed. The one sequence that cannot be protected is `\t`, which PlantUML always renders as a real tab. The note's JSON ⇄ YAML toggle builds on the same contract; see [[PlantUML Browser Rendering#note-payload-json--yaml-toggle-3059]].
+
 If the raw body isn't in a format the library recognises (e.g. it's compressed, encrypted, or non-JSON), the formatter can't do its job. That's where pre-processors come in.
 
 ---

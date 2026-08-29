@@ -19,6 +19,8 @@ For an overview of the project, see the [README](https://github.com/lemonlion/Kr
 - [Playwright Adapter](Integration-Playwright) — browser-driven E2E: per-test identity headers on every request
 - [ProxyTap Extension](Integration-ProxyTap-Extension) — out-of-process capture for backends you cannot instrument
 - [Ingesting External Captures](Ingesting-External-Captures) — the NDJSON format and `kronikol ingest`
+- [OTLP Extension](Integration-Otlp-Extension) — capture the OpenTelemetry spans your services already export
+- [Exporting to OpenTelemetry](Exporting-to-OpenTelemetry) — `kronikol export` pushes captured traffic to an OTLP collector as spans
 - [Capture-Time Redaction](Capture-Time-Redaction) — keep secrets out of every data file
 - [CosmosDB Extension](Integration-CosmosDB-Extension)
 - [EF Core Relational Extension](Integration-EF-Core-Relational-Extension)
@@ -32,7 +34,7 @@ For an overview of the project, see the [README](https://github.com/lemonlion/Kr
 - [Generated Reports](Generated-Reports)
 - [Report Configuration](Report-Configuration)
 - [Component Diagrams (C4-style)](Component-Diagrams)
-- [PlantUML Browser Rendering](PlantUML-Browser-Rendering)
+- [PlantUML Browser Rendering](PlantUML-Browser-Rendering) — client-side rendering on Web Workers, plus the note payload JSON/YAML toggle
 - [Inline SVG Rendering](Inline-SVG-Rendering)
 - [Internal Flow Tracking](Internal-Flow-Tracking)
 - [Diagram Customisation](Diagram-Customisation)

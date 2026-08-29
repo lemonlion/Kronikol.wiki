@@ -101,7 +101,7 @@ One `IHostedService` per tap starts it with the host and stops it on shutdown. C
 | `FallbackTestName` | `Unknown` | Name when only an id is known (the tests file / `kronikol ingest` normalises it). |
 | `CaptureUnattributedRequests` | `false` | Capture requests with no identity (under `FallbackTestName`). |
 | `FallbackTestId` | `null` | With `CaptureUnattributedRequests`, use this fixed id for all unattributed traffic (one "outside any test" scenario) instead of a fresh id per request. |
-| `Sink` | `RequestResponseLoggerSink.Instance` | Where entries go; combine with `NdjsonInteractionWriter` via `CompositeRequestResponseSink`. |
+| `Sink` | `RequestResponseLoggerSink.Instance` | Where entries go; combine with `NdjsonInteractionWriter` (or an `OtlpExportSink`, 3.0.60+) via `CompositeRequestResponseSink`. |
 | `Phase` | `Unknown` | `TestPhase` stamped on entries. |
 | `EmitActivities` / `SynthesizeTraceparent` | `true` / `true` | Spans on `ProxyTap.ActivitySource`; mint a `traceparent` when the caller sent none. |
 | `ForwardTimeout` / `ConnectTimeout` | 200 s / 5 s | Upstream deadlines. |
@@ -156,6 +156,8 @@ Service names match case-insensitively, and the whole thing is thread-safe.
 using var file = new NdjsonInteractionWriter(".logs/taps/web-graphql.ndjson");
 o.Sink = new CompositeRequestResponseSink(RequestResponseLoggerSink.Instance, file);
 ```
+
+A third destination (3.0.60+): compose an `OtlpExportSink` into the same `CompositeRequestResponseSink` and every tapped call also streams live to an OTLP collector as an OpenTelemetry span; see [[Exporting to OpenTelemetry]].
 
 ---
 

@@ -46,6 +46,7 @@ Redaction runs before `MaxContentLength` truncation, so a secret near the end of
 ## Where else it applies
 
 - **`kronikol ingest`** replays NDJSON through `RequestResponseLogger.Log`, so a raw capture file produced elsewhere is still redacted on the way into the report (the CLI enables the secure preset by default; `--no-redact` / `--redact-header` adjust it).
+- **`kronikol export`** (3.0.60+) pushes the same NDJSON captures to an OTLP collector as OpenTelemetry spans, and applies `CaptureRedaction` by default before anything is mapped (`--no-redact` / `--redact-header` mirror ingest exactly). See [[Exporting to OpenTelemetry]].
 - **`Kronikol.Extensions.ProxyTap`** has its own capture-time denylist (`ProxyTapOptions.SecretDenylist`, default `DefaultSecretHeaders`) applied before any sink — including an NDJSON file sink, which the global hook would not see. See [[Integration ProxyTap Extension]].
 - The mergeable JSON (`GenerateMergeableData = true`) is payload-free (component relationships only) and is safe to share widely regardless.
 

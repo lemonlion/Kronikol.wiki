@@ -102,6 +102,8 @@
 * [[Search Syntax]]
 * [[Component Diagrams]]
 * [[PlantUML Browser Rendering]]
+  * [How Rendering Runs](PlantUML-Browser-Rendering#how-rendering-runs-3045)
+  * [Note JSON/YAML Toggle](PlantUML-Browser-Rendering#note-payload-json--yaml-toggle-3059)
 * [[Inline SVG Rendering]]
 * [[Internal Flow Tracking]]
 * [[Tags and Attributes]]
@@ -125,6 +127,8 @@
 * [[Tabular Attributes]]
 * [[Large Response and Diagram Handling]]
 * [[Querying Reports]]
+  * [Aggregation (values)](Querying-Reports#aggregation)
+  * [Using It from an AI Agent](Querying-Reports#using-it-from-an-ai-agent)
 * [[Diagnostics and Debugging]]
 * [[CI Summary Integration]]
 * [[CI Artifact Upload]]

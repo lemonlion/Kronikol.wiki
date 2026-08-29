@@ -381,3 +381,5 @@ lazyAccessor.SetInner(factory.Services.GetRequiredService<IHttpContextAccessor>(
 ## Verification
 
 After implementing either solution, check the Diagnostic Report with `DiagnosticMode = true`. The "Unknown" count should either disappear or be reduced to expected background operations (e.g. initial container setup before any test starts).
+
+The generated report can also answer this directly: `kronikol query steps s3` counts the calls that belong to no step, and `kronikol query interactions --group-by step` buckets unattributed calls under `-`, so the interactions that lost attribution are listed rather than guessed at; see [[Querying Reports]].

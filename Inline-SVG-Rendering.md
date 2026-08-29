@@ -38,7 +38,7 @@ The behaviour depends on your `PlantUmlRendering` mode:
 
 ### Browser Rendering (`PlantUmlRendering.BrowserJs`)
 
-Browser rendering already produces inline SVG (the PlantUML JS engine renders `<svg>` elements directly into the DOM). `InlineSvgRendering` has no additional effect in this mode.
+Browser rendering already produces inline SVG. Since 3.0.45 the engine runs in Web Workers: a worker returns the rendered SVG as a string and the main-thread shim writes it into the diagram's `<div>` with `innerHTML`. `InlineSvgRendering` has no additional effect in this mode. See [[PlantUML Browser Rendering]] for how the workers, cache and fallback behave.
 
 ---
 

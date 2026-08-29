@@ -101,6 +101,13 @@ If you did not see a footer like that, you saw everything.
 Prefer **filtering harder** to paging. `--service`, `--status 5xx`, `--step`, `--grep` and `--group` all
 cut more than `--offset` does.
 
+**Row ceilings.** `--limit` is honoured only up to a per-verb ceiling; a larger value is silently capped.
+`failures` prints at most 25 scenarios per page; `interactions` rows and `values` rows stop at 120;
+everything else that pages stops at 200 (`scenarios`, `assertions`, `grep` with and without `--number`,
+`diff` rows, `--group-by` buckets, `interactions --group` groups, and the fan-out of a `--path` with
+`[*]`). Nothing is lost: the footer still reports the true total and the `--offset` that resumes, but a
+`--limit 500` will not print 500 rows in one call.
+
 ---
 
 ## Commands
@@ -271,8 +278,9 @@ duration and error classification come from the exactly-paired response and the 
 so a `Created` here is a success exactly as it is in `services`. Index-only unless combined with
 `--where`; composes with every filter; default sort is calls descending with `--sort errors|duration`.
 It is distinct from `--group`, which folds *adjacent identical* calls in sequence order — the two don't
-compose. `services` remains the curated view and the only answerer of negative questions; `--group-by`
-is the general form.
+compose. At run scope, `step` buckets collide across scenarios (the same `stepPath` is a different step
+in each test) and the header says so; scope with `s3` for one scenario's steps. `services` remains the
+curated view and the only answerer of negative questions; `--group-by` is the general form.
 
 ##### `--where`
 
@@ -371,7 +379,7 @@ decimal comma) is read under both separator conventions so it matches `4173` too
 numeric match is always a value match, so `--number` always emits paths, and when the matched text
 differed from the needle it says so (`$.display = "4,173.00" (≈ 4173)`). `--tolerance 0.5` (absolute)
 or `--tolerance 1%` (relative) widens the match; the default is exact with a tiny relative epsilon so
-`4173.0` matches `4173`.
+`4173.0` matches `4173`. A non-numeric needle with `--number` exits 2; drop the flag for text search.
 
 #### `trace <report> <id | prefix | s3/i47>`
 
@@ -480,6 +488,9 @@ keyed to what a user actually says, and the traps. Copy the folder into your pro
   scripts/query.py      # a smaller fallback for machines without the dotnet tool
 ```
 
+The fallback script supports only `summary`, `failures`, `steps`, `services`, `grep` and `http`; every
+other verb needs the dotnet tool and will error under the script.
+
 The skill's description tells the agent to load it whenever a Kronikol report exists and the question is
 about test behaviour. The individual files:
 [SKILL.md](https://github.com/lemonlion/Kronikol/tree/main/templates/skills/kronikol-test-debugging/SKILL.md) ·
@@ -513,3 +524,4 @@ Stop at the first rung that answers the question. Most stop at the third.
 - [Diagnostics-and-Debugging](Diagnostics-and-Debugging) — when the problem is the capture, not the test
 - [Merging-Parallel-Reports](Merging-Parallel-Reports) — `kronikol merge`
 - [Ingesting-External-Captures](Ingesting-External-Captures) — `kronikol ingest`
+- [Exporting-to-OpenTelemetry](Exporting-to-OpenTelemetry) — `kronikol export`

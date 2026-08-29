@@ -22,7 +22,7 @@ After tests complete, the following files are written to the `Reports` folder in
 
 A YAML specification document listing all features and scenarios. The ReqNRoll and BDDfy adapters additionally include the BDD steps (Given/When/Then/And/But) for each scenario.
 
-A scenario's background steps are emitted as a `BackgroundSteps` collection alongside `Steps`, matching the shape the `TestRunReport` data files already used, and are omitted entirely when a scenario has none. The same applies to `Specifications.json` (`backgroundSteps`) and `Specifications.xml` (`<BackgroundSteps>`). *(Before v3.0.48 these files dropped background steps altogether, although the HTML report showed them.)*
+A scenario's background steps are emitted as a `BackgroundSteps` collection alongside `Steps`, matching the shape the `TestRunReport` data files already used. The YAML writer and `Specifications.xml` (`<BackgroundSteps>`) omit the collection entirely when a scenario has none; `Specifications.json` always emits `backgroundSteps`, as an empty array when there are none. *(Before v3.0.48 these files dropped background steps altogether, although the HTML report showed them.)*
 
 ## Specifications.html
 
@@ -153,6 +153,7 @@ The top-level structure contains the test run time window and a list of features
 | `requestResponseId` | Unique identifier for each individual log entry. |
 | `stableId` | Deterministic cross-run identifier: feature name, outline id, scenario display name and — since 3.0.47 — the scenario's example values. Use it to match the same test across runs. **The example values were added because without them every row of a scenario outline hashed identically**, so a cross-run diff could not tell row 1 from row 3. Parameterised scenarios therefore have different `stableId`s from 3.0.47 onwards; anything storing them historically sees a one-off discontinuity. |
 | `annotations` | Diagram markers carrying information found nowhere else in the file: which row of a [tabular input](Tabular-Attributes) was in flight (`kind: "Row"`), and fragments injected with `DefaultTrackingDiagramOverride.InsertPlantUml` (`kind: "Custom"`). `index` is the position in `httpInteractions` the marker preceded. Step and assertion markers are deliberately absent — those are already structured in `steps`. |
+| `backgroundSteps` | The scenario's background steps (3.0.48+), shaped exactly like `steps`. Kept as a sibling of `steps` rather than merged, preserving the `b{i}`/`{i}` split that `stepPath` addresses and interaction attribution use. Always present in JSON (an empty array when the scenario has none); the YAML and XML writers omit it when empty. Declared in both the JSON schema and the XSD. |
 
 #### Interaction fields
 
@@ -178,7 +179,7 @@ Everything the sequence diagram knows about a call travels with it in the data f
 | `parameters`, `textSegments` | The step's inputs: inline values, data tables with columns and rows, tree values. Present unless [`TestRunReportFullStepDetail`](Report-Configuration) is turned off. |
 | `docString`, `docStringMediaType`, `comments`, `bypassReason` | The rest of the step's Gherkin detail. |
 
-> **Note:** The `diagrams` and `httpInteractions` fields are only present when diagram/tracking data is available (i.e. when `CreateStandardReportsWithDiagrams` is used). When calling `GenerateTestRunReportData` directly without passing diagrams or logs, these fields are omitted.
+> **Note:** The `diagrams`, `httpInteractions` and `annotations` fields are only present when diagram/tracking data is available (i.e. when `CreateStandardReportsWithDiagrams` is used). When calling `GenerateTestRunReportData` directly without passing diagrams or logs, these fields are omitted.
 
 ### Schema File
 
@@ -226,7 +227,7 @@ Both HTML reports include:
 - **Examples / Scenario Outline tables** — Scenarios sharing an `OutlineId` are rendered as examples tables with parameter columns and per-row status icons.
 - **Failure clustering** — Failed scenarios are automatically grouped by similar error messages and stack traces. When multiple scenarios fail with the same root cause, the report collapses them under a single cluster heading, making it easier to identify systemic failures.
 - **Expected/Actual diff rendering** — When a failed scenario's error message contains "Expected: X" / "Actual: Y" patterns (common in assertion libraries), the report automatically parses these and renders an inline visual diff highlighting the differences.
-- **Background steps** — A Gherkin `Background:` block, or the leading steps multiple scenarios in a feature (or Rule) share, are rendered as the first entries of the scenario's one **Steps** list, marked with a muted left accent, and numbered continuously with the rest. A repeated primary keyword collapses to `And`. Set `SeparateBackgroundSteps = true` to put them back in their own collapsible section. See [[Step Tracking#Background Steps]].
+- **Background steps** — A Gherkin `Background:` block, or the leading steps multiple scenarios in a feature (or Rule) share, are rendered as the first entries of the scenario's one **Steps** list, marked with a muted left accent, and numbered continuously with the rest. A repeated primary keyword collapses to `And`. Set `SeparateBackgroundSteps = true` to put them back in their own collapsible section. The Features Summary step counts include background steps too (3.0.48+). See [[Step Tracking#background-steps]].
 - **File attachments** — Steps can include `FileAttachment` entries (name + relative path) that are rendered as downloadable links in the report. Attachments can be added via `Track.Attachment()` (any framework), LightBDD's step attachment API, or ReqNRoll's `IReqnrollOutputHelper.AddAttachment()`. See [[Step Tracking#File Attachments]].
 - **Step comments** — Steps with a `Comments` property render comment text below the step. In LightBDD, comments are added via `StepExecution.Current.Comment()`. See [[Tags and Attributes#Step Comments]].
 - **Database toggle** — When any diagram in the report contains a `database` or `collections` participant (from CosmosDB, EF Core, MongoDB, DynamoDB, Spanner, BigQuery, Redis, distributed caches, or any extension that renders as a database/collections shape), a **"Databases Shown" / "Databases Hidden"** toggle button appears in the toolbar. Clicking it hides all database and cache participants and their associated arrows, simplifying the diagram to show only service-to-service communication. The toggle works at both report level and scenario level. See [[Tracking Custom Dependencies]] for how participants are assigned the `database` or `collections` shape.
@@ -323,6 +324,8 @@ Each row in the parameter table shows the test's status badge and duration. Clic
 - **Detail panel** — Steps, tabular parameters, and failure details for that specific test case
 - **Sequence diagrams** — The diagrams rendered for that specific test case (or a single diagram with an "All diagrams identical" badge when every test case produces the same diagram)
 - **Activity diagrams** and **flame charts** — Whole-test-flow visualisations, when internal flow tracking is enabled
+
+A detail panel also renders for a scenario whose steps were *all* extracted as background steps (3.0.48+; previously such a scenario produced no panel and its steps vanished from the group).
 
 Additional features on parameterized groups:
 

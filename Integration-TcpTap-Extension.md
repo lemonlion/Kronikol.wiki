@@ -135,7 +135,7 @@ A wire tap has **no per-request identity**: the bytes on a Redis socket carry no
 | `Verbosity` | `Detailed` | `Summarised` \| `Detailed` \| `Raw` — see the table below. |
 | `BodyCapBytes` | `65536` | Recorded text beyond this is truncated (`…truncated (N chars total)`). The forwarded bytes are never touched. |
 | `CaptureReplies` | `true` | When false the response arrow still renders (status and timing) but carries no note. |
-| `Sink` | `RequestResponseLoggerSink.Instance` | Where entries go; combine with `NdjsonInteractionWriter` via `CompositeRequestResponseSink`. |
+| `Sink` | `RequestResponseLoggerSink.Instance` | Where entries go; combine with `NdjsonInteractionWriter` (or an `OtlpExportSink`, 3.0.60+) via `CompositeRequestResponseSink`. |
 | `Phase` | `Unknown` | `TestPhase` stamped on entries. |
 | `FallbackTestName` / `FallbackTestId` | `Unknown` / `unknown` | The identity every record gets when `IdentityResolver` yields nothing. |
 | `IdentityResolver` | `null` | `Func<(string Name, string Id)?>` — plug an in-flight registry. |
@@ -268,6 +268,8 @@ Two things this settles: the driver **still opens with the legacy OP_QUERY hello
 using var file = new NdjsonInteractionWriter(".logs/taps/redis.ndjson");
 o.Sink = new CompositeRequestResponseSink(RequestResponseLoggerSink.Instance, file);
 ```
+
+A third destination (3.0.60+): compose an `OtlpExportSink` into the same `CompositeRequestResponseSink` and every decoded call also streams live to an OTLP collector as an OpenTelemetry span; see [[Exporting to OpenTelemetry]].
 
 ---
 

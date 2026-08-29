@@ -113,11 +113,11 @@ var result = IngestPipeline.Run(new IngestRequest
     TestsFile = tests,
     Options = options,
     // One CaptureDegraded entry per non-zero problem counter, worded for a report reader — or anything else.
-    HostDiagnostics = [.. redisTap.Diagnostics(), .. mongoTap.Diagnostics(), .. otlpTap.Diagnostics(), .. proxyTaps.SelectMany(t => t.Diagnostics())],
+    HostDiagnostics = [.. redisTap.Diagnostics(), .. mongoTap.Diagnostics(), .. otlpTap.Diagnostics(), .. otlpExportSink.Diagnostics(), .. proxyTaps.SelectMany(t => t.Diagnostics())],
 });
 ```
 
-Every capture component exposes the same surface — `TcpTap.Diagnostics()`, `ProxyTap.Diagnostics()`, `OtlpTap.Diagnostics()` → `IReadOnlyList<DiagnosticEntry>`, empty while healthy — so a host can collect them all the same way. The entries are carried **verbatim** and land in three places:
+Every capture component exposes the same surface — `TcpTap.Diagnostics()`, `ProxyTap.Diagnostics()`, `OtlpTap.Diagnostics()`, and (3.0.60+) `OtlpExportSink.Diagnostics()` → `IReadOnlyList<DiagnosticEntry>`, empty while healthy — so a host can collect them all the same way. The entries are carried **verbatim** and land in three places:
 
 1. **`IngestResult.Diagnostics`** — first, ahead of what the ingest itself records, so `kronikol ingest` prints them and a dashboard sees them with everything else.
 2. **`TestRunReport.html`** — a collapsed **"Report diagnostics"** block under the summary (after the failure clusters, when there are any): `Report diagnostics (3: CaptureDegraded ×2, MalformedLine)`, one line per entry with a kind badge (amber for `CaptureDegraded`, red for render/output/attachment failures), the message and the scenario id when there is one. The block shows *every* diagnostic recorded before the outputs are written — host entries, skipped lines, diagram render failures — and is absent when there are none, so a report without it is a report with nothing to say.
@@ -510,3 +510,9 @@ Or use `TestIdentityScope.Begin()` — see [[Background Thread Correlation]].
 **Cause:** `ClientNamesToServiceNames` key doesn't exactly match the HttpClient name. For typed HttpClients (`services.AddHttpClient<PaymentGatewayHttpClient>(...)`), the name is the **full type name** (`"PaymentGatewayHttpClient"`).
 
 **Fix:** Use the exact type name as the dictionary key. See [[HTTP Tracking Setup#ClientNamesToServiceNames — Matching Semantics]].
+
+### Is the report rendering in worker mode?
+
+**Symptom:** Diagrams render slowly, or you want to confirm the Web Worker rendering path (3.0.45+) is actually in use.
+
+**Check:** Open the browser console on the generated report and inspect `window.__kronikolRender`. `mode` says `'worker'` or `'main-thread'` (`'starting'` while undecided), `workers` says how many workers are live, and `fallbackReason` says why the shim fell back to main-thread rendering (Workers, `fetch`, Blob URLs or `OffscreenCanvas` unavailable, `BrowserRenderWorkers = 0`, or an engine that could not be fetched). See [[PlantUML Browser Rendering]].

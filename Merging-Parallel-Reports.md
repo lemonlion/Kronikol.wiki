@@ -149,6 +149,10 @@ Aggregations cross runner boundaries for free: `kronikol query values merged.jso
 `kronikol query interactions merged.json --group-by service,status` cover every runner's scenarios in
 one table — the cross-runner comparison a merged file exists to enable.
 
+The same CLI also carries `kronikol export` (3.0.60+), which pushes NDJSON interaction captures to an
+OTLP collector as OpenTelemetry spans, so a runner's captured traffic can land in Tempo or Jaeger next
+to the merged report; see [Exporting to OpenTelemetry](Exporting-to-OpenTelemetry).
+
 ---
 
 ## See also

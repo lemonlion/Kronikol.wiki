@@ -40,10 +40,16 @@ See [Filtering and Redacting Diagram Content — My Diagrams Are Too Wide](Filte
 
 ---
 
+**Why does a diagram say "Syntax Error", or a whole scenario have no diagrams at all?**
+
+A single statement longer than the engine can parse makes it abandon that fragment. Since 3.0.48 labels are capped at generation time and the failure block names the offending line; before that, very long coloured note bars could crash the engine outright. See [[Large Response and Diagram Handling#statement-length-limits-3048]].
+
+---
+
 **Can I use this without a PlantUML server?**
 
 Yes — two options:
-1. **Browser-side rendering** (default): Uses a self-hosted PlantUML JS library (TeaVM-compiled) that runs entirely in the browser. No server needed. See [[PlantUML Browser Rendering]].
+1. **Browser-side rendering** (default): A TeaVM-compiled PlantUML engine is fetched from the jsDelivr CDN on first page load (then cached) and runs entirely in the browser. No server needed. See [[PlantUML Browser Rendering]].
 2. **IKVM local rendering**: Runs PlantUML in-process via IKVM (Java-to-.NET bridge). No network calls. See [[Integration PlantUML IKVM]].
 
 ---
@@ -88,6 +94,8 @@ new ReportConfigurationOptions { DiagnosticMode = true }
 
 This generates a `DiagnosticReport.html` alongside your test report showing all registered tracking components, unmatched client names, unknown entries, and HttpContextAccessor status. See [[Diagnostics and Debugging]].
 
+After the run, `kronikol query services` lists every service and dependency the report actually saw (a service missing from the table was never called), without opening the report file. See [[Querying Reports]].
+
 ---
 
 ## See Also
@@ -95,3 +103,4 @@ This generates a `DiagnosticReport.html` alongside your test report showing all 
 - [[How-To Guides]] — Step-by-step task guides
 - [[Quick Start (xUnit)]] — Get started in 5 minutes
 - [[Diagnostics and Debugging]] — Troubleshooting empty reports and missing entries
+- [[Querying Reports]] — Answer questions about a run from the command line, without opening the report

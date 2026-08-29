@@ -179,6 +179,7 @@ kronikol ingest ./captures --tests ./captures/tests.ndjson -o ./Reports -t "E2E 
 | `--feature <name>` | `Ingested` | Feature for tests without one. |
 | `--collapse` / `--no-collapse`, `--collapse-threshold <n>` | on / 2 | Collapse consecutive identical calls into a `loop ×N` fragment. |
 | `--max-arrows <n>` | unlimited | Cap pairs per diagram (`… +N more calls omitted …`). |
+| `--browser-render-workers <n>` | `4` | Web Workers the browserjs report renders diagrams on, capped by the viewer's CPU count; `0` renders on the main thread. Sets `ReportConfigurationOptions.BrowserRenderWorkers` (see [[PlantUML Browser Rendering]]). |
 | `--no-component-diagram` | | Skip `ComponentDiagram.html`. |
 | `--no-redact`, `--redact-header <name>` | redact on | Capture-time redaction of credential headers during replay ([[Capture-Time-Redaction]]). |
 | `--allow-empty` | | Generate even when nothing was ingested. |
@@ -198,6 +199,14 @@ kronikol ingest ./captures --tests ./captures/tests.ndjson -o ./Reports -t "E2E 
 | `--diagnostic <kind>:<message>` | — | Carry a host diagnostic into the report (repeatable) — typically a tap's capture health, e.g. `"CaptureDegraded:tap-di-redis: decoding disabled on 1 connection(s)"`. The kind is a `DiagnosticKind` name (anything else, or no colon, counts as `Other`); the message is free text. See [Host diagnostics](#host-diagnostics). |
 
 Exit codes: `0` ok, `1` runtime failure (nothing found, malformed line), `2` usage.
+
+### Verifying an ingest
+
+The generated report answers questions about itself: `kronikol query summary ./Reports` confirms what
+landed (scenarios, interactions, distinct bodies), and `kronikol query services ./Reports` lists every
+service and dependency the capture produced, so a service missing from the table was never ingested.
+For a mixed capture, `kronikol query interactions ./Reports --group-by capturedBy` shows how many
+records came from the wire and how many from spans. See [[Querying Reports]].
 
 ### Programmatic
 

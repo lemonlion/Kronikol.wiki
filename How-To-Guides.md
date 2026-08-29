@@ -24,6 +24,9 @@ Task-oriented guides for common Kronikol scenarios. Each entry links to the rele
 **How do I split large diagrams across multiple pages?**
 → [[Large Response and Diagram Handling]]
 
+**Why does a diagram fail with a Syntax Error?**
+→ [[Large Response and Diagram Handling#statement-length-limits-3048]]
+
 **How do I reduce noise in setup/arrange steps?**
 → [Filtering and Redacting Diagram Content — Less Noise in Setup Steps](Filtering-and-Redacting-Diagram-Content#i-want-less-noise-in-setup-steps) and [[Phase-Aware Tracking]]
 
@@ -57,7 +60,10 @@ Task-oriented guides for common Kronikol scenarios. Each entry links to the rele
 → [[Diagnostics and Debugging]]
 
 **How do I filter reports by dependency or category?**
-→ [[Search Syntax]]
+→ [[Search Syntax]]; captured data (bodies, URIs, headers) is searched with `kronikol query grep` instead, see [[Querying Reports]]
+
+**How do I debug a failing test from its report data?**
+→ [[Querying Reports]] (`kronikol query failures`, `steps` and `values` answer it from the command line, without opening the report file)
 
 **How do I generate reports in CI and upload as artifacts?**
 → [[CI Summary Integration]] and [[CI Artifact Upload]]

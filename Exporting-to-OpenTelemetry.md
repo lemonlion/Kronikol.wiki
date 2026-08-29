@@ -8,6 +8,8 @@ Three layers, each useful alone:
 | Streaming sink | `OtlpExportSink : IRequestResponseSink` | Live tap topologies — compose onto a `ProxyTap`/`TcpTap`/`OtlpTap` `Sink` |
 | CLI | `kronikol export` | Post-hoc, from NDJSON capture files, in any language's pipeline |
 
+Under all three sit two pure, public pieces: `OtlpSpanMapper` (`MapAll` / `Map` / `ShouldSkip`) turns captured pairs into `OtlpExportSpan`s (a whole capture maps to an `OtlpExportBatch`: the spans plus the skip and orphan counts), and `OtlpJsonEncoder.Encode` turns spans into the OTLP/JSON document (`ScopeName` / `ScopeVersion` are the scope every exported span carries). Both are usable on their own, offline mapping and golden tests included.
+
 ---
 
 ## What a call becomes
@@ -18,28 +20,30 @@ One request/response pair becomes **one span**: the request supplies the start t
 |---|---|
 | resource `service.name` | `CallerName` (one `resourceSpans` entry per caller) |
 | scope | `Kronikol` + the assembly version |
-| span `name` | the Kronikol method label (`GET`, `Find ← Trial`) |
+| span `name` | the Kronikol method label (`GET`, `Find ← Trial`); `CALL` when the record carries no method |
 | `kind` | `CLIENT`, or `PRODUCER` when the pair is an event (`MetaType: Event`) |
 | `url.full` | `Uri` |
 | `http.request.method` | `Method`, when it is an HTTP verb |
 | `http.response.status_code` | the numeric `StatusCode`; span status `ERROR` when ≥ 400 (the client-span semconv rule) or when the status is the string form of a failure (`Error`, `Failed`, `Timeout`…) |
-| `db.system.name` | the reverse of the receiver's category mapping (`Redis` → `redis`, `MongoDB` → `mongodb`, generic `Database` → `other_sql`); omitted for non-database calls |
+| `db.system.name` | the reverse of the receiver's category mapping (the full list is below the table); omitted for non-database calls |
 | `peer.service` | `ServiceName` |
 | `kronikol.test.id` / `kronikol.test.name` | `TestId` / `TestName` |
 | `kronikol.phase` | `Phase`, when not `Unknown` |
 | `kronikol.dependency.category` | `DependencyCategory`, when set |
 | `kronikol.captured.by` | `CapturedBy`, when set |
-| `kronikol.request.body` / `kronikol.response.body` | the bodies — **only** with `IncludeBodies = true`, capped at `BodyAttributeCapBytes` (default 8 KiB) |
+| `kronikol.request.body` / `kronikol.response.body` | the bodies, **only** with `IncludeBodies = true`, capped at `BodyAttributeCapBytes` (default 8 KiB; despite the name the cap counts characters, and a capped body ends with an `…truncated (N chars total)` marker) |
 | headers | **not exported** (size + secret risk outweigh the value; an allow-list option can be added on demand) |
 
 The `kronikol.*` attribute names are the same vocabulary the taps' own Activities already emit, so everything Kronikol puts on a span reads consistently.
+
+Every database `DependencyCategories` value has a `db.system.name`, and each round-trips through the receiver's mapper: `Redis` → `redis`, `MongoDB` → `mongodb`, `BigQuery` → `bigquery`, `PostgreSQL` → `postgresql`, `MySQL` → `mysql`, `SqlServer` → `mssql`, `SQLite` → `sqlite`, `Oracle` → `oracle`, `Elasticsearch` → `elasticsearch`, `CosmosDB` → `cosmosdb`, `DynamoDB` → `dynamodb`, `Spanner` → `spanner`, `Bigtable` → `bigtable`, `ClickHouse` → `clickhouse`. The generic `Database` and `SQL` categories export as semconv `other_sql`.
 
 **Timestamps are never a reason to drop a record**: a request with no timestamp borrows its response's; a pair with none at all is stamped with the export time and marked `kronikol.times.synthetic = true`.
 
 ### Trace identity — one test, one trace
 
 - A captured **W3C trace id always wins** (`ActivityTraceId`/`ActivitySpanId`): those spans land in the *same distributed trace* the system under test emitted, which is the whole point (invariant D4, below).
-- When no Activity id was captured, the default `TraceIdStrategy.PerTest` derives the trace id deterministically from `TestId` (the `InteractionRecord.ToGuid` recipe — a 32-hex browser-minted test id maps to itself), so **one test renders as one trace** in Tempo/Jaeger. Without this, capture paths that mint a fresh Guid per pair would flood the backend with thousands of single-span traces. `TraceIdStrategy.PerPair` keeps the raw per-pair id for users who want it (`--per-pair-traces` on the CLI).
+- When no Activity id was captured, the default `TraceIdStrategy.PerTest` derives the trace id deterministically from `TestId` (the `InteractionRecord.ToGuid` recipe — a 32-hex browser-minted test id maps to itself), so **one test renders as one trace** in Tempo/Jaeger. Without this, capture paths that mint a fresh Guid per pair would flood the backend with thousands of single-span traces. `TraceIdStrategy.PerPair` keeps the raw per-pair id for users who want it (`--per-pair-traces` on the CLI); a record whose per-pair `TraceId` is empty still falls back to the `PerTest` derivation.
 - The span id is the captured `ActivitySpanId`, else the first 16 hex of `RequestResponseId` — deterministic, so re-exporting produces identical spans.
 - **Exported traces are flat**: no `parentSpanId` is emitted, so a trace is a fan of sibling spans. That is by design, not a bug — inferring parent/child from caller-name chains and interval nesting is a possible future enhancement.
 
@@ -47,7 +51,7 @@ The `kronikol.*` attribute names are the same vocabulary the taps' own Activitie
 
 - **Echo suppression (default).** Records with `capturedBy: span` or `wire + span` *came from* the backend's own telemetry via the OTLP tap — re-exporting them would duplicate spans the backend already stores. Opt in with `IncludeSpanSourced` / `--include-span-sourced` if you know the tap was a leaf and the collector never saw them.
 - **Always skipped**: diagram marker records (rendering control, not telemetry) and `TrackingIgnore` records.
-- A record whose other half never shows up is still exported — as a **zero-duration orphan span** marked `kronikol.orphan = true` (after `PendingRequestTtl`, default 30 s, in the streaming sink). A lone request that carries its own measured `durationMs` (the one-record NDJSON contract) is a complete span, not an orphan.
+- A record whose other half never shows up is still exported, as a **zero-duration orphan span** marked `kronikol.orphan = true`. The batch path orphans every unmatched record at the end of the mapping; the streaming sink orphans a response with no buffered request straight away, and a buffered request once `PendingRequestTtl` (default 30 s) lapses. A lone request that carries its own measured `durationMs` (the one-record NDJSON contract) is a complete span, not an orphan.
 
 ---
 
@@ -65,10 +69,12 @@ using var exporter = new OtlpExporter(new OtlpExportOptions
 });
 
 var result = await exporter.ExportAsync(RequestResponseLogger.RequestAndResponseLogs);
-// result.SpansExported / TraceCount / SkippedRecords / OrphanSpans / BatchesFailed
+// result.SpansExported / SpansFailed / TraceCount / SkippedRecords / OrphanSpans / BatchesSent / BatchesFailed
 ```
 
 Batches are paged by `BatchMaxSpans` (default 512). A failed batch gets **one immediate re-attempt**, then is counted and logged — never thrown, and no retry loop that would hold a test process open; `result.Success == false` tells you the collector was down.
+
+`OtlpExportOptions.Log` (an `Action<string>`) is where the batch path says *why* a batch failed (the status code or exception, with the attempt number); the CLI wires it to stderr. Each POST rides a standalone `HttpClient` with a 30 s timeout. Constructing an `OtlpExporter` (or an `OtlpExportSink`) calls `OtlpExportOptions.Validate()` and throws when the options cannot run an exporter: the endpoint must be an absolute http/https URI and every numeric knob positive. Spans you have already mapped yourself (via `OtlpSpanMapper`) go through `OtlpExporter.ExportSpansAsync`, the same paging and retry without the mapping step.
 
 Redaction note: this path is already redacted — `RequestResponseLogger.Redaction` ran when each entry was logged (see [[Capture-Time Redaction]]).
 
@@ -80,7 +86,7 @@ For live tap topologies, `OtlpExportSink` streams captures out as they happen. C
 var otlp = new OtlpExportSink(new OtlpExportOptions
 {
     Endpoint = new Uri("http://localhost:4318/v1/traces"),
-    Name = "otlp-export",
+    Name = "otlp-export",   // the default; names the sink in diagnostics
 });
 
 proxyTapOptions.Sink = new CompositeRequestResponseSink(
@@ -94,7 +100,7 @@ await otlp.DisposeAsync();   // drains and flushes, orphaning requests that neve
 
 The same works on `TcpTapOptions.Sink` and `OtlpTapOptions.Sink` (mind the echo: spans an `OtlpTap` captured are suppressed by default, see above). The taps redact via their own hooks (`SecretDenylist`, `Key/Value/DocumentRedaction`) *before* the sink, so what streams out is what they would have stored.
 
-**The sink obeys D3.** `Log()` is a `TryWrite` into a bounded channel (`QueueCapacity`, default 4096) — it never blocks and never throws. A background worker pairs, batches (`BatchMaxSpans` / `FlushInterval`, default 2 s) and POSTs. Drops and delivery failures are counted and surfaced as `DiagnosticKind.CaptureDegraded` entries from `Diagnostics()` — hand them to `IngestRequest.HostDiagnostics` (or `--diagnostic`) so a degraded export is a line in the report, not only in a log. `FlushAsync()` gives a deterministic flush point; `DisposeAsync()` waits at most `ShutdownTimeout` (default 5 s) before cancelling an in-flight POST, so a hung collector cannot hold the process open.
+**The sink obeys D3.** `Log()` is a `TryWrite` into a bounded channel (`QueueCapacity`, default 4096) — it never blocks and never throws. A background worker pairs, batches (`BatchMaxSpans` / `FlushInterval`, default 2 s) and POSTs. Drops and delivery failures are counted on public counters (`EntriesDropped`, `RecordsSkipped`, `SpansExported`, `SpansFailed`, `BatchesFailed`, `OrphanSpans`) and surfaced as `DiagnosticKind.CaptureDegraded` entries from `Diagnostics()` — hand them to `IngestRequest.HostDiagnostics` (or `--diagnostic`) so a degraded export is a line in the report, not only in a log. `FlushAsync(timeout)` gives a deterministic flush point (the timeout is optional; on timeout or after disposal it returns quietly, best-effort like everything else on this path); `DisposeAsync()` waits at most `ShutdownTimeout` (default 5 s) before cancelling an in-flight POST, so a hung collector cannot hold the process open.
 
 ## CLI: `kronikol export`
 
@@ -105,7 +111,7 @@ kronikol export <captures.ndjson>... --otlp <endpoint> [--header k=v]...
                 [--gzip] [--dry-run [--out file.json]]
 ```
 
-Reads the same NDJSON capture files `kronikol ingest` does and POSTs them as spans. `--dry-run` writes the encoded OTLP/JSON instead of POSTing (to `--out`, else stdout) — testable without a listener, and a handy debug view of exactly what would leave. Counts are printed (`spans / traces / skipped / orphans`); exit codes follow `kronikol ingest` (0 success, 1 runtime failure, 2 usage).
+Reads the same NDJSON capture files `kronikol ingest` does and POSTs them as spans. Inputs may be files, directories (searched recursively for `*.ndjson` / `*.jsonl`) or glob patterns; malformed lines are skipped and reported on stderr (the count plus the first few `file:line` references), and batch-failure reasons land on stderr too (the CLI wires `OtlpExportOptions.Log` there). `--dry-run` writes the encoded OTLP/JSON instead of POSTing (to `--out`, else stdout) — testable without a listener, and a handy debug view of exactly what would leave; it needs no `--otlp`, while `--out` is only valid with `--dry-run` (a real export POSTs to the endpoint). `-h` / `--help` prints the full usage. Counts are printed (`spans / traces / skipped / orphans`); exit codes follow `kronikol ingest` (0 success, 1 runtime failure, 2 usage).
 
 **Redaction is per-path, and this is the path that needs it**: batch export from the in-process store was redacted at capture, tap-fed sinks were redacted by the taps — but NDJSON files have had nothing run over them (`RequestResponseLogger.Redaction` applies only on ingest-replay). `kronikol export` therefore applies `CaptureRedaction` itself, default **on**, with `--no-redact` / `--redact-header` mirroring `kronikol ingest` exactly.
 

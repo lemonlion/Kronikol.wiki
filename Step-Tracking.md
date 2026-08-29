@@ -293,7 +293,7 @@ Two options control it, both on `ReportConfigurationOptions` (see [[Report Confi
 
 | Option | Default | Effect |
 |---|---|---|
-| `SeparateBackgroundSteps` | `false` | `true` restores the collapsible **Background Steps** section above **Steps**. Each section then numbers and collapses keywords independently, so the **Steps** list opens with its own `Given`. |
+| `SeparateBackgroundSteps` | `false` | `true` restores the collapsible **Background Steps** section above **Steps**. Numbering stays continuous across the two sections (the **Steps** list carries on from where the background ended, in both layouts); only keyword collapsing is computed per section, so the **Steps** list opens with its own `Given`. |
 | `CollapseRepeatedStepKeywords` | `true` | A step repeating the primary keyword in force displays as `And`, so a background `Given` followed by a scenario `Given` reads `Given / And` rather than `Given / Given`. |
 
 Both are rendering choices. The keyword every data output emits is the one the producer recorded — the `And` is a projection applied while writing HTML, never a change to the model. That matters mechanically: `BackgroundStepsDetector` assigns the *same array instance* to every scenario in a Rule group, and the HTML and the data writers run concurrently.
@@ -315,7 +315,7 @@ Each Rule's background is detected independently.
 
 ### BDD Frameworks (ReqNRoll / Gherkin)
 
-If you use Gherkin `Background:` blocks in your `.feature` files, the background steps flow through to each scenario at the ReqNRoll level. The detector identifies them as a common prefix and extracts them into the Background section automatically — no additional configuration needed.
+If you use Gherkin `Background:` blocks in your `.feature` files, the background steps flow through to each scenario at the ReqNRoll level. The detector identifies them as a common prefix and extracts them into `Scenario.BackgroundSteps` automatically, no additional configuration needed. As with any background, the extracted steps render inline at the front of the **Steps** list by default (3.0.48+); a separate **Background Steps** section appears only with `SeparateBackgroundSteps = true`.
 
 ### Explicit backgrounds from an external run
 
@@ -527,7 +527,8 @@ StepCollector.Options = new StepTrackingOptions
 | `WhenTriggersAction` | `true` | Step keywords trigger phase transitions (Given/But → Setup, When/Then → Action) |
 | `ShowStepDelimiters` | `true` | Inject step delimiter hnote bars into sequence diagrams at each top-level step |
 | `IncludeTrackedAssertionsInStepList` | `true` | When `false`, `Track.That()` assertions still appear in diagrams but are not added as sub-steps in the step list |
-| `SeparateBackgroundSteps` | `false` | When `true`, background steps get their own collapsible **Background Steps** section instead of being listed inline with the scenario's own. **Note:** This property belongs to `ReportConfigurationOptions`, not `StepTrackingOptions` — set it on the options passed to `CreateStandardReportsWithDiagrams()`. |
+
+> **Background rendering options live elsewhere.** `SeparateBackgroundSteps` and `CollapseRepeatedStepKeywords` are `ReportConfigurationOptions` properties, not `StepTrackingOptions`; set them on the options passed to `CreateStandardReportsWithDiagrams()`. See [[Report Configuration]].
 
 ### Disabling Step Tracking
 

@@ -37,14 +37,15 @@ The default value is `DiagramFormat.PlantUml`, so existing configurations contin
 
 1. During report generation, `DefaultDiagramsFetcher` runs the standard PlantUML text generation pipeline — the same pipeline used for server-side and IKVM rendering.
 2. Instead of generating server URLs or rendering images, the raw PlantUML text is stored in the `CodeBehind` property of each `DiagramAsCode`, with `ImgSrc` left empty.
-3. In the HTML report, each diagram is rendered as a `<div>` element with the raw PlantUML stored in a `data-plantuml` attribute:
+3. In the HTML report, each diagram is an empty placeholder `<div>`:
    ```html
-   <div class="plantuml-browser" id="puml-0" data-plantuml="@startuml ...">Loading diagram...</div>
+   <div class="plantuml-browser" id="puml-0" data-diagram-type="plantuml"></div>
    ```
+   The PlantUML sources themselves ship in one `<script id="puml-data" type="application/json">` block: a JSON map of diagram id to gzip-compressed, base64-encoded source. Nothing is decompressed at page load.
 4. Two JavaScript files are fetched from jsdelivr (a fork holding the patched engine build, `TrackingDefaults.PlantUmlJsCdnBase`):
    - `viz-global.js` (~1.4 MB) — the Graphviz layout engine
    - `plantuml.js` (~7 MB) — the PlantUML engine compiled to JavaScript. Since 3.0.50 this is npm [`@plantuml/core`](https://www.npmjs.com/package/@plantuml/core) 1.2026.6 (MIT) with the hardcoded 4096×4096 px canvas limit patched to 98304×98304 — an ES module, which every consumer (worker host, main-thread fallback, the Node renderer) loads by rewriting or `import()`ing its trailing `export` statement. It renders ~15–25 % faster and emits ~35 % smaller SVG than the 1.2026.3beta6 build it replaced.
-5. An `IntersectionObserver` watches each diagram element. When a diagram scrolls within **200px of the viewport**, the observer triggers `window.plantuml.render()` to render it in-place as an inline SVG — in a **Web Worker**, never on the page's main thread (see the next section).
+5. An `IntersectionObserver` watches each diagram element. When a diagram scrolls within **200px of the viewport**, the observer decompresses that diagram's entry from the `puml-data` map with the browser's `DecompressionStream`, sets it on the element's `data-plantuml` attribute (so the attribute exists at runtime, not in the generated HTML), and triggers `window.plantuml.render()` to render it in-place as an inline SVG — in a **Web Worker**, never on the page's main thread (see the next section).
 
 ---
 
@@ -58,15 +59,15 @@ Now the report page hosts the engine in **Web Workers**:
 - **Rendering.** `window.plantuml.render(lines, targetId)` keeps its old shape for every caller; the worker sends back the SVG string and the shim writes it with `innerHTML`, which fires the callers' `MutationObserver`s exactly as the engine's own DOM insertion did. The render queue keeps one fragment per worker in flight. Worker output is identical to main-thread output (same geometry, element and text counts — the worker measures text with an `OffscreenCanvas`, the same fonts as the page); the fidelity test in `BrowserRenderWorkerTests` pins that.
 - **Cache and prefetch.** Every successful render goes into a per-page cache keyed by fragment source (`BrowserRenderCacheMegabytes`, default 64, oldest-first eviction; a render that produced a failure is never cached). A note/assertion/step/database toggle re-splits the diagram and most fragments come out byte-identical to what is on screen: the toggle paths call `window.plantuml.prefetch(fragments)` so the workers render every new fragment in parallel and the sequential swap is a series of cache hits. Identical fragments across diagrams dedupe the same way.
 - **Failures.** A worker error takes the same path as a synchronous engine throw used to: the too-large re-split retry, or the red block with the collapsed **Raw PlantUML** `<details>`. The engine's text failures (see below) are detected in the worker and handed back as text, so `describeEngineFailure` describes them as before.
-- **Telemetry.** `window.__kronikolRender` exposes `{ mode: 'worker' | 'main-thread', workers, renders, cacheHits, workerMs, injectMs, errors, inFlight, maxInFlight, engineFetchMs, fallbackReason }` — useful when a report feels slow ("is it actually in worker mode?").
+- **Telemetry.** `window.__kronikolRender` exposes `{ mode, workers, workersRequested, workersTarget, renders, cacheHits, cacheEntries, cacheBytes, workerMs, injectMs, errors, inFlight, maxInFlight, engineFetchMs, engineReadyAt, fallbackReason }` — useful when a report feels slow ("is it actually in worker mode?"). `mode` starts as `'starting'` and settles to `'worker'` or `'main-thread'` once the shim has decided. `window.plantuml.cacheStats()` returns the render cache's `{ entries, bytes, limit, hits }` on demand.
 
 **`file://` reports.** Reports are usually opened straight from disk. Chrome refuses `new Worker('file://…')`, and a Blob worker created by a `file://` page cannot load *anything* over the network (not even `importScripts` of the CDN). That is why the page fetches the engine text itself (jsDelivr sends `Access-Control-Allow-Origin: *`, so a `file://` page may) and inlines it into the worker Blob. If `PlantUmlJsCdnBase` is ever pointed at a host without CORS, the fetch fails and the page takes the fallback below.
 
-**Browser support.** Blob workers + `OffscreenCanvas` 2D + `DecompressionStream`: Chrome/Edge 69+, Firefox 105+, Safari 16.4+. Older browsers take the fallback automatically.
+**Browser support.** Blob workers + `OffscreenCanvas` 2D + `DecompressionStream`: Chrome/Edge 69+, Firefox 105+, Safari 16.4+. Older browsers take the fallback automatically, with one hard floor: `DecompressionStream` is required either way, because the diagram sources in `puml-data` are gzip-compressed and the main-thread fallback decompresses them the same way.
 
 **Fallback — the main-thread engine.** When Workers, `fetch`, Blob URLs or `OffscreenCanvas` are unavailable, when `BrowserRenderWorkers` is `0`, or when the engine cannot be fetched (offline with a cold browser cache, a corporate proxy, a CSP on a hosted report), the shim injects the two script tags and renders on the main thread, one diagram at a time — the pre-3.0.45 behaviour. (The ES-module engine build defines nothing when evaluated as a classic script, so on this path the shim detects the missing `plantumlLoad` and `import()`s the engine instead — same renders, still on the main thread.) `window.__kronikolRender.mode` is `'main-thread'` and `fallbackReason` says why. Offline-with-cached-engine is no worse than before: the browser serves the cached CDN responses to the fetch.
 
-**Options** (`ReportConfigurationOptions`, see [[Report Configuration]]): `BrowserRenderWorkers` (default `4`; `0` = main thread), `BrowserRenderCacheMegabytes` (default `64`; `0` disables the cache), `BrowserFragmentMaxHeight` (default `12000` px; 4,000–6,000 renders ~20 % faster on note-heavy reports at the cost of more fragment seams). The CLI exposes `kronikol ingest --browser-render-workers <n>`.
+**Options** (`ReportConfigurationOptions`, see [[Report Configuration]]): `BrowserRenderWorkers` (default `4`; `0` = main thread), `BrowserRenderCacheMegabytes` (default `64`; `0` disables the cache), `BrowserFragmentMaxHeight` (default `12000` px; 4,000–6,000 renders ~20 % faster on note-heavy reports at the cost of more fragment seams; fragment splitting itself is covered in [[Large Response and Diagram Handling]]). Only `BrowserRenderWorkers` has a CLI equivalent (`kronikol ingest --browser-render-workers <n>`); the cache and fragment-height options are library-only.
 
 **Measured** (headless Chromium; `tests/Kronikol.Tests.EndToEnd` large-report fixture — 6 note-dominated diagrams, 40 request/DB/reply steps each with 2–8 KB JSON notes, ~10 fragments on the biggest; and the real 20-diagram report above):
 
@@ -86,12 +87,11 @@ The measurement harness behind these numbers lives in `tools/render-bench/` (ref
 
 Diagrams are **lazily rendered** using `IntersectionObserver`, equivalent to `<img loading="lazy">` for traditional image-based diagrams. This is critical for large test suites:
 
-- Diagrams outside the viewport are not rendered until the user scrolls near them
-- Each diagram renders in approximately 300ms
+- Diagrams outside the viewport are neither decompressed nor rendered until the user scrolls near them
 - With 1,500 diagrams, only the visible ones render on page load — the rest render on demand as the user scrolls
 - The `rootMargin: '200px'` setting pre-renders diagrams 200px before they enter the viewport, so they appear ready when scrolled into view
 
-Without lazy rendering, 1,500 diagrams would block the browser's main thread for ~7 minutes on page load.
+Since 3.0.45 rendering runs on Web Workers, so lazy rendering no longer exists to protect the main thread: it bounds the worker queue depth and the page's memory (decompressed sources and rendered SVG), not main-thread time. The pre-worker motivation was starker: each diagram rendered in roughly 300 ms on the main thread, so 1,500 diagrams would have blocked the page for around 7 minutes on load.
 
 ---
 
@@ -107,7 +107,7 @@ query: |-
   WHERE o.status = 'open'
 ```
 
-The toggle is entirely client-side: nothing extra is embedded in the report, and already-generated reports gain the feature once they use the updated script asset.
+The toggle is entirely client-side: nothing extra is embedded in the report, and already-generated reports gain the feature once they use the updated script asset. It is listed alongside the rest of the report features in [[Generated Reports#report-features]].
 
 ### Eligibility
 
@@ -120,7 +120,9 @@ Eligibility is computed lazily on the note's first hover and cached — nothing 
 
 ### Bytes fidelity
 
-YAML is emitted from the reconstructed JSON *text's* tokens, never from a parsed JavaScript value, so three things a JS object cannot represent pass through verbatim: int64s beyond 2^53 (e.g. `9007199254740993`), duplicate keys, and the original order of integer-like keys. JSON `\uXXXX` escapes decode to their characters (the same readability choice the .NET side makes with `UnsafeRelaxedJsonEscaping`). Strings a block scalar cannot faithfully represent — containing control characters, lines with trailing whitespace, or whitespace-free runs over 120 characters — fall back to a double-quoted scalar, never worse than the JSON view. CRLF strings are the one exception (3.0.61+): when *every* line break in the string is exactly `\r\n` — the shape of every Windows-captured payload — the YAML view displays it as a block scalar with the `\r` dropped, trading those bytes for readability (the JSON view stays exact). Mixed or lone `\r` still takes the quoted fallback. The SVG copy-text feature yields the YAML lines exactly as displayed.
+YAML is emitted from the reconstructed JSON *text's* tokens, never from a parsed JavaScript value, so three things a JS object cannot represent pass through verbatim: int64s beyond 2^53 (e.g. `9007199254740993`), duplicate keys, and the original order of integer-like keys. JSON `\uXXXX` escapes decode to their characters (the same readability choice the .NET side makes with `UnsafeRelaxedJsonEscaping`). Strings a block scalar cannot faithfully represent — containing control characters, lines with trailing whitespace, or whitespace-free runs over 120 characters (measured on each line *after* the client-side creole escape, not on the raw payload, since the escape can lengthen a run past the limit) — fall back to a double-quoted scalar, never worse than the JSON view. CRLF strings are the one exception (3.0.61+): when *every* line break in the string is exactly `\r\n` — the shape of every Windows-captured payload — the YAML view displays it as a block scalar with the `\r` dropped, trading those bytes for readability (the JSON view stays exact). Mixed or lone `\r` still takes the quoted fallback. The SVG copy-text feature yields the YAML lines exactly as displayed.
+
+The block scalar header records the trailing newline: `|` when the string ends with exactly one newline, `|-` when it ends without one; a string ending in two or more newlines takes the quoted fallback (a literal block cannot show how many there were). Since 3.0.63 a string that *starts* with newlines unfolds too (the shape of SQL written as a C# raw string or heredoc): the block opens with the corresponding empty lines, indentation is anchored on the first non-empty line, and when that line itself starts with spaces an explicit indentation indicator is emitted (e.g. `|2`). A string consisting only of newlines has nothing to anchor indentation on and stays double-quoted, as does a string whose indicator would sit inside a sequence item, where the indicator counts from the parent node's indent and the arithmetic is too fragile to emit.
 
 **One narrow caveat:** a payload containing a literal `~` directly before characters the creole escaper protects (e.g. `~/` before a second `//` on the same line) is indistinguishable from an escape and reconstructs one character off; if the result still parses, the YAML view can show subtly wrong bytes. The JSON view is always exact.
 
@@ -136,7 +138,7 @@ The format is per-note state, exactly like expand/truncate: it survives expand/t
 |---|---|---|---|
 | **Diagram syntax** | PlantUML | PlantUML | PlantUML |
 | **Rendering** | Server-side (remote URL) | In-process .NET via IKVM | Client-side (browser JavaScript) |
-| **HTML embedding** | `<img src="...">` | `<img src="...">` | `<div data-plantuml="...">` with IntersectionObserver |
+| **HTML embedding** | `<img src="...">` | `<img src="...">` | Empty `<div>` + compressed source map, rendered via IntersectionObserver |
 | **External dependencies** | PlantUML server | IKVM NuGet package | None (JS loaded from CDN on page open) |
 | **Teoz support** | Yes | Yes | Yes |
 | **Themes** | Yes | Yes | Yes |
@@ -198,6 +200,8 @@ plantuml.js reports two failures by writing into the diagram's place instead of 
 
 - **`java.lang.RuntimeException: Diagram too large for browser rendering: 413164x3671 (max 98304)`** — the rendered image is wider or taller than the engine's canvas (the shipped build raises the stock 4096 px limit to 98304 px; builds before 3.0.50 printed the unpatched `(max 4096)` in this message even though the enforced limit was already 98304). The report shows it as a red *Diagram too large for client-side rendering* block with the engine's text and a collapsed **Raw PlantUML** `<details>`. The usual cause is one unbreakable line in a note (PlantUML's `wrapWidth` wraps at spaces only); the library now breaks whitespace-free runs longer than 120 characters and re-indents capture-truncated JSON (see [[Content Formatting#Formatting Pipeline]]), so this should not recur for captured bodies — if it does, the raw source tells you which line.
 - **`Syntax Error? (Assumed diagram type: class)`** — the engine could not parse the source, or (for a sequence diagram) there was nothing to draw: a source with no participants and no arrows answers exactly this way, at the last header line. The report never sends an empty body to the engine (the "nothing to draw with the current filters" message stands in, on the initial render and on every re-render), and a real syntax error gets the same **Raw PlantUML** `<details>` under the error image.
+
+**Over-long statements are diagnosed by name (3.0.48+).** A single statement past the engine's parse limits also answers `Syntax Error?`, with no hint from the engine about why: the statement matches no parse rule, so the parser abandons the entire fragment, which is why every other statement in it disappears too. The failure block now classifies the raw source itself and, when it finds a statement over its limit, names the offending line number, its kind (message statement or block label) and its length alongside the limit. A second, nastier failure mode exists for one statement form: a **coloured `hnote` bar** past its limit overflows the engine's own JavaScript stack (`RangeError: Maximum call stack size exceeded`) and yields no SVG at all. Kronikol caps every statement it emits below these limits at generation time; the measured caps and constants are in [[Large Response and Diagram Handling#statement-length-limits-3048]].
 
 Neither failure stalls the page: both render paths treat *any* engine output as completion (with a 15 s per-fragment timeout as the backstop), never cache a failure as a result, and move on to the next diagram. Earlier versions waited for an `<svg>` on re-render, so one too-large fragment left `window._plantumlRendering` stuck and, after the 15 s force-reset, let renders overlap in the engine's shared state — diagrams after that point came out blank, stale or wrong.
 

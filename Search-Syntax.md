@@ -6,7 +6,7 @@ The report search bar supports a powerful query language for filtering scenarios
 
 ## Basic Text Search
 
-Type any word to filter scenarios by **feature name**, **feature description**, **scenario name**, **step text**, **error messages**, **tags** (categories/labels), and **diagram source**.
+Type any word to filter scenarios by **feature name**, **feature description**, **scenario name**, **step text** (background steps included, 3.0.48+), **error messages**, **tags** (categories/labels), and **diagram source**.
 
 ```
 order
@@ -151,10 +151,13 @@ The search matches against:
 
 - **Scenario display name** (test method name, humanized)
 - **Step text** (Given/When/Then steps)
+- **Background step text** (3.0.48+; previously background steps were not in the search index)
 - **Error messages** (for failed scenarios)
 - **Diagram source** (PlantUML code behind sequence diagrams)
 - **Tags/categories** (via `@tag` syntax only)
 - **Status** (via `$status` syntax only)
+
+To search captured data itself (request/response bodies, headers, URIs) rather than the report UI, use `kronikol query grep` against the data file. See [[Querying Reports]].
 
 ## Fallback Behaviour
 
