@@ -142,6 +142,8 @@ The format is per-note state, exactly like expand/truncate: it survives expand/t
 
 The dropdowns show the last *bulk* command (initially the report's configured default); per-note `Y`/`J` clicks do not move them — the same contract as per-note **+**/**−** not moving the Details radio.
 
+A page refresh resets the dropdowns to the report's configured default, together with the notes they describe. Firefox restores form-control state across a plain reload (Chromium does not), which used to bring a scenario dropdown back reading **YAML** over notes the freshly-loaded report had rendered as JSON — and re-picking YAML on an already-YAML `<select>` fires no `change`, so the view could not be reconciled. Since 3.0.68 every report control (the format and truncate-lines dropdowns, the search box and the duration threshold) opts out of that restoration, so what a control reads is always what the report is doing. Filter state you want to keep across reloads belongs in the URL hash, which the report writes and restores itself.
+
 The context menu's copy entries follow the displayed format: on a YAML-toggled note, **Copy box text** (and **Copy full/current box text** on a truncated note) yields the YAML exactly as displayed — "full box text" means the un-truncated *current view*, not the raw JSON — and **Copy Highlighted Text** normalises the selection against the displayed YAML. Creole `~` escapes from the render source never reach the clipboard in either view (both fixed in 3.0.66; before that, Copy box text on a YAML note returned the original JSON).
 
 ---
