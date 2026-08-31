@@ -171,10 +171,16 @@ search box also finds text that only exists inside:
 Deep search runs automatically for any query with a text term of 3+ characters: shallow results
 apply instantly exactly as before, and a small status chip next to the search box reports what
 deep search added — **"+N more found in payloads & diagrams"** (or *"no additional matches"*).
-For negated queries (`!!`), deep search is authoritative and can also *remove* results — the chip
-then reads *"results refined (+N/−M)"*. Matching is against the text **as rendered** in the
-report (line wrapping and formatting are normalized away, so a long token or URL that the
-diagram displays across several lines is still found as one string).
+Positive queries only ever *add* results — a scenario the instant search already shows is never
+taken away. Only for negated queries (`!!`) is deep search authoritative and able to *remove*
+results (the full corpus can newly match the negated term) — the chip then reads
+*"results refined (+N/−M)"*. Matching is against the text **as rendered** in the report (line
+wrapping and formatting are normalized away, so a long token or URL that the diagram displays
+across several lines is still found as one string).
+
+Deep matches reveal the **scenario** (or parameterized group) that contains the text; pinpointing
+*which* note, row or diagram matched is not highlighted — open the scenario and use the browser's
+in-page find, or `kronikol query grep` for addressed results.
 
 Deep search is on by default and adds roughly 0.25–1 MB to the report; set
 `ReportConfigurationOptions.FullSearchIndex = false` to opt out (see [[Report Configuration]]).
