@@ -17,6 +17,7 @@ new ReportConfigurationOptions
     RequestResponsePostProcessor = content => content.Replace("secret", "***"),
     RequestResponseMidProcessor = null,  // Mid-processing function applied between pre and post processors
     LazyLoadDiagramImages = true,        // Adds loading="lazy" to <img> tags (PlantUml format only)
+    FullSearchIndex = true,              // Embed the deep-search index ("search everything" in the report UI)
     SeparateSetup = true,
     HighlightSetup = true,
     FocusEmphasis = FocusEmphasis.Bold | FocusEmphasis.Colored,
@@ -109,6 +110,7 @@ The `SpecificationsDataFormat` controls the format of the machine-readable speci
 | `RequestResponsePostProcessor` | `Func<string, string>?` | `null` | Post-processing function applied to both request and response content before rendering in diagrams. Useful for redacting sensitive data. See [[Filtering and Redacting Diagram Content]] for recipes. |
 | `RequestResponseMidProcessor` | `Func<string, string>?` | `null` | Mid-processing function applied to both request and response content between pre-processing and post-processing. Useful for transformations that should happen after initial formatting but before final redaction. See [[Filtering and Redacting Diagram Content]] for recipes. |
 | `LazyLoadDiagramImages` | `bool` | `true` | When `true`, adds `loading="lazy"` to diagram `<img>` tags in HTML reports. Only applies when `PlantUmlRendering` is `Server` or `Local` (image-based rendering). Has no effect with `PlantUmlRendering.BrowserJs` (uses `IntersectionObserver` lazy rendering instead). |
+| `FullSearchIndex` | `bool` | `true` | When `true` (3.0.70+), HTML reports embed a compact full-text search index over everything the report contains — note payloads, diagram message text, SQL, flame-chart span names, parameterized example values — so the report search box finds text the instant per-scenario search data does not cover. Adds roughly 0.25–1 MB to large reports. See [[Search Syntax]] for what deep search covers and its capture-time limits. |
 | `SeparateSetup` | `bool` | `false` | When `true`, HTTP calls made before `StartAction()` (or before the first non-GIVEN BDD step) are wrapped in a visual "Setup" partition in the diagram. See [[Diagram Customisation]]. |
 | `HighlightSetup` | `bool` | `true` | When `true` (and `SeparateSetup` is enabled), the setup partition is rendered with a background colour. When `false`, the partition has no background colour. Has no effect when `SeparateSetup` is `false`. |
 | `FocusEmphasis` | `FocusEmphasis` | `Bold` | How focused fields are styled in diagram JSON notes. Flags enum — combine with `\|`. See [[Content Formatting#DiagramFocus (Field Highlighting)]]. |

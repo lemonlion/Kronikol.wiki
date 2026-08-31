@@ -17,6 +17,8 @@ Additionally:
 
 When a split occurs, the new diagram continues with the same participants and auto-numbered steps, maintaining visual continuity.
 
+None of these line-wrapping or splitting mechanisms hide text from the report search: deep search (3.0.70+, see [[Search Syntax]]) normalizes the formatter's line breaks away, so a long token, URL or minified payload that is physically wrapped across several diagram lines is still found as one contiguous string.
+
 In browser-rendered reports a note split across fragments is still **one note**: the hover buttons (**+**/**−**, the arrows, double-click) and the `Y`/`J` format toggle on any of its chunks act on the whole note, and the right-click copy commands read the same shared state — so collapsing or converting it from the third fragment behaves exactly like doing so from the first (fixed in 3.0.67; previously buttons on continuation chunks could drive an unrelated note).
 
 ---

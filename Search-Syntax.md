@@ -147,17 +147,54 @@ You can freely mix text, tags, status, and operators:
 
 ## What Gets Searched
 
-The search matches against:
+### Instant (shallow) search
+
+Every keystroke instantly matches against:
 
 - **Scenario display name** (test method name, humanized)
-- **Step text** (Given/When/Then steps)
-- **Background step text** (3.0.48+; previously background steps were not in the search index)
+- **Step text** (Given/When/Then steps, background steps and nested sub-steps)
 - **Error messages** (for failed scenarios)
-- **Diagram source** (PlantUML code behind sequence diagrams)
+- **Parameterized example values** (3.0.70+)
+- **Diagram participant names and request URLs**
 - **Tags/categories** (via `@tag` syntax only)
 - **Status** (via `$status` syntax only)
 
-To search captured data itself (request/response bodies, headers, URIs) rather than the report UI, use `kronikol query grep` against the data file. See [[Querying Reports]].
+### Deep search — "search everything" (3.0.70+)
+
+Reports embed a compact full-text index over **everything the report contains**, so the same
+search box also finds text that only exists inside:
+
+- **Note payloads** — request/response bodies, headers, assertion notes
+- **Full diagram message text and SQL statements**
+- **Flame chart / whole-test-flow text** — span names, activity sources, boundary marker URLs
+
+Deep search runs automatically for any query with a text term of 3+ characters: shallow results
+apply instantly exactly as before, and a small status chip next to the search box reports what
+deep search added — **"+N more found in payloads & diagrams"** (or *"no additional matches"*).
+For negated queries (`!!`), deep search is authoritative and can also *remove* results — the chip
+then reads *"results refined (+N/−M)"*. Matching is against the text **as rendered** in the
+report (line wrapping and formatting are normalized away, so a long token or URL that the
+diagram displays across several lines is still found as one string).
+
+Deep search is on by default and adds roughly 0.25–1 MB to the report; set
+`ReportConfigurationOptions.FullSearchIndex = false` to opt out (see [[Report Configuration]]).
+
+### What deep search can never find
+
+Text that was truncated **at capture time** never reaches the report, so no search can find it:
+
+- SQL results are captured to **10 rows / 500 characters per value** by default
+  (`MaxResponseRows` / `MaxValueDisplayLength` on the SQL tracking options) — raise them for
+  more searchable text.
+- `RequestResponseLogger.MaxContentLength` (off by default) cuts HTTP bodies when set.
+- Assertion/closure values are captured to 100/50 characters.
+- JSON properties whose value is `null` are stripped by the diagram formatter — searching for
+  `"someField": null` finds nothing even though the wire payload contained it.
+
+To search the **wire-exact captured data** (nulls intact, original formatting, plus
+headers-as-data and numeric-aware matching), use `kronikol query grep` against the data file —
+see [[Querying Reports]]. Deep search answers "find it in the report you're looking at";
+`query grep` answers "find it in what was captured".
 
 ## Fallback Behaviour
 

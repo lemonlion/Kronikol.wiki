@@ -373,6 +373,14 @@ s3/i47  $.data.customers[2].total = 4173
 This is the command for "the number on screen is wrong" — it finds where the number entered the system,
 which is a question a fully passing test suite still leaves open.
 
+> **`grep` vs the report's deep search (3.0.70+):** the HTML report's own search box also searches
+> payloads and diagram text now (see [[Search Syntax]]), but the two see *different text*. `grep`
+> matches the **wire** payload — nulls intact, original formatting, headers as data, numeric-aware
+> matching. Deep search matches the text **as rendered** in the report — the diagram formatter strips
+> `null` properties and re-indents JSON, so `"someField": null` is `grep`-findable but invisible to
+> the report. Deep search answers "find it in the report you're looking at"; `grep` answers
+> "find it in what was captured, and where".
+
 For numbers, add `--number`: the needle and every candidate token are compared *numerically*, across
 formatting — `grep "4,173.00" --number` finds the raw `4173`, and a body's `"4.173,00"` (European
 decimal comma) is read under both separator conventions so it matches `4173` too. On JSON bodies a
