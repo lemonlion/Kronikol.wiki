@@ -152,6 +152,7 @@ You can freely mix text, tags, status, and operators:
 Every keystroke instantly matches against:
 
 - **Scenario display name** (test method name, humanized)
+- **Feature and scenario descriptions, feature endpoint** (3.0.72+)
 - **Step text** (Given/When/Then steps, background steps and nested sub-steps)
 - **Error messages** (for failed scenarios)
 - **Parameterized example values** (3.0.70+)
@@ -167,6 +168,9 @@ search box also finds text that only exists inside:
 - **Note payloads** — request/response bodies, headers, assertion notes
 - **Full diagram message text and SQL statements**
 - **Flame chart / whole-test-flow text** — span names, activity sources, boundary marker URLs
+- **Failure stack traces** (3.0.72+) — deep-only on purpose: frame tokens like namespaces and
+  file paths are too common for the instant search, but searching a method or class name still
+  reveals the failed scenario
 
 Deep search runs automatically for any query with a text term of 3+ characters: shallow results
 apply instantly exactly as before, and a small status chip next to the search box reports what
