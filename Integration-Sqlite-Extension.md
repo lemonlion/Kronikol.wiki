@@ -56,8 +56,26 @@ await tracked.OpenAsync();
 | `LogParameters` | `false` | Include parameter values |
 | `DependencyCategory` | `"SQLite"` | Controls participant shape/colour |
 | `UriScheme` | `"sqlite"` | URI scheme in diagram URIs |
+| `LogResponseContent` | `true` | Include response data in diagram arrows at all verbosity levels |
+| `MaxResponseRows` | `10` | Maximum rows to capture in response content |
+| `MaxValueDisplayLength` | `500` | Truncate individual cell values beyond this length |
+| `ResponseDetail` | *(follows verbosity)* | `RowCountOnly`, `RowCountAndColumns`, or `FullRows`; unset = `FullRows` at Raw/Detailed, `RowCountAndColumns` at Summarised |
 
 All options inherit from `SqlTrackingOptionsBase`.
+
+---
+
+## Response Payload Capture
+
+Since 3.0.74, `TrackingSqliteCommand` captures response data from `ExecuteReader` and `ExecuteScalar` calls (earlier versions logged empty responses). The `ResponseDetail` option controls the level of detail:
+
+| `ResponseDetail` | Example output |
+|---|---|
+| `RowCountOnly` | `3 rows` |
+| `RowCountAndColumns` *(default at Summarised verbosity)* | `3 rows [Name, Preference, CreatedAt]` |
+| `FullRows` *(default at Raw/Detailed verbosity)* | JSON row preview (up to `MaxResponseRows`) |
+
+Set `LogResponseContent = false` to restore empty-arrow behaviour.
 
 ---
 

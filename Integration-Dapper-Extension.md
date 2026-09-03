@@ -182,7 +182,7 @@ transaction.Commit(); // Logged as "Commit"
 | `LogResponseContent` | `bool` | `true` | Include response data in diagram response arrows at all verbosity levels (v2.37.3+). Set to `false` to restore previous empty-arrow behaviour |
 | `MaxResponseRows` | `int` | `10` | Maximum rows to capture in response content |
 | `MaxValueDisplayLength` | `int` | `500` | Truncate individual cell values beyond this length |
-| `ResponseDetail` | `SqlResponseDetail` | `RowCountAndColumns` | Level of detail for response content: `RowCountOnly`, `RowCountAndColumns`, or `FullRows` |
+| `ResponseDetail` | `SqlResponseDetail` | *(follows verbosity)* | Level of detail for response content: `RowCountOnly`, `RowCountAndColumns`, or `FullRows`; unset = `FullRows` at Raw/Detailed, `RowCountAndColumns` at Summarised |
 
 > **v2.23.0+ Dual-Resolution:** `TrackingDbConnection` accepts an optional `IHttpContextAccessor? httpContextAccessor` constructor parameter for resolving test identity from HTTP request headers when running inside the SUT's request pipeline. **v2.26.3+:** Set `HttpContextAccessor` on `DapperTrackingOptions` instead — the tracker reads it automatically. See [[HTTP Tracking Setup#Dual-Resolution Test Identity (v2.23.0+)]] for details.
 
@@ -227,8 +227,8 @@ Response arrows in diagrams now show actual data instead of being empty. The `Re
 | `ResponseDetail` | Example output |
 |---|---|
 | `RowCountOnly` | `3 rows` |
-| `RowCountAndColumns` *(default)* | `3 rows [Name, Preference, CreatedAt]` |
-| `FullRows` | JSON row preview (up to `MaxResponseRows`) |
+| `RowCountAndColumns` *(default at Summarised verbosity)* | `3 rows [Name, Preference, CreatedAt]` |
+| `FullRows` *(default at Raw/Detailed verbosity)* | JSON row preview (up to `MaxResponseRows`) |
 
 Response content is shown at **all** verbosity levels when `LogResponseContent = true` (the default). Set `LogResponseContent = false` to restore previous empty-arrow behaviour.
 

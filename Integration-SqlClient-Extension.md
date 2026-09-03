@@ -64,7 +64,7 @@ SqlClientTestTracking.Reset();
 | `LogResponseContent` | `true` | Include response data in diagram arrows at all verbosity levels (v2.37.0+) |
 | `MaxResponseRows` | `10` | Maximum rows to capture in response content |
 | `MaxValueDisplayLength` | `500` | Truncate individual cell values beyond this length |
-| `ResponseDetail` | `RowCountAndColumns` | `RowCountOnly`, `RowCountAndColumns`, or `FullRows` |
+| `ResponseDetail` | *(follows verbosity)* | `RowCountOnly`, `RowCountAndColumns`, or `FullRows`; unset = `FullRows` at Raw/Detailed, `RowCountAndColumns` at Summarised |
 
 All options inherit from `SqlTrackingOptionsBase`.
 
@@ -87,8 +87,8 @@ Response arrows in diagrams now show actual data instead of being empty. The `Re
 | `ResponseDetail` | Example output |
 |---|---|
 | `RowCountOnly` | `3 rows` |
-| `RowCountAndColumns` *(default)* | `3 rows [Name, Preference, CreatedAt]` |
-| `FullRows` | JSON row preview (up to `MaxResponseRows`) |
+| `RowCountAndColumns` *(default at Summarised verbosity)* | `3 rows [Name, Preference, CreatedAt]` |
+| `FullRows` *(default at Raw/Detailed verbosity)* | JSON row preview (up to `MaxResponseRows`) |
 
 Set `LogResponseContent = false` to restore previous empty-arrow behaviour.
 

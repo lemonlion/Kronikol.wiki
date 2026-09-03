@@ -325,7 +325,7 @@ options.ExcludedOperations = new HashSet<SpannerOperation>
 | `TrackDuringAction` | `bool` | `true` | When `false`, tracking is suppressed during Action |
 | `LogResponseContent` | `bool` | `true` | Include response data in diagram response arrows at all verbosity levels (v2.37.3+). Set to `false` to restore previous empty-arrow behaviour |
 | `MaxResponseRows` | `int` | `10` | Maximum rows to capture in response content |
-| `ResponseDetail` | `SpannerResponseDetail` | `RowCountAndColumns` | Level of detail for response content: `RowCountOnly`, `RowCountAndColumns`, or `FullRows` |
+| `ResponseDetail` | `SpannerResponseDetail` | *(follows verbosity)* | Level of detail for response content: `RowCountOnly`, `RowCountAndColumns`, or `FullRows`; unset = `FullRows` at Raw/Detailed, `RowCountAndColumns` at Summarised |
 
 ---
 
@@ -351,8 +351,8 @@ Response arrows in diagrams show actual data instead of being empty. The `Respon
 | `ResponseDetail` | Example output |
 |---|---|
 | `RowCountOnly` | `3 rows` |
-| `RowCountAndColumns` *(default)* | `3 rows [Name, Email, CreatedAt]` |
-| `FullRows` | JSON row preview (up to `MaxResponseRows`) |
+| `RowCountAndColumns` *(default at Summarised verbosity)* | `3 rows [Name, Email, CreatedAt]` |
+| `FullRows` *(default at Raw/Detailed verbosity)* | JSON row preview (up to `MaxResponseRows`) |
 
 Streaming responses (`ExecuteStreamingSql`, `StreamingRead`) are accumulated and logged after stream completion or disposal. `CommitResponse` and `ExecuteBatchDmlResponse` are also formatted.
 
