@@ -1,8 +1,8 @@
 The `Kronikol.Extensions.ClickHouse` package adds **ClickHouse** operation tracking to your test diagrams using a `DbConnection` wrapping decorator pattern.
 
-> **Works with both clients.** ClickHouse on .NET is typically accessed through one of two ADO.NET providers — [`ClickHouse.Client`](https://www.nuget.org/packages/ClickHouse.Client) (`ClickHouse.Client.ADO.ClickHouseConnection`) or [`Octonica.ClickHouseClient`](https://www.nuget.org/packages/Octonica.ClickHouseClient) (`Octonica.ClickHouseClient.ClickHouseConnection`). Both derive from `DbConnection`, so this extension supports either one and takes **no hard dependency** on a specific client package.
+> **Works with all three clients.** ClickHouse on .NET is accessed through one of three ADO.NET providers — [`ClickHouse.Driver`](https://www.nuget.org/packages/ClickHouse.Driver) (the official ClickHouse client, `ClickHouse.Driver.ADO.ClickHouseConnection`), [`ClickHouse.Client`](https://www.nuget.org/packages/ClickHouse.Client) (`ClickHouse.Client.ADO.ClickHouseConnection`) or [`Octonica.ClickHouseClient`](https://www.nuget.org/packages/Octonica.ClickHouseClient) (`Octonica.ClickHouseClient.ClickHouseConnection`). All derive from `DbConnection`, so this extension supports any of them and takes **no hard dependency** on a specific client package.
 >
-> **Pair the matching driver package.** Two companion packages give the tracker compile-time access to what the `DbConnection` abstraction hides: **`Kronikol.Extensions.ClickHouse.Client`** (for ClickHouse.Client, HTTP) and **`Kronikol.Extensions.ClickHouse.Octonica`** (for Octonica.ClickHouseClient, native TCP). Pairing matters most for ClickHouse.Client: its `ExecuteNonQuery` return value is parsed from the (empty) HTTP response body, so INSERTs report `0 rows affected` unless the pairing adapter reads the real count from the driver's `QueryStats` (populated from the `X-ClickHouse-Summary` response header).
+> **Pair the matching driver package.** Three companion packages give the tracker compile-time access to what the `DbConnection` abstraction hides: **`Kronikol.Extensions.ClickHouse.Client`** (for ClickHouse.Client, HTTP), **`Kronikol.Extensions.ClickHouse.Driver`** (for ClickHouse.Driver — the *official* ClickHouse .NET client, HTTP, same lineage as ClickHouse.Client) and **`Kronikol.Extensions.ClickHouse.Octonica`** (for Octonica.ClickHouseClient, native TCP). Pairing matters most for the two HTTP drivers: their `ExecuteNonQuery` return value is parsed from the (empty) HTTP response body, so INSERTs report `0 rows affected` unless the pairing adapter reads the real count from the driver's `QueryStats` (populated from the `X-ClickHouse-Summary` response header).
 
 > **Why wrapping?** Neither ClickHouse client emits `DiagnosticSource` events. This extension wraps the connection with `TrackingClickHouseConnection`, which intercepts all command executions (and transactions, where supported).
 
@@ -32,7 +32,9 @@ The classifier understands ClickHouse-specific SQL in addition to standard DML/D
 ## Install
 
 ```bash
-# using ClickHouse.Client (HTTP):
+# using ClickHouse.Driver (the official ClickHouse .NET client, HTTP):
+dotnet add package Kronikol.Extensions.ClickHouse.Driver
+# — or — using ClickHouse.Client (HTTP):
 dotnet add package Kronikol.Extensions.ClickHouse.Client
 # — or — using Octonica.ClickHouseClient (native TCP):
 dotnet add package Kronikol.Extensions.ClickHouse.Octonica
@@ -47,11 +49,12 @@ Each pairing package brings in `Kronikol.Extensions.ClickHouse` (the driver-agno
 ### Option A — Dependency Injection
 
 ```csharp
-using Kronikol.Extensions.ClickHouse.Client;      // ClickHouse.Client pairing
+using Kronikol.Extensions.ClickHouse.Driver;      // ClickHouse.Driver pairing (official client)
+// using Kronikol.Extensions.ClickHouse.Client;   // ClickHouse.Client pairing
 // using Kronikol.Extensions.ClickHouse.Octonica; // Octonica pairing
 
-services.AddClickHouseClientTestTracking(options =>       // or AddOctonicaClickHouseTestTracking
-{
+services.AddClickHouseDriverTestTracking(options =>       // or AddClickHouseClientTestTracking /
+{                                                         //    AddOctonicaClickHouseTestTracking
     options.Verbosity = SqlTrackingVerbosityLevel.Detailed;
 });
 ```
@@ -135,7 +138,7 @@ All options inherit from `SqlTrackingOptionsBase`.
 
 Set `LogResponseContent = false` to restore empty-arrow behaviour.
 
-**INSERT / non-query row counts.** `ExecuteNonQuery` responses are logged as `N rows affected`. With `ClickHouse.Client`, the driver's return value is parsed from the HTTP response *body* — which is empty for an INSERT — so it always reports `0`. Since 3.0.74, pairing `Kronikol.Extensions.ClickHouse.Client` fixes this: its adapter reads the real count from the driver's `QueryStats.WrittenRows` (populated from the `X-ClickHouse-Summary` response header) whenever it is positive, falling back to the driver's return value otherwise. The adapter runs after the command has executed and is fail-safe — an adapter failure degrades the label, never the query. Octonica's native-TCP driver already returns real counts from `ExecuteNonQuery`, so its pairing adapter passes them through. Note that ClickHouse mutations (`ALTER TABLE … UPDATE/DELETE`) are asynchronous server-side, so their reported count reflects what the driver returns at submit time, not the eventual mutation size.
+**INSERT / non-query row counts.** `ExecuteNonQuery` responses are logged as `N rows affected`. With the HTTP drivers (`ClickHouse.Client`, and `ClickHouse.Driver` — the official client, same lineage), the driver's return value is parsed from the HTTP response *body* — which is empty for an INSERT — so it always reports `0`. Pairing the matching package (`.Client` since 3.0.74, `.Driver` since 3.0.75) fixes this: the adapter reads the real count from the driver's `QueryStats.WrittenRows` (populated from the `X-ClickHouse-Summary` response header) whenever it is positive, falling back to the driver's return value otherwise. The adapter runs after the command has executed and is fail-safe — an adapter failure degrades the label, never the query. Octonica's native-TCP driver already returns real counts from `ExecuteNonQuery`, so its pairing adapter passes them through. Note that ClickHouse mutations (`ALTER TABLE … UPDATE/DELETE`) are asynchronous server-side, so their reported count reflects what the driver returns at submit time, not the eventual mutation size.
 
 ---
 
