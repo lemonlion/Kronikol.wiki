@@ -121,7 +121,9 @@ The `SpecificationsDataFormat` controls the format of the machine-readable speci
 | `PlantUmlRendering` | `PlantUmlRendering` | `BrowserJs` | How PlantUML diagrams are rendered. `BrowserJs` (default) renders client-side in the browser via the PlantUML TeaVM JS engine. `Server` uses a remote PlantUML server. `Local` renders in-process via IKVM (requires `LocalDiagramRenderer`). `NodeJs` renders locally via Node.js — see [[CI Summary Integration#nodejs-rendering]]. See [[PlantUML Browser Rendering]] and [[Integration PlantUML IKVM]]. |
 | `BrowserRenderWorkers` | `int` | `4` | `BrowserJs` only. Number of Web Workers the report page renders diagrams on (capped by the viewer's `navigator.hardwareConcurrency`), so the 7 MB engine never runs on the main thread: the page is interactive immediately, fragments render in parallel, toggles never freeze the page. `0` renders on the main thread (the pre-3.0.45 path — also the automatic fallback when Workers/`fetch`/`OffscreenCanvas` are unavailable or the engine cannot be fetched). `kronikol ingest --browser-render-workers <n>`. See [[PlantUML Browser Rendering#how-rendering-runs-3045]]. |
 | `BrowserRenderCacheMegabytes` | `int` | `64` | `BrowserJs` only. Byte bound of the page's rendered-SVG cache keyed by fragment source; every successful render fills it, so a note/assertion/step toggle that re-splits a big diagram is mostly cache hits (the toggle paths also prefetch their new fragments in parallel). Oldest entries go first; `0` disables it. |
-| `NotePayloadFormat` | `NotePayloadFormat` | `Json` | `BrowserJs` only. Initial display format for JSON note payloads in sequence diagrams. `Yaml` starts every eligible JSON payload in the derived YAML view (SQL and other embedded multi-line strings render as block scalars); readers can still switch any note — or all of them via the JSON/YAML toolbar dropdowns — either way in the report itself. `kronikol ingest --note-format yaml` sets it from the CLI. See [[PlantUML Browser Rendering#note-payload-json--yaml-toggle-3059]]. |
+| `NotePayloadFormat` | `NotePayloadFormat` | `Json` | `BrowserJs` only. Initial display format for JSON note payloads in sequence diagrams. `Yaml` starts every eligible JSON payload in the derived YAML view (SQL and other embedded multi-line strings render as block scalars); readers can still switch any note — or all of them via the JSON/YAML toolbar dropdowns — either way in the report itself. `kronikol ingest --note-format yaml` sets it from the CLI. Since 3.0.80 this is also settable per report via the toggle-defaults groups (a group value wins over this flat option) — see [Toggle Default Start States](#toggle-default-start-states). |
+| `TestRunReportToggleDefaults` | `ReportToggleDefaults` | all unset | Default start states for the interactive report controls (Details radio, truncate lines, headers/assertions/steps/databases toggles, note format, expand states, diagram tab, panels, filter modes, disclosure sections). Applies to the HTML test run report AND, unless a property is specifically overridden via `SpecificationsToggleDefaults`, to `Specifications.html`. Every property is nullable; `null` = built-in default. See [Toggle Default Start States](#toggle-default-start-states). (3.0.80+) |
+| `SpecificationsToggleDefaults` | `ReportToggleDefaults` | all unset | `Specifications.html` overrides for `TestRunReportToggleDefaults`. Any property left `null` inherits the effective TestRunReport value. See [Toggle Default Start States](#toggle-default-start-states). (3.0.80+) |
 | `BrowserFragmentMaxHeight` | `int` | `12000` | `BrowserJs` only. Estimated rendered height in px (45 per arrow, 18 per note line) at which the browser splits one diagram into separately rendered fragments. 4,000–6,000 renders and re-renders ~20 % faster on note-heavy reports at the cost of more fragment seams. See [[Large Response and Diagram Handling]]. |
 | `LocalDiagramRenderer` | `Func<string, PlantUmlImageFormat, byte[]>?` | `null` | Function that renders PlantUML text to image bytes locally. Required when `PlantUmlRendering` is `Local`. Use `IkvmPlantUmlRenderer.Render` from the `Kronikol.PlantUml.Ikvm` package. See [[Integration PlantUML IKVM]]. |
 | `LocalDiagramImageDirectory` | `string?` | `null` | Directory where locally rendered image files are saved. Required when using `LocalDiagramRenderer` with `Png` or `Svg` format. Typically set to a subfolder like `Reports/images`. Not needed for `Base64Png`/`Base64Svg`. |
@@ -173,3 +175,75 @@ The `SpecificationsDataFormat` controls the format of the machine-readable speci
 | `GenerateTestRunReportSchema` | `bool` | `true` | When `false`, skips generating the test run report schema file (`.schema.json` or `.schema.xsd`). |
 | `SetupHighlightColor` | `string` | `"#F6F6F6"` | Background colour for the setup partition when `SeparateSetup` and `HighlightSetup` are both `true`. |
 | `ExpectedTestCount` | `Func<int>?` | `null` | When set, report generation is skipped if the actual test count is less than the expected count. Guards against partial test runs overwriting complete specifications. |
+
+## Toggle Default Start States
+
+Since 3.0.80, every toggle, radio group and stateful `<select>` in the generated HTML reports has a configurable **default start state**, set in code alongside the other options. Two layers:
+
+```csharp
+options.TestRunReportToggleDefaults.Details = ReportDetailsState.Expanded;   // both reports
+options.TestRunReportToggleDefaults.AssertionsShown = true;                  // both reports
+options.SpecificationsToggleDefaults.Details = ReportDetailsState.Truncated; // Specifications.html only
+```
+
+Resolution per setting, most specific wins: **built-in default ← `TestRunReportToggleDefaults` (when set) ← `SpecificationsToggleDefaults` (when set; Specifications.html only)**. `Specifications.html` inherits the TestRunReport values automatically unless a property is specifically overridden — unlike the older flat pairs (`SpecificationsShowStepNumbers`, `SpecificationsDataFormat`, …), which are independent values.
+
+### Settings
+
+| Property | Type | Built-in | Seeds |
+|---|---|---|---|
+| `Details` | `ReportDetailsState?` | `Truncated` | *BrowserJs only.* The Details radio (Expand / Collapse / Truncate) at report and scenario level, including the zero-click render. A non-truncated default also disables the truncate-lines dropdowns until Truncate is picked, exactly as clicking does. |
+| `TruncateLines` | `TruncateLineCount?` | `Lines40` | *BrowserJs only.* The truncate-lines dropdowns — one of the dropdown's existing presets (`Lines3` … `Lines100`; the enum is the single source of truth for the option list, so off-preset values are unrepresentable by design). An undefined cast like `(TruncateLineCount)37` fails report generation with an error naming the valid members. |
+| `HeadersShown` | `bool?` | `true` | *BrowserJs only.* The Headers Shown/Hidden toggle and whether note header lines render. |
+| `AssertionsShown` | `bool?` | `false` | *BrowserJs only.* The Assertions toggle (emitted only when assertion notes exist). |
+| `StepsShown` | `bool?` | `true` | *BrowserJs only.* The Steps toggle (emitted only when step-delimiter bars exist). |
+| `DatabasesShown` | `bool?` | `true` | *BrowserJs only.* The Databases toggle (emitted only when database participants exist). |
+| `NotePayloadFormat` | `NotePayloadFormat?` | `null` → flat option | *BrowserJs only.* The JSON ⇄ YAML note format. `null` falls back to the flat `NotePayloadFormat` option (which stays the simple both-reports knob); a group value wins when set — the one way the two reports can start in different note formats. |
+| `FeaturesExpanded` | `bool?` | `false` | Feature sections start open, with the *Expand All Features* button seeded to its flip label. |
+| `ScenariosExpanded` | `bool?` | `false` | Scenario sections (plain and parameterized) start open, with the button seeded. Opening every scenario on a huge report starts lazy diagram rendering for the viewport immediately — it trades first-paint work for click-free reading. |
+| `DiagramTab` | `DiagramTabKind?` | `Sequence` | Which diagram-type tab (Sequence / Activity / Flame Chart) a scenario's diagram section starts on — honoured where that view exists for the scenario, with the built-in fallback order (sequence, then activity) otherwise. |
+| `ScenarioTimelineVisible` | `bool?` | `false` | The Scenario Timeline panel starts visible (when duration data exists). |
+| `ComponentDiagramVisible` | `bool?` | `false` | The embedded Component Diagram panel starts visible (test run report only). The two panels are mutually exclusive: when both are configured visible, the timeline wins and the component diagram stays one click away. |
+| `DependencyFilterMode` | `FilterCombinationMode?` | `And` | The dependency filter's AND/OR mode button, the mode the first filtering uses, what *Clear All* resets to, and the URL-hash grammar (see below). |
+| `CategoryFilterMode` | `FilterCombinationMode?` | `Or` | The category filter's AND/OR mode, same surfaces. |
+| `FeaturesSummaryOpen` | `bool?` | `false` | The Features Summary table disclosure (test run report only). |
+| `FailureClustersOpen` | `bool?` | `true` | The Failure Clusters disclosure. |
+| `StepsSectionOpen` | `bool?` | `true` | Every scenario's **Steps** disclosure. |
+| `DiagramsSectionOpen` | `bool?` | `true` | Every scenario's diagrams disclosure. |
+| `DiagnosticsOpen` | `bool?` | `false` | The report-diagnostics disclosure (test run report only). |
+| `RulesOpen` | `bool?` | `true` | Gherkin `Rule:` sections. |
+| `BackgroundStepsOpen` | `bool?` | `false` | The separate **Background Steps** disclosure (only emitted with `SeparateBackgroundSteps`). |
+| `RawPlantUmlOpen` | `bool?` | `false` | The Raw Plant UML disclosure under each diagram image (`Server`/`Local` rendering modes only). |
+| `ParameterTableView` | `ParameterTableView?` | `Flat` | Which example-table view a parameterized group starts on, where both exist. |
+| `InternalFlowTab` | `InternalFlowTab?` | `Activity` | Which tab the internal-flow Activity / Flame Chart toggles start on (the per-step popup and the whole-test-flow disclosure). The popup data is shared by both HTML files; a Specifications override that differs builds a second copy. |
+
+A setting whose control a given report does not emit — a different rendering mode, no assertion notes, no durations, no component diagram — resolves normally and is simply inert.
+
+### Semantics worth knowing
+
+- **Defaults govern the initial state only.** After any interaction the page state is whatever the interaction leaves, exactly as with the built-ins. Search still collapses non-matching scenarios and force-opens a single match (including its steps and diagrams sections, and an enclosing rule, if a configured default closed them); *Clear All* does not restore `open` states. There is no "return to configured defaults" button.
+- **Zero-click rendering follows the seed.** The configured state drives the render pipeline itself, not just the buttons — an `AssertionsShown = true` report draws assertion notes on first paint.
+- **URL-hash grammar** (changes even for non-adopters, 3.0.80): the hash omits `depmode`/`catmode` when the mode equals the *configured* default (previously the built-in), and `parse_url_hash` now accepts both values symmetrically — `depmode=AND` and `catmode=OR`, previously ignored, are valid, so a deep link from an AND-default report forces AND on an OR-default report. *Clear All* resets the modes to the configured defaults, never to hard-coded AND/OR.
+- **Deep search vs seeded-hidden diagram content:** the search index is generation-time and state-independent, so a hit can land on content a seeded state strips from the rendered diagram (e.g. database notes with `DatabasesShown = false`) — the same class of behaviour assertions have always had (hidden by default, still searchable). The toggle that re-reveals the content is the one named by the setting.
+- **Merged reports** (`kronikol merge`) resolve toggle defaults from the merge-time options record, like every other option on the merge path.
+- **Firefox form restoration:** every seeded control keeps `autocomplete="off"` (the 3.0.68 rule), so what a control reads is always what the report is doing.
+
+### Example: Specifications differs from the TestRunReport
+
+```csharp
+var options = new ReportConfigurationOptions
+{
+    TestRunReportToggleDefaults =
+    {
+        AssertionsShown = true,             // both reports draw assertion notes
+        DependencyFilterMode = FilterCombinationMode.Or
+    },
+    SpecificationsToggleDefaults =
+    {
+        Details = ReportDetailsState.Expanded,  // Specifications.html only
+        ScenariosExpanded = true                // Specifications.html only
+    }
+};
+```
+
+`TestRunReport.html` starts truncated with assertions shown and OR dependency filtering; `Specifications.html` starts fully expanded with everything else inherited.
