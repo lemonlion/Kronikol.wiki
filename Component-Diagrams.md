@@ -123,7 +123,7 @@ When `GenerateComponentDiagram` is `false`, no component diagram files are gener
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
 | `FileName` | `string` | `"ComponentDiagram"` | Base filename for the generated `.puml` and `.html` files |
-| `EmbedInTestRunReport` | `bool` | `true` | When `true`, the component diagram is embedded in the TestRunReport (hidden by default) with a "Component Diagram" toggle button in the toolbar. Clicking the button shows/hides the diagram. The standalone file is always generated. |
+| `EmbedInTestRunReport` | `bool` | `true` | When `true`, the component diagram is embedded in the TestRunReport (hidden by default) with a "Component Diagram" toggle button in the toolbar. Clicking the button shows/hides the diagram. The standalone file is always generated. The embedded diagram is exempt from the report's filter toggles (headers/assertions/steps/databases) — in particular, hiding databases never removes the overview's database/collections dependency nodes (3.0.82+). |
 | `Title` | `string` | `"Component Diagram"` | The title displayed in the PlantUML diagram and HTML page |
 | `PlantUmlTheme` | `string?` | `null` | Optional PlantUML theme name (e.g. `"cerulean"`, `"superhero"`) |
 | `ParticipantFilter` | `Func<string, bool>?` | `null` | Predicate to include/exclude participants by name |
