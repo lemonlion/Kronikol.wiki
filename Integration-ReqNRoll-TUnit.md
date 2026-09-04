@@ -308,7 +308,8 @@ After the tests complete, check the `bin/Debug/net10.0/Reports/` folder. You sho
 The ReqNRoll adapter produces richer reports than the XUnit/NUnit adapters because it has access to Gherkin metadata:
 
 - **Gherkin steps** — Each scenario in the HTML report shows its Given/When/Then/And/But steps with keyword highlighting
-- **Feature descriptions** — The feature description from the `.feature` file is shown under the feature heading
+- **Feature descriptions** — The feature description from the `.feature` file is shown under the feature heading (dedented to strip the feature-file indentation)
+- **Scenario descriptions** — The free-text description under a `Scenario:` or `Scenario Outline:` line is shown inside the scenario (and on every row of a parameterized group), dedented, searchable, and included in the YAML spec as `Description:`
 - **YAML with steps** — The YAML spec includes a `Steps:` array per scenario with the full Gherkin steps
 - **Automatic attachment capture** — The `AttachmentCapturingPlugin` (auto-registered via `[assembly: RuntimePlugin]`) decorates `IReqnrollOutputHelper` so that any call to `AddAttachment()` in step definitions is automatically forwarded to `Track.Attachment()`. Attachments then appear as downloadable links in the report alongside the step that produced them, with no additional wiring required. See [[Step Tracking#File Attachments]].
 
