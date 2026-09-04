@@ -321,6 +321,14 @@ The `ComponentRelationship` record passed to the formatter contains:
 
 > **Label length cap (3.0.48+):** component-diagram edge labels are defensively capped at the sequence-diagram message limit (2,000 characters of whole statement; the component parser's own limits are unmeasured), so very long formatter output is truncated with a trailing `…`. See [[Large Response and Diagram Handling#statement-length-limits-3048]].
 
+> **Label line wrapping (3.0.83+):** an edge label longer than 100 characters is broken onto several display lines with `\n` escapes, between comma-separated operations wherever it can be. The emitted statement is still one physical line — only the drawn label is multi-line.
+>
+> The breaks are in the source because the engines disagree about who wraps: the JavaScript build Kronikol embeds for `BrowserJs`/`NodeJs` honours `skinparam wrapWidth` on an arrow label, and **real Java PlantUML does not wrap arrow labels at all**. A relationship listing thirty SQL operations therefore drew 840×863 inside a report and 6697×586 through real PlantUML — past the 4096-pixel `PLANTUML_LIMIT_SIZE` that plantuml.com and every default install crop at, which silently cut every dependency node off the canvas. That made the diagram look broken as soon as its source left the report, which is exactly what the context menu's *Copy/Open PlantUML source* invites you to do.
+>
+> Labels at or under 100 characters — which is nearly all of them — keep their exact bytes. Inside the browser report the diagram is unchanged either way, because that engine re-wraps each line to `wrapWidth` regardless.
+
+> **Participant name wrapping (3.0.83+):** a participant's name is the same width axis, and the narrower one — `skinparam wrapWidth` *does* apply to entity boxes, but it only breaks at whitespace, and the names that get long (hosts, fully-qualified type names, connection descriptors) have none. Measured against real PlantUML a `<<system>>` rectangle grows at about 7.3 pixels per character and crops at around 528; the hexagon an `AI` dependency draws as grows at about 14 and crops at around **284**. Names over 80 characters are therefore broken the same way. For the two `rectangle` forms the creole bold markers are closed and reopened on every line, because `**a\nb**` is not bold across the break — it loses the weight *and* draws a literal `**`. The plain shapes (`database`, `collections`, `queue`, `hexagon`) and the C4 macros take the breaks alone. Aliases are derived from the name, not the wrapped label, so edges are unaffected.
+
 ---
 
 ## Example Output

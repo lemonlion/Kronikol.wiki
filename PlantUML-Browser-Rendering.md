@@ -126,6 +126,8 @@ The JSON is recovered from the note text in the browser by reversing the generat
 - **Parses** → the note is eligible and the button appears on hover.
 - **Doesn't parse** → no button. This automatically excludes capture-truncated JSON prefixes, GraphQL-formatted bodies, form-urlencoded and plain-text bodies, the `[binary content]` placeholder, server-side chunked continuation notes, and requests whose note carries a `[Full path]` block. The failure mode is "toggle unavailable", never wrong output.
 
+**Row-capped responses (3.0.83).** A database response capped at `MaxResponseRows` used to be excluded by that same gate, but for a reason that did not really apply: its `... (N more rows not shown)` footnote is not part of the JSON, yet everything *above* the footnote is a complete document. The footnote is now split off before the gate and re-attached under the emitted YAML, so these notes toggle like any other and the reader is never shown a row list that silently claims to be the whole result. The split is deliberately narrow — only the generator's own wordings (`... (N more rows not shown)`, `... (N more documents not shown)`, `... (N more)`), and only as the last payload line — so a payload line that merely resembles one is never eaten. Applies to the per-note button, the bulk dropdowns, and the zero-click `NotePayloadFormat.Yaml` default alike.
+
 Eligibility is computed lazily on the note's first hover and cached — nothing runs at page load or per render.
 
 ### Bytes fidelity

@@ -84,6 +84,9 @@ All options inherit from `SqlTrackingOptionsBase` in the core package.
 | **Detailed** | `SELECT FROM Users` | `postgresql://host/database/Users` |
 | **Summarised** | `SELECT` | `postgresql:///database/Users` |
 
+> **Comments and string literals are ignored when picking the table (3.0.83+).** The table name is extracted by regular expression, and the `FROM`/`INTO` extractors match anywhere in the statement, so a comment or a literal that mentions those words used to win: a query carrying `-- rolled up from the weekly aggregate` was reported as reading a table called `the`. A statement that *opened* with a comment was worse: it classified as `Other` with no table at all, and at **Summarised** verbosity such a call was dropped from the report. `--` comments, `/* */` comments and `'…'` literals are now removed before classification. Quoted identifiers (double-quoted, bracketed and backticked) are left alone, and the SQL the report displays is unchanged — this affects classification only.
+
+
 ---
 
 ## Classified Operations
