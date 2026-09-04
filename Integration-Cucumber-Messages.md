@@ -49,8 +49,8 @@ underneath it.
 | Gherkin step `keyword` (`Given `, `And `, `But `…) | `ScenarioStep.Keyword` (as authored) |
 | `PickleStep.type` (`Context`/`Action`/`Outcome`) | the phase an `And` inherits — used for phase attribution |
 | `PickleStep.text` (placeholders expanded) | `ScenarioStep.Text` (+ `TextSegments` highlighting the substituted values) |
-| step `dataTable` | a tabular `StepParameter` named `table` |
-| step `docString` | `ScenarioStep.DocString` / `DocStringMediaType` |
+| step `dataTable` | a tabular `StepParameter` named `table`, and (v3.0.78+) a table drawn inside the step's delimiter bar. The pickle step's `argument.dataTable` — an outline row's placeholders already substituted — is preferred over the authored Gherkin table; older streams without it fall back to the authored one. |
+| step `docString` | `ScenarioStep.DocString` / `DocStringMediaType`, and (v3.0.78+) lines inside the delimiter bar. `argument.docString` (substituted) preferred, authored fallback. |
 | `TestStepFinished.testStepResult.status` | `ScenarioStep.Status` — see the table below |
 | `…​.duration` | `ScenarioStep.Duration` |
 | `…​.exception.message` / `.stackTrace` | step `Comments` + `Scenario.ErrorMessage` / `ErrorStackTrace` |

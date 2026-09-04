@@ -351,6 +351,10 @@ copy of it. `FocusFields`, phase variants, GraphQL query-only mode, note truncat
 formatting processors all change it — and a processor can *add* information that exists nowhere in
 `httpInteractions`. This is where to look when someone quotes something the payloads do not contain.
 
+Step-delimiter bars are not payload notes and are skipped (before v3.0.78 a bar's unspaced colon flipped
+the reader into note mode and it swallowed every note up to the next `end note`; the same release also
+fixed event notes — `note<<eventNote>> right` — never being listed at all).
+
 #### `diagram <report> s3/d0 --out FILE`
 
 The raw PlantUML. **Refuses to print to stdout** — a real one is 663 KB — and points at `flow` instead.

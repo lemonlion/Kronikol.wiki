@@ -300,7 +300,7 @@ Both are rendering choices. The keyword every data output emits is the one the p
 
 **Localisation is a known limit.** `CollapseRepeatedStepKeywords` recognises the English keywords (and the Cucumber keyword types `Context`/`Action`/`Outcome`/`Conjunction`). A localised keyword — `Angenommen`, `Étant donné` — passes through untouched and switches collapsing off until the next keyword the collapser understands, so a non-English feature file renders exactly as it did before. ReqNRoll supplies an English keyword enum, so this only affects the Cucumber-messages ingest path.
 
-**Step delimiter bars.** A diagram's `<<stepDelimiter>>` bars come from the tracked step stream, and explicit background steps never had one (`InteractionRecord.Background`); heuristically-detected ones do. Combining the two lists into one makes that difference slightly more visible, but nothing about which steps get a bar changed. What did change in 3.0.48 is that a bar's label is now truncated at 1,400 characters — past ~1,458 the JS PlantUML engine overflows its own stack and the scenario loses every diagram it had. See [[Large Response and Diagram Handling#statement-length-limits-3048]].
+**Step delimiter bars.** A diagram's `<<stepDelimiter>>` bars come from the tracked step stream, and explicit background steps never had one (`InteractionRecord.Background`); heuristically-detected ones do. Combining the two lists into one makes that difference slightly more visible, but nothing about which steps get a bar changed. What did change in 3.0.48 is that a bar's label is now truncated at 1,400 characters — past ~1,458 the JS PlantUML engine overflows its own stack and the scenario loses every diagram it had. (Since 3.0.78, that cap applies only to the plain coloured bar: a bar carrying a table, doc string or multi-line text takes the tag-free `<<stepBody>>` form and truncates at the 16,000-character note ceiling instead.) See [[Large Response and Diagram Handling#statement-length-limits-3048]].
 
 Both HTML reports go through the same renderer, so Specifications and TestRunReport always agree.
 
@@ -557,6 +557,23 @@ Delimiters are only injected for top-level steps; nested sub-steps do not produc
 A delimiter that prepends a keyword already starts with a capital (`Given the mock is armed`) and the text after it keeps the author's casing. A delimiter with **no** keyword — the `Step: text` form, and every keyword-less step in an ingested run — has its first letter upper-cased, so the bar reads as a sentence however the producer phrased it. Text whose first character is an opening quote or bracket is left exactly as it is.
 
 `Kronikol.Reports.StepText` is the single implementation: `ReportConfigurationOptions.CapitaliseStepText` (default `true`) gates the step **list**, and the process-wide `StepText.CapitaliseEnabled` (also `true`) gates the **diagram**, so the picture and the list read alike. `kronikol ingest --no-capitalise` turns both off for an ingested run. The feature, rule and scenario **titles** go through the same helper (`ReportConfigurationOptions.CapitaliseTitles`, default `true`, off with the same flag), so headings read as sentences too. Full rule: [[Ingesting External Captures|Ingesting-External-Captures#capitalisation-step-labels-read-as-sentences]].
+
+### Tables and Doc Strings in the Bar
+
+**Added in v3.0.78**
+
+A step whose text only makes sense together with its argument — `Given the following muffins exist` followed by a Gherkin data table, or a doc-string payload — draws that argument **inside the delimiter bar**: the step text on the first line, the table as a real bordered table (white on the black bar) or the doc string as indented lines beneath it. This is on by default wherever the argument is available:
+
+- **Reqnroll** — the hooks pass the step's `Table` and doc string to `StepCollector.StartStep`. For a Scenario Outline the table Reqnroll hands the step already has its `<placeholders>` substituted, so each example row's diagram shows the values that row actually received.
+- **StepTracking IL weaver** — `TabularInputs<T>` / `TabularOutputs<T>` parameters draw as tables; when a step has more than one, each is labelled with its parameter name.
+- **Ingested captures** — the tests NDJSON `step` event's existing `table` and `docString` fields now also draw in the bar (they previously fed only the step list).
+- **Cucumber Messages** — the pickle step's `argument` (placeholders already substituted) is preferred over the authored Gherkin table, for the bar *and* the step list.
+
+Mechanically the bar switches from the one-line coloured form to a styled form — `hnote across <<stepDelimiter>><<stepBody>>: text\n|= … |` on a single physical line, coloured by an injected `.stepBody` style rather than inline tags (an inline `<color:white>` styles only the first display line, and puts the statement under the ~1,400-character coloured-bar crash cap; the styled form rides the 16,000-character note ceiling instead). Cell content is neutralised against creole markup with PlantUML `<U+00XX>` escapes and zero-width-space pair-breaking, so pipes, `**bold**`, tags and backslashes in your data render literally. The Hide Steps toggle strips the styled bar exactly like the legacy one.
+
+A very wide table widens the whole diagram (the bar spans every lifeline). The engine cannot be crashed by this — past its size ceiling it refuses with a legible "Diagram too large" message, and hiding steps re-renders the diagram without the bar — see [[Large Response and Diagram Handling|Large-Response-and-Diagram-Handling]].
+
+Bars without a table or doc string are emitted byte-for-byte as before.
 
 ### Report Toggle
 
