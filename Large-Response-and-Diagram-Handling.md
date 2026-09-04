@@ -27,21 +27,21 @@ In browser-rendered reports a note split across fragments is still **one note**:
 
 Splitting happens *between* lines. It cannot help when a **single statement** is longer than PlantUML's parser accepts — and the parser does not report that as a length problem:
 
-- an over-long **message** or **block opener** matches no parse rule, so the parser abandons the whole diagram and the fragment renders as `Syntax Error?`, taking every other call in it down with it;
-- an over-long **coloured note bar** overflows the engine's own JavaScript stack (`RangeError: Maximum call stack size exceeded`) and produces no SVG at all.
+- an over-long **message** matches no parse rule, so the parser abandons the whole diagram and the fragment renders as `Syntax Error?`, taking every other call in it down with it;
+- an over-long **coloured note bar** — and, on the 1.2026.8beta1 build, an over-long **block opener** — overflows the engine's own JavaScript stack (`RangeError: Maximum call stack size exceeded`) and produces no SVG at all (on the 1.2026.6 build block openers were a parse limit like messages).
 
 **The message limit is PlantUML's own; the other two belong to the JavaScript build.** Measured both ways — real Java PlantUML via `Kronikol.PlantUml.Ikvm`, and by extension `PlantUmlRendering.Local`, refuses a 2,001-character message exactly as the JS build does, but draws a 2,000-character `loop` label and a 3,000-character coloured `hnote` without complaint. So the 2,000 cap is load-bearing whichever renderer you use, while `MaxBlockLabelChars` and `MaxColouredNoteBarChars` are concessions to the TeaVM build that `BrowserJs` and `NodeJs` use — which is the default, and the one that produces a self-contained report anyone can open. Because the same generated source may be rendered either way, every cap is applied when the source is written rather than when a renderer is chosen.
 
 > **Measuring this is easy to get wrong.** When a message statement is too long the parser falls back to reading the source as a *class* diagram, and that fallback often succeeds — drawing classes named after the tokens, echoing the label text, and emitting no `Syntax Error?` banner at all. A check of the form "is the label in the SVG?" therefore passes for both outcomes. The signal that separates them is that a sequence diagram draws each participant **twice**, as a head box and a foot box.
 
-Kronikol caps what it emits against the engine it ships (measured on `plantuml-js …@v1.2026.3beta6-patched`, re-verified unchanged on the `@v1.2026.6-patched` build that replaced it in 3.0.50); the constants sit under the measurements so a small engine drift does not reopen the bug:
+Kronikol caps what it emits against the engine it ships (measured on `plantuml-js …@v1.2026.3beta6-patched`, re-verified unchanged on the `@v1.2026.6-patched` build that replaced it in 3.0.50, and re-measured on the stock `@v1.2026.8beta1-0e4f452` build that replaced *that* in 3.0.76 — only the TeaVM-build artifacts moved, all upward, so every constant stays safely under its cap); the constants sit under the measurements so a small engine drift does not reopen the bug:
 
 | Statement | Measured cap | Kronikol's constant |
 |---|---|---|
-| `caller -[#colour]> service: label` | **exactly 2,000** characters of *whole trimmed statement* — a longer participant alias leaves a shorter label, not a longer statement | `MaxMessageStatementChars` = 2,000 |
-| `loop`, `alt`, `opt`, `group` | 1,476–1,484 | `MaxBlockLabelChars` = 1,471 |
-| `hnote across … #black:<color:white>…` (the step-delimiter bar) | 1,458 | `MaxColouredNoteBarChars` = 1,400 |
-| note bodies, `note over a : …`, uncoloured `hnote across` | 16,371–16,398 | `MaxNoteLineChars` = 16,000 |
+| `caller -[#colour]> service: label` | **exactly 2,000** characters of *whole trimmed statement*, on every build measured — a longer participant alias leaves a shorter label, not a longer statement | `MaxMessageStatementChars` = 2,000 |
+| `loop`, `alt`, `opt`, `group` | 1,476–1,484 on 1.2026.6 (a parse limit); ~3,660–5,641 on 1.2026.8beta1 (a stack overflow, so the edge wobbles between processes) | `MaxBlockLabelChars` = 1,471 |
+| `hnote across … #black:<color:white>…` (the step-delimiter bar) | 1,458 on 1.2026.6; ~4,124 on 1.2026.8beta1 (same wobble) | `MaxColouredNoteBarChars` = 1,400 |
+| note bodies, `note over a : …`, uncoloured `hnote across` | 16,371–16,398 (16,370–16,377 on 1.2026.8beta1 — unchanged) | `MaxNoteLineChars` = 16,000 |
 
 `PlantUmlCreator`'s `maxUrlLength` (default 100) controls where a long URL **wraps for display**, not how long the label may get: a 5,300-character path becomes 53 display chunks joined by a literal `\n` escape plus indentation, and one 5,410-character statement. That is what this cap exists for.
 
