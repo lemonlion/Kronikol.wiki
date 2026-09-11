@@ -453,10 +453,7 @@ with a pointer at `compare`. Capture-time truncation markers inside a body surfa
 `body` surfaces them.
 
 The run diff (two files) reports what broke, was fixed, got materially slower, disappeared — matched on
-`stableId`. A `stableId` is not always unique — a `[Theory]` with repeated data, the same row in two
-`Examples:` blocks, or a retried scenario give several scenarios one id — so scenarios sharing an id are
-matched in file order and the diff says so: `! N scenarios share a stableId (repeated rows or retries) —
-matched in order`. `--body s3/i47` resolves the address in the *old* report, matches the scenario into the new
+`stableId`. `--body s3/i47` resolves the address in the *old* report, matches the scenario into the new
 run by `stableId` (ordinals shift between runs), and diffs that one call's bodies across the two files.
 
 ---
@@ -472,10 +469,9 @@ missing, so an answer that came from thinner data is never mistaken for a comple
   locations are absent. Re-run the suite on a current Kronikol to get them.
 ```
 
-A report written in the mergeable format (`GenerateMergeableData = true`, the per-runner input to
-`kronikol merge` — see [Merging-Parallel-Reports](Merging-Parallel-Reports)) is flagged
-`! mergeable-format report`, and a file declaring a `mergeableFormatVersion` this tool does not understand
-is a hard error rather than a best-effort read.
+A merged report (see [Merging-Parallel-Reports](Merging-Parallel-Reports)) is also flagged, and a file
+declaring a `mergeableFormatVersion` this tool does not understand is a hard error rather than a
+best-effort read.
 
 ## Exit codes
 
