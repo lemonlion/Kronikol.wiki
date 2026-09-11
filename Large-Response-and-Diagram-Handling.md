@@ -112,8 +112,12 @@ draws does not, so splitting on it at generation time is stable.
 
 **Where the budget does not reach.** `DefaultTrackingDiagramOverride.InsertPlantUml` is arbitrary
 user-authored PlantUML and is unbounded by design — if you inject a very wide construct, it draws
-that wide. Activity diagrams have no **height** guard (about 70 nodes crop vertically whatever their
-labels say), which is a separate axis this work did not close.
+that wide. Activity diagrams have no **height** guard either — nothing corresponding to the sequence
+path's `MaxEstimatedDiagramHeight`, and the internal-flow batcher splits on span count rather than
+height. Because the 4096 limit is raster-only and these diagrams always render client-side, that
+costs nothing in the report itself: a tall activity diagram is simply tall and the page scrolls. It
+shows up where the width axis also does — a PNG render, or a source copied out and rasterised — at
+around seventy nodes. Separate axes, neither closed by this work.
 
 ---
 
