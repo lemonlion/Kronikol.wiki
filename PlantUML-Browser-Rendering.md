@@ -212,6 +212,36 @@ is its longest unbreakable run, because `MaximumWidth`, like `wrapWidth`, only b
 
 ---
 
+## Copying Note Text (3.0.86+)
+
+Right-click a note for **Copy box text** and **Open box text in new tab** (each split into *full* and
+*current* when the note is collapsed or truncated), and right-click the diagram for **Copy all caller
+request payloads**. All of them hand back the payload **as it was captured**, not as it is drawn.
+
+That distinction is the whole point of this section. Kronikol writes real line breaks into a note
+body so the diagram stays inside its width budget — `skinparam wrapWidth` only breaks at spaces, and
+the text that gets long (tokens, connection strings, base64, minified bodies) has none, so the breaks
+have to be in the source. Those breaks are a **display** decision. Before 3.0.86 the copy paths read
+the note's source lines and joined them with a newline, so a token cut mid-way came back in two
+pieces and did not parse.
+
+Each break the generator inserts now carries an invisible marker, and the copy paths undo exactly
+those, leaving every newline the payload really had. Two markers, because the assertion-note wrapper
+breaks two ways: between words, where it consumes the space that was there, and inside a word, where
+it does not — one marker would reassemble one of them wrong.
+
+The marker is the PlantUML escape `<U+200B>` rather than a literal zero-width space, and that is
+deliberate. Kronikol escapes a payload's own `<`, so a payload that literally contains the text
+`<U+200B>` reaches the source as `~<U+200B>`; an **unescaped** marker is therefore provably
+Kronikol's own. A literal character would be indistinguishable from one in the captured bytes.
+
+It costs nothing to draw: measured on real Java PlantUML, a note carrying markers and one without
+draw at exactly the same size (668 x 145 either way). You will see `<U+200B>` in **Copy PlantUML
+source** — that is the source, and the breaks are genuinely part of it. Paste it into plantuml.com and
+it renders identically.
+
+---
+
 ## Comparison with Other Rendering Options
 
 | Aspect | `PlantUml` + `Server` (default) | `PlantUml` + `Local` | `PlantUml` + `BrowserJs` |

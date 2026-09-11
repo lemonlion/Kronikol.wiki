@@ -60,15 +60,20 @@ These are consumed by the `actions/upload-artifact@v5` step in your workflow.
 
 ## What Gets Uploaded
 
-All files in the `Reports` directory matching `.html`, `.yml`, or `.md` extensions:
+All files in the `Reports` directory with an `.html`, `.yml`, `.md`, `.json` or `.xml` extension:
 
 | File | Condition |
 |---|---|
 | `TestRunReport.html` | Always generated |
+| `TestRunReport.json` | Always generated (`GenerateTestRunReportData`; `.xml`/`.yml` when `TestRunReportDataFormat` says so) |
+| `TestRunReport.schema.json` | Always generated (`GenerateTestRunReportSchema`) |
 | `Specifications.html` | Always generated |
 | `Specifications.yml` | Always generated |
 | `CiSummary.md` | When `WriteCiSummary = true` |
 | `ComponentDiagram.html` | When `GenerateComponentDiagram = true` |
+
+Because the JSON is in the artifact, `kronikol query` can be pointed at a downloaded artifact folder
+(`kronikol query failures ./TestReports`) without re-running anything — see [Querying Reports](Querying-Reports).
 
 ---
 

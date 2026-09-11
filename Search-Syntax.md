@@ -178,9 +178,15 @@ deep search added — **"+N more found in payloads & diagrams"** (or *"no additi
 Positive queries only ever *add* results — a scenario the instant search already shows is never
 taken away. Only for negated queries (`!!`) is deep search authoritative and able to *remove*
 results (the full corpus can newly match the negated term) — the chip then reads
-*"results refined (+N/−M)"*. Matching is against the text **as rendered** in the report (line
-wrapping and formatting are normalized away, so a long token or URL that the diagram displays
-across several lines is still found as one string).
+*"results refined (+N/−M)"*. Matching is against the text **as captured**: the line breaks Kronikol
+writes into a note body to keep the diagram inside its width budget are normalized away, so a long
+token or URL the diagram displays across several lines is still found as one string.
+
+Since **3.0.86** that undo is exact rather than a guess. It keys on the marker the generator writes at
+each break it inserts; before then it rejoined any note line that did not start with whitespace,
+which was right for indented JSON and wrong for a plain-text or SQL payload whose real lines start at
+column 0 — those lost their line breaks in the index and could match across them. A payload's own
+newlines are now always preserved, and only Kronikol's own breaks are undone.
 
 Deep matches reveal the **scenario** (or parameterized group) that contains the text; pinpointing
 *which* note, row or diagram matched is not highlighted — open the scenario and use the browser's
