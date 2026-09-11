@@ -57,6 +57,66 @@ Capture-time truncation of *bodies* (`…truncated (N chars total)`) is visible 
 does, so an aggregate or a diff computed over a capped body is never mistaken for one over the full
 payload.
 
+## Diagram Width (3.0.85+)
+
+Length caps and height splitting both leave one axis unbounded: **how wide a diagram draws**. That
+matters twice over.
+
+- A diagram wider than its container is **scaled down**, not scrolled (`svg { max-width: 100% }`), so
+  past the container more pixels mean smaller text. An over-wide diagram is unreadable in the report
+  long before anything crops it.
+- PlantUML's default `PLANTUML_LIMIT_SIZE` is **4096 pixels**, and a diagram past it is not
+  rejected — it is **cropped**, silently, keeping the top-left corner and discarding the rest, with
+  no error in the output and nothing in the log. From a reader's side the diagram is simply missing
+  most of what it should show.
+
+> **The 4096 limit is raster-only.** Measured through real Java PlantUML, the same source drew SVG at
+> **24,185 px uncropped** and PNG at **exactly 4,096**. So the crop bites `PlantUmlImageFormat.Png`
+> rendering and a source someone copies out of the report and rasterises on plantuml.com — never the
+> in-report browser render, whose engine runs at `maxSvgSize: 98304`. The width bounds below are
+> nonetheless applied to everything Kronikol emits, because the scaled-down-and-unreadable problem
+> applies to every renderer.
+
+`skinparam wrapWidth` is no substitute for them. Measured against real Java PlantUML it does not
+reach message labels, `loop`/`group` labels, participant boxes, titles or activity diagrams at all,
+and where it does apply it only breaks at **whitespace** — and the text that gets long (locator
+chains, connection strings, tokens, fully-qualified type names, minified payloads) frequently has
+none. The line breaks have to be in the source.
+
+| Emitter | Bound | Was |
+|---|---|---|
+| Sequence **participant names** (`ServiceName` / `CallerName`) | broken onto 80-character display lines | unbounded; an 800-character name drew **5,650 px** (610 after) |
+| Sequence **user-action labels** (a Playwright locator chain, a UI adapter action) | broken onto 100-character display lines, before the 2,000-character statement cap | unbounded below the cap; **11,154 px** measured |
+| **User-action note bodies** (`trace.Content`) | creole-neutralised and broken like every other note body | bypassed the note formatter entirely; **13,165 px**, and a `**` in a detail string styled the text instead of showing |
+| **Assertion notes** | broken onto 110-character display lines | bypassed the note formatter; **8,003 px** for a connection string |
+| **Step-delimiter bars** | broken onto 110-character display lines | **9,450 px** for a step quoting a JWT |
+| **Step-bar table cells** | elided against a shared row budget | creole cells never wrap, not even at spaces; **5,243 px** for one payload cell |
+| **Activity diagrams** (internal flow) | `skinparam wrapWidth` **and** a 100-character budget, on node labels and swimlane names | the only family with neither; **11,032 px** for one EF-shaped `DisplayName` |
+| **Diagram titles** (component diagram and its diff) | broken onto 100-character display lines | titles never wrap at any width; **7,978 px** |
+| **Participant count** | a diagram splits when its participant row would grow past the budget, and each fragment declares only the participants it draws | no width or count guard of any kind |
+
+The participant-count guard is the one an ordinary suite reaches without any pathological input:
+sequence width accumulates about **78 px per participant** even with names as short as `Service37`,
+so 50 services drew 4,035 px and 60 drew 4,817 px — in **one** diagram, because encoded length and
+estimated height were the only split triggers and a test that is merely *wide* reaches neither.
+
+> Splitting alone was no width bound either. The prefix is built from the whole test's traces, so
+> every fragment re-declared every participant the test ever touched and each fragment came out as
+> wide as the unsplit diagram. Each fragment now declares only the participants it actually draws.
+> Single-fragment diagrams — that is, nearly all of them — are unchanged byte for byte.
+
+Unlike the other two triggers, the participant guard applies under `BrowserJs` as well. The encoded
+length and estimated height of a diagram both change with note state, which is why browser reports
+leave them to the browser to re-derive after every toggle; the number of participants a diagram
+draws does not, so splitting on it at generation time is stable.
+
+**Where the budget does not reach.** `DefaultTrackingDiagramOverride.InsertPlantUml` is arbitrary
+user-authored PlantUML and is unbounded by design — if you inject a very wide construct, it draws
+that wide. Activity diagrams have no **height** guard (about 70 nodes crop vertically whatever their
+labels say), which is a separate axis this work did not close.
+
+---
+
 **Backstop.** Every generated line passes through one guard in `DiagramBuilder`, which classifies it (message, block opener, coloured note bar, note, note body, comment, directive) and caps only what the engine caps — so a future emitter that forgets cannot reintroduce the failure. Notes, comments, preprocessor directives and participant declarations are left exactly as they were.
 
 **Diagnosis.** If a statement past the limit ever does reach the engine, the `BrowserJs` renderer's failure block now names the offending line, its kind and its length, instead of showing a bare `Syntax Error?` with the raw source. See [[PlantUML Browser Rendering#when-the-engine-cannot-draw-a-diagram]] for the browser-side view of both failure modes.

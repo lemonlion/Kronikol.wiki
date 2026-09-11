@@ -150,6 +150,68 @@ The context menu's copy entries follow the displayed format: on a YAML-toggled n
 
 ---
 
+## Note Appearance: Monospace and Full Width (3.0.85+)
+
+Two more per-note controls join the `Y`/`J` format toggle in a note's hover cluster, for the payloads
+that are hard to read rather than hard to parse — a wide analytics SQL query, an XML body, tabular
+text.
+
+| Glyph | Does |
+|---|---|
+| **`M`** / **`A`** | Draws this note's text in a monospace font, and back. |
+| **`↔`** / **`→←`** | Widens this note to fill the diagram's container, and back. |
+
+Compact **Aa / Mono** and **Fit / Full** dropdowns beside the filter toggles apply either to every
+note at once, report-wide or per scenario, and
+`ReportConfigurationOptions.TestRunReportToggleDefaults.NoteFont` / `.NoteWidth` start the whole
+report that way. Both are `BrowserJs`-only: they re-render the diagram in the browser, which no other
+rendering mode can do. For `Server`, `Local` and `NodeJs` the generation-time
+[`DiagramNoteWrapWidth`](Report-Configuration#report-configuration-options) is the equivalent knob.
+
+### Why monospace is the bigger half
+
+PlantUML draws note text in a **proportional** font, and the payloads that most need reading are
+written in columns: analytics SQL pads its `AS` clauses, nested `CASE`/`WHEN` blocks are indented,
+tabular text is aligned. Measured on five note lines whose `AS` token sits in the same source column,
+the proportional font scattered them across **65.8 pixels**; monospace put every one of them at the
+same x. No amount of extra width improves that by a pixel.
+
+Kronikol names **`Courier New`** specifically rather than the generic `monospace`. The engine sizes
+the note box from its own metrics and the browser paints the text into it, and the two resolve font
+names independently — measured across seven candidates, `Courier New` is the only name both of them
+resolve. `monospace` sizes the box with a generic mono metric and the browser paints **sans** into
+it; a name neither resolves is not a no-op either, it sizes the box with a third metric again.
+
+### What "full width" means
+
+`svg { max-width: 100% }` scales a diagram wider than its container **down** rather than scrolling
+it, so past the container wider text is *smaller* text. "Full width" therefore means *fill the
+container exactly*: the target is computed from the drawn diagram's slack when you use the control,
+with one correction pass after the re-render (widening a left-anchored request note pushes the
+participants right rather than extending the canvas, so the relation is not quite linear).
+
+The `↔` glyph appears only where widening would change something — a note whose text does not wrap
+does not offer it. Window resizes are deliberately not tracked: re-rendering every widened diagram on
+a resize costs far more than it returns, and using the control again recomputes the target.
+
+### Mechanics, for anyone reading the source
+
+Both properties ride the same mechanism, and it is the only per-note width handle PlantUML has: a
+`.className { … }` style block plus a stereotype on the note's header line
+(`note<<eventNote>><<kronNoteWide>> left`). Measured on the shipped engine **and** on real Java
+PlantUML, the element selectors — `note { … }`, `note<<x>> { … }`, `sequenceDiagram { note { … } }` —
+all silently ignore `MaximumWidth`; only the class selector carries it.
+
+Nothing is emitted at generation time: the class and the style block exist only in the client-side
+re-render source, the way the YAML view's spliced lines do. The copied PlantUML source carries them,
+so a widened or monospaced note renders the same way if you paste it into plantuml.com.
+
+`MaximumWidth` is a *maximum*, so one class per diagram set from the widest note's slack leaves
+narrower notes exactly where they were. It is also not a bound in the other direction: a note's floor
+is its longest unbreakable run, because `MaximumWidth`, like `wrapWidth`, only breaks at spaces.
+
+---
+
 ## Comparison with Other Rendering Options
 
 | Aspect | `PlantUml` + `Server` (default) | `PlantUml` + `Local` | `PlantUml` + `BrowserJs` |
