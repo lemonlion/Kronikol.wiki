@@ -11,6 +11,12 @@ After tests complete, the following files are written to the `Reports` folder in
 | `TestRunReport.schema.json` | JSON Schema / XSD for the test run data file, for validation and IDE auto-complete | No | Yes | Yes |
 | `ComponentDiagram.html` | C4-style component diagram showing service relationships | Yes | No | When `GenerateComponentDiagram = true` |
 | `CiSummary.md` | CI-friendly markdown summary with failure details | Inline PlantUML | Partially | When `WriteCiSummary = true` |
+| `Failures.md` | Every failure in context, small enough to read whole: the error, expected/actual, the steps around it, the calls it made, and the address to query next | No | Partially | When the run had failures (3.1.0) |
+| `Failures.jsonl` | The same failures, one JSON object per line | No | Yes (JSONL) | When the run had failures (3.1.0) |
+| `CLAUDE.md`, `AGENTS.md` | Byte-identical instruction files telling an agent what these files are and how to query them — two names because Claude Code reads one and Codex, Cursor and Copilot read the other | No | No | Yes (3.1.0) |
+
+> A merged run (`kronikol merge`) writes its own `TestRunReport.html` and `TestRunReport.json` — see
+> [Merging Parallel Reports](Merging-Parallel-Reports).
 
 > **Data format:** The `.yml` extension is the default for `Specifications` and `TestRunReport` data files. Set `SpecificationsDataFormat` or `TestRunReportDataFormat` to `DataFormat.Json` to produce `.json` files instead.
 
@@ -232,6 +238,8 @@ Both HTML reports include:
 - **Step comments** — Steps with a `Comments` property render comment text below the step. In LightBDD, comments are added via `StepExecution.Current.Comment()`. See [[Tags and Attributes#Step Comments]].
 - **Database toggle** — When any diagram in the report contains a `database` or `collections` participant (from CosmosDB, EF Core, MongoDB, DynamoDB, Spanner, BigQuery, Redis, distributed caches, or any extension that renders as a database/collections shape), a **"Databases Shown" / "Databases Hidden"** toggle button appears in the toolbar. Clicking it hides all database and cache participants and their associated arrows, simplifying the diagram to show only service-to-service communication. The toggle works at both report level and scenario level. It applies only to scenario sequence diagrams — the embedded [component diagram](Component-Diagrams) is an architecture overview and is never affected by any of the filter toggles (3.0.82+; its database/collections dependency nodes always stay drawn). See [[Tracking Custom Dependencies]] for how participants are assigned the `database` or `collections` shape.
 - **Note JSON ⇄ YAML toggle** (browser-rendered reports, 3.0.59+) — Hovering a diagram note whose body is JSON shows a **`Y`** button that re-renders the payload as YAML, unfolding `\n` (and uniform `\r\n`) escapes in string values (SQL queries, stack traces) into literal block scalars with their original line breaks; **`J`** toggles back to the exact original JSON. Since 3.0.66 compact **JSON/YAML** dropdowns beside the filter toggles convert every eligible note at once — report-wide or per scenario — and `ReportConfigurationOptions.NotePayloadFormat` (CLI: `kronikol ingest --note-format yaml`) starts the whole report in YAML. See [[PlantUML Browser Rendering#note-payload-json--yaml-toggle-3059]].
+- **Export Filtered HTML / CSV** — Two toolbar buttons write out whatever the current filters leave visible. **Export Filtered CSV** gives one row per visible scenario (feature, scenario, status, duration). **Export Filtered HTML** writes a standalone `filtered-report.html`: the report's `<head>` (styles and every behaviour script), an `<h1>Filtered Report</h1>`, the visible `details.feature` elements, and the diagram sources those features need. It is deliberately just the features — no toolbar, timeline or [component diagram](Component-Diagrams) — so the exported file cannot be re-filtered.
+  > **Diagrams in the export were blank before 3.0.83.** Under `BrowserJs` rendering a diagram element is an empty `<div class="plantuml-browser" id="puml-N">` and every source lives gzipped in a single `<script id="puml-data">` at the end of the **body**, keyed by that id. The export copied the head and the features and nothing else, so it shipped the whole render machinery with none of the data: source lookup returned null, the render queue silently dropped the element, and every diagram that had not already been drawn before the export stayed permanently blank — no error, no message, just an empty box. Measured on a real 488-diagram report: 12 of 460 diagrams drew (only the ones already rendered, serialised as inline SVG), 448 did not. The export now carries the body's data payloads, with `#puml-data` pruned to the ids the exported markup actually contains.
 - **Configurable toggle default start states** (3.0.80+) — Every toggle, radio group and stateful dropdown in both reports (Details radio, truncate lines, headers/assertions/steps/databases, note format, feature/scenario expansion, diagram-type tab, timeline/component panels, dependency/category filter modes, and the disclosure sections) can be given a configured default start state via `ReportConfigurationOptions.TestRunReportToggleDefaults`, with `SpecificationsToggleDefaults` overriding per property for `Specifications.html` (inherit-unless-overridden). See [Report Configuration → Toggle Default Start States](Report-Configuration#toggle-default-start-states).
 
 ### Execution Result Statuses
@@ -332,8 +340,40 @@ Additional features on parameterized groups:
 
 - **Copy button** — Copies the group name to clipboard
 - **Scenario link** — Deep-linkable anchor for the group
-- **Per-row deep linking** — Each row has a `data-scenario-id` attribute. Navigating to `#scenario-test-a-1` will open the group and select the matching row.
+- **Per-row deep linking** — Each row has a `data-scenario-id` attribute. Navigating to `#scenario-test-a-1` will open the group and select the matching row. Since 3.1.0 the row also carries `data-stable-id`, so `#sid-<stableId>` reaches an individual example row — which the slug anchor cannot, because every row of an outline shares one display name.
 - **Search highlighting** — When using the search bar, matching rows within parameterized groups are highlighted with a blue outline and the first matching row is auto-selected.
+
+### Deep links (`#scenario-` and `#sid-`)
+
+Both HTML reports answer to two kinds of URL fragment.
+
+| Fragment | Names | Since |
+|---|---|---|
+| `#scenario-<slug>` | The scenario or group whose **display name** slugifies to `<slug>`. Written by the link button on every scenario and by the failure-cluster list. | 3.0.15 |
+| `#sid-<stableId>` | The scenario carrying that `stableId`. Printed by `kronikol query failures`, `kronikol query steps` and `Failures.md`. | 3.1.0 |
+
+Prefer `#sid-`. The slug is the display name, so it changes the moment anyone renames a test, and two
+features naming a scenario the same thing produce the same slug (the report disambiguates the second
+with a `-2` suffix, which is positional and therefore not stable across runs either). A `stableId`
+hashes the feature name, the display name, the outline id and the example values, so it survives a
+reorder and tells an outline's rows apart. It is *not* unique in every case — repeated `[Theory]` data,
+the same example row in two `Examples:` blocks and retries all share one — and a `#sid-` link then
+resolves to the first match in document order.
+
+A fragment may carry filter state after the anchor, separated by `&`:
+
+```
+TestRunReport.html#sid-6b1f0c2d3a4b5c6d
+TestRunReport.html#sid-6b1f0c2d3a4b5c6d&status=Failed&deps=Payments
+```
+
+The anchor is always the first segment. Changing a filter rewrites everything after it and leaves the
+anchor alone, and *Clear All* drops the filters but keeps the anchor — clearing filters is not the same
+act as leaving the scenario you navigated to. Following an anchor opens every enclosing `<details>`
+(feature, parameterized group, the scenario itself) and scrolls it into view; where an outline row is
+rendered twice, once in the flat parameter table and once in the grouped one, the link resolves to
+whichever copy is displayed. Setting the hash on an already-open report works too — it does not need a
+reload.
 
 ### Named Examples blocks
 
@@ -611,39 +651,53 @@ When upgrading Kronikol versions, changing tracking configuration, or refactorin
 
 ### Gold Standard Workflow
 
-1. **Capture a baseline** before any changes — run your full test suite and save the JSON report:
+1. **Capture a baseline** before any changes — run your full test suite and keep the JSON report where
+   the tool looks for it:
    ```powershell
-   Copy-Item "Reports/TestRunReport.json" "Reports/TestRunReport.baseline.json"
+   New-Item -ItemType Directory -Force Reports/baseline | Out-Null
+   Copy-Item Reports/TestRunReport.json Reports/baseline/TestRunReport.json
    ```
 
 2. **Make changes one at a time** for easier diagnosis.
 
-3. **Compare key metrics** against the baseline:
+3. **Re-run the suite, and ask what moved:**
+   ```bash
+   kronikol query diff ./Reports/TestRunReport.json --baseline
+   ```
 
-| Metric | Expected After Safe Changes |
-|---|---|
-| Feature count | Must be identical |
-| Scenario count | Must be identical |
-| Total interactions | Should not decrease |
-| Messaging interactions (Service Bus, Kafka, etc.) | **Must not decrease** — drops indicate a correlation regression |
-| Diagram count | Should not decrease |
-| Unique service names | Must be identical |
+   The answer names what broke, what was fixed, what got materially slower, what disappeared — and a
+   **Tracking** section listing every service that captured *fewer* calls than it did in the baseline:
 
-4. **Accept increases** when explained by the change (e.g. adding verbosity, adding tracking to new clients).
+   ```
+   - baseline/TestRunReport.json  2026-01-14T22:10:03Z  412 scenarios, 0 failed
+   + TestRunReport.json           2026-01-15T09:31:44Z  412 scenarios, 0 failed
 
-5. **Reject decreases** in messaging interactions — these indicate a tracking regression that no test failure will catch.
+   Tracking (2):
+     total  3,908 -> 3,656 calls  (-252)
+     PricingApi                    252 -> 0 calls  - no longer tracked
+   ```
 
-### Quick Comparison Script
+   Nothing else in the run says that. **Every test still passed**: a client that stopped being tracked
+   costs you diagram detail, not a red build, which is exactly why this check has to be deliberate.
 
-```powershell
-$gold = Get-Content "TestRunReport.baseline.json" -Raw | ConvertFrom-Json
-$current = Get-Content "TestRunReport.json" -Raw | ConvertFrom-Json
+4. **Accept increases** when explained by the change (e.g. adding verbosity, adding tracking to new
+   clients). A run that captured *more* than the baseline prints no Tracking section at all.
 
-$goldCount = ($gold.Features | ForEach-Object { $_.Scenarios } | ForEach-Object { $_.httpInteractions }).Count
-$currentCount = ($current.Features | ForEach-Object { $_.Scenarios } | ForEach-Object { $_.httpInteractions }).Count
+5. **Reject a service falling to zero.** That is a correlation or configuration regression, not a
+   thinner run. Messaging services (Service Bus, Kafka) are the usual casualties, because their
+   correlation depends on headers a client change can silently stop propagating.
 
-Write-Host "Baseline: $goldCount interactions, Current: $currentCount interactions"
-if ($currentCount -lt $goldCount * 0.99) {
-    Write-Warning "Interaction count dropped by more than 1% — investigate before committing"
-}
-```
+The other counts the old checklist tracked by hand — features, scenarios, diagrams, service names — are
+in `kronikol query summary` and `kronikol query services` for both files, and the scenario counts are on
+the diff's own two header lines.
+
+> **Before 3.1.0** this workflow was a hand-rolled PowerShell script that loaded both reports with
+> `ConvertFrom-Json`. That is worth avoiding for the reason `kronikol query` exists at all: a real report
+> is tens of megabytes, and reading one whole to count an array is the thing the tool is built not to do.
+> It also compared a single global total, so a service falling to zero while another grew by the same
+> amount looked like no change.
+
+For CI, [Merging Parallel Reports](Merging-Parallel-Reports#keeping-the-combined-run-as-a-baseline) has
+the GitHub Actions and Azure DevOps recipes for downloading last-green into `Reports/baseline/`
+automatically. If the baseline lives elsewhere, name it once with `$KRONIKOL_BASELINE` instead of copying
+it.

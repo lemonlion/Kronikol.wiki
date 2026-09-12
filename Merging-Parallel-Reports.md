@@ -53,10 +53,32 @@ kronikol merge ./artifacts -o TestRunReport.html -t "Nightly Build"
 
 | Argument | Description |
 | --- | --- |
-| `<inputs...>` | One or more files, directories (searched recursively for `*.json`), or glob patterns. Schema files (`*.schema.json`) are ignored. |
-| `-o`, `--output` | Output HTML path. Default: `TestRunReport.html`. |
+| `<inputs...>` | One or more files, directories (searched recursively for `*.json`), or glob patterns. Schema files (`*.schema.json`) are ignored, and so is anything under a `baseline` folder — that is last-green kept beside a run for [`kronikol query diff --baseline`](Querying-Reports#diff--bodies-and-runs), not a shard. |
+| `-o`, `--output` | Output HTML path. Default: `TestRunReport.html`. The merged data file takes the same name with a `.json` extension. |
 | `-t`, `--title` | Report title. Default: `Test Run Report`. |
+| `--no-json` | Write the HTML only (since 3.1.0). |
 | `-h`, `--help` | Show usage. |
+
+### The merged data file (3.1.0)
+
+`kronikol merge` writes two files, not one: the combined HTML, and beside it the merged
+`TestRunReport.json` in the same mergeable format the shards were in. That makes the combined run
+
+- **queryable** — `kronikol query summary|failures|services|interactions|body|diff` all read it, so an
+  agent reads one file instead of every shard;
+- **re-mergeable** — merging is closed under itself, so a combined file is a valid input to a later
+  merge;
+- **promotable** — copy it to `<reports>/baseline/TestRunReport.json` and the next run's
+  `kronikol query diff --baseline` compares against the whole sharded suite.
+
+The format version does not move. The merged file carries the same keys a shard does, and the traffic
+lives under `httpInteractions` — the key the standard report has always used — so an older
+`kronikol query` reads it without knowing anything changed.
+
+`--no-json` suppresses it. The data file is written **only after** the HTML render succeeded, and never
+over one of the inputs: `kronikol merge ./artifacts -o ./artifacts/runner1.html` would otherwise
+overwrite the shard it just read, and the next run of the same command would merge its own output back
+in. Merge refuses that write, says so, and still writes the HTML.
 
 ### How merging works
 
@@ -103,8 +125,58 @@ jobs:
       - uses: actions/upload-artifact@v5
         with:
           name: combined-report
-          path: TestRunReport.html
+          path: |
+            TestRunReport.html
+            TestRunReport.json      # the merged data file - keep it, it is the baseline
+          retention-days: 30        # longer than the shards: a baseline outlives the run that made it
 ```
+
+### Keeping the combined run as a baseline
+
+`kronikol query diff --baseline` looks for `<reports>/baseline/TestRunReport.json` beside the report it
+was given, and falls back to `$KRONIKOL_BASELINE`. Both recipes below download the last successful run's
+merged data file into that folder before querying, so a PR build can say what its own changes broke.
+
+**GitHub Actions.** `gh run list` finds the last successful run on the default branch; `gh run download`
+takes the artifact from it by id.
+
+```yaml
+      - name: Fetch last-green baseline
+        continue-on-error: true          # the first ever run has nothing to compare against
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run_id=$(gh run list --branch main --workflow ci.yml --status success \
+                     --limit 1 --json databaseId --jq '.[0].databaseId')
+          mkdir -p ./Reports/baseline
+          gh run download "$run_id" --name combined-report --dir ./Reports/baseline
+
+      - run: kronikol query diff ./Reports/TestRunReport.json --baseline
+```
+
+The shards keep `CiArtifactRetentionDays = 1`; only the combined artifact needs the longer retention,
+because only it is ever downloaded again. Note that `PublishCiArtifacts` enumerates the reports
+directory **top level only**, so a `baseline/` subfolder is not re-uploaded on the next run.
+
+**Azure DevOps.** `DownloadPipelineArtifact` takes `latestFromBranch` directly, so no id lookup is needed.
+
+```yaml
+      - task: DownloadPipelineArtifact@2
+        continueOnError: true
+        inputs:
+          source: specific
+          project: $(System.TeamProject)
+          pipeline: $(System.DefinitionId)
+          runVersion: latestFromBranch
+          runBranch: refs/heads/main
+          artifact: combined-report
+          path: $(Build.SourcesDirectory)/Reports/baseline
+
+      - script: kronikol query diff ./Reports/TestRunReport.json --baseline
+```
+
+If the baseline is somewhere else entirely, name it once instead of moving it:
+`KRONIKOL_BASELINE=/path/to/last-green.json` (a directory holding one report works too).
 
 ---
 
@@ -125,13 +197,18 @@ MergeableReportRenderer.MergeFilesToHtml(
 var reports = files.Select(MergeableReportReader.ReadFile).ToList();
 var merged = MergeableReportMerger.Merge(reports);
 MergeableReportRenderer.Render(merged, "TestRunReport.html");
+
+// Since 3.1.0: read-and-merge without rendering, and serialise the result back to the
+// mergeable format - which is what the CLI writes beside the HTML.
+MergeableReport combined = MergeableReportRenderer.MergeFiles(files);
+File.WriteAllText("TestRunReport.json", MergeableReportRenderer.Serialize(combined));
 ```
 
 ---
 
 ## Limitations
 
-- The merge always produces a combined **`TestRunReport.html`** — the same rich, interactive report a single combined run would generate. The only constraint is on the *input*: each runner's enriched intermediate data must be in the JSON format (`TestRunReportDataFormat = DataFormat.Json`, the default). `GenerateMergeableData` is ignored for the XML and YAML data formats, since those aren't read back by `kronikol merge`.
+- The merge produces a combined **`TestRunReport.html`** — the same rich, interactive report a single combined run would generate — and, since 3.1.0, the merged **`TestRunReport.json`** beside it (`--no-json` to opt out). The only constraint is on the *input*: each runner's enriched intermediate data must be in the JSON format (`TestRunReportDataFormat = DataFormat.Json`, the default). `GenerateMergeableData` is ignored for the XML and YAML data formats, since those aren't read back by `kronikol merge`.
 
 > Step rendering in the combined HTML is full-fidelity: inline parameter highlighting, tabular/tree/inline parameters, doc-strings, comments, bypass reasons, substeps and attachments are all carried through the merge.
 
@@ -141,13 +218,20 @@ From 3.0.47 the *standard* `TestRunReport.json` also carries full step detail by
 ([`TestRunReportFullStepDetail`](Report-Configuration)), so parameters, text segments, doc strings and
 comments are no longer a reason to enable `GenerateMergeableData`. What remains exclusive to the mergeable
 file is the run-level data the merge needs to rebuild an HTML report: `componentRelationships`,
-precomputed `internalFlowSegments`, the per-scenario `wholeTestFlow` fragments and `ciMetadata`. Enable it
-when you intend to merge; the standard file is what you read.
+precomputed `internalFlowSegments`, the per-scenario `wholeTestFlow` fragments, `ciMetadata` and the
+run's `diagnostics`. Enable it when you intend to merge; the standard file is what you read.
 
-`kronikol query` reads both, and prints a header line when the file it was given is a merged one.
-Aggregations cross runner boundaries for free: `kronikol query values merged.json --path '$.status'` and
+`kronikol query` reads both, and prints `! mergeable-format report` when the file it was given is in the
+superset format — which marks the *format*, not a merge: every shard of a sharded build is one.
+Aggregations cross runner boundaries: `kronikol query values merged.json --path '$.status'` and
 `kronikol query interactions merged.json --group-by service,status` cover every runner's scenarios in
 one table — the cross-runner comparison a merged file exists to enable.
+
+> **Before 3.1.0 that last paragraph was not true, and the file did not say so.** The mergeable writer
+> passed no interactions at all, so a mergeable or merged file had zero `httpInteractions` and zero
+> `annotations`, and `services`, `interactions`, `http`, `body`, `values`, `flow`, `trace`, `annotations`
+> and `grep --in bodies|uris|headers` all came back empty rather than erroring. A shard written by an
+> older Kronikol still behaves that way; re-run the suite to get the traffic.
 
 The same CLI also carries `kronikol export` (3.0.60+), which pushes NDJSON interaction captures to an
 OTLP collector as OpenTelemetry spans, so a runner's captured traffic can land in Tempo or Jaeger next

@@ -96,10 +96,36 @@ If you did not see a footer like that, you saw everything.
 | `--offset N` | resume a truncated listing |
 | `--limit N` | cap rows |
 | `--count` | print how many matched and nothing else |
-| `--out FILE` | write a payload to a file and print one line |
+| `--out FILE` | write the answer to a file and print one line, instead of printing it |
+| `--json` | one JSON envelope instead of text, on the listing verbs |
 
 Prefer **filtering harder** to paging. `--service`, `--status 5xx`, `--step`, `--grep` and `--group` all
 cut more than `--offset` does.
+
+**`--out` works on every verb**, not only the four that hand back a payload, and it **lifts the byte
+budget**: a file is not a context window, so `--out` means "all of it, saved". `http`, `body`, `note` and
+`diagram` write the payload itself; every other verb writes what it would have printed. Either way stdout
+gets one line — `wrote 64 KB -> C:\reports\answer.json` — which is what makes it cheap.
+
+**`--sort` is refused where it would do nothing.** Only `services` and `interactions --group-by` order
+their rows; everywhere else the order is the report's own. Passing `--sort` to any other verb is an error
+rather than a flag quietly discarded, because a listing that looks sorted and is not is worse than one
+that refuses.
+
+### When a page has nothing on it
+
+Three endings, told apart:
+
+```
+scenarios: 21-40 of 127 · next: --offset 40        more to come
+127 scenarios                                       that was all of it
+scenarios: 41-127 of 127                            that was all of it, reached by paging
+scenarios: nothing at --offset 900 · 127 scenarios in total
+calls: nothing fits — row 1 is larger than 200 bytes · raise with --max-bytes
+```
+
+A `next:` appears only when there is a next page. Before 3.1.0 the last two cases printed
+`next: --offset {the offset you just used}`, which a human shrugs at and a script follows forever.
 
 **Row ceilings.** `--limit` is honoured only up to a per-verb ceiling; a larger value is silently capped.
 `failures` prints at most 25 scenarios per page; `interactions` rows and `values` rows stop at 120;
@@ -107,6 +133,80 @@ everything else that pages stops at 200 (`scenarios`, `assertions`, `grep` with 
 `diff` rows, `--group-by` buckets, `interactions --group` groups, and the fan-out of a `--path` with
 `[*]`). Nothing is lost: the footer still reports the true total and the `--offset` that resumes, but a
 `--limit 500` will not print 500 rows in one call.
+
+---
+
+## `--json`
+
+Text is the default and is what to read in a terminal: the same answer as JSON costs roughly twice the
+tokens, in keys and punctuation nobody reads. `--json` is for scripts, and for the MCP wrapper that hands
+structure to a caller who never sees the terminal.
+
+It is accepted on **`summary`, `scenarios`, `failures`, `services`, `interactions`, `assertions` and
+`diff`**. Every other verb refuses it with exit 2: a step tree, a payload and a chronology are shaped for
+a reader, and an object form of them would be either an array of rendered strings or a second data model
+to keep in step with the first.
+
+One object, one line:
+
+```jsonc
+{
+  "formatVersion": 1,                    // check this before anything else
+  "command": "scenarios",
+  "report": "C:\\build\\Reports\\TestRunReport.json",   // the file that was resolved and read
+  "kronikolVersion": "3.1.0",            // null on an older or hand-written report, never absent
+  "notes": ["! mergeable-format report"],
+  "items": [ /* one object per row */ ],
+  "total": 127,                          // the whole listing, not this page
+  "truncated": false,
+  "next": ["query","scenarios","C:\\build\\Reports\\TestRunReport.json","--result","Failed","--json","--limit","20","--offset","20"]
+}
+```
+
+- **`notes`** carries every `!` caveat and every sentence that stands in for an empty result. `services`
+  answering "no services were called" is a note beside an empty `items`, not an empty array on its own —
+  absence is the answer that verb exists to give, and an array cannot say it.
+- **`next`** is the **whole next command as an argument vector** — verb, report, every address and
+  filter, the page size and the new offset — or `null` when there is no next page. Pass its elements
+  straight to the tool: no splitting, no unquoting, and nothing to remember about the call being
+  resumed. It is an array rather than a string because a filter value can contain a space (a service
+  genuinely called `Dessert Provider`), and no quoting convention survives a consumer that splits on
+  whitespace. It always carries `--json`, and it is never the offset you just used.
+
+  The text footer's `next:` is the other half of the same tokens, rendered for a human to paste — quoted
+  where a value needs it, and still only the flags to append to the command you already ran.
+- **`truncated`** is `true` when the budget cut the listing short. The envelope is still one well-formed
+  object: items are costed and appended whole, because half a serialized row is not JSON.
+- **`--count`** replaces `items` and `total` with `count`.
+- **`--json --out FILE`** writes the envelope to the file, unbudgeted, and prints one line.
+- **Errors do not change.** Usage errors are plain text on stderr with exit 2, read errors exit 1, and
+  nothing at all is written to stdout on a non-zero exit. A script must handle that case; it will not get
+  an envelope describing the failure.
+
+Row ceilings still apply, so `total` can exceed what one page returns whatever `--limit` says.
+
+### Verb-specific members
+
+`summary` and `diff` are not lists, so they carry named members beside `items`:
+
+| Verb | `items` | Also |
+|---|---|---|
+| `summary` | one row per feature (`feature`, `total`, `passed`, `failed`) | `run` (file, size, times, counts, `ci`), `failed` (up to ten), `failedTotal`, `slowest`, `diagnostics` |
+| `scenarios` | address, stableId, feature, scenario, result, failed, durationSeconds, interactions, errorMessage, attempt, labels, categories, exampleValues | — |
+| `failures` | the `Failures.jsonl` shape: address, stableId, feature, scenario, exampleValues, durationSeconds, errorMessage, deepLink, sourceFile, sourceLine, `failingSteps[]` (each with its `calls[]`), attachments | — |
+| `services` | service, calls, errors, bytes, medianMs, maxMs, totalMs, `statuses` as a map | — |
+| `interactions` | address, scenario, service, method, uri, summary, status, durationMs, stepPath, `request`/`response` body hash and length | — |
+| `interactions --group` | address, service, summary, count, bodyHash, bodyLength | — |
+| `interactions --group-by` | `key` as an object of the dimensions asked for, calls, errors, medianMs, maxMs, bodies | — |
+| `assertions` | address, scenario, path, text, passed, message, sourceFile, sourceLine | — |
+| `diff` (two runs) | one row per change: `kind` (`broke`, `new`, `fixed`, `slower`, `gone`), address, stableId, scenario, result, errorMessage, beforeSeconds, afterSeconds | `left`, `right` (each report with its counts), `tracking` |
+| `diff` (two bodies) | `kind` (`changed`, `added`, `removed`, `retyped`, `length`, `reordered`, `line`, `elided`), path, before, after | `byteIdentical` when the two hashes match |
+
+`failures` deliberately reuses the field names the run already wrote into `Failures.jsonl`: one concept
+should not reach a consumer under two vocabularies depending on where it read it.
+
+**No listing verb ever puts a payload in its envelope.** That is the same invariant the text output has,
+and it is asserted separately for JSON because a projector is exactly how it would be broken by accident.
 
 ---
 
@@ -131,6 +231,20 @@ Failed:
   s12  Checkout fails on a wrong total  — Assert.Equal() Failure
   → failures
 ```
+
+On CI a `run:` line appears above the counts, and it is what tells two downloaded artifacts apart:
+
+```
+run: main @abc1234  acme/shop  GitHubActions #412  attempt 2
+```
+
+`attempt` is printed only past the first, because that is the case worth seeing: **a provider's run id
+does not change when a run is re-run** (GitHub's own reference is explicit that `GITHUB_RUN_ID` "does
+not change if you re-run"), so without the attempt a retry and the run it retried are the same run.
+Re-running a failed job until it passes is precisely how a flake would otherwise vanish from the record.
+Under `--json` the whole identity is in `run.ci`: `provider`, `branch`, `commit`, `repository`, `build`,
+`runId` and `runAttempt`. `runAttempt` is null off GitHub Actions — Azure DevOps exposes no equivalent
+variable, and a null is honest where a guess would not be.
 
 #### `scenarios <report> [flags]`
 
@@ -165,6 +279,7 @@ For each failing scenario: the error, the failing step in context, its assertion
 
 ```
 s12  Orders › Checkout fails on a wrong total
+  open: TestRunReport.html#sid-6b1f0c2d3a4b5c6d
   Assert.Equal() Failure
   ✗ s12/2  Then the total is right
       Expected 4173 but found 3902
@@ -176,6 +291,11 @@ s12  Orders › Checkout fails on a wrong total
 
 Assertion messages and source locations require a report from Kronikol 3.0.47 or later — see
 [Assertion-Tracking](Assertion-Tracking). On an older file the tool says so in a header line.
+
+The `open:` line (3.1.0) is the link to hand a person: it opens that scenario in the HTML report, with
+its diagram and payloads, rather than sending them into a file that may be tens of megabytes. It is
+printed only when the HTML is sitting next to the data file — a link into a report that was never
+generated is worse than no link — and `steps` prints the same line under the `stableId` it already shows.
 
 Prints `nothing failed` on a green run rather than an empty response.
 
@@ -427,6 +547,7 @@ kronikol query diff report.json s3/i47 s7/i47       # two interactions' bodies, 
 kronikol query diff report.json b:4bdea521 b:9f31c02a
 kronikol query diff old.json new.json               # two runs, matched on stableId
 kronikol query diff old.json new.json --body s3/i47 # the same call across two runs
+kronikol query diff report.json --baseline          # the same, against last-green
 ```
 
 The body diff answers the most common debugging move — "this call succeeded in the passing scenario,
@@ -453,8 +574,40 @@ with a pointer at `compare`. Capture-time truncation markers inside a body surfa
 `body` surfaces them.
 
 The run diff (two files) reports what broke, was fixed, got materially slower, disappeared — matched on
-`stableId`. `--body s3/i47` resolves the address in the *old* report, matches the scenario into the new
+`stableId`. A `stableId` is not always unique — a `[Theory]` with repeated data, the same row in two
+`Examples:` blocks, or a retried scenario give several scenarios one id — so scenarios sharing an id are
+matched in file order and the diff says so: `! N scenarios share a stableId (repeated rows or retries) —
+matched in order`. `--body s3/i47` resolves the address in the *old* report, matches the scenario into the new
 run by `stableId` (ordinals shift between runs), and diffs that one call's bodies across the two files.
+
+#### `--baseline` — comparing against last-green (3.1.0)
+
+An agent knows where the current report is; it should not have to be told where last-green lives too.
+`--baseline` names only the **current** report and resolves the other side, in this order:
+
+1. `<reports>/baseline/TestRunReport.json` — the folder beside the report, where `<reports>` is the
+   directory the current report actually resolved to. A `baseline` folder holding exactly one `*.json`
+   works too, whatever it is called.
+2. `$KRONIKOL_BASELINE` — a report, or a directory holding one, resolved exactly as any report path is.
+3. Otherwise exit 2, naming both the path it looked for and the variable.
+
+Convention wins over the variable, so a stale exported `$KRONIKOL_BASELINE` cannot quietly override what
+is on disk.
+
+**The argument order inverts, deliberately.** `diff old.json new.json` names the *old* report first;
+`diff report.json --baseline` names the *current* one, and the baseline becomes the old side. The output
+is oriented the same way either way — `-` is always the older run, `+` always the newer, `BROKE` always
+means it passed then and fails now. Because both files are usually called `TestRunReport.json`, the two
+header lines fall back to paths relative to the deepest directory they share, so they never read as the
+same file twice.
+
+`--baseline` composes with `--body`: the address resolves in the baseline and matches forward into the
+current run.
+
+A `baseline` folder is invisible to everything that scans a directory for reports: `kronikol query
+<dir>` will not offer it as a candidate, and `kronikol merge <dir>` will not sweep it in as a shard.
+[Merging Parallel Reports](Merging-Parallel-Reports#keeping-the-combined-run-as-a-baseline) has the
+GitHub Actions and Azure DevOps recipes for putting last-green there.
 
 ---
 
@@ -469,9 +622,17 @@ missing, so an answer that came from thinner data is never mistaken for a comple
   locations are absent. Re-run the suite on a current Kronikol to get them.
 ```
 
-A merged report (see [Merging-Parallel-Reports](Merging-Parallel-Reports)) is also flagged, and a file
-declaring a `mergeableFormatVersion` this tool does not understand is a hard error rather than a
-best-effort read.
+A report written in the mergeable format (`GenerateMergeableData = true`, the per-runner input to
+`kronikol merge` — see [Merging-Parallel-Reports](Merging-Parallel-Reports)) is flagged
+`! mergeable-format report`, and a file declaring a `mergeableFormatVersion` this tool does not understand
+is a hard error rather than a best-effort read.
+
+**A mergeable file written before 3.1.0 carries no interactions at all.** The writer passed none, so
+`services`, `interactions`, `http`, `body`, `values`, `flow`, `trace`, `annotations` and
+`grep --in bodies|uris|headers` return nothing rather than erroring — the same silence as a run that
+genuinely made no calls. `scenarios`, `steps`, `failures`, `assertions`, `compare`, `diff`, `diagram` and
+`note` were always fine. From 3.1.0 every mergeable file carries its traffic, and so does the merged file
+`kronikol merge` writes.
 
 ## Exit codes
 
@@ -479,7 +640,11 @@ best-effort read.
 |---|---|
 | 0 | answered |
 | 1 | the report could not be read, or is not valid JSON |
-| 2 | bad usage — unknown command, malformed address, out-of-range ordinal, ambiguous directory |
+| 2 | bad usage — unknown command, malformed address, out-of-range ordinal, ambiguous directory, a `--sort` the verb cannot apply, a `--json` the verb does not answer, or a `--baseline` that resolved to nothing |
+
+**`--json` does not change this.** Errors are plain text on stderr in both formats, and nothing is written
+to stdout on a non-zero exit — so a script must treat "no output" as a failure rather than waiting for an
+envelope that describes one.
 
 ---
 
@@ -488,20 +653,48 @@ best-effort read.
 Agents reach for `Read` by default, and on a Kronikol report that ends the session with the question
 unanswered. Two things prevent it.
 
-**The skill.** [`templates/skills/kronikol-test-debugging/`](https://github.com/lemonlion/Kronikol/tree/main/templates/skills/kronikol-test-debugging) in the Kronikol
-repository is a Claude Code skill carrying the rule, the four-layer model, the command ladder, recipes
-keyed to what a user actually says, and the traps. Copy the folder into your project's
-`.claude/skills/`:
+**The skill.** `kronikol-test-debugging` carries the rule, the four-layer model, the command ladder,
+recipes keyed to what a user actually says, a worked three-command investigation, and the traps.
+
+Since 3.1.0 you do not install it by hand. **A new project gets it from the template:**
+
+```bash
+dotnet new kronikol-xunit3 -n MyService.Tests.Component
+```
+
+writes `.claude/skills/kronikol-test-debugging/` and a `CLAUDE.md`/`AGENTS.md` pair into the project,
+along with everything else. **An existing repository gets it from the tool:**
+
+```bash
+dotnet tool install -g Kronikol.Tool     # once
+kronikol init-agents .                   # or any directory
+```
+
+which installs the same three files and adds the instruction block to `CLAUDE.md` and `AGENTS.md`:
 
 ```
 .claude/skills/kronikol-test-debugging/
   SKILL.md
   references/commands.md
   scripts/query.py      # a smaller fallback for machines without the dotnet tool
+CLAUDE.md               # the block, appended - the rest of the file is left alone
+AGENTS.md               # byte-identical: Claude Code reads one, Codex, Cursor and Copilot the other
 ```
 
+`init-agents` is **safe to re-run**, and re-running it is how you upgrade: the block lives between
+`<!-- kronikol:begin -->` and `<!-- kronikol:end -->` and is replaced in place, so a second run neither
+duplicates it nor touches anything you wrote around it. Files that have not changed are reported as
+`unchanged` and not rewritten. It refuses a directory that does not exist rather than creating one, so a
+mistyped path costs you an error rather than a tree of files somewhere unexpected.
+
+The three files are also still readable in the repository, if you would rather copy them:
+[`templates/skills/kronikol-test-debugging/`](https://github.com/lemonlion/Kronikol/tree/main/templates/skills/kronikol-test-debugging).
+That folder is the single canonical copy - the twelve templates pack it, `init-agents` embeds it, and the
+Kronikol repository itself installs it, with a test pinning all four to the same bytes.
+
 The fallback script supports only `summary`, `failures`, `steps`, `services`, `grep` and `http`; every
-other verb needs the dotnet tool and will error under the script.
+other verb needs the dotnet tool and will error under the script. Its counts and its addresses are pinned
+against the real tool's, so an address it prints is one you can paste into `kronikol query`.
 
 The skill's description tells the agent to load it whenever a Kronikol report exists and the question is
 about test behaviour. The individual files:
@@ -512,10 +705,12 @@ about test behaviour. The individual files:
 **The ladder.** What the skill teaches, in one line:
 
 ```
-summary → failures | scenarios → steps s3 → services s3 → interactions s3 → http s3/i47 --keys → --path $.x
+Failures.md → summary → failures | scenarios → steps s3 → services s3 → interactions s3 → http s3/i47 --keys → --path $.x
 ```
 
-Stop at the first rung that answers the question. Most stop at the third.
+Stop at the first rung that answers the question. Most stop at the third — and on a failing run, rung
+zero is often the whole answer: `Failures.md` sits in the reports directory and is meant to be read
+whole. See [Generated Reports](Generated-Reports).
 
 **Recipes worth knowing even without the skill:**
 
@@ -525,9 +720,13 @@ Stop at the first rung that answers the question. Most stop at the third.
 | the number on screen is wrong | `grep "<value>" --values` then `http <addr> --path` |
 | did it even call X? | `services` |
 | which example row broke? | `steps s3` and `annotations s3` |
-| what broke since yesterday? | `diff old.json new.json` |
+| what broke since yesterday? | `diff <report> --baseline`, or `diff old.json new.json` |
 | show me the flow | `flow s3`, never the diagram |
 | the report shows X but I can't find it | `note s3/d0` |
+
+**Text, not `--json`.** If you are the one reading the output, read the text: `--json` costs roughly twice
+the tokens for the same facts. Reach for it when you are writing a script around the tool, or building on
+top of it — see [`--json`](#--json) above.
 
 ## See also
 

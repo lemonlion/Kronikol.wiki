@@ -82,6 +82,8 @@ Each generated project contains:
 | `Infrastructure/TestRun.cs` | Report generation on test run completion |
 | `Scenarios/SampleFeature.cs` | Working example test demonstrating assertions + HTTP calls |
 | `Program.cs` | Minimal API host for the service under test |
+| `.claude/skills/kronikol-test-debugging/` | The agent skill: how to debug this project's runs through `kronikol query` instead of opening the report (3.1.0) |
+| `CLAUDE.md`, `AGENTS.md` | Byte-identical instruction files pointing an agent at the reports directory and the skill — two names because Claude Code reads one and Codex, Cursor and Copilot read the other (3.1.0) |
 
 For ReqNRoll templates, the structure uses Gherkin features:
 
@@ -111,6 +113,11 @@ For ReqNRoll templates, the structure uses Gherkin features:
    ```
 
 5. Open the generated report at `bin/Debug/net10.0/Reports/FeaturesReport.html`.
+
+The scaffolded `.claude/skills/` folder and the `CLAUDE.md`/`AGENTS.md` block need nothing from you: any
+agent that opens the project reads them and knows not to open the report. To add the same thing to a
+repository that predates the templates, run `kronikol init-agents .` — see
+[Querying Reports § Using it from an AI agent](Querying-Reports#using-it-from-an-ai-agent).
 
 ---
 

@@ -60,15 +60,34 @@ These are consumed by the `actions/upload-artifact@v5` step in your workflow.
 
 ## What Gets Uploaded
 
-All files in the `Reports` directory matching `.html`, `.yml`, or `.md` extensions:
+All files in the `Reports` directory with an `.html`, `.yml`, `.md`, `.json`, `.jsonl` or `.xml`
+extension. The directory is enumerated **top level only**, so a subfolder is never uploaded — which is
+what makes `Reports/baseline/` a safe place to put last-green:
 
 | File | Condition |
 |---|---|
 | `TestRunReport.html` | Always generated |
+| `TestRunReport.json` | Always generated (`GenerateTestRunReportData`; `.xml`/`.yml` when `TestRunReportDataFormat` says so) |
+| `TestRunReport.schema.json` | Always generated (`GenerateTestRunReportSchema`) |
 | `Specifications.html` | Always generated |
 | `Specifications.yml` | Always generated |
+| `Failures.md`, `Failures.jsonl` | When the run had failures |
+| `CLAUDE.md`, `AGENTS.md` | Always generated — identical instruction files telling an agent how to read the rest |
 | `CiSummary.md` | When `WriteCiSummary = true` |
 | `ComponentDiagram.html` | When `GenerateComponentDiagram = true` |
+
+Because the JSON is in the artifact, `kronikol query` can be pointed at a downloaded artifact folder
+(`kronikol query failures ./TestReports`) without re-running anything — see [Querying Reports](Querying-Reports).
+
+### Keeping one artifact as a baseline
+
+`CiArtifactRetentionDays` defaults to 1, which is right for a per-run artifact and wrong for a baseline:
+`kronikol query diff --baseline` compares against the last *successful* run, which may be older than
+yesterday. Give the artifact you intend to reuse its own longer retention on the upload step rather than
+raising `CiArtifactRetentionDays` for everything — on a sharded build that would multiply storage by the
+shard count for no benefit, since only the combined artifact is ever downloaded again.
+[Merging Parallel Reports](Merging-Parallel-Reports#keeping-the-combined-run-as-a-baseline) has the
+GitHub Actions and Azure DevOps recipes.
 
 ---
 

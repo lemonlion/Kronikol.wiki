@@ -129,6 +129,7 @@
 * [[Querying Reports]]
   * [Aggregation (values)](Querying-Reports#aggregation)
   * [Using It from an AI Agent](Querying-Reports#using-it-from-an-ai-agent)
+  * [Installing the skill (`init-agents`)](Querying-Reports#using-it-from-an-ai-agent)
 * [[Diagnostics and Debugging]]
 * [[CI Summary Integration]]
 * [[CI Artifact Upload]]
