@@ -87,6 +87,26 @@ in. Merge refuses that write, says so, and still writes the HTML.
 - **Internal-flow** popups and **whole-test-flow** fragments are unioned across runners.
 - **Times** use the earliest start and latest end across all runners.
 - **CI metadata** is taken from the first runner that captured it (runners in the same workflow share repository, branch and commit).
+- **Every input is version-gated before a byte of it is used** (3.1.0). A shard declaring a `formatVersion` or a `mergeableFormatVersion` this build does not understand — or declaring one that is not a number — is refused with a message naming the version, rather than read anyway. The reader had no such gate before 3.1.0: an unrecognised shard was read regardless, and since the merged output is stamped as version 1, whatever shape it really had would be laundered past every reader downstream.
+
+### `stableId` across the merge
+
+The merge rebuilds the model from the shards, so `stableId`s are **recomputed**, not copied. Since 3.1.0
+an id is scoped to the test suite, so the merge has to carry the suite through for the recomputed ids to
+match the ones the shards themselves printed — and it does, **when every shard agrees on it**.
+
+- **Shards of one sharded run** all resolve the same suite, so the merged file resolves it too and its
+  ids are the ids its shards had. An `#sid-` link taken from a shard resolves in the combined report.
+- **Shards of different suites** have no single answer, so the merged file carries none and its ids are
+  the unscoped form. Inventing one would re-key every scenario to a suite half of them never belonged to;
+  unscoped is both the honest answer and the only id scheme two different suites ever shared.
+- **Promoting a merged file to `baseline/`** therefore works against another merged file of the same
+  shape. `kronikol query diff` matches scenarios on `stableId`, so a scoped run diffed against an
+  unscoped baseline still pairs nothing and reads as though every scenario were gone and new.
+
+Before 3.1.0 nothing on the merge path carried a suite at all, so a merged file's ids were always the
+unscoped form and matched neither its own shards nor a baseline promoted from it. Setting
+[`SuiteName`](Report-Configuration) explicitly on the shards did not help.
 
 ---
 

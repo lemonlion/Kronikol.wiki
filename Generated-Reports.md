@@ -11,8 +11,8 @@ After tests complete, the following files are written to the `Reports` folder in
 | `TestRunReport.schema.json` | JSON Schema / XSD for the test run data file, for validation and IDE auto-complete | No | Yes | Yes |
 | `ComponentDiagram.html` | C4-style component diagram showing service relationships | Yes | No | When `GenerateComponentDiagram = true` |
 | `CiSummary.md` | CI-friendly markdown summary with failure details | Inline PlantUML | Partially | When `WriteCiSummary = true` |
-| `Failures.md` | Every failure in context, small enough to read whole: the error, expected/actual, the steps around it, the calls it made, and the address to query next | No | Partially | When the run had failures (3.1.0) |
-| `Failures.jsonl` | The same failures, one JSON object per line | No | Yes (JSONL) | When the run had failures (3.1.0) |
+| `Failures.md` | Every failure in context, small enough to read whole: the error, expected/actual, the steps around it, the calls it made, and the address to query next | No | Partially | Yes (3.1.0) — `# No failures` when nothing failed |
+| `Failures.jsonl` | The same failures, one JSON object per line, under a header line | No | Yes (JSONL) | Yes (3.1.0) — the header line alone when nothing failed |
 | `CLAUDE.md`, `AGENTS.md` | Byte-identical instruction files telling an agent what these files are and how to query them — two names because Claude Code reads one and Codex, Cursor and Copilot read the other | No | No | Yes (3.1.0) |
 | `Specifications.md` | The specification as prose — every feature, rule, scenario and step, with no run data at all | No | Partially | When `GenerateSpecificationsMarkdown = true` (3.1.0) |
 | `ctrf-report.json` | The run in [Common Test Report Format](https://ctrf.io), for CI tooling that already speaks it | No | Yes (JSON) | When `GenerateCtrfReport = true` (3.1.0) |
@@ -85,6 +85,9 @@ The top-level structure contains the test run time window and a list of features
 
 ```json
 {
+  "formatVersion": 1,
+  "kronikolVersion": "3.1.0",
+  "suite": "Orders.Tests.Component",
   "startTime": "2026-01-01T10:00:00Z",
   "endTime": "2026-01-01T10:05:00Z",
   "features": [
@@ -137,6 +140,7 @@ The top-level structure contains the test run time window and a list of features
                 { "key": "Content-Type", "value": "application/json" }
               ],
               "statusCode": null,
+              "statusText": null,
               "traceId": "guid",
               "requestResponseId": "guid",
               "timestamp": "2026-01-01T10:00:01.000Z",
@@ -161,7 +165,8 @@ The top-level structure contains the test run time window and a list of features
               "headers": [
                 { "key": "Content-Type", "value": "application/json" }
               ],
-              "statusCode": "Created",
+              "statusCode": 201,
+              "statusText": "Created",
               "traceId": "guid",
               "requestResponseId": "guid",
               "timestamp": "2026-01-01T10:00:01.050Z"
@@ -174,6 +179,17 @@ The top-level structure contains the test run time window and a list of features
 }
 ```
 
+### Root fields
+
+| Field | Description |
+|---|---|
+| `formatVersion` | The version of the file's **shape**, written as the first key so a reader can check the contract before parsing anything that depends on it. `1` since 3.1.0, and absent from every report written before. It is deliberately not `kronikolVersion`, which moves on every release whether the shape moved or not and is the same string for every working-tree build. Adding a key does not move it — a reader that does not know a key ignores it — it moves when a key changes meaning or type, which is exactly when a reader must stop rather than continue. `kronikol query` and `kronikol merge` refuse a version they do not understand instead of half-reading the file, and a value that is present but is not an integer is refused as well, since that is a file claiming a contract it cannot state. |
+| `kronikolVersion` | The build that produced the **run**, not the one doing the writing — so a file written by `kronikol merge` names the version the tests actually ran on. |
+| `suite` | The test suite this run belongs to (3.1.0). Every `stableId` in the file is scoped to it, and it is written out so the hash input is inspectable rather than implied. Resolved from the test assembly that produced the run, or set explicitly with [`SuiteName`](Report-Configuration). `null` when it could not be resolved, in which case ids are unscoped and byte-identical to the ones Kronikol minted before 3.1.0. |
+
+`TestRunReport.xml` and `TestRunReport.yml` open with the same three, as `FormatVersion`,
+`KronikolVersion` and `Suite`. Both omit `Suite` entirely when there is none, where JSON writes it `null`.
+
 ### Key Fields
 
 | Field | Description |
@@ -182,7 +198,7 @@ The top-level structure contains the test run time window and a list of features
 | `httpInteractions` | Array of tracked HTTP request/response log entries for this scenario, in chronological order. Each entry includes the full method, URI, headers, content body, service names, status code, and timestamps. Diagram markers (step bars, assertion notes, custom PlantUML fragments and the Setup/Action boundary) are excluded — they belong to the sequence diagram and carry no interaction of their own. |
 | `traceId` | Groups a request and its corresponding response together. **This is Kronikol's own identifier, not a W3C trace id** — for that, see `activityTraceId`. |
 | `requestResponseId` | Unique identifier for each individual log entry. |
-| `stableId` | Deterministic cross-run identifier: feature name, outline id, scenario display name and — since 3.0.47 — the scenario's example values. Use it to match the same test across runs. **The example values were added because without them every row of a scenario outline hashed identically**, so a cross-run diff could not tell row 1 from row 3. Parameterised scenarios therefore have different `stableId`s from 3.0.47 onwards; anything storing them historically sees a one-off discontinuity. |
+| `stableId` | Deterministic cross-run identifier: the run's `suite` (3.1.0), feature name, outline id, scenario display name and — since 3.0.47 — the scenario's example values. Use it to match the same test across runs. **The example values were added because without them every row of a scenario outline hashed identically**, so a cross-run diff could not tell row 1 from row 3. Parameterised scenarios therefore have different `stableId`s from 3.0.47 onwards. **The suite was added because two projects that both have a `Cake` feature with an `Order a cake` scenario minted the same id**, so anything that combines reports — `kronikol merge`, an ingest folding two runners, a cross-run ledger — silently paired unrelated scenarios. Measured before the change: 145 of 905 ids collided across suites, and **0 of 1,043 within any single report** — it is a correctness fix for combined reports, not a live defect in an ordinary run. Both changes are one-off discontinuities for anything storing ids historically, so a `#sid-` link written before 3.1.0 no longer resolves against a run whose suite resolves. |
 | `annotations` | Diagram markers carrying information found nowhere else in the file: which row of a [tabular input](Tabular-Attributes) was in flight (`kind: "Row"`), and fragments injected with `DefaultTrackingDiagramOverride.InsertPlantUml` (`kind: "Custom"`). `index` is the position in `httpInteractions` the marker preceded. Step and assertion markers are deliberately absent — those are already structured in `steps`. |
 | `backgroundSteps` | The scenario's background steps (3.0.48+), shaped exactly like `steps`. Kept as a sibling of `steps` rather than merged, preserving the `b{i}`/`{i}` split that `stepPath` addresses and interaction attribution use. Always present in JSON (an empty array when the scenario has none); the YAML and XML writers omit it when empty. Declared in both the JSON schema and the XSD. |
 
@@ -192,6 +208,7 @@ Everything the sequence diagram knows about a call travels with it in the data f
 
 | Field | Description |
 |---|---|
+| `statusCode`, `statusText` | The outcome, as a number and as a label (3.1.0). `statusCode` is an integer or `null`; `statusText` is the label or `null`. An HTTP response carries both (`400` + `"BadRequest"`); a broker acknowledgement or a cache hit carries text only (`null` + `"Ack"`, `null` + `"Hit"`); the request half of a pair carries neither. **Before 3.1.0 there was one field** holding the .NET enum *name* when one existed (`"OK"`, `"BadRequest"`) and raw text otherwise, so its type depended on whether .NET happened to name the code — which is why `kronikol query --status 5xx` matched nothing on any HTTP call. `kronikol query` reads both shapes, so a report written before 3.1.0 still answers. |
 | `metaType` | `Default` for a request/response exchange, `Event` for a fire-and-forget publish. See [Event-Annotations](Event-Annotations). |
 | `dependencyCategory`, `callerDependencyCategory` | What kind of thing each end is — database, cache, queue — which drives participant shape and arrow colour in the diagram. |
 | `phase` | `Setup`, `Action`, or `Unknown` when phase detection is off. See [Phase-Aware-Tracking](Phase-Aware-Tracking). |
@@ -229,6 +246,9 @@ The schema file is always generated in the same `Reports` folder as the data fil
 - Enum values for `result` and `status` fields (`Passed`, `Failed`, `Skipped`, `Bypassed`, `SkippedAfterFailure`)
 - Recursive step/subStep definitions
 - The full HTTP interaction structure including headers
+- `formatVersion` among the **required** root keys, alongside `startTime`, `endTime` and `features`
+  (3.1.0) — so a report written before the shape was versioned does not validate against the current
+  schema, which is the honest answer rather than a silent pass
 
 You can also generate a schema file independently:
 
@@ -236,6 +256,42 @@ You can also generate a schema file independently:
 ReportGenerator.GenerateTestRunReportSchema("TestRunReport.schema.json", DataFormat.Json);
 ReportGenerator.GenerateTestRunReportSchema("TestRunReport.schema.xsd", DataFormat.Xml);
 ```
+
+---
+
+## Failures.md and Failures.jsonl
+
+Written on **every** run since 3.1.0 (`GenerateFailuresDigest`, default on) — the one file small enough to
+read whole that says why the run went red. Every failure in context: the error, the expected and actual
+parsed out of it, the failing step with its `file:line`, the last few steps before it, the calls made
+inside it one line each, attachments, and the `sN` / `sN/iN` address and `#sid-` deep link for each.
+Failures sharing an error message are clustered, so twenty scenarios broken by one refused connection read
+as one cause with one worked example and a table of the rest. Never a body, a header or a diagram — those
+are what make the report unreadable in the first place.
+
+**Written on a green run too**, as `# No failures` followed by the scenario count. That is the point of
+it: if the file were skipped when nothing failed, "nothing broke" and "the run never finished" would be
+the same absence. Its presence is the signal that generation completed, and its contents say which of the
+two happened.
+
+`Failures.jsonl` is the same information for a script, one JSON object per line:
+
+```json
+{"formatVersion":1,"kind":"header","kronikolVersion":"3.1.0","suite":"Orders.Tests.Component","scenarios":905,"failures":3}
+{"kind":"failure","address":"s3","stableId":"6b1f0c2d3a4b5c6d","feature":"Orders","scenario":"Place order successfully","errorMessage":"Expected 201 but was 500", …}
+```
+
+The **header line comes first** and is always there, even when no failure line follows it. It states the
+contract once rather than once per record, and it is what keeps a green run's file from being zero bytes —
+otherwise "the file is empty" and "the file was never written" would be the same bytes, and the second is
+the one that means the run did not finish. It also carries the denominator: a consumer reading only the
+failure lines can tell 3 of 4 from 3 of 4,000, which it has no other way to know. Every following line
+carries `"kind": "failure"`, so a reader dispatches on `kind` rather than on line number.
+
+`kronikol query failures` answers the same question against a live report and deliberately uses the same
+field names — see [Querying Reports](Querying-Reports#verb-specific-members).
+
+---
 
 ## Report Features
 
@@ -380,10 +436,15 @@ Both HTML reports answer to two kinds of URL fragment.
 Prefer `#sid-`. The slug is the display name, so it changes the moment anyone renames a test, and two
 features naming a scenario the same thing produce the same slug (the report disambiguates the second
 with a `-2` suffix, which is positional and therefore not stable across runs either). A `stableId`
-hashes the feature name, the display name, the outline id and the example values, so it survives a
-reorder and tells an outline's rows apart. It is *not* unique in every case — repeated `[Theory]` data,
-the same example row in two `Examples:` blocks and retries all share one — and a `#sid-` link then
-resolves to the first match in document order.
+hashes the run's suite, the feature name, the display name, the outline id and the example values, so it
+survives a reorder and tells an outline's rows apart. It is *not* unique in every case — repeated
+`[Theory]` data, the same example row in two `Examples:` blocks and retries all share one — and a `#sid-`
+link then resolves to the first match in document order.
+
+> **3.1.0 re-keyed every id.** The suite joined the hash, so a `#sid-` link written against an earlier
+> report — bookmarked, pasted into a ticket, stored in a baseline — resolves to nothing on a report
+> generated by 3.1.0 or later, unless that report's suite could not be resolved. The `#scenario-` form is
+> unaffected. See [`stableId`](#key-fields) for why the suite was added.
 
 A fragment may carry filter state after the anchor, separated by `&`:
 

@@ -7,6 +7,7 @@ new ReportConfigurationOptions
 {
     TestRunReportTitle = "My Service - Test Results",  // Full override for the report page title
     SpecificationsTitle = "My API Specifications",
+    SuiteName = null,                    // null resolves the suite from the test assembly; it scopes every stableId
     PlantUmlServerBaseUrl = "https://plantuml.com/plantuml",
     HtmlSpecificationsFileName = "Specifications",
     HtmlTestRunReportFileName = "TestRunReport",
@@ -69,6 +70,9 @@ new ReportConfigurationOptions
     GenerateTestRunReportSchema = true,   // Set to false to skip schema file
     GenerateSpecificationsMarkdown = false, // Set to true to write Specifications.md (prose, no run data)
     GenerateCtrfReport = false,           // Set to true to write ctrf-report.json (Common Test Report Format)
+    GenerateFailuresDigest = true,        // Writes Failures.md and Failures.jsonl — on a green run too
+    WriteAgentInstructions = true,        // Writes CLAUDE.md and AGENTS.md into the reports directory
+    WriteRunSummaryToConsole = true,      // Prints the closing where-to-look block at the end of the run
     SetupHighlightColor = "#F6F6F6",     // Background colour for setup partition
     ExpectedTestCount = null              // Guard against partial test runs overwriting specs
 }
@@ -99,6 +103,7 @@ The `SpecificationsDataFormat` controls the format of the machine-readable speci
 | `PlantUmlServerBaseUrl` | `string` | `"https://plantuml.com/plantuml"` | Base URL of the PlantUML server used to render diagrams. |
 | `TestRunReportTitle` | `string?` | `null` | Title displayed at the top of the test run report and in the browser tab. When set, used verbatim — overrides the default title derived from `ComponentDiagramOptions.Title` or `FixedNameForReceivingService`. When `null`, the title is auto-derived: `"{ComponentDiagramOptions.Title} - Test Run Report"`, or `"{FixedNameForReceivingService} - Test Run Report"`, or simply `"Test Run Report"`. |
 | `SpecificationsTitle` | `string` | `"Service Specifications"` | Title shown at the top of HTML specification reports. |
+| `SuiteName` | `string?` | `null` | The suite this run belongs to. It **scopes every `stableId`**, which is what stops two projects that both have a `Cake` feature with an `Order a cake` scenario from minting the same id and colliding when their reports are combined — by `kronikol merge`, by an ingest folding two runners, or by a cross-run ledger. `null` means Kronikol resolves it from the test assembly that produced the run: the single `*.deps.json` sitting beside the output directory, which is the one thing that is genuinely per-suite, stable across runs and present at generation time. Set it explicitly when the assembly name is not the identity you want carried across runs — one assembly sharded into several jobs that should stay distinguishable, or an assembly about to be renamed whose existing ids must survive. A suite that cannot be resolved, or one set to the empty string, reproduces the pre-3.1.0 id byte for byte rather than guessing. The resolved value is written to the data file as a root `suite` key so the hash input is inspectable. Changing it re-keys every scenario in the run: `#sid-<id>` deep links and stored baselines are keyed on it. Since 3.1.0. |
 | `HtmlSpecificationsFileName` | `string` | `"Specifications"` | File name (without extension) for the HTML specifications file. |
 | `HtmlTestRunReportFileName` | `string` | `"TestRunReport"` | File name (without extension) for the HTML test run report. |
 | `YamlSpecificationsFileName` | `string` | `"Specifications"` | File name (without extension) for the YAML specifications file. |
@@ -178,6 +183,9 @@ The `SpecificationsDataFormat` controls the format of the machine-readable speci
 | `GenerateTestRunReportSchema` | `bool` | `true` | When `false`, skips generating the test run report schema file (`.schema.json` or `.schema.xsd`). |
 | `GenerateSpecificationsMarkdown` | `bool` | `false` | When `true`, writes `<YamlSpecificationsFileName>.md` — the specification as prose, with no run data at all. Unlike its two siblings it is **not** blanked on a failed run. Suppressed by `ExpectedTestCount` like every other specification output. See [Generated Reports](Generated-Reports#specificationsmd). Since 3.1.0. |
 | `GenerateCtrfReport` | `bool` | `false` | When `true`, writes `ctrf-report.json` — the run in [Common Test Report Format](https://ctrf.io), for CI tooling that already reads it. Carries failure messages and traces verbatim, and is swept up by `PublishCiArtifacts` like every other `.json` in the folder. See [Generated Reports](Generated-Reports#ctrf-reportjson-optional). Since 3.1.0. |
+| `GenerateFailuresDigest` | `bool` | `true` | When `true`, writes `Failures.md` and `Failures.jsonl` beside the report: every failure in context — error, parsed expected/actual, the failing step and its `file:line`, the calls made inside it, attachments, and the query address of each — clustered so that twenty scenarios broken by one cause read as one cause. Never a payload, a header or a diagram. **Written on a green run too**, as `# No failures`, so that the file's absence always means the run did not finish. See [Generated Reports](Generated-Reports#failuresmd-and-failuresjsonl). Since 3.1.0. |
+| `WriteAgentInstructions` | `bool` | `true` | When `true`, writes byte-identical `CLAUDE.md` and `AGENTS.md` files into the reports directory, telling an AI agent to read `Failures.md` and use [`kronikol query`](Querying-Reports) rather than open the report. Static text — no scenario names, no captured content — because an instruction file carrying attacker-influenceable text is a prompt-injection channel. Since 3.1.0. |
+| `WriteRunSummaryToConsole` | `bool` | `true` | When `true`, the run prints one closing block naming the reports directory, the size of the data file, the failing scenarios and the `kronikol query failures` command that explains them. Paths, counts, `stableId`s and scenario names only — never a message, a URI or a body, because CI logs are read far more widely than artifacts. On GitHub Actions a matching `::notice` annotation follows. The console is a best-effort channel rather than a guaranteed one: measured on .NET 10, every VSTest-hosted runner under `dotnet test` swallows what a library writes from a run-end hook unless verbosity is `detailed`, and TUnit's runner suppresses it at any verbosity — which is why `GenerateFailuresDigest` and `WriteAgentInstructions` write *files*. Since 3.1.0. |
 | `SetupHighlightColor` | `string` | `"#F6F6F6"` | Background colour for the setup partition when `SeparateSetup` and `HighlightSetup` are both `true`. |
 | `ExpectedTestCount` | `Func<int>?` | `null` | When set, report generation is skipped if the actual test count is less than the expected count. Guards against partial test runs overwriting complete specifications. |
 

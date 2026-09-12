@@ -71,7 +71,7 @@ what makes `Reports/baseline/` a safe place to put last-green:
 | `TestRunReport.schema.json` | Always generated (`GenerateTestRunReportSchema`) |
 | `Specifications.html` | Always generated |
 | `Specifications.yml` | Always generated |
-| `Failures.md`, `Failures.jsonl` | When the run had failures |
+| `Failures.md`, `Failures.jsonl` | Always generated (`GenerateFailuresDigest`) — written on a green run too, so that the file's *absence* means the run did not finish rather than that nothing broke |
 | `CLAUDE.md`, `AGENTS.md` | Always generated — identical instruction files telling an agent how to read the rest |
 | `CiSummary.md` | When `WriteCiSummary = true` |
 | `Specifications.md` | When `GenerateSpecificationsMarkdown = true` |

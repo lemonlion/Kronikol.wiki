@@ -6,7 +6,7 @@ Kronikol's report generators read one thing: `RequestResponseLog` entries in the
 
 ## The interaction format
 
-One line per **request** *or* **response**. The shape is exactly the `httpInteraction` object Kronikol already publishes in `TestRunReport.json` (same camelCase names), plus the attribution fields a capturer outside the test process must supply.
+One line per **request** *or* **response**. The shape is the `httpInteraction` object Kronikol publishes in `TestRunReport.json` (same camelCase names), plus the attribution fields a capturer outside the test process must supply. One field diverges: since 3.1.0 the report splits the outcome into a numeric `statusCode` and a `statusText` label, while **the NDJSON input keeps one `statusCode` string** — a capturer sends `"200"` or `"Ack"` as it always did, and Kronikol splits it on the way in. Nothing a capturer writes needs to change.
 
 ```json
 {"type":"Request","method":"POST","uri":"http://localhost:8081/sidekick","serviceName":"graphql","callerName":"web","content":"{\"query\":\"query Overview { overview }\"}","headers":[{"key":"Content-Type","value":"application/json"}],"traceId":"0af7651916cd43dd8448eb211c80319c","requestResponseId":"6f1c0d8e-9b7a-4c2e-8e1a-2d3f4b5c6d7e","timestamp":"2026-08-21T10:00:01.000Z","testId":"0af7651916cd43dd8448eb211c80319c","testName":"overview › renders"}
@@ -404,6 +404,16 @@ new `stableId` (titles that already start with a capital are unaffected).
 > field is documented as the key for matching a test across runs, and per-row matching is exactly the case
 > that matters, they now differ. Parameterised scenarios therefore get new ids once; anything storing them
 > historically sees a single discontinuity. Non-parameterised scenarios are unaffected.
+
+> **`stableId` changed again in 3.1.0**, this time for every scenario: the hash is now scoped to the test
+> suite, so two projects that both have a `Cake` feature with an `Order a cake` scenario stop minting the
+> same id. **An ingested run is unscoped** — the suite is resolved from the test assembly that produced
+> the run, and `kronikol ingest` runs in the tool's own directory, which is deliberately never treated as
+> a suite (scoping an ingested run to `Kronikol.Tool` would key every capture ever replayed to the program
+> that replayed it). So ids from `kronikol ingest` keep the pre-3.1.0 form and stay comparable with the
+> reports you already have. To scope them, run the pipeline in process and set
+> [`SuiteName`](Report-Configuration) on the `ReportConfigurationOptions` you hand to `IngestPipeline`;
+> there is no CLI flag for it.
 
 The rule is applied once, over the finished model, so the HTML, JSON, XML and YAML views of a step cannot
 disagree — and the diagram's step bars and ✓/✗ notes go through the same helper

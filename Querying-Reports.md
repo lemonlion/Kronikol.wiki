@@ -72,10 +72,23 @@ payload matters; reach for `values` when the answer is spread across many.
 
 Ordinals are deterministic for a given file but mean nothing in another run. Across runs use
 `stableId` (printed by `steps`) and `b:` hashes — both survive a re-run, and since Kronikol 3.0.47
-`stableId` distinguishes one row of a scenario outline from another. See
-[Generated-Reports](Generated-Reports#key-fields).
+`stableId` distinguishes one row of a scenario outline from another. Since 3.1.0 it is also scoped to the
+test suite, so two suites that name a feature and a scenario the same way no longer mint the same id when
+their reports are combined — which also means an id recorded before 3.1.0 does not match the same
+scenario's id after it. See [Generated-Reports](Generated-Reports#key-fields).
 
 Two identical bodies share one `b:` address. Having read it once, you have read every occurrence.
+
+Since 3.1.0 `http` and `body` each take **either** kind — `body s3/i47` is the payload that call carried,
+`http b:4bdea521` names the calls carrying that payload — because both are addresses a listing hands you
+and neither announces which verb it belongs to.
+
+A listing folds a request and the response that answered it into one row, under the **request's**
+address. A response therefore has an address of its own that appears in no listing, and that is the
+address a content lookup resolves to. Both ends say so now: `http s3/i47` prints a `response s3/i50`
+line (and a response prints `answers s3/i47`), and an occurrence list marks it —
+`s3/i50  (the response to s3/i47)`. Before 3.1.0 the two address spaces never met, so a body the listing
+showed beside `s3/i47` reported itself as living at `s3/i50`, which no command had ever printed.
 
 ---
 
@@ -100,7 +113,16 @@ If you did not see a footer like that, you saw everything.
 | `--json` | one JSON envelope instead of text, on the listing verbs |
 
 Prefer **filtering harder** to paging. `--service`, `--status 5xx`, `--step`, `--grep` and `--group` all
-cut more than `--offset` does.
+cut more than `--offset` does — on the verbs that read them.
+
+**Flags are per-verb (3.1.0).** Only `--max-bytes` and `--out` are read by every verb. A flag a verb does
+not read is refused, naming the flag, the verbs that do read it, and what this one accepts. Until 3.1.0
+every flag was accepted by every verb and silently discarded, so `kronikol query failures <report>
+--service payments` printed every failure in the report under a filter that had never run — which reads
+exactly like "nothing payments did broke a test". The distinction to hold on to is that some flags filter
+**scenarios** (`--result`, `--feature`, `--label`, `--slower-than`) and others filter **calls**
+(`--service`, `--status`, `--method`, `--step`); `--grep` exists on both and matches a scenario name on
+one and a URI on the other.
 
 **`--out` works on every verb**, not only the four that hand back a payload, and it **lifts the byte
 budget**: a file is not a context window, so `--out` means "all of it, saved". `http`, `body`, `note` and
@@ -157,8 +179,8 @@ One object, one line:
   "kronikolVersion": "3.1.0",            // null on an older or hand-written report, never absent
   "notes": ["! mergeable-format report"],
   "items": [ /* one object per row */ ],
-  "total": 127,                          // the whole listing, not this page
-  "truncated": false,
+  "total": 127,                          // the whole listing, not this page; null when the verb does not page
+  "truncated": null,                     // or {"limitBytes": 6000, "droppedItems": 14}
   "next": ["query","scenarios","C:\\build\\Reports\\TestRunReport.json","--result","Failed","--json","--limit","20","--offset","20"]
 }
 ```
@@ -175,13 +197,41 @@ One object, one line:
 
   The text footer's `next:` is the other half of the same tokens, rendered for a human to paste — quoted
   where a value needs it, and still only the flags to append to the command you already ran.
-- **`truncated`** is `true` when the budget cut the listing short. The envelope is still one well-formed
-  object: items are costed and appended whole, because half a serialized row is not JSON.
+- **`total`** is the size of the whole listing rather than of this page, and is **always present** —
+  `null` on the verbs that do not page (`summary`, and `diff` between two runs). `kronikolVersion` is
+  present-and-null for the same reason: a consumer that has to branch on whether a key *exists* cannot
+  tell "this verb has no total" from "an older tool that never wrote one".
+- **`truncated`** is `null` when nothing was dropped and an object when the budget cut the listing short:
+  `{"limitBytes": 6000, "droppedItems": 14}`. A bare `true` tells a consumer that rows went missing and
+  never how many, which is the silent-skip problem re-encoded as a boolean rather than fixed. The
+  envelope is one well-formed object either way: items are costed and appended whole, because half a
+  serialized row is not JSON.
 - **`--count`** replaces `items` and `total` with `count`.
 - **`--json --out FILE`** writes the envelope to the file, unbudgeted, and prints one line.
-- **Errors do not change.** Usage errors are plain text on stderr with exit 2, read errors exit 1, and
-  nothing at all is written to stdout on a non-zero exit. A script must handle that case; it will not get
-  an envelope describing the failure.
+- **A failure is an envelope too.** The prose still goes to stderr, unchanged, and stdout gets one object
+  with the same keys — `items` empty, `total`, `truncated` and `next` null — plus an `error` member:
+
+  ```jsonc
+  {
+    "formatVersion": 1,
+    "command": "scenarios",
+    "report": "C:\\build\\Reports\\TestRunReport.json",
+    "kronikolVersion": "3.1.0",
+    "notes": [], "items": [], "total": null, "truncated": null, "next": null,
+    "error": {
+      "exitCode": 2,
+      "message": "scenarios lists rows in the report's own order and cannot sort them.",
+      "hint": "Only `services --sort calls|duration|bytes|errors` and `interactions --group-by … --sort calls|duration|errors` order their rows."
+    }
+  }
+  ```
+
+  `message` is the first line of what stderr said and `hint` is everything after it — the remediation
+  half, which is the part a caller can act on. The `error` key is present only on a failure, so its
+  presence is the check; `report` and `kronikolVersion` are filled in when the tool got far enough to
+  resolve and read the file and null when it did not. A wrapper asking for `--json` therefore parses JSON
+  on both paths, which is precisely the case a machine channel exists to handle — including when the
+  failure is the argument parse itself, since `--json` is looked for before anything is parsed.
 
 Row ceilings still apply, so `total` can exceed what one page returns whatever `--limit` says.
 
@@ -203,7 +253,10 @@ Row ceilings still apply, so `total` can exceed what one page returns whatever `
 | `diff` (two bodies) | `kind` (`changed`, `added`, `removed`, `retyped`, `length`, `reordered`, `line`, `elided`), path, before, after | `byteIdentical` when the two hashes match |
 
 `failures` deliberately reuses the field names the run already wrote into `Failures.jsonl`: one concept
-should not reach a consumer under two vocabularies depending on where it read it.
+should not reach a consumer under two vocabularies depending on where it read it. The two are not the
+same document — `Failures.jsonl` opens with a header line carrying the run's `kronikolVersion`, `suite`
+and the scenario denominator, and the envelope says those in `report`, `kronikolVersion` and `total` —
+but a row means the same thing in both.
 
 **No listing verb ever puts a payload in its envelope.** That is the same invariant the text output has,
 and it is asserted separately for JSON because a projector is exactly how it would be broken by accident.
@@ -372,12 +425,20 @@ addresses either way.
 | Flag | Effect |
 |---|---|
 | `--service X` | substring match |
-| `--status 5xx` | a class, or an exact status |
+| `--status 5xx` | a class (`4xx`, `5xx`), an exact code (`404`), or the label (`NotFound`, `Ack`) |
 | `--method GET` | |
 | `--step 2` | only calls inside that step |
 | `--grep T` | substring match on the URI |
 | `--group` | fold runs of identical calls into one row with `×N` |
 | `--where '$.success = false'` | body-content predicate — see below |
+
+> **The range and numeric forms only started answering in 3.1.0.** The data file used to hold the .NET
+> status *name* for every HTTP call while the filter parsed an integer, so the whole `Nxx` branch was dead
+> code: measured against a report containing a `BadRequest`, `--status 4xx` and `--status 400` each
+> matched nothing and only `--status BadRequest` matched. The file now carries `statusCode` as a number
+> beside a `statusText` label, and the filter runs both halves against both — so `5xx`, `500` and
+> `InternalServerError` all work, including against reports written before 3.1.0, whose single field the
+> tool still reads.
 
 ##### `--group-by`
 
@@ -422,10 +483,14 @@ shell-active.
 Statuses, durations and response body pointers come from exact request/response pairing on
 `requestResponseId`, so interleaved parallel calls to the same service each show their own status.
 
-#### `http <report> s3/i47 [flags]`
+#### `http <report> s3/i47 | b:4bdea521 [flags]`
 
-The interaction in full: direction, participants, method, URI, status, duration, owning step, W3C trace
+The interaction in full: direction, participants, method, URI, status, duration, owning step, the address
+of the call's other half (`response s3/i50` on a request, `answers s3/i47` on a response), W3C trace
 and span ids, phase, dependency category, capture path.
+
+Given a `b:` address instead of a call address, it names every call carrying that payload and describes
+the first.
 
 With no payload flag it *describes* the body and lists the cheap ways to look at it:
 
@@ -458,9 +523,11 @@ PowerShell. A miss suggests the nearest key that does exist (`$.data.custmers is
 nearest: $.data.customers`), and a result too big for the budget describes itself — kind, element count,
 size, the flags that window it — instead of refusing.
 
-#### `body <report> b:4bdea521 [same payload flags]`
+#### `body <report> b:4bdea521 | s3/i47 [same payload flags]`
 
-The same views addressed by content rather than location, plus every address the body occurs at.
+The same views addressed by content **or** by location, plus every address the body occurs at. A response
+occurrence is marked with the call it answers, so the address leads back to a row a listing printed. When
+a call address carried no body, the refusal says which half of the pair did.
 
 #### `note <report> s3/d0 [/n12] [--out FILE]`
 
@@ -622,10 +689,22 @@ missing, so an answer that came from thinner data is never mistaken for a comple
   locations are absent. Re-run the suite on a current Kronikol to get them.
 ```
 
+**Reports written before 3.1.0 carry one `statusCode` field** holding the .NET status *name*
+(`"BadRequest"`) rather than a number beside a `statusText` label. Every status question in the tool goes
+through one reader that accepts both shapes, so `--status`, `services`, `--group-by status` and
+`flow --errors-only` answer the same on an old report as on a new one.
+
+**Reports written before 3.1.0 also carry no `formatVersion`**, which is fine and means exactly that. A
+`formatVersion` the tool *does* understand is read normally; one it does not is a hard error, because the
+field exists so a reader stops rather than producing a confident wrong answer out of keys whose meaning
+has moved. A version that is present but is not a number is refused for the same reason — a file claiming
+a contract it cannot state.
+
 A report written in the mergeable format (`GenerateMergeableData = true`, the per-runner input to
 `kronikol merge` — see [Merging-Parallel-Reports](Merging-Parallel-Reports)) is flagged
-`! mergeable-format report`, and a file declaring a `mergeableFormatVersion` this tool does not understand
-is a hard error rather than a best-effort read.
+`! mergeable-format report`, and `mergeableFormatVersion` is gated exactly like `formatVersion`: a value
+this tool does not understand, or one that is not a number, is a hard error rather than a best-effort
+read.
 
 **A mergeable file written before 3.1.0 carries no interactions at all.** The writer passed none, so
 `services`, `interactions`, `http`, `body`, `values`, `flow`, `trace`, `annotations` and
@@ -671,9 +750,10 @@ straight back to `kronikol query`.
 | 1 | the report could not be read, or is not valid JSON |
 | 2 | bad usage — unknown command, malformed address, out-of-range ordinal, ambiguous directory, a `--sort` the verb cannot apply, a `--json` the verb does not answer, or a `--baseline` that resolved to nothing |
 
-**`--json` does not change this.** Errors are plain text on stderr in both formats, and nothing is written
-to stdout on a non-zero exit — so a script must treat "no output" as a failure rather than waiting for an
-envelope that describes one.
+**`--json` does not change the codes**, and the prose on stderr is identical either way. What it changes
+is stdout: every non-zero exit also writes a failure envelope there, carrying
+`error: { exitCode, message, hint }` beside empty `items` — see [`--json`](#--json). A wrapper can parse
+stdout unconditionally instead of treating silence as the failure signal.
 
 ---
 
@@ -739,7 +819,9 @@ Failures.md → summary → failures | scenarios → steps s3 → services s3 �
 
 Stop at the first rung that answers the question. Most stop at the third — and on a failing run, rung
 zero is often the whole answer: `Failures.md` sits in the reports directory and is meant to be read
-whole. See [Generated Reports](Generated-Reports).
+whole. It is written on every run, green ones included, so finding it missing means the run did not
+finish rather than that nothing broke. See
+[Generated Reports](Generated-Reports#failuresmd-and-failuresjsonl).
 
 **Recipes worth knowing even without the skill:**
 
