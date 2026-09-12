@@ -28,13 +28,29 @@ One request/response pair becomes **one span**: the request supplies the start t
 | `db.system.name` | the reverse of the receiver's category mapping (the full list is below the table); omitted for non-database calls |
 | `peer.service` | `ServiceName` |
 | `kronikol.test.id` / `kronikol.test.name` | `TestId` / `TestName` |
+| `kronikol.test.result` | the test's verdict (`Passed`, `Failed`, `Skipped`, `Bypassed`, `SkippedAfterFailure`), **only** when `TestResult` can answer for the test — see [below](#the-verdict-is-not-in-the-capture) |
 | `kronikol.phase` | `Phase`, when not `Unknown` |
 | `kronikol.dependency.category` | `DependencyCategory`, when set |
 | `kronikol.captured.by` | `CapturedBy`, when set |
-| `kronikol.request.body` / `kronikol.response.body` | the bodies, **only** with `IncludeBodies = true`, capped at `BodyAttributeCapBytes` (default 8 KiB; despite the name the cap counts characters, and a capped body ends with an `…truncated (N chars total)` marker) |
+| `kronikol.request.body` / `kronikol.response.body` | the bodies, **only** with `IncludeBodies = true` (the default is `false`), capped at `BodyAttributeCapBytes` (default 8 KiB; despite the name the cap counts characters, and a capped body ends with an `…truncated (N chars total)` marker) |
 | headers | **not exported** (size + secret risk outweigh the value; an allow-list option can be added on demand) |
 
-The `kronikol.*` attribute names are the same vocabulary the taps' own Activities already emit, so everything Kronikol puts on a span reads consistently.
+The `kronikol.*` attribute names are the same vocabulary the taps' own Activities already emit, so everything Kronikol puts on a span reads consistently — with one exception: `kronikol.test.result` has no counterpart on a tap's Activity, because a tap sees a call in flight and no call knows how its test ended.
+
+### The verdict is not in the capture
+
+`kronikol.test.result` is the only attribute that does not come from the captured record, and it cannot: every field on a captured call is written at capture time, while the result exists only once the framework adapter has assembled the run. Nothing a tracker holds could supply it.
+
+The join is free, though — a record's `TestId` **is** its `Scenario.Id` — so a host that has the finished features wires it in one line:
+
+```csharp
+var byId = features.SelectMany(f => f.Scenarios).ToDictionary(s => s.Id);
+options.TestResult = id => byId.TryGetValue(id, out var scenario) ? scenario.Result.ToString() : null;
+```
+
+Return `null` — the default for every id — and the attribute is left off. The values are `ExecutionResult`'s own names, so a span attribute greps against the `result` field in `TestRunReport.json` without translation.
+
+**The streaming sink cannot carry it.** `OtlpExportSink` POSTs on a flush interval while the test is still running, so there is no verdict to look up and the attribute is absent. That is deliberate: holding spans back until one existed would break the rule the sink is built on, that capture never blocks. A run that needs the verdict exports in batch at the end, or through the CLI with `--tests`.
 
 Every database `DependencyCategories` value has a `db.system.name`, and each round-trips through the receiver's mapper: `Redis` → `redis`, `MongoDB` → `mongodb`, `BigQuery` → `bigquery`, `PostgreSQL` → `postgresql`, `MySQL` → `mysql`, `SqlServer` → `mssql`, `SQLite` → `sqlite`, `Oracle` → `oracle`, `Elasticsearch` → `elasticsearch`, `CosmosDB` → `cosmosdb`, `DynamoDB` → `dynamodb`, `Spanner` → `spanner`, `Bigtable` → `bigtable`, `ClickHouse` → `clickhouse`. The generic `Database` and `SQL` categories export as semconv `other_sql`.
 
@@ -106,12 +122,15 @@ The same works on `TcpTapOptions.Sink` and `OtlpTapOptions.Sink` (mind the echo:
 
 ```
 kronikol export <captures.ndjson>... --otlp <endpoint> [--header k=v]...
+                [--tests tests.ndjson]
                 [--include-bodies] [--body-cap N] [--include-span-sourced]
                 [--per-pair-traces] [--no-redact] [--redact-header h]...
                 [--gzip] [--dry-run [--out file.json]]
 ```
 
 Reads the same NDJSON capture files `kronikol ingest` does and POSTs them as spans. Inputs may be files, directories (searched recursively for `*.ndjson` / `*.jsonl`) or glob patterns; malformed lines are skipped and reported on stderr (the count plus the first few `file:line` references), and batch-failure reasons land on stderr too (the CLI wires `OtlpExportOptions.Log` there). `--dry-run` writes the encoded OTLP/JSON instead of POSTing (to `--out`, else stdout) — testable without a listener, and a handy debug view of exactly what would leave; it needs no `--otlp`, while `--out` is only valid with `--dry-run` (a real export POSTs to the endpoint). `-h` / `--help` prints the full usage. Counts are printed (`spans / traces / skipped / orphans`); exit codes follow `kronikol ingest` (0 success, 1 runtime failure, 2 usage).
+
+`--tests <file>` is how the CLI learns each test's verdict: it reads the run's companion tests NDJSON — the same file `kronikol ingest --tests` takes — and gives every span of a test the `kronikol.test.result` attribute from that test's `end` event. Without it no span claims a verdict, because the interaction capture does not contain one. Status words are mapped through the same table the ingest uses, so a span attribute and the report the same files would produce never disagree; a word the table does not know maps to `Failed`, and the unrecognised words are named on stderr so a producer's typo does not paint spans red in silence. A tests file that sits inside an input directory is not also read as an interaction capture. A missing one exits 1.
 
 **Redaction is per-path, and this is the path that needs it**: batch export from the in-process store was redacted at capture, tap-fed sinks were redacted by the taps — but NDJSON files have had nothing run over them (`RequestResponseLogger.Redaction` applies only on ingest-replay). `kronikol export` therefore applies `CaptureRedaction` itself, default **on**, with `--no-redact` / `--redact-header` mirroring `kronikol ingest` exactly.
 
