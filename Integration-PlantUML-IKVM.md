@@ -90,6 +90,30 @@ new ReportConfigurationOptions
 4. For base64 formats, the bytes are encoded inline as `data:` URIs in the HTML `<img src="...">`.
 5. For file formats, the bytes are written to the `LocalDiagramImageDirectory` and the `<img src="...">` uses relative paths.
 
+## Graphviz, and what happens without it
+
+Sequence and activity diagrams are laid out by PlantUML itself. **Component diagrams are laid out by
+Graphviz** — which is what Kronikol's architecture overview is.
+
+PlantUML does not fail when `dot` is missing. It returns a perfectly valid image of a small card reading
+*"Cannot find Graphviz"*, so before 3.1.0 a machine without Graphviz produced a report whose architecture
+overview was that card, with nothing anywhere saying why. It was silent enough that this repository's own
+CI spent nine runs measuring component-diagram width bounds against a 400-pixel error image and reporting
+them green.
+
+Since 3.1.0 the renderer asks once whether `dot` is usable and, when it is not, names PlantUML's own
+pure-Java port of Graphviz (`!pragma layout smetana`) in the diagram source. So:
+
+- **With Graphviz installed** (`apt-get install graphviz`, `brew install graphviz`, or
+  [graphviz.org/download](https://graphviz.org/download/)) — nothing changes. The pragma is never added
+  and the bytes are exactly what they always were.
+- **Without it** — component diagrams render through smetana instead of not rendering at all. Layout
+  differs slightly from `dot`; every other diagram is byte-identical apart from PlantUML's trailing
+  `SRC=[…]` comment, which echoes the source.
+
+`IkvmPlantUmlRenderer.LayoutEngine` reports which of the two this process will use, if you want to assert
+on it or log it.
+
 ## Validation
 
 - Using `PlantUmlRendering.Local` without setting `LocalDiagramRenderer` throws an `InvalidOperationException`.
