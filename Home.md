@@ -21,6 +21,7 @@ For an overview of the project, see the [README](https://github.com/lemonlion/Kr
 - [Ingesting External Captures](Ingesting-External-Captures) — the NDJSON format and `kronikol ingest`
 - [OTLP Extension](Integration-Otlp-Extension) — capture the OpenTelemetry spans your services already export
 - [Exporting to OpenTelemetry](Exporting-to-OpenTelemetry) — `kronikol export` pushes captured traffic to an OTLP collector as spans
+- [CTRF output](Generated-Reports#ctrf-reportjson-optional) — `GenerateCtrfReport` and `kronikol ctrf` put the run in Common Test Report Format, for CI tooling that already reads it
 - [Capture-Time Redaction](Capture-Time-Redaction) — keep secrets out of every data file
 - [CosmosDB Extension](Integration-CosmosDB-Extension)
 - [EF Core Relational Extension](Integration-EF-Core-Relational-Extension)

@@ -8,6 +8,11 @@ Three layers, each useful alone:
 | Streaming sink | `OtlpExportSink : IRequestResponseSink` | Live tap topologies — compose onto a `ProxyTap`/`TcpTap`/`OtlpTap` `Sink` |
 | CLI | `kronikol export` | Post-hoc, from NDJSON capture files, in any language's pipeline |
 
+> **Looking for CTRF?** It is a different verb. `kronikol export` pushes live spans to a collector;
+> `kronikol ctrf` converts a finished `TestRunReport.json` into a
+> [Common Test Report Format](https://ctrf.io) document for CI tooling. See
+> [Querying Reports](Querying-Reports#a-sibling-verb-kronikol-ctrf).
+
 Under all three sit two pure, public pieces: `OtlpSpanMapper` (`MapAll` / `Map` / `ShouldSkip`) turns captured pairs into `OtlpExportSpan`s (a whole capture maps to an `OtlpExportBatch`: the spans plus the skip and orphan counts), and `OtlpJsonEncoder.Encode` turns spans into the OTLP/JSON document (`ScopeName` / `ScopeVersion` are the scope every exported span carries). Both are usable on their own, offline mapping and golden tests included.
 
 ---

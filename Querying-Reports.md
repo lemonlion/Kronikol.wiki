@@ -634,6 +634,35 @@ genuinely made no calls. `scenarios`, `steps`, `failures`, `assertions`, `compar
 `note` were always fine. From 3.1.0 every mergeable file carries its traffic, and so does the merged file
 `kronikol merge` writes.
 
+## A sibling verb: `kronikol ctrf`
+
+`kronikol ctrf` is not a `query` verb, and deliberately so — every `query` verb answers a question under a
+byte budget, and a document that gets truncated is not a document. It converts a whole report into
+[Common Test Report Format](https://ctrf.io), for the CI tooling that already reads CTRF and will never
+read Kronikol's own schema.
+
+```bash
+kronikol ctrf ./TestResults                        # to stdout
+kronikol ctrf ./TestResults --out ctrf-report.json # to a file
+```
+
+| Argument / option | Meaning |
+|---|---|
+| `<report>` | A `TestRunReport.json`, or the directory holding one — resolved exactly as `query` resolves it |
+| `-o`, `--out <file>` | Write the document to a file instead of stdout |
+| `-h`, `--help` | Show usage |
+
+Exit codes are the same 0 / 1 / 2 as `query`. A run can also write the file itself, with
+`GenerateCtrfReport = true`; both producers go through one writer, and a test asserts the two documents
+are byte-for-byte identical. What is in the document — the status mapping, the millisecond unit, what is
+deliberately omitted — is in
+[Generated Reports](Generated-Reports#ctrf-reportjson-optional).
+
+Each CTRF test carries `extra.kronikolAddress`, so a consumer that finds a failure can hand its `sN`
+straight back to `kronikol query`.
+
+---
+
 ## Exit codes
 
 | Code | Meaning |
@@ -736,3 +765,4 @@ top of it — see [`--json`](#--json) above.
 - [Merging-Parallel-Reports](Merging-Parallel-Reports) — `kronikol merge`
 - [Ingesting-External-Captures](Ingesting-External-Captures) — `kronikol ingest`
 - [Exporting-to-OpenTelemetry](Exporting-to-OpenTelemetry) — `kronikol export`
+- [Generated-Reports](Generated-Reports#ctrf-reportjson-optional) — `kronikol ctrf` and the CTRF document

@@ -4,6 +4,13 @@ Kronikol can automatically surface test results and sequence diagrams in your **
 
 The feature is **opt-in** via the `WriteCiSummary` property on `ReportConfigurationOptions`.
 
+> **This is the human-facing half.** The machine-facing half is
+> [`ctrf-report.json`](Generated-Reports#ctrf-reportjson-optional) (`GenerateCtrfReport`): the same run in
+> [Common Test Report Format](https://ctrf.io), for an action that annotates a diff or comments on a pull
+> request rather than for somebody reading the build page. The two are independent — turn on either,
+> both, or neither. `PublishCiArtifacts` uploads whichever are written, so a downstream job can read the
+> CTRF straight out of the artifact.
+
 ---
 
 ## Quick Start

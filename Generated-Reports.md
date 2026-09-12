@@ -14,6 +14,8 @@ After tests complete, the following files are written to the `Reports` folder in
 | `Failures.md` | Every failure in context, small enough to read whole: the error, expected/actual, the steps around it, the calls it made, and the address to query next | No | Partially | When the run had failures (3.1.0) |
 | `Failures.jsonl` | The same failures, one JSON object per line | No | Yes (JSONL) | When the run had failures (3.1.0) |
 | `CLAUDE.md`, `AGENTS.md` | Byte-identical instruction files telling an agent what these files are and how to query them — two names because Claude Code reads one and Codex, Cursor and Copilot read the other | No | No | Yes (3.1.0) |
+| `Specifications.md` | The specification as prose — every feature, rule, scenario and step, with no run data at all | No | Partially | When `GenerateSpecificationsMarkdown = true` (3.1.0) |
+| `ctrf-report.json` | The run in [Common Test Report Format](https://ctrf.io), for CI tooling that already speaks it | No | Yes (JSON) | When `GenerateCtrfReport = true` (3.1.0) |
 
 > A merged run (`kronikol merge`) writes its own `TestRunReport.html` and `TestRunReport.json` — see
 > [Merging Parallel Reports](Merging-Parallel-Reports).
@@ -35,6 +37,29 @@ A scenario's background steps are emitted as a `BackgroundSteps` collection alon
 An HTML specification file with embedded sequence diagrams for each test scenario. Features and scenarios are grouped hierarchically.
 
 > **Behaviour:** If any test in the run has failed, this file is written as blank. This prevents publishing stale or misleading specifications when the test suite is not fully passing.
+
+## Specifications.md
+
+The same specification as prose: every feature, rule, scenario and step, in a file small enough to read
+whole. Written when `GenerateSpecificationsMarkdown = true` (default off), named from
+`YamlSpecificationsFileName` so renaming the data file renames its narrative with it.
+
+It exists because the other two answers do not fit a reader who only wants the specification.
+`Specifications.html` is built for a browser — a real report reaches 10 MB and a single embedded diagram
+600 KB — and the `.yml` / `.json` / `.xml` trio is a data structure, written for a parser. Markdown is
+what an agent, a README, a docs site and a pull request review all read natively.
+
+It carries **two things the data files drop entirely**: a scenario's `Rule`, which groups the scenarios
+written under it, and a scenario's own `Description`. Author prose is emitted as a block quote, so a line
+of somebody's Gherkin description beginning `##` cannot restructure the document around itself.
+
+It carries **no run data at all** — no result, no duration, no interaction, no diagram. The same suite run
+red and run green produces identical bytes, which is what makes it safe to commit to a docs site.
+
+> **Behaviour:** unlike `Specifications.html` and the specifications data file, this file is **not**
+> written blank when a test has failed. Those two blank themselves so a broken build cannot publish
+> half-truths as documentation; this one is written for somebody trying to understand the system while it
+> is broken, and a blank file at that moment is the least useful thing they could find.
 
 ## TestRunReport.html
 
@@ -498,6 +523,55 @@ The summary is failure-focused: when tests fail, it shows up to `MaxCiSummaryDia
 
 ---
 
+## ctrf-report.json (Optional)
+
+When `GenerateCtrfReport = true`, the run is also written in
+[Common Test Report Format](https://ctrf.io) — the format a growing set of CI actions already read.
+Off by default: it is written for a consumer, and a run without one should not pay for it.
+
+One CTRF test per scenario, carrying `status`, `duration` (**milliseconds**, unlike every other Kronikol
+writer, which emits `durationSeconds`), `message`, `trace`, `filePath`, `line`, `tags`, `retries` and
+`flaky`, plus `summary`, `tool` and — on CI — an `environment` block filled from the same `ciMetadata` the
+data file carries.
+
+| Kronikol `ExecutionResult` | CTRF `status` |
+|---|---|
+| `Passed` | `passed` |
+| `Failed` | `failed` |
+| `Skipped` | `skipped` |
+| `SkippedAfterFailure` | `skipped` |
+| `Bypassed` | `other` |
+
+Two results share `skipped` and `Bypassed` has nowhere but `other` to go, so the original word is emitted
+as `rawStatus` and nothing is lost in the translation. Kronikol's own facts that CTRF has no field for
+travel in the schema's `extra` escape hatch: `extra.kronikolAddress` is the scenario's `sN` address, so a
+consumer that finds a failure can hand it straight to [`kronikol query`](Querying-Reports);
+`extra.stableId` and `extra.categories` sit beside it, and `environment.extra` carries `runId` and
+`runAttempt`.
+
+Deliberately absent: per-test `start` / `stop` (a scenario records a duration and no start time, and a
+fabricated timeline is worse than an absent one), `attempts[]` (earlier attempts are folded into one
+scenario before the report is built), and `filePath` on lanes that supply only a bare file name — CTRF
+consumers place annotations with it, and a name where a path is expected annotates the wrong file. The
+`retry N` labels Kronikol generates for a folded retry are filtered out of `tags`, because `retries`
+already carries that fact.
+
+`specVersion` is pinned to the CTRF revision the writer was checked against rather than tracked
+automatically, and a test lists every key the schema declares and fails on any other.
+
+To produce the same document from a report that has already been written — a downloaded CI artifact, or a
+suite whose options you would rather not change — use the CLI:
+
+```bash
+kronikol ctrf ./TestResults --out ctrf-report.json
+```
+
+Both producers go through one writer, and a test asserts the two documents are byte-for-byte identical.
+See [Querying Reports](Querying-Reports) for the verb, and [CI Summary Integration](CI-Summary-Integration)
+for how this sits beside the job summary.
+
+---
+
 ## Browser-Rendered Reports
 
 When using `PlantUmlRendering.BrowserJs`, the standard HTML reports (TestRunReport and Specifications) also render PlantUML diagrams client-side in the browser using the same PlantUML TeaVM JS engine. Diagrams are lazily rendered as the user scrolls, keeping initial page load fast even with thousands of diagrams. See [[PlantUML Browser Rendering]] for details.
@@ -508,7 +582,7 @@ See [[CI Summary Integration]] for full configuration and CI platform setup guid
 
 ## CI Artifact Upload (Optional)
 
-When `PublishCiArtifacts = true` is set on `ReportConfigurationOptions`, all report files in the `Reports` directory (`.html`, `.yml`, `.md`) are published as CI build artifacts:
+When `PublishCiArtifacts = true` is set on `ReportConfigurationOptions`, all report files in the `Reports` directory (`.html`, `.yml`, `.md`, `.json`, `.jsonl`, `.xml`) are published as CI build artifacts — which includes `Failures.md`, `Failures.jsonl`, `Specifications.md` and `ctrf-report.json` whenever those are written:
 
 - **Azure DevOps** — Each file is uploaded via `##vso[artifact.upload]` logging commands during test execution. No additional pipeline configuration needed.
 - **GitHub Actions** — The reports directory path and retention days are written to `$GITHUB_OUTPUT`. Add a single `upload-artifact` step to your workflow.

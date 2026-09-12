@@ -130,6 +130,7 @@
   * [Aggregation (values)](Querying-Reports#aggregation)
   * [Using It from an AI Agent](Querying-Reports#using-it-from-an-ai-agent)
   * [Installing the skill (`init-agents`)](Querying-Reports#using-it-from-an-ai-agent)
+  * [`kronikol ctrf` (CTRF export)](Querying-Reports#a-sibling-verb-kronikol-ctrf)
 * [[Diagnostics and Debugging]]
 * [[CI Summary Integration]]
 * [[CI Artifact Upload]]

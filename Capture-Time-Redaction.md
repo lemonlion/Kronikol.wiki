@@ -7,6 +7,13 @@ Kronikol has two kinds of "hide this":
 | `ReportConfigurationOptions.ExcludedHeaders`, `RequestResponsePostProcessor` / `MidProcessor`, the `Request/Response…FormattingProcessor` delegates | **Render time** — only the PlantUML diagram note | Diagram hygiene. The raw `Headers` / `Content` are still stored and still serialised verbatim into `TestRunReport.json`, the mergeable JSON, and any NDJSON sink. See [[Filtering and Redacting Diagram Content]]. |
 | **`RequestResponseLogger.Redaction` (`CaptureRedaction`)** | **Capture time** — before an entry is enqueued | The security boundary. A redacted value never reaches the in-memory store or any file derived from it. |
 
+"Any file derived from it" is the whole list, not just the data file: `TestRunReport.json` and its
+`.yml` / `.xml` siblings, the mergeable JSON, any NDJSON sink, `CiSummary.md`, `Failures.md` /
+`Failures.jsonl`, and `ctrf-report.json` — the last two carry failure messages and stack traces
+verbatim, which is exactly what makes them useful and exactly why the boundary has to be at capture.
+(`Specifications.md` is the one exception: it carries no captured content at all, only feature and
+step text.)
+
 If a credential must not land on disk, **redact at capture**. Treat `ExcludedHeaders` as cosmetic.
 
 ---

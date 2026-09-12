@@ -74,6 +74,8 @@ what makes `Reports/baseline/` a safe place to put last-green:
 | `Failures.md`, `Failures.jsonl` | When the run had failures |
 | `CLAUDE.md`, `AGENTS.md` | Always generated — identical instruction files telling an agent how to read the rest |
 | `CiSummary.md` | When `WriteCiSummary = true` |
+| `Specifications.md` | When `GenerateSpecificationsMarkdown = true` |
+| `ctrf-report.json` | When `GenerateCtrfReport = true` — the run in [Common Test Report Format](https://ctrf.io), which is the point of uploading it: a downstream action reads it straight out of the artifact |
 | `ComponentDiagram.html` | When `GenerateComponentDiagram = true` |
 
 Because the JSON is in the artifact, `kronikol query` can be pointed at a downloaded artifact folder

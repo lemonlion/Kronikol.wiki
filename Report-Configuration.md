@@ -67,6 +67,8 @@ new ReportConfigurationOptions
     GenerateTestRunReportData = true,     // Set to false to skip test run report data file
     GenerateMergeableData = false,        // Set to true to emit a mergeable report (see Merging Parallel Reports)
     GenerateTestRunReportSchema = true,   // Set to false to skip schema file
+    GenerateSpecificationsMarkdown = false, // Set to true to write Specifications.md (prose, no run data)
+    GenerateCtrfReport = false,           // Set to true to write ctrf-report.json (Common Test Report Format)
     SetupHighlightColor = "#F6F6F6",     // Background colour for setup partition
     ExpectedTestCount = null              // Guard against partial test runs overwriting specs
 }
@@ -174,6 +176,8 @@ The `SpecificationsDataFormat` controls the format of the machine-readable speci
 | `GenerateTestRunReportData` | `bool` | `true` | When `false`, skips generating the test run report data file. |
 | `GenerateMergeableData` | `bool` | `false` | When `true` (and the data format is JSON), enriches `TestRunReport.json` with everything needed to reconstruct a full HTML report later — component relationships, internal-flow data, whole-test-flow fragments, CI metadata and the run's diagnostics — so several files can be combined with `kronikol merge`, which since 3.1.0 writes the merged data file beside the merged HTML. See [Merging Parallel Reports](Merging-Parallel-Reports). The file is larger than the standard report. |
 | `GenerateTestRunReportSchema` | `bool` | `true` | When `false`, skips generating the test run report schema file (`.schema.json` or `.schema.xsd`). |
+| `GenerateSpecificationsMarkdown` | `bool` | `false` | When `true`, writes `<YamlSpecificationsFileName>.md` — the specification as prose, with no run data at all. Unlike its two siblings it is **not** blanked on a failed run. Suppressed by `ExpectedTestCount` like every other specification output. See [Generated Reports](Generated-Reports#specificationsmd). Since 3.1.0. |
+| `GenerateCtrfReport` | `bool` | `false` | When `true`, writes `ctrf-report.json` — the run in [Common Test Report Format](https://ctrf.io), for CI tooling that already reads it. Carries failure messages and traces verbatim, and is swept up by `PublishCiArtifacts` like every other `.json` in the folder. See [Generated Reports](Generated-Reports#ctrf-reportjson-optional). Since 3.1.0. |
 | `SetupHighlightColor` | `string` | `"#F6F6F6"` | Background colour for the setup partition when `SeparateSetup` and `HighlightSetup` are both `true`. |
 | `ExpectedTestCount` | `Func<int>?` | `null` | When set, report generation is skipped if the actual test count is less than the expected count. Guards against partial test runs overwriting complete specifications. |
 
