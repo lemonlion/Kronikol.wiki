@@ -779,6 +779,8 @@ dotnet tool install -g Kronikol.Tool     # once
 kronikol init-agents .                   # or any directory
 ```
 
+> **It also writes a `.ignore` file (3.3.0).** A report is written under the test project's build output, and `bin/` is gitignored in every .NET repository - so `rg`, and every tool built on the same ignore rules, walks straight past `Failures.md` and the `CLAUDE.md` beside it. An agent told to search the repository for why the tests failed finds nothing, and the absence is indistinguishable from there being nothing to find. `.ignore` is ripgrep's own file and outranks `.gitignore`; **git never reads it, so nothing becomes committable that was not before**. The block is marker-delimited like the others, so a repository's own `.ignore` rules survive.
+
 which installs the same three files and adds the instruction block to `CLAUDE.md` and `AGENTS.md`:
 
 ```
