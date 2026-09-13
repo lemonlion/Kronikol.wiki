@@ -250,6 +250,21 @@ The schema file is always generated in the same `Reports` folder as the data fil
 - `formatVersion` among the **required** root keys, alongside `startTime`, `endTime` and `features`
   (3.1.0) — so a report written before the shape was versioned does not validate against the current
   schema, which is the honest answer rather than a silent pass
+- `additionalProperties: false` on every object with a fixed set of keys (3.4.0), so a field the schema
+  does not declare is a validation error rather than something silently allowed. A schema without it
+  permits every key it has not heard of, which is the opposite of what a contract is for.
+
+Two nodes are deliberately left open, and a validator will not complain about what is inside them:
+
+| Node | Why it is open |
+|---|---|
+| `internalFlowSegments` | Mergeable files only. `kronikol merge` re-serialises these payloads verbatim from the shard files it read, which a different Kronikol version may have written. Pinning them would make a merge emit a file that fails its own schema with no code change on either side. |
+| `exampleValues` | A caller-supplied map of example parameter names to values. The keys are the test author's. |
+
+A report written with `GenerateMergeableData` carries five extra root keys — `mergeableFormatVersion`,
+`wholeTestVisualization`, `componentRelationships`, `internalFlowSegments` and `wholeTestFlow` — under
+the same file name, with the same schema beside it. They are declared as optional properties of the one
+document, so both files validate against the schema they ship with.
 
 You can also generate a schema file independently:
 
