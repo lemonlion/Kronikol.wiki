@@ -2,6 +2,8 @@ Welcome to the **Kronikol** wiki. This wiki contains the full documentation for 
 
 For an overview of the project, see the [README](https://github.com/lemonlion/Kronikol#readme).
 
+🔍 **[Search this wiki](https://github.com/lemonlion/Kronikol/search?type=wikis)** — full-text search over all 97 pages. The collapsible “Pages” list in the sidebar matches page and heading names, not page content.
+
 ---
 
 ## Common Tasks

@@ -238,8 +238,25 @@ From 3.0.47 the *standard* `TestRunReport.json` also carries full step detail by
 ([`TestRunReportFullStepDetail`](Report-Configuration)), so parameters, text segments, doc strings and
 comments are no longer a reason to enable `GenerateMergeableData`. What remains exclusive to the mergeable
 file is the run-level data the merge needs to rebuild an HTML report: `componentRelationships`,
-precomputed `internalFlowSegments`, the per-scenario `wholeTestFlow` fragments, `ciMetadata` and the
-run's `diagnostics`. Enable it when you intend to merge; the standard file is what you read.
+precomputed `internalFlowSegments` and the per-scenario `wholeTestFlow` fragments. (`ciMetadata` and
+`diagnostics` are in both — the standard file has carried them since 3.1.0.) Enable it when you intend
+to merge; the standard file is what you read.
+
+### What a merged report says it ran on
+
+`environment` names the operating system and runtime the tests executed on, and a merge runs on
+whichever machine collects the artifacts — not on any of them. So the merged report carries the shards'
+environment only when every shard agrees on it. When they do not, or when any shard did not record one,
+the key is left out and the run's `diagnostics` gains an entry naming the environments that were seen.
+Nothing is invented: the merging machine's own operating system and .NET version never appear.
+
+A shard set built from a target-framework matrix disagrees by construction — `net8.0` and `net10.0`
+shards report different runtimes — so for those builds the merged report has no `environment` and one
+diagnostic saying why. That is the intended answer rather than a defect: there genuinely is no single
+runtime such a run executed on.
+
+`kronikolVersion` works the same way and always has: the merged file reports the version that ran the
+tests, not the one merging them.
 
 `kronikol query` reads both, and prints `! mergeable-format report` when the file it was given is in the
 superset format — which marks the *format*, not a merge: every shard of a sharded build is one.

@@ -20,7 +20,7 @@ After tests complete, the following files are written to the `Reports` folder in
 > A merged run (`kronikol merge`) writes its own `TestRunReport.html` and `TestRunReport.json` — see
 > [Merging Parallel Reports](Merging-Parallel-Reports).
 
-> **Data format:** The `.yml` extension is the default for `Specifications` and `TestRunReport` data files. Set `SpecificationsDataFormat` or `TestRunReportDataFormat` to `DataFormat.Json` to produce `.json` files instead.
+> **Data format:** `Specifications` data defaults to `.yml` (`SpecificationsDataFormat`); `TestRunReport` data defaults to `.json` (`TestRunReportDataFormat`). Set either to `DataFormat.Json`, `DataFormat.Yaml` or `DataFormat.Xml` to change it.
 
 > **File names:** All file names are configurable via `HtmlSpecificationsFileName`, `HtmlTestRunReportFileName`, and `YamlSpecificationsFileName` on `ReportConfigurationOptions`.
 
@@ -242,7 +242,7 @@ A formal schema file is generated alongside the data file to enable validation a
 
 The schema file is always generated in the same `Reports` folder as the data file. It defines:
 
-- All field names to the matching casing convention (camelCase for JSON/YAML, PascalCase for XML)
+- All field names in the casing the data file uses (camelCase for JSON, PascalCase for YAML and XML)
 - Field types (`string`, `number`, `boolean`, `array`, `object`)
 - Enum values for `result` and `status` fields (`Passed`, `Failed`, `Skipped`, `Bypassed`, `SkippedAfterFailure`)
 - Recursive step/subStep definitions

@@ -1,4 +1,5 @@
-**[Home](Home)**
+**[Home](Home)** · **[🔍 Search this wiki](https://github.com/lemonlion/Kronikol/search?type=wikis)**
+<sub>Full-text search across every page. The “Pages” list above matches page and heading names, not page content.</sub>
 
 ---
 
@@ -119,7 +120,7 @@
   * [TrackConsumeEvent](Event-Annotations#tracking-message-consumption-trackconsumeevent)
   * [DependencyCategory Reference](Event-Annotations#dependencycategory-reference)
   * [Cross-Host Duplicate Guard](Event-Annotations#cross-host-duplicate-consume-guard-iscurrentrequestfrommyhost)
-  * [When to Use MessageTracker vs TestTrackingMessageHandler](Event-Annotations#when-to-use-messagetracker-vs-testtrackingemessagehandler)
+  * [When to Use MessageTracker vs TestTrackingMessageHandler](Event-Annotations#when-to-use-messagetracker-vs-testtrackingmessagehandler)
 * [[Assertion Tracking]]
 * [[Step Tracking]]
   * [Background Steps](Step-Tracking#background-steps)
