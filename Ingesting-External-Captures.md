@@ -471,5 +471,5 @@ the rendering rules: [[Diagnostics-and-Debugging]] → *Host diagnostics*.
 - **Correlation is `Scenario.Id == testId`, byte-for-byte.** `testName` is cosmetic.
 - **Order is enqueue order.** The sequence diagram never sorts by timestamp itself; the pipeline sorts for you.
 - **Multiple hops of one call chain** (`web→graphql`, `graphql→myDotnetService`) are separate pairs with the same `testId` — they all render in the same scenario, in time order.
-- **Parity.** The same schema is the contract for the Java (`Kronikol4J`) and Node (`@kronikol/*`) ports — see `JAVA_PORT_PLAN.md` / `NODE_PORT_PLAN.md` in the repo.
+- **Parity.** The same schema is the contract for the Java (`Kronikol4J`) and Node (`@kronikol/*`) ports — see `plans/JAVA_PORT_PLAN.md` / `plans/NODE_PORT_PLAN.md` in the repo.
 - **The same files also export the other way.** `kronikol export` pushes these NDJSON captures to an OTLP/HTTP collector as OpenTelemetry spans, so the traffic only Kronikol saw shows up in Tempo/Jaeger next to the app's real traces — see [[Exporting to OpenTelemetry]].

@@ -96,7 +96,7 @@ Attribution gets the backend calls into the right scenario; the **Playwright rep
 
 Labels are trimmed by default (`Click "Accept trial"`, `Open /intelligence-pro/overview`, `"heading" to have text`) with Playwright's full title in the note; a `raw` style keeps the titles verbatim. The reporter finds the test's scenario id in a `kronikol-test-id` attachment the fixture adds (`testInfo.attach('kronikol-test-id', { body: identity.testId })`). Hook/fixture steps are skipped.
 
-The reference implementation (TypeScript, ~150 lines) lives in the sidekick-intelligence-e2e repo (`tests/kronikol-reporter.ts` + the label helpers in `tests/kronikol.ts`) and is the first concrete piece of the planned `@kronikol/playwright` package — see `NODE_PORT_PLAN.md` in the Kronikol repo. Record shapes: [[Ingesting External Captures|Ingesting-External-Captures]].
+The reference implementation (TypeScript, ~150 lines) lives in the sidekick-intelligence-e2e repo (`tests/kronikol-reporter.ts` + the label helpers in `tests/kronikol.ts`) and is the first concrete piece of the planned `@kronikol/playwright` package — see `plans/NODE_PORT_PLAN.md` in the Kronikol repo. Record shapes: [[Ingesting External Captures|Ingesting-External-Captures]].
 
 ### Screenshots and artefacts
 
