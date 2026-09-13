@@ -105,6 +105,7 @@ The top-level structure contains the test run time window and a list of features
           "isHappyPath": true,
           "errorMessage": null,
           "errorStackTrace": null,
+          "failureCause": null,
           "labels": ["smoke"],
           "categories": ["Integration"],
           "steps": [
@@ -264,10 +265,26 @@ ReportGenerator.GenerateTestRunReportSchema("TestRunReport.schema.xsd", DataForm
 Written on **every** run since 3.1.0 (`GenerateFailuresDigest`, default on) — the one file small enough to
 read whole that says why the run went red. Every failure in context: the error, the expected and actual
 parsed out of it, the failing step with its `file:line`, the last few steps before it, the calls made
-inside it one line each, attachments, and the `sN` / `sN/iN` address and `#sid-` deep link for each.
-Failures sharing an error message are clustered, so twenty scenarios broken by one refused connection read
-as one cause with one worked example and a table of the rest. Never a body, a header or a diagram — those
-are what make the report unreadable in the first place.
+inside it one line each, attachments, and the `sN` / `sN/iN` address for each. Never a body, a header or a
+diagram — those are what make the report unreadable in the first place.
+
+Since 3.2.0 each worked failure also carries a **`Thrown at`** line: the frame that raised, read out of
+`errorStackTrace`, named by method and `file:line`. It is the frame in the file the producer said the
+scenario was declared in, or failing that the topmost frame outside a test-framework namespace — not
+simply the topmost frame with source information, because xUnit v3 ships source-linked PDBs and that rule
+pointed every failure at `StringAsserts.cs`.
+
+The **`#sid-` deep link** is written only when an HTML report is being written. With
+`GenerateTestRunReport = false` the digest links to nothing rather than to a file that will not exist.
+
+**Clustering and its limits.** Failures are grouped by the **first line of the error message** and nothing
+else — not by the stack trace, and not by similarity. So a group is a strong hint that one cause is behind
+all of them, not a finding that one is: two unrelated assertions can open with the same line. Because of
+that the suppression is bounded. A cluster is **sampled** rather than represented by a single instance —
+one worked example, plus one more for every ten members, up to five — so a grouping that merged unrelated
+failures shows more than one kind. Members listed under a cluster heading stop at 20 and the closing table
+of failures stops at 100, each followed by a line saying how many were not listed; `Failures.jsonl` and
+`kronikol query failures` still have every one of them.
 
 **Written on a green run too**, as `# No failures` followed by the scenario count. That is the point of
 it: if the file were skipped when nothing failed, "nothing broke" and "the run never finished" would be
@@ -288,8 +305,19 @@ the one that means the run did not finish. It also carries the denominator: a co
 failure lines can tell 3 of 4 from 3 of 4,000, which it has no other way to know. Every following line
 carries `"kind": "failure"`, so a reader dispatches on `kind` rather than on line number.
 
+Three fields on a failure record are worth knowing about:
+
+| Field | What it says |
+|---|---|
+| `callsScope` | Which question `calls` answers: `failingStep` (calls attributed to the step that failed), `scenario` (none were attributed to it, so these are the scenario's own, failures first) or `none` (nothing was captured). Before 3.2.0 an empty `calls` array meant all three and a consumer could not tell them apart. |
+| `thrownAt` | `{ method, file, line }` for the frame that raised, or `null` when the trace could not be parsed. The runtime localises stack traces, and a guess at a shape is how a reader ends up at a line where nothing happened. |
+| `truncated` | `true` when any free-text field on the record was cut at 4,000 characters. The full text is in the data file at that record's `address`. A trailing ellipsis alone cannot be told from a message that genuinely ends in one. |
+
 `kronikol query failures` answers the same question against a live report and deliberately uses the same
-field names — see [Querying Reports](Querying-Reports#verb-specific-members).
+field names — see [Querying Reports](Querying-Reports#verb-specific-members). The two are **not yet the
+same object**: the digest carries `expected`, `actual`, `cluster`, `stepsBefore`, `thrownAt`, `callsScope`
+and `truncated`, which the query envelope does not, and the two nest and cap `calls` differently. Closing
+that needs the query tool to read `errorStackTrace`, which it does not yet.
 
 ---
 
@@ -312,7 +340,7 @@ Both HTML reports include:
 - **DocString rendering** — Steps with a `DocString` property render a `<pre>` code block below the step text. When a `DocStringMediaType` is specified (e.g. `json`, `xml`), it is used for syntax highlighting.
 - **Rules grouping** — Scenarios with a `Rule` property are grouped under a collapsible rule heading. Background step detection is scoped per-rule when rules are present.
 - **Examples / Scenario Outline tables** — Scenarios sharing an `OutlineId` are rendered as examples tables with parameter columns and per-row status icons. When an outline has multiple named `Examples:` blocks, a separator band carrying the block name, its optional description and a per-block pass/fail count is drawn between the row groups (3.0.64+; see [Named Examples blocks](#named-examples-blocks) below).
-- **Failure clustering** — Failed scenarios are automatically grouped by similar error messages and stack traces. When multiple scenarios fail with the same root cause, the report collapses them under a single cluster heading, making it easier to identify systemic failures.
+- **Failure clustering** — Failed scenarios are grouped by the **first line of the error message** — not by the stack trace, and not by similarity — and collapsed under one cluster heading. The report and `Failures.md` use the same key, so the two cannot disagree about which failures share a cause. Treat a cluster as a strong hint that one cause is behind all of them rather than a finding that one is: two unrelated assertions can open with the same line.
 - **Expected/Actual diff rendering** — When a failed scenario's error message contains "Expected: X" / "Actual: Y" patterns (common in assertion libraries), the report automatically parses these and renders an inline visual diff highlighting the differences.
 - **Background steps** — A Gherkin `Background:` block, or the leading steps multiple scenarios in a feature (or Rule) share, are rendered as the first entries of the scenario's one **Steps** list, marked with a muted left accent, and numbered continuously with the rest. A repeated primary keyword collapses to `And`. Set `SeparateBackgroundSteps = true` to put them back in their own collapsible section. The Features Summary step counts include background steps too (3.0.48+). See [[Step Tracking#background-steps]].
 - **File attachments** — Steps can include `FileAttachment` entries (name + relative path) that are rendered as downloadable links in the report. Attachments can be added via `Track.Attachment()` (any framework), LightBDD's step attachment API, or ReqNRoll's `IReqnrollOutputHelper.AddAttachment()`. See [[Step Tracking#File Attachments]].
