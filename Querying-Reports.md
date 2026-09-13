@@ -69,9 +69,38 @@ payload matters; reach for `values` when the answer is spread across many.
 | body | `b:4bdea521` | first 8 hex of SHA-1 of the content |
 | diagram | `s3/d0` | |
 | note within a diagram | `s3/d0/n12` | |
+| scenario across runs | `sid:1a2b3c4d5e6f7a8b` | its `stableId`, as `steps` prints it. Since 3.5.0 |
+
+Since **3.5.0** every address the tool prints is an address the tool takes, and means the same thing
+coming back as it did going out. Three things used to break that.
+
+A **step path was parsed and discarded**, so `steps s0/99` returned the whole of `s0` — a path that
+exists nowhere in the scenario and a real one produced the same confident answer. A step path now scopes
+`steps`, `assertions`, `flow`, `interactions` and `values`, and it covers **that step and everything
+under it**: the addresses `failures` prints are frequently the parent of the assertion that actually
+failed, so exact-match would be wrong in the common case rather than in the corner. `--step` follows the
+same rule, so `flow s3/2` and `flow s3 --step 2` are one question.
+
+A **`stableId` was an address no verb would take**, although it is the identity this page tells you to
+use across runs and the one `diff`'s own refusal message hands back. `sid:` in front of it is required
+rather than optional: `diff` decides whether its second positional is an address or a report *file* by
+asking this grammar, and a bare sixteen-hex form would capture hash-named artifact paths. Several
+scenarios can share one id — a repeated `[Theory]` row, the same `Examples:` row in two blocks, a retry —
+so an ambiguous one is reported with the ordinals that resolve it rather than resolved to the first.
+
+**Three listings took an address and ignored it**, so an agent that had narrowed to one scenario got the
+whole run back with nothing saying otherwise. `failures` and `scenarios` now scope to it (with a `!` line
+when the address named a step, because those two answer per scenario); `summary` has no per-scenario form
+and refuses, naming the verbs that do; `annotations` are recorded per scenario and refuse a step path.
+`grep`'s positional is a search term, not an address, so one pasted there is still searched for literally
+— and the miss says so, instead of reading as proof the scenario is absent.
+
+`trace` takes the ellipsised header it prints (`trace c90a1912…`) and, since 3.5.0, a **span id** — the
+16-hex value `http` prints beside the trace id, which nothing accepted before. There is no per-span view,
+so it resolves to the trace that span belongs to and says so.
 
 Ordinals are deterministic for a given file but mean nothing in another run. Across runs use
-`stableId` (printed by `steps`) and `b:` hashes — both survive a re-run, and since Kronikol 3.0.47
+`sid:<stableId>` (printed by `steps`) and `b:` hashes — both survive a re-run, and since Kronikol 3.0.47
 `stableId` distinguishes one row of a scenario outline from another. Since 3.1.0 it is also scoped to the
 test suite, so two suites that name a feature and a scenario the same way no longer mint the same id when
 their reports are combined — which also means an id recorded before 3.1.0 does not match the same
@@ -114,6 +143,25 @@ If you did not see a footer like that, you saw everything.
 
 Prefer **filtering harder** to paging. `--service`, `--status 5xx`, `--step`, `--grep` and `--group` all
 cut more than `--offset` does — on the verbs that read them.
+
+**Every verb caps its page**, and since **3.5.0** it says when the cap was lower than the `--limit` you
+asked for:
+
+```
+! --limit 50 is above this verb's ceiling of 25 failures a page — showing 25; follow `next:` for the rest
+```
+
+Advance by what was shown, not by what you asked for. Before 3.5.0 the cap was silent, so a walk that
+stepped by its own `--limit` skipped every row between the ceiling and that number — the same silent skip
+the footer exists to prevent, arriving through the flag instead. The `next:` offset has always been the
+page that was actually shown, and it now carries **`--max-bytes`** as well: the budget decides how many
+rows fit, so a pointer that dropped it resumed a walk other than the one it came from.
+
+**`--out` with a path that is not a path is an error, not a crash (3.5.0).** `--out ""` reached
+`File.WriteAllText` and threw, which came back as a stack trace and a CLR exit code outside the 0-255
+range a shell can read — from the flag whose whole purpose is to keep a large answer out of your context.
+Six writes of a caller-supplied path existed across `query`, `merge` and `export`, and only two were
+guarded at all. All six now report the same sentence and exit 1.
 
 **Flags are per-verb (3.1.0).** Only `--max-bytes` and `--out` are read by every verb. A flag a verb does
 not read is refused, naming the flag, the verbs that do read it, and what this one accepts. Until 3.1.0
@@ -365,6 +413,17 @@ Every tracked assertion, flat: expression with resolved values, result, failure 
 Assertions reach the data file only when `IncludeTrackedAssertionsInStepList` is on. With it off they
 exist only in the diagram, where `note` finds them.
 
+Since **3.5.0** an empty result says which of two situations you are in, because the fix differs. *This
+report tracks no assertions* is the option above. *No assertion failed — N tracked, all passed* on a run
+that has failures means the failure did not happen at a tracked assertion: the test threw before reaching
+one, which is a per-failure fact and not a per-project setting. Either way, when the report says
+scenarios failed, the answer says so and names `failures`. Before 3.5.0 both printed `no assertions
+failed` over a fifteen-failure run, and both blamed an option the project had often already set.
+
+A step address scopes it: `assertions s3/1.1` answers for that assertion and its sub-steps, where it used
+to return every assertion in `s3` — byte-identical to `assertions s3`, from the verb that had printed the
+address in the first place, under a `--json` field named `address`.
+
 #### `flow <report> s3 [--step 2] [--service X] [--errors-only]`
 
 The scenario as an interleaved sequence — step bars, annotations, and one line per call with status,
@@ -552,8 +611,19 @@ The raw PlantUML. **Refuses to print to stdout** — a real one is 663 KB — an
 
 Returns **addresses**, not content.
 
-`--in` defaults to `bodies,uris,steps,assertions`; add `headers` and `notes`. Bodies are searched once per
-distinct content rather than once per occurrence.
+`--in` defaults to `bodies,uris,steps,assertions,names,errors`; add `headers` and `notes`. Bodies are
+searched once per distinct content rather than once per occurrence.
+
+`names` and `errors` are new in **3.5.0** and are in the default set. Until then `grep` could not see a
+scenario's name, its `errorMessage` or its `errorStackTrace` — so a value present in the report in three
+places came back as `"…" is not in bodies, uris, steps, assertions`, which is the shape of a proof of
+absence, from the one verb whose job is to give one honestly. Both are already in the index and neither
+opens a payload, so the default costs nothing; a stack-trace hit prints the frame the needle is in rather
+than the whole trace.
+
+`grep`'s positional is a **search term**, so an address pasted into it is searched for literally. That
+used to come back as a confident `not found` at exit 0 about a scenario that is in the report; since
+3.5.0 the miss says what happened and names the verb that takes the address.
 
 `--values` names the JSON path a match came from:
 
@@ -688,6 +758,42 @@ missing, so an answer that came from thinner data is never mistaken for a comple
 ! report predates step attribution and assertion detail — stepPath, assertion messages and source
   locations are absent. Re-run the suite on a current Kronikol to get them.
 ```
+
+Until 3.5.0 this fired on reports it had nothing to say about. It was detected from four keys that only
+appear when a run *produced* something to attribute — a tracked call, a failure, an annotation — so a
+green suite that makes no HTTP calls wrote none of them and read exactly like a file from before
+attribution existed. The banner then asserted that source locations were absent while the steps beneath
+it carried them. The report has always declared which Kronikol wrote it; from 3.0.47 that alone settles
+it, whatever the run happened to do.
+
+### The run's own diagnostics lead the answer
+
+Since **3.5.0**, a diagnostic the run recorded is printed above the answer it affects, quoted as the
+report wrote it, capped to one line, with `×N` when several of a kind were recorded:
+
+```
+! 4 interaction(s) carry no stepPath
+! capture.ndjson line 88 could not be parsed (×3)
+```
+
+Every kind that appears here means the same thing: **the report holds less than the run produced**, so a
+count below it is a lower bound and an absence is not a negative. That matters most on `services`, which
+is the one view whose whole purpose is to answer a negative question — a service absent from the table
+was never called — and which a degraded capture makes false with nothing on screen to say so. Before
+3.5.0 only `ResultDefaulted` reached the header; the other twelve kinds were recorded in the file,
+carried through a merge, listed in `summary`'s inventory, and warned nobody reading any other answer.
+
+The two capitalisation kinds are deliberately left out: they are about how the suite writes English, they
+change no answer, and they are the two that fire in bulk on a healthy run. Both still appear in
+`summary`'s Diagnostics section, which is the full inventory.
+
+On `diff` these lines name **which side** they belong to — `! new: 1 scenario(s) recorded no result…` —
+because that decides how to read the verdict: a defaulted scenario in the new run shows up under `Fixed`,
+and the same diagnostic in the old run under `Broken`. `diff` printed no provenance at all before 3.5.0,
+which made a crashed worker read as three fixed tests.
+
+Under `--count` the notes go to **stderr**, so stdout stays the single token `--count` is documented to
+be. Read stderr on a count you intend to act on.
 
 **Reports written before 3.1.0 carry one `statusCode` field** holding the .NET status *name*
 (`"BadRequest"`) rather than a number beside a `statusText` label. Every status question in the tool goes

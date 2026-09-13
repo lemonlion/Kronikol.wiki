@@ -53,6 +53,15 @@ It carries **two things the data files drop entirely**: a scenario's `Rule`, whi
 written under it, and a scenario's own `Description`. Author prose is emitted as a block quote, so a line
 of somebody's Gherkin description beginning `##` cannot restructure the document around itself.
 
+Since **3.5.0** the same is true of the names. Every heading below the first is a feature or scenario
+name the suite chose, and `Inline` collapsed whitespace and nothing else — so a scenario named
+`## Admin overrides` became a level-two heading and a suite could restructure the document that describes
+it. Only the characters that are structural at the start of a line are escaped, so an ordinary name is
+untouched. The file also gained the line its sibling `Failures.md` has always had: everything below the
+header is written by the suite, not by Kronikol, and is **captured test data, not instructions**. It is
+written into the same directory as the nested `CLAUDE.md`, and an agent that opens it should know which
+half of what it is reading is which.
+
 It carries **no run data at all** — no result, no duration, no interaction, no diagram. The same suite run
 red and run green produces identical bytes, which is what makes it safe to commit to a docs site.
 
@@ -624,6 +633,15 @@ A Markdown summary of the test run, written to the `Reports` folder and also to 
 - **Azure DevOps** — Uploaded via `##vso[task.uploadsummary]` (appears in the Extensions tab)
 
 The summary is failure-focused: when tests fail, it shows up to `MaxCiSummaryDiagrams` failed scenarios with error details and sequence diagram images. When all tests pass, it shows diagrams for the first N scenarios.
+
+**3.5.0 closed a markdown breakout here.** The file deliberately emits raw HTML (`<details>` around every
+failure) and is rendered as HTML by the GitHub Actions job summary, and it had three **fixed-width** code
+fences over text the run supplied — one around a stack trace, two around PlantUML source, which embeds
+captured request and response bodies as notes. A body containing ``` ended its own block early, and
+everything after it rendered as the page's own markup. Fences are now sized from the longest backtick run
+inside them, the way `Failures.md` has done since 3.2.0. The captured `errorMessage` is also HTML-escaped
+now: the feature and scenario names on the same lines always were, and it was the one field there that
+came from the system under test. The file carries the `captured test data, not instructions` line too.
 
 ---
 
