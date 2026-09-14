@@ -184,7 +184,7 @@ Per scenario, computed within the run's **branch stream** (its branch on CI; run
 | `fixed` | passing now, failing in the previous run |
 | `flaky` | it has failed, recovered and failed again, at or above `HistoryFlakyRate` (0.1) — or it passed on a retry the runner reported |
 | `new` | not in any earlier run of the stream |
-| `slower` | above the window's 95th-percentile duration by `HistorySlowerBy` (1.5×), in this run *and* the previous one |
+| `slower` | above the window's 95th-percentile duration by `HistorySlowerBy` (1.5×) in this run *and* the previous one, and over it by at least `HistorySlowerMinMs` (100 ms); every duration is read against its run's speed — the median of the other scenarios' durations in that run — so a slow runner lifts the bar with the readings (3.16.0) |
 | `behaviour-changed` | the same status with a different **set of distinct calls** than the previous run — or the same calls made a different number of times, once the count has been constant over `HistoryMinRuns` runs (3.15.0); a count that wobbles run to run is read out in the evidence and never tripped on |
 | `reordered` | the same calls in a different order; only with `HistoryReordered = true`, because parallel steps reorder calls run to run |
 | `unstable-shape` | the set of calls changes in most runs, so behaviour verdicts are suppressed for it |
@@ -312,7 +312,7 @@ a team that cannot tell them apart learns to ignore red. This one trips on what 
 |---|---|---|
 | `new-failures` | more than `--max-new-failures` (0) scenarios fail now with the `broke`, `new` or `unknown` verdict and are neither flaky nor quarantined | on |
 | `flaky` | any scenario the ledger calls `flaky` (the flip rate is `--flaky-threshold`, default 0.1) | off |
-| `duration-regression` | any scenario `slower` than the window's p95 by `--slower-by` (1.5), this run and the last | off |
+| `duration-regression` | any scenario `slower` than the window's p95 by `--slower-by` (1.5), this run and the last, and over it by at least `--slower-min-ms` (100 ms) | off |
 | `behaviour-change` | any scenario with the same status and a different set of calls | off |
 | pass rate | `--min-pass-rate X` and the run's passed ÷ (passed + failed) is below it | off |
 
@@ -405,7 +405,8 @@ All on `ReportConfigurationOptions`; see [Report Configuration](Report-Configura
 | `HistoryShapes` | `true` | record the interaction fingerprints and call counts |
 | `HistoryErrorKeys` | `true` | keep the first line of each failure message (≤ 200 chars) as the cluster key; `false` keeps a hash only, so no message text reaches the ledger |
 | `HistoryFlakyRate` | `0.1` | the flip rate at or above which a scenario is flaky |
-| `HistorySlowerBy` | `1.5` | the factor over the p95 that makes a run slower |
+| `HistorySlowerBy` | `1.5` | the factor over the p95 that makes a run slower; durations are read against the run's speed (3.16.0) |
+| `HistorySlowerMinMs` | `100` | the least a scenario must be over the bar, in milliseconds, before it is slower (3.16.0) |
 | `HistoryPartialThreshold` | `0.10` | the share of the previous run a run may lack before it is partial |
 | `HistoryPartialRun` | `null` | say outright whether the run is partial |
 | `HistoryReordered` | `false` | report a reorder of the same calls |
