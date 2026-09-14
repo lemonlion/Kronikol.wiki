@@ -56,6 +56,7 @@ Kronikol was published as **TestTrackingDiagrams** until 3.0.0 (May 2026); it is
 - [CI Summary Integration](CI-Summary-Integration)
 - [CI Artifact Upload](CI-Artifact-Upload)
 - [Merging Parallel Reports](Merging-Parallel-Reports)
+- [Cross-Run History](Cross-Run-History) — the append-only ledger a run reads and appends to, so `Failures.md`, the CTRF document, the pointer and `kronikol query history` say whether a failure is a regression, has been failing since a particular run, or flips (3.9.0)
 - [Querying Reports](Querying-Reports) — `kronikol query`: debug a run without reading the 10 MB report — including aggregating a field across every call (`values`) — and the AI agent skill that uses it, which `kronikol init-agents` installs into any repository
 - [PlantUML Server Configuration](PlantUML-Server-Configuration)
 - [Example Project](Example-Project)

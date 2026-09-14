@@ -821,6 +821,53 @@ GitHub Actions and Azure DevOps recipes for putting last-green there.
 
 ---
 
+### `history`
+
+```
+kronikol query history <report>                  # every scenario with a verdict, regressions first
+kronikol query history <report> --flaky          # only the ones the ledger calls flaky (also --new --failing --regressed --changed)
+kronikol query history <report> s3               # one scenario: its verdicts, the numbers, its last runs
+kronikol query history <report> --branch main --compare-branch feature/x
+```
+
+What the last runs say about this one, from the [cross-run ledger](Cross-Run-History) — read against
+the ledger as it stands *now*, so a report downloaded from CI answers "has this been flaky?" without the
+run that wrote it. The first line is the run's summary, then one entry per scenario with a verdict,
+regressions first:
+
+```
+history: 1 broke, 1 flaky (against 12 earlier runs on main)
+ledger: /repo/.kronikol/history.jsonl · stream main · run gh:18273645:1
+
+s3  Checkout › Pay with an expired card
+  broke              PPPPPPPPPPPF passed in gh:18273644:1 (abc1234), failing now
+s7  Refunds › Refund twice
+  flaky              PFPPFPPPFPPP failed 3 of the last 12 runs with a verdict, 6 flips, last failed 3 runs ago
+  also: fixed
+1 scenario(s) with a verdict · history s3 for one in full
+```
+
+The vocabulary — `broke`, `failing` (since which run), `always-failing`, `fixed`, `flaky` (flip rate,
+never fail rate), `new`, `slower`, `behaviour-changed`, `reordered`, `unstable-shape`, `quarantined`,
+`unknown` — is defined on [Cross-Run History](Cross-Run-History#the-verdicts). The series is the last
+results oldest first, this run last.
+
+The ledger is `--history FILE`, else `$KRONIKOL_HISTORY`, else the `.kronikol/history.jsonl` above the
+report's directory or the working directory; nothing found is exit 2 naming all three. `--branch NAME`
+reads against another branch's stream and `--compare-branch NAME` adds a second reading of the same
+run. `--suite NAME` names the suite when the report does not carry one. The `History.run.json` beside
+the report is preferred as the run's own line — it carries the interaction fingerprints — and when it is
+absent the tool reads the report itself and says that behaviour verdicts are off.
+
+`s3` (or `sid:<id>`) answers for one scenario in full: every verdict, the flip and fail rates, since when
+it has been failing, its duration against the p95, its calls against the previous run, its quarantine
+entry, and its last runs one per line with commit and duration. `--json` carries the rows plus a
+`history` member with the run-level summary, the counts per verdict, the absent scenarios and the new
+`caller>service` pairs.
+
+`failures` prints the same `history:` line under each failure whenever a ledger resolves on its own, and
+says nothing about history when none does.
+
 ## Older reports
 
 Reports written before Kronikol 3.0.47 carry no `stepPath`, no assertion failure messages and no
