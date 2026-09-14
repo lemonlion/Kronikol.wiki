@@ -58,6 +58,22 @@ var options = new ReportConfigurationOptions
 };
 ```
 
+### Cross-run history diagnostics (3.9.0)
+
+A run never fails over its [history](Cross-Run-History); everything that stops it is one of three
+diagnostic kinds in the report's diagnostics panel and `TestRunReport.json`:
+
+| Kind | When |
+|---|---|
+| `HistoryUnavailable` | no ledger could be found, the file declares a newer format, it stayed locked past the retry budget, a companion file beside it could not be read, or the append failed; the message names what to do |
+| `HistoryPartialRun` | the run was recorded as partial by `HistoryPartialThreshold` |
+| `HistoryLedgerDamaged` | lines were skipped; `kronikol history verify` names them |
+
+`kronikol history doctor` prints one page on the ledger itself — where it is and what
+`KRONIKOL_HISTORY` says, format and generator, damaged lines, suites and streams, runs recorded without
+a suite, the `merge=union` attribute, expired quarantine entries — and exits 1 when anything needs a
+hand.
+
 ### Structured diagnostics (`IngestResult.Diagnostics`)
 
 **Added in v3.0.45**

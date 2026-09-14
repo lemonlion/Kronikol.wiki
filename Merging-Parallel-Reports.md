@@ -61,6 +61,7 @@ kronikol merge ./artifacts -o TestRunReport.html -t "Nightly Build"
 | `--no-json` | Write the HTML only (since 3.1.0): no data file, and none of the files that exist to help somebody read it. |
 | `--ci-summary` | Also write `CiSummary.md` and post it to the CI job summary — the GitHub Actions step summary, or an Azure DevOps upload (since 3.6.0). Off, a **failing** merge on CI still posts the short "Debug this run" section, exactly as a failing run does. |
 | `--publish-artifacts` | Hand the output directory to the CI artifact upload — the `reports-path` output on GitHub Actions, `artifact.upload` on Azure DevOps (since 3.6.0). |
+| `--history <ledger>` | Read the [cross-run history ledger](Cross-Run-History) and render the merged run against it (since 3.11.0): the History section, sparklines and verdict pills in the HTML, the history lines in `Failures.md`, the summary in the pointer. Never writes to the ledger — folding the shards' `History.run.json` fragments is `kronikol history record`'s job. A ledger that is not there is exit 2; one that cannot be read is exit 1. |
 | `-h`, `--help` | Show usage. |
 
 ### The merged data file (3.1.0)
@@ -263,6 +264,11 @@ File.WriteAllText("TestRunReport.json", MergeableReportRenderer.Serialize(combin
 ---
 
 ## Limitations
+
+- A merge has no ledger of its own. Without `--history` the merged report says nothing about earlier
+  runs, and with it the verdicts are computed from the ledger as it stands when the merge runs — record
+  the shards' fragments first (`kronikol history record`) if the merged report should read against
+  runs that include the one it is merging.
 
 - The merge produces a combined **`TestRunReport.html`** — the same rich, interactive report a single combined run would generate — and, since 3.1.0, the merged **`TestRunReport.json`** beside it (`--no-json` to opt out). The only constraint is on the *input*: each runner's enriched intermediate data must be in the JSON format (`TestRunReportDataFormat = DataFormat.Json`, the default). `GenerateMergeableData` is ignored for the XML and YAML data formats, since those aren't read back by `kronikol merge`.
 

@@ -10,11 +10,12 @@ pointer, and `kronikol query`.
 Nothing is hosted, nothing needs credentials, nothing runs a server. Fifty runs of a two-hundred-scenario
 suite measured 228 KB. The design record is `plans/CROSS_RUN_HISTORY_PLAN.md` in the repository.
 
-**Status by release.** 3.9.0 ships the ledger, the verdicts, the digest/CTRF/pointer surfaces,
-`kronikol query history` and the `kronikol history` maintenance verbs. 3.10.0 adds the CI gate,
+**Status by release.** 3.9.0 shipped the ledger, the verdicts, the digest/CTRF/pointer surfaces,
+`kronikol query history` and the `kronikol history` maintenance verbs. 3.10.0 added the CI gate,
 quarantine, rename aliases, the doctor and imports from CTRF and Allure. 3.11.0 renders history in the
 HTML report (a sparkline and verdict beside each scenario, a History section beside the timeline,
-`$flaky` in the search box) and adds `merge --history`.
+`$flaky` in the search box), adds `merge --history`, and dogfoods the ledger on this repository's own
+CI. The plan is executed in full.
 
 ## What you get
 
@@ -90,6 +91,63 @@ To read the ledger *during* the CI run — so `Failures.md` in the artifact alre
 fetch it from wherever it is kept and set `KRONIKOL_HISTORY` to the file. (Naming the ledger explicitly
 also makes the run append to it; set `WriteHistoryLedger = false` if the fold step is the one writer.)
 
+### The recommended shape: an orphan data branch
+
+Where the ledger lives decides who ever sees it in a diff. Committing it to `main` puts a machine-written
+line into every pull request's history; keeping it on an **orphan data branch** — no shared ancestor with
+`main`, so a fetch of it costs nothing and a merge into `main` can never happen by accident — gives the
+ledger its own history and keeps the working tree clean. The cost is the one real one: the ledger is not
+in the checkout, so the page must say which branch holds it and how to read it. This is the recipe
+Kronikol's own repository runs on every push of `main`
+([`ci-summary-preview.yml`](https://github.com/lemonlion/Kronikol/blob/main/.github/workflows/ci-summary-preview.yml),
+branch `kronikol-history`), so it is executed, not merely written:
+
+```yaml
+# Before the tests: read the ledger, so the run's own Failures.md carries the verdicts.
+- name: Fetch the history ledger
+  run: |
+    if git fetch --depth=1 origin kronikol-history 2>/dev/null; then
+      git show FETCH_HEAD:history.jsonl > "$RUNNER_TEMP/history.jsonl"
+      echo "KRONIKOL_HISTORY=$RUNNER_TEMP/history.jsonl" >> "$GITHUB_ENV"
+    fi
+# After the tests: the fragment, as its OWN artifact with its own retention.
+- uses: actions/upload-artifact@v4
+  with:
+    name: history-${{ strategy.job-index }}
+    path: '**/History.run.json'
+    retention-days: 90
+```
+
+```yaml
+# One job after every shard, with `contents: write`: fold and push.
+- uses: actions/download-artifact@v4
+  with: { pattern: history-*, path: fragments }
+- run: |
+    git worktree add "$RUNNER_TEMP/history-branch" origin/kronikol-history   # or --orphan on the first run
+    kronikol history record fragments --history "$RUNNER_TEMP/history-branch/history.jsonl"
+    cd "$RUNNER_TEMP/history-branch" && git add history.jsonl && git commit -m "Record run $GITHUB_RUN_ID" \
+      && (git push origin HEAD:kronikol-history || (git fetch origin kronikol-history && git rebase origin/kronikol-history && git push origin HEAD:kronikol-history))
+```
+
+To read it locally: `git fetch origin kronikol-history && git show FETCH_HEAD:history.jsonl > /tmp/history.jsonl`,
+then `kronikol query history ./Reports --history /tmp/history.jsonl`.
+
+Three things about the mechanics, each measured rather than assumed:
+
+- **`merge=union` is read from the working tree, not from the commit.** The `.gitattributes` line lets
+  two branches that both appended merge without a conflict on a local merge, rebase, pull or CI
+  commit-back — and it does nothing for a merge performed server-side, such as GitHub's merge button,
+  which does not read attributes at all. The data-branch recipe has exactly one writer (the fold job),
+  so no pull request ever touches the file and the case never arises; a ledger committed to `main` and
+  merged through the web UI will conflict.
+- **`HistoryWindow` does not save repository space.** Pruning the oldest lines makes the packed
+  repository *larger* (measured: 55% larger over four hundred commits), because dropping the head of
+  an append-only file breaks git's delta chains. The window is a read-cost and reviewability control;
+  the committed ledger costs about 1.8 KB packed per build.
+- **Artifact retention.** Kronikol's own reports artifact keeps one day (`CiArtifactRetentionDays`),
+  which is right for a report and wrong for history: a fragment that rode along in it would be gone
+  before the next run. The fragment gets its own artifact and its own retention.
+
 ### Sharded and filtered runs
 
 A run that lacks more than `HistoryPartialThreshold` (10%) of the previous run's scenarios — one test in
@@ -139,6 +197,36 @@ apply and every surface says how many runs are recorded.
 At run level: the scenarios **absent** (in the previous full run of the stream, not in this one, and
 this one not partial), the new `caller>service` dependency pairs, the pass-rate and duration series.
 
+## In the HTML report (3.11.0)
+
+Every scenario header carries a **sparkline** of its last runs beside the duration badge — oldest on
+the left, this run on the right, one colour stop per run (green passed, red failed, grey skipped or
+absent) — with the verdict and each run's commit, date, result and duration in its tooltip, and a
+**pill** for any verdict other than stable: `broke`, `failing`, `always-failing`, `fixed`, `flaky`,
+`new`, `slower`, `behaviour-changed`, `quarantined`. A parameterised group carries the union of its
+rows' verdicts and one pill for the worst of them, and each example row carries its own. The sparkline
+is a single element whose background paints the runs, so two hundred scenarios cost the page two hundred
+nodes and the filter and toggle budgets stay where they were.
+
+A **History** section sits beside the Scenario Timeline and opens when there is something to say: the
+run's summary line (`1 broke, 2 flaky (against 12 earlier runs on main)`), the pass-rate and
+total-duration trend of the last runs, and the lists — new failures, failing since, flaky, newly fixed,
+slower, behaviour changed, new scenarios, quarantined, absent since the previous run, new
+`caller>service` dependencies — each scenario linked by its `#sid-` stable id, so a link opens the
+scenario the way a link from `Failures.md` does. On a cold start the section says how many runs it has
+and how many the statistical verdicts need.
+
+The **search box** takes the verdicts with the `$` sigil, beside the statuses, and they combine:
+`$flaky`, `$failed && !!$flaky` (the regressions), `$passed && $flaky` (the flaky ones that passed this
+time), `$stable`. An execution-result name (`$failed`, `$passed`, `$skipped`) always means the status
+and is never looked up as a verdict. See [Search Syntax](Search-Syntax#history-verdicts).
+
+**Export Filtered HTML** keeps the sparklines and pills — they live in the scenario headers it copies —
+and leaves the History section behind on purpose, as it does the timeline and the toolbar.
+
+`EmbedHistoryInReport = false` leaves the HTML exactly as it was; the ledger is still read and still
+appended to. `Specifications.html` gets none of it: a specification has no run history.
+
 ## Reading it back: `kronikol query history`
 
 ```
@@ -153,6 +241,13 @@ The ledger is `--history FILE`, else `$KRONIKOL_HISTORY`, else the `.kronikol/hi
 report's directory or the working directory. The `History.run.json` beside the report is preferred as
 the run's own line (it carries the fingerprints); without it the report itself is read, and the tool says
 that behaviour verdicts are off. See [Querying Reports](Querying-Reports#history) for the output.
+
+**Merged reports.** `kronikol merge <shards> --history <ledger>` (3.11.0) renders the merged report
+against the ledger — the History section, sparklines and pills in the HTML, the history lines in
+`Failures.md`, the summary in the pointer. It never writes to the ledger: folding the shards'
+`History.run.json` fragments is `kronikol history record`'s job, because a merge is a render and a
+render that recorded would count every re-render as a run. See
+[Merging Parallel Reports](Merging-Parallel-Reports#arguments).
 
 ## Maintenance: `kronikol history`
 
@@ -249,6 +344,25 @@ id is computed from `--suite`, the test's `suite` and its name the way Kronikol 
 count, `broken` as failed, the `feature` or `suite` label as the feature. `--run-id` and `--branch`
 override what the file says. Imported runs carry results, attempts and durations; behaviour verdicts
 need the `History.run.json` a Kronikol run writes.
+
+## Alongside other tools
+
+**CTRF.** The `ctrf-report.json` a run writes sets `flaky` from the ledger and carries the verdict under
+`extra.kronikolHistory`, so a downstream such as `ctrf-io/github-test-reporter` lists the scenario in
+its Flaky Tests table (`flaky-report: true` — the table is off by default). Its *flakiness rate*, on the
+other hand, is computed from `retries` alone: a test that flips without retrying scores 0.00%, so the
+same PR comment can show a populated flaky list beside an overall flakiness of zero. That is a flaky
+**list** entry, not a flaky **rate**, and the two tables are not contradicting each other. Kronikol never
+emits a synthetic `retries` count to move that rate, and never populates `insights`, which that tool
+computes itself and overwrites. One more thing worth knowing before relying on that tool's own history:
+its cross-run identity is the test's display name, which its `use-suite-name` input rewrites — so
+turning that input on or off silently resets its history. Kronikol keys history on the stable id, which
+a rename is explicitly told about (`kronikol history rename`).
+
+**Azure DevOps** offers retry-based flaky detection for VSTest users of its own test service; the JUnit
+XML Actions offer pass/fail trends from artifacts. Neither sees behaviour drift on a passing test, and
+neither can be read from a checkout. What Kronikol does not build is listed in the plan's §14: no hosted
+dashboard, no rerun orchestration, no cross-repository aggregation.
 
 ## Options
 

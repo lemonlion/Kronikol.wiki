@@ -120,6 +120,28 @@ $passed || $skipped
 
 > **Note:** `$status` is an advanced-mode feature. It activates the advanced search engine automatically, even without explicit `&&`/`||`/`!!` operators.
 
+### History verdicts
+
+When the run read a [cross-run history ledger](Cross-Run-History) (3.11.0), each scenario also carries
+its verdicts, and they take the same `$` sigil:
+
+```
+$flaky
+$broke
+$failed && !!$flaky        # the regressions: failing now, and not the ones that flip
+$passed && $flaky          # flaky scenarios that happened to pass this time
+$stable
+```
+
+The vocabulary is `stable`, `new`, `broke`, `failing`, `always-failing`, `fixed`, `flaky`, `slower`,
+`behaviour-changed`, `reordered`, `unstable-shape`, `quarantined` and `unknown` — see
+[the verdicts](Cross-Run-History#the-verdicts) for what each is measured from. A scenario carries every
+verdict that applies, so `$flaky` finds one whose status is `Passed` and `$failed && $flaky` finds one
+that is both. **An execution-result name always means the status**: `$failed` is the scenarios that
+failed in this run and is never looked up as a verdict, so nothing that worked before 3.11.0 reads
+differently. A report generated with no ledger carries no verdicts, and a verdict query simply matches
+nothing.
+
 ## Combining Everything
 
 You can freely mix text, tags, status, and operators:
@@ -140,6 +162,8 @@ You can freely mix text, tags, status, and operators:
 | `order && !!delete` | Scenarios with "order" but not "delete" |
 | `$failed` | Only failed scenarios |
 | `$failed && order` | Failed scenarios containing "order" |
+| `$flaky` | Scenarios the cross-run ledger calls flaky, whatever their status this run |
+| `$failed && !!$flaky` | Failing scenarios that are not flaky — the regressions worth reading first |
 | `$passed && @smoke` | Passed scenarios tagged "smoke" |
 | `@api && @smoke` | Scenarios with both "api" and "smoke" tags |
 | `(a \|\| b) && c` | Scenarios matching ("a" or "b") and "c" |

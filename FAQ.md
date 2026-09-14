@@ -98,6 +98,20 @@ After the run, `kronikol query services` lists every service and dependency the 
 
 ---
 
+**Does Kronikol detect flaky tests?**
+
+Yes, from 3.9.0, and without a server: every run reads an append-only ledger committed in your repository
+([Cross-Run History](Cross-Run-History)) and says, per scenario, whether a failure is a regression
+(`broke`), has been failing since a particular run, or flips (`flaky` — measured as a flip rate across
+runs, so a suite that never retries still gets a verdict). It shows in `Failures.md`, the CTRF document,
+the run-end pointer, `kronikol query history`, and in the report as a sparkline and verdict beside each
+scenario with `$flaky` in the search box. `kronikol history gate` fails a build on what is *new* while
+tolerating what is known to flip, and `kronikol history quarantine` parks a scenario with a reason on
+file. What it does not do: re-run tests to see whether they flip (that is your runner's retry, which
+Kronikol records as attempts), or host a dashboard.
+
+---
+
 ## See Also
 
 - [[How-To Guides]] — Step-by-step task guides

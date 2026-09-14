@@ -54,6 +54,7 @@ The summary is **failure-focused** to stay concise at scale (1000+ tests):
   - Stack trace (**expanded by default** within the scenario)
   - Sequence diagram(s) — with truncated and full versions when notes exceed 10 lines (see [Note Truncation](#note-truncation) below)
 - No passing scenarios are shown
+- A `history:` line — `1 broke, 2 flaky (against 12 earlier runs on main)` — when the run read a [cross-run history ledger](Cross-Run-History) and it had something to say (3.9.0)
 
 **When all tests pass:**
 - Summary table with counts and duration

@@ -473,3 +473,12 @@ the rendering rules: [[Diagnostics-and-Debugging]] → *Host diagnostics*.
 - **Multiple hops of one call chain** (`web→graphql`, `graphql→myDotnetService`) are separate pairs with the same `testId` — they all render in the same scenario, in time order.
 - **Parity.** The same schema is the contract for the Java (`Kronikol4J`) and Node (`@kronikol/*`) ports — see `plans/JAVA_PORT_PLAN.md` / `plans/NODE_PORT_PLAN.md` in the repo.
 - **The same files also export the other way.** `kronikol export` pushes these NDJSON captures to an OTLP/HTTP collector as OpenTelemetry spans, so the traffic only Kronikol saw shows up in Tempo/Jaeger next to the app's real traces — see [[Exporting to OpenTelemetry]].
+
+## History for ingested runs (3.9.0)
+
+An ingested run writes its reports through the same generator as a live one, so it reads and appends to
+the [cross-run history ledger](Cross-Run-History) the same way — resolved from the reports directory
+when the ingest is not run inside a repository — and its `Failures.md` carries the verdicts. Runs that
+were never ingested can still enter the ledger: `kronikol history import` reads Kronikol reports, CTRF
+documents (`--from-ctrf`) and Allure results (`--from-allure`), with the stable id computed the way
+Kronikol computes its own.

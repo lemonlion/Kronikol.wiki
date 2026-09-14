@@ -148,3 +148,12 @@ This means every `.Should()` assertion in the project is automatically instrumen
 ```bash
 dotnet new uninstall Kronikol.Templates
 ```
+
+## The `.kronikol/` directory (3.9.0)
+
+A run reads and appends to the [cross-run history ledger](Cross-Run-History) at
+`.kronikol/history.jsonl`, found by walking up from the test output to the nearest `.kronikol` or `.git`
+directory. Every template sets no folder path, so a project instantiated inside a repository finds its
+ledger without configuration. A project instantiated **outside** any repository has nowhere to keep one
+and records a `HistoryUnavailable` diagnostic naming the fix: `git init`, or `kronikol history init`,
+which creates the directory and the `merge=union` attribute where the run will look.

@@ -77,6 +77,7 @@ what makes `Reports/baseline/` a safe place to put last-green:
 | `Specifications.md` | When `GenerateSpecificationsMarkdown = true` |
 | `ctrf-report.json` | When `GenerateCtrfReport = true` — the run in [Common Test Report Format](https://ctrf.io), which is the point of uploading it: a downstream action reads it straight out of the artifact |
 | `ComponentDiagram.html` | When `GenerateComponentDiagram = true` |
+| `History.run.json` | Always generated (`GenerateHistoryFragment`) — the run's line of [cross-run history](Cross-Run-History). It rides along here, but upload it **as its own artifact with its own `retention-days`** too: this artifact keeps one day by default, and the fold step of the next run needs the fragment to still exist |
 
 Because the JSON is in the artifact, `kronikol query` can be pointed at a downloaded artifact folder
 (`kronikol query failures ./TestReports`) without re-running anything — see [Querying Reports](Querying-Reports).
