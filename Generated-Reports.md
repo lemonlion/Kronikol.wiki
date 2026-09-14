@@ -298,6 +298,13 @@ scenario was declared in, or failing that the topmost frame outside a test-frame
 simply the topmost frame with source information, because xUnit v3 ships source-linked PDBs and that rule
 pointed every failure at `StringAsserts.cs`.
 
+Since 3.7.0 a **`Re-run`** line follows it: the `dotnet test --filter "FullyQualifiedName~Namespace.Class.Method"`
+that re-runs the test the frame belongs to, with the compiler's scaffolding (async state machines,
+lambdas, display classes, generic arity) stripped from the name. It is a contains match, so a
+parameterised test re-runs with every row. `kronikol query repro` prints the same line per failure - see
+[Querying Reports](Querying-Reports#repro-report-s3) for the two limits (nested classes, runners on
+Microsoft.Testing.Platform's own `dotnet test`).
+
 The **`#sid-` deep link** is written only when an HTML report is being written. With
 `GenerateTestRunReport = false` the digest links to nothing rather than to a file that will not exist.
 
@@ -335,13 +342,14 @@ Three fields on a failure record are worth knowing about:
 |---|---|
 | `callsScope` | Which question `calls` answers: `failingStep` (calls attributed to the step that failed), `scenario` (none were attributed to it, so these are the scenario's own, failures first) or `none` (nothing was captured). Before 3.2.0 an empty `calls` array meant all three and a consumer could not tell them apart. |
 | `thrownAt` | `{ method, file, line }` for the frame that raised, or `null` when the trace could not be parsed. The runtime localises stack traces, and a guess at a shape is how a reader ends up at a line where nothing happened. |
+| `testName` / `rerun` (3.7.0) | The fully qualified test name read out of `thrownAt.method` with the compiler's scaffolding removed, and the `dotnet test --filter "FullyQualifiedName~…"` line built from it. Both `null` when no frame names a test. |
 | `truncated` | `true` when any free-text field on the record was cut at 4,000 characters. The full text is in the data file at that record's `address`. A trailing ellipsis alone cannot be told from a message that genuinely ends in one. |
 
 `kronikol query failures` answers the same question against a live report and deliberately uses the same
 field names — see [Querying Reports](Querying-Reports#verb-specific-members). The two are **not yet the
-same object**: the digest carries `expected`, `actual`, `cluster`, `stepsBefore`, `thrownAt`, `callsScope`
-and `truncated`, which the query envelope does not, and the two nest and cap `calls` differently. Closing
-that needs the query tool to read `errorStackTrace`, which it does not yet.
+same object**: the digest carries `expected`, `actual`, `cluster`, `stepsBefore`, `callsScope` and
+`truncated`, which the query envelope does not, and the two nest and cap `calls` differently. Since 3.7.0
+both carry `thrownAt`, `testName` and `rerun`, read from `errorStackTrace` by the same reader.
 
 ---
 

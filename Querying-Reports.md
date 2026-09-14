@@ -291,7 +291,8 @@ Row ceilings still apply, so `total` can exceed what one page returns whatever `
 |---|---|---|
 | `summary` | one row per feature (`feature`, `total`, `passed`, `failed`) | `run` (file, size, times, counts, `ci`), `failed` (up to ten), `failedTotal`, `slowest`, `diagnostics` |
 | `scenarios` | address, stableId, feature, scenario, result, failed, durationSeconds, interactions, errorMessage, attempt, labels, categories, exampleValues | — |
-| `failures` | the `Failures.jsonl` shape: address, stableId, feature, scenario, exampleValues, durationSeconds, errorMessage, deepLink, sourceFile, sourceLine, `failingSteps[]` (each with its `calls[]`), attachments | — |
+| `failures` | the `Failures.jsonl` shape: address, stableId, feature, scenario, exampleValues, durationSeconds, errorMessage, deepLink, sourceFile, sourceLine, `thrownAt` (`{ method, file, line }` or null), `testName`, `rerun`, `failingSteps[]` (each with its `calls[]`), attachments | — |
+| `repro` | address, stableId, feature, scenario, result, `thrownAt`, `testName`, `rerun` (null when no frame names a test) | — |
 | `services` | service, calls, errors, bytes, medianMs, maxMs, totalMs, `statuses` as a map | — |
 | `interactions` | address, scenario, service, method, uri, summary, status, durationMs, stepPath, `request`/`response` body hash and length | — |
 | `interactions --group` | address, service, summary, count, bodyHash, bodyLength | — |
@@ -380,6 +381,8 @@ For each failing scenario: the error, the failing step in context, its assertion
 
 ```
 s12  Orders › Checkout fails on a wrong total
+  thrown at Orders.Tests.CheckoutTests.Fails_on_a_wrong_total() — C:\src\Orders.Tests\CheckoutTests.cs:142
+  rerun: dotnet test --filter "FullyQualifiedName~Orders.Tests.CheckoutTests.Fails_on_a_wrong_total"
   open: TestRunReport.html#sid-6b1f0c2d3a4b5c6d
   Assert.Equal() Failure
   ✗ s12/2  Then the total is right
@@ -399,6 +402,38 @@ printed only when the HTML is sitting next to the data file — a link into a re
 generated is worse than no link — and `steps` prints the same line under the `stableId` it already shows.
 
 Prints `nothing failed` on a green run rather than an empty response.
+
+The `thrown at` and `rerun:` lines (3.7.0) are read out of `errorStackTrace`, the field every other
+surface carried and this one had dropped: the frame that raised - not the line the scenario was declared
+on - and the `dotnet test --filter` that re-runs the test it belongs to. Under `--json` they are
+`thrownAt`, `testName` and `rerun`, the same names `Failures.jsonl` uses.
+
+#### `repro <report> [s3]`
+
+The one line that re-runs each failing test, and where its failure was thrown:
+
+```
+s12  Orders › Checkout fails on a wrong total  [Failed]
+  thrown at Orders.Tests.CheckoutTests.Fails_on_a_wrong_total() — C:\src\Orders.Tests\CheckoutTests.cs:142
+  dotnet test --filter "FullyQualifiedName~Orders.Tests.CheckoutTests.Fails_on_a_wrong_total"
+```
+
+The fully qualified name was in every failing scenario's stack trace in exactly the shape `--filter`
+takes, and no agent-facing surface printed it, so the reader had to find the test by hand. Reading it
+tool-side retro-fits every report ever written, where a `testId` field would have needed every adapter to
+write it first. The compiler's scaffolding is removed - async state machines (`<Method>d__3.MoveNext`),
+lambdas (`<Method>b__0`), local functions, display classes (`<>c__DisplayClass3_0`), generic arity and type
+arguments - and `~` is a contains match, so a parameterised test re-runs with every row.
+
+With `s3` it answers for one scenario; a passing one has no trace and says `no stack trace recorded`
+rather than guessing a name. `--json` rows carry `address`, `stableId`, `feature`, `scenario`, `result`,
+`thrownAt`, `testName` and `rerun`.
+
+Two limits are stated rather than papered over. A test in a **nested class** is printed by the runtime
+with `.` where the runner's own name has `+`, and the frame does not say which segments were classes, so
+a filter for one may select nothing - shorten it to `Class.Method`. And the line is the VSTest filter
+grammar: a runner on Microsoft.Testing.Platform's own `dotnet test` takes the same name through its own
+flag (`--filter-method` for xUnit v3, `--treenode-filter` for TUnit).
 
 #### `steps <report> s3`
 
@@ -961,6 +996,7 @@ finish rather than that nothing broke. See
 | The question | The command |
 |---|---|
 | why did these tests fail? | `failures` |
+| how do I re-run just this test? | `repro` - the `dotnet test --filter` line per failure, from the frame it was thrown in |
 | the number on screen is wrong | `grep "<value>" --values` then `http <addr> --path` |
 | did it even call X? | `services` |
 | which example row broke? | `steps s3` and `annotations s3` |
