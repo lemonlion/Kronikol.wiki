@@ -148,6 +148,21 @@ Three things about the mechanics, each measured rather than assumed:
   which is right for a report and wrong for history: a fragment that rode along in it would be gone
   before the next run. The fragment gets its own artifact and its own retention.
 
+### Pull requests
+
+Verdicts are computed within a branch stream, and a pull request's runs form their own stream — so
+without more, a pull request reads against its own earlier runs, which on its first push is a cold
+start. Set `HistoryBranch` to the branch the pull request targets and it reads against that branch's
+history instead: a failure that passed on `main` is the regression it is. On GitHub Actions
+`GITHUB_BASE_REF` holds that branch on a pull request and is empty on a push, so
+
+```csharp
+HistoryBranch = Environment.GetEnvironmentVariable("GITHUB_BASE_REF")
+```
+
+does the right thing in both events (3.12.0). The run's own line still records under its own branch;
+`HistoryCompareBranch` adds a second reading beside the run's own instead of replacing it.
+
 ### Sharded and filtered runs
 
 A run that lacks more than `HistoryPartialThreshold` (10%) of the previous run's scenarios — one test in
@@ -382,6 +397,8 @@ All on `ReportConfigurationOptions`; see [Report Configuration](Report-Configura
 | `HistoryPartialThreshold` | `0.10` | the share of the previous run a run may lack before it is partial |
 | `HistoryPartialRun` | `null` | say outright whether the run is partial |
 | `HistoryReordered` | `false` | report a reorder of the same calls |
+| `HistoryBranch` | `null` | read against another branch stream (a pull request: `GITHUB_BASE_REF`) (3.12.0) |
+| `HistoryCompareBranch` | `null` | a second stream, read out beside the run's own (3.12.0) |
 | `GenerateHistoryFragment` | `true` | write `History.run.json` beside the report |
 | `WriteHistoryLedger` | `null` | append to the ledger: `null` = when named explicitly or off CI; `true` always; `false` never |
 | `EmbedHistoryInReport` | `true` | render history in `TestRunReport.html` (3.11.0) |
