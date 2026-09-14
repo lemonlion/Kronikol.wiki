@@ -151,17 +151,17 @@ Three things about the mechanics, each measured rather than assumed:
 ### Pull requests
 
 Verdicts are computed within a branch stream, and a pull request's runs form their own stream — so
-without more, a pull request reads against its own earlier runs, which on its first push is a cold
-start. Set `HistoryBranch` to the branch the pull request targets and it reads against that branch's
-history instead: a failure that passed on `main` is the regression it is. On GitHub Actions
-`GITHUB_BASE_REF` holds that branch on a pull request and is empty on a push, so
-
-```csharp
-HistoryBranch = Environment.GetEnvironmentVariable("GITHUB_BASE_REF")
-```
-
-does the right thing in both events (3.12.0). The run's own line still records under its own branch;
-`HistoryCompareBranch` adds a second reading beside the run's own instead of replacing it.
+read against its own earlier runs, a pull request's first push is a cold start, when the question it
+asks is what changed against the branch it targets. So on a pull request build the run reads against
+that branch without being told (3.13.0): `GITHUB_BASE_REF` on GitHub Actions and
+`SYSTEM_PULLREQUEST_TARGETBRANCH` on Azure DevOps name it, and both are set only on pull request
+builds, so a push, a schedule and a manual run read their own stream as before. A failure that passed
+on `main` is the regression it is. The run's own line still records under its own branch, so the
+target's history stays the target's. `HistoryBranch` names any other stream to read against instead
+(3.12.0; an empty string is the run's own stream even on a pull request build), and
+`HistoryCompareBranch` adds a second reading beside the run's own rather than replacing it.
+`kronikol history gate`, `kronikol query history` and `kronikol merge --history` read the same way on
+a pull request build when `--branch` is not given.
 
 ### Sharded and filtered runs
 
@@ -291,6 +291,7 @@ kronikol history gate ./Reports                                   # exit 1 on a 
 kronikol history gate ./Reports --fail-on new-failures,flaky      # also trip on flakiness
 kronikol history gate ./Reports --max-new-failures 2 --min-pass-rate 0.95
 kronikol history gate ./Reports --fail-on duration-regression --slower-by 2
+kronikol history gate ./Reports --min-runs 3                     # the bar the suite reports with (HistoryMinRuns)
 ```
 
 A gate that fails on any red cannot tell a regression from the test that has flipped for a month, and
@@ -305,13 +306,14 @@ a team that cannot tell them apart learns to ignore red. This one trips on what 
 | `behaviour-change` | any scenario with the same status and a different set of calls | off |
 | pass rate | `--min-pass-rate X` and the run's passed ÷ (passed + failed) is below it | off |
 
-Below `HistoryMinRuns` recorded runs (five) the flaky, duration and behaviour categories are
-**advisory**: printed with the word `advisory`, never tripped on, because the ledger does not have
-those verdicts yet. A regression and the pass rate are enforced from the first run. The output lists
+Below the minimum number of recorded runs (five; `--min-runs N` gives the gate the bar the suite
+reports with, since 3.13.0) the flaky, duration and behaviour categories are **advisory**: printed
+with the word `advisory`, never tripped on, because the ledger does not have those verdicts yet. A regression and the pass rate are enforced from the first run. The output lists
 every category with its scenarios, verdicts and evidence, the pass rate, and ends with `gate: passed`
 or `gate: FAILED (new-failures 1 > 0)`. Exit 0 clean, 1 tripped, 2 usage — an unknown `--fail-on`
 category, a report that cannot be read, or no ledger at all. `--branch NAME` reads against another
-stream, as `query history` does.
+stream, as `query history` does; without it a pull request build reads against the branch it targets,
+as the run did (3.13.0).
 
 The gate needs the ledger *before* the run's own line is recorded — it compares the report against
 the runs that came before it — so on CI it goes between the test step and `kronikol history record`.
@@ -397,7 +399,7 @@ All on `ReportConfigurationOptions`; see [Report Configuration](Report-Configura
 | `HistoryPartialThreshold` | `0.10` | the share of the previous run a run may lack before it is partial |
 | `HistoryPartialRun` | `null` | say outright whether the run is partial |
 | `HistoryReordered` | `false` | report a reorder of the same calls |
-| `HistoryBranch` | `null` | read against another branch stream (a pull request: `GITHUB_BASE_REF`) (3.12.0) |
+| `HistoryBranch` | `null` | read against another branch stream; null reads a pull request against the branch it targets (3.12.0, the default 3.13.0) |
 | `HistoryCompareBranch` | `null` | a second stream, read out beside the run's own (3.12.0) |
 | `GenerateHistoryFragment` | `true` | write `History.run.json` beside the report |
 | `WriteHistoryLedger` | `null` | append to the ledger: `null` = when named explicitly or off CI; `true` always; `false` never |
