@@ -16,6 +16,19 @@ kronikol query failures .logs/kronikol
 kronikol query http .logs/kronikol s3/i47 --keys
 ```
 
+**Without installing anything** (documented in 3.8.0), the .NET 10 SDK runs the published tool directly:
+
+```bash
+dnx Kronikol.Tool query failures .logs/kronikol
+```
+
+Measured before it was written down (LLM_FIRST_PLAN ledger C65), so the trade is stated rather than
+implied: `dnx` fetches from the feed on **every** invocation with no offline fallback, so it needs a
+network and costs 3-5x per command; it runs the last *published* version, never a local build; and it
+answers `--help` and `--version` itself, so the tool's own help is `dnx Kronikol.Tool query --help`. It is
+the right shape for a one-off question on a machine you do not own, and the wrong one for a debugging
+session - install for those.
+
 `<report>` may be the file or a directory holding one. Given a directory with several reports, the tool
 lists them and stops rather than guessing which you meant.
 
