@@ -200,7 +200,14 @@ a trend.
 
 **Behaviour, not only status.** With `HistoryShapes` on (the default) every scenario's calls are
 fingerprinted: `caller>service method templated-uri status`, with GUIDs, hex ids, ULIDs, timestamps and
-bare numbers in the path templated away and query keys kept but values dropped. Two fingerprints are
+bare numbers in the path templated away and query keys kept but values dropped. A statement-shaped
+call (SQL, Cosmos DB, BigQuery, MongoDB and the rest) adds the first 120 characters of the statement,
+templated the same way, with what it carried as data dropped too: the values of a document, the
+literals of a query, while keys and quoted identifiers stay (3.14.0; before that a head cut before it
+was templated could keep the first characters of an id, and a scenario writing a fresh id read as
+`behaviour-changed` on every run). The templating rule has a version, recorded on the run line as
+`shapeVersion`, and fingerprints two rules made are never compared: the first run after an upgrade that
+changed the rule reads no behaviour verdict against the runs before it and says so. Two fingerprints are
 recorded — one order-insensitive (the primary signal) and one ordered — plus the call count. A scenario
 that still passes but now makes five calls where it made three is `behaviour-changed`, which no status
 verdict would show. There is deliberately no base64 rule: measured, it templated route words like
@@ -249,6 +256,7 @@ kronikol query history <report>                          # every scenario with a
 kronikol query history <report> --flaky                  # only the flaky ones (also --new --failing --regressed --changed)
 kronikol query history <report> s3                       # one scenario: verdicts, the numbers, its last runs
 kronikol query history <report> --branch main --compare-branch feature/x
+kronikol query history <report> --min-runs 3      # the bar the suite reports with (HistoryMinRuns); 3.14.0
 kronikol query history <report> --json
 ```
 
