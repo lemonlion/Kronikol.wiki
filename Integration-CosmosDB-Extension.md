@@ -49,6 +49,7 @@ The default is **Detailed**. Response body is shown at **all** verbosity levels 
 | Execute stored proc | `POST: /dbs/mydb/colls/orders/sprocs/mysproc` | `ExecStoredProc: /colls/orders/sprocs/mysproc` | `ExecStoredProc: /orders` |
 | Batch operation | `POST: /dbs/mydb/colls/orders/docs` | `Batch: /colls/orders` | `Batch: /orders` |
 | SDK metadata | `GET: /dbs/mydb/colls/orders/pkranges` | `Other: /colls/orders` | *(skipped)* |
+| Query plan (fetched before a query) | `POST: /dbs/mydb/colls/orders/docs` | `Other: /colls/orders` | *(skipped)* |
 
 ---
 
@@ -68,9 +69,9 @@ The classifier recognises these Cosmos operations from the SDK's HTTP traffic:
 | `List` | `GET /docs` (no document ID) |
 | `ExecStoredProc` | `POST /sprocs/{id}` |
 | `Batch` | `POST /docs/{resourceId}` |
-| `Other` | SDK metadata requests (partition key ranges, collection reads, etc.) |
+| `Other` | SDK metadata requests (partition key ranges, collection reads, etc.) and the query-plan fetch the SDK makes before running a query (`POST /docs` with `x-ms-cosmos-is-query-plan-request: True`); before 3.15.1 the plan fetch read as `Create` |
 
-In **Summarised** mode, `Other` operations (SDK metadata) are silently skipped.
+In **Summarised** mode, `Other` operations (SDK metadata and query-plan fetches) are silently skipped.
 
 ---
 
