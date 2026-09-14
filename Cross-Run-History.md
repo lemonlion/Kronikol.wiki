@@ -12,9 +12,9 @@ suite measured 228 KB. The design record is `plans/CROSS_RUN_HISTORY_PLAN.md` in
 
 **Status by release.** 3.9.0 ships the ledger, the verdicts, the digest/CTRF/pointer surfaces,
 `kronikol query history` and the `kronikol history` maintenance verbs. 3.10.0 adds the CI gate,
-quarantine, rename aliases and imports from CTRF and Allure. 3.11.0 renders history in the HTML report
-(a sparkline and verdict beside each scenario, a History section beside the timeline, `$flaky` in the
-search box) and adds `merge --history`.
+quarantine, rename aliases, the doctor and imports from CTRF and Allure. 3.11.0 renders history in the
+HTML report (a sparkline and verdict beside each scenario, a History section beside the timeline,
+`$flaky` in the search box) and adds `merge --history`.
 
 ## What you get
 
@@ -76,6 +76,7 @@ artifact by construction, race-free because one process wrote it into its own di
 after the test jobs folds them in:
 
 ```
+kronikol history gate   <reports-dir>        # 3.10.0: exit 1 on a new failure, before the run is recorded
 kronikol history record <reports-dir>...     # every History.run.json under the inputs, in path order
 ```
 
@@ -163,9 +164,91 @@ that behaviour verdicts are off. See [Querying Reports](Querying-Reports#history
 | `verify` | check the file's structure; exit 1 with every finding when it is not sound |
 | `prune [--window N]` | rewrite without the runs outside the window — a **read-cost** control, not a storage one: dropping the oldest line breaks git's delta chains and makes the repository larger |
 | `compact [--window N]` | rewrite in the current format, every run kept, error text kept for the window |
+| `gate <report\|dir> [--fail-on LIST] …` | the CI gate: exit 1 on what the ledger says is new — see below |
+| `quarantine <sid> --reason TEXT [--by NAME] [--until DATE]`, `--release`, `--list` | `.kronikol/quarantine.json` beside the ledger |
+| `rename <old-sid> <new-sid>` | `.kronikol/aliases.json`: history recorded under the old id reads as the new one |
+| `record … --accept-renames` | write the renames `record` suggests |
+| `doctor` | the ledger, its companions, the merge attribute, what is damaged or expired |
+| `import <report\|dir>... [--from-ctrf\|--from-allure] [--suite NAME] [--branch NAME] [--run-id ID]` | runs from reports the run did not write |
 
 All take `--history FILE`. Nothing rewrites the ledger during a test run; `prune` and `compact` are the
 only rewrites and both are explicit.
+
+## The gate: `kronikol history gate`
+
+```
+kronikol history gate ./Reports                                   # exit 1 on a new failure; everything else read out
+kronikol history gate ./Reports --fail-on new-failures,flaky      # also trip on flakiness
+kronikol history gate ./Reports --max-new-failures 2 --min-pass-rate 0.95
+kronikol history gate ./Reports --fail-on duration-regression --slower-by 2
+```
+
+A gate that fails on any red cannot tell a regression from the test that has flipped for a month, and
+a team that cannot tell them apart learns to ignore red. This one trips on what the ledger says is
+**new** and reads the rest out loud without tripping.
+
+| Category | Trips when | Default |
+|---|---|---|
+| `new-failures` | more than `--max-new-failures` (0) scenarios fail now with the `broke`, `new` or `unknown` verdict and are neither flaky nor quarantined | on |
+| `flaky` | any scenario the ledger calls `flaky` (the flip rate is `--flaky-threshold`, default 0.1) | off |
+| `duration-regression` | any scenario `slower` than the window's p95 by `--slower-by` (1.5), this run and the last | off |
+| `behaviour-change` | any scenario with the same status and a different set of calls | off |
+| pass rate | `--min-pass-rate X` and the run's passed ÷ (passed + failed) is below it | off |
+
+Below `HistoryMinRuns` recorded runs (five) the flaky, duration and behaviour categories are
+**advisory**: printed with the word `advisory`, never tripped on, because the ledger does not have
+those verdicts yet. A regression and the pass rate are enforced from the first run. The output lists
+every category with its scenarios, verdicts and evidence, the pass rate, and ends with `gate: passed`
+or `gate: FAILED (new-failures 1 > 0)`. Exit 0 clean, 1 tripped, 2 usage — an unknown `--fail-on`
+category, a report that cannot be read, or no ledger at all. `--branch NAME` reads against another
+stream, as `query history` does.
+
+The gate needs the ledger *before* the run's own line is recorded — it compares the report against
+the runs that came before it — so on CI it goes between the test step and `kronikol history record`.
+A quarantined failure trips nothing in any category.
+
+## Quarantine, renames, the doctor, imports
+
+```
+kronikol history quarantine aaaabbbbccccdddd --reason "flaky since the DB upgrade, ticket 123" --by me --until 2026-12-31
+kronikol history quarantine aaaabbbbccccdddd --release
+kronikol history quarantine --list
+kronikol history rename aaaabbbbccccdddd eeeeffff00001111
+kronikol history record ./Reports --accept-renames
+kronikol history doctor
+kronikol history import ./old-reports/run-41 ./old-reports/run-42
+kronikol history import ./ctrf --from-ctrf --suite Checkout
+kronikol history import ./allure-results --from-allure --suite Checkout --branch main
+```
+
+**Quarantine** is `.kronikol/quarantine.json` beside the ledger, committed like the ledger. A
+quarantined scenario still runs and still records; it carries the `quarantined` verdict on every
+surface and never trips the gate. A `--reason` is required — the ticket, the sentence a reviewer reads
+in the diff — and `--until` expires the entry on a date. The stable id is the `sid:` the query output
+prints (`kronikol query history <report> s3` shows it); the prefix is accepted.
+
+**Renames.** A scenario whose stable id changed — it moved feature, or was retitled — would otherwise
+read as one deletion and one `new`. `rename <old> <new>` writes `.kronikol/aliases.json` and the history
+recorded under the old id reads as the new one; the ledger is never rewritten. `record` notices the
+likely renames on its own — an id present only in the previous full roster whose feature and name
+match an id present only in the new one — prints them as suggestions, and `--accept-renames` writes
+them. Suggested by default, written only when asked.
+
+**Doctor** prints one page: where the ledger is and what `KRONIKOL_HISTORY` says, format and
+generator, damaged lines, the suites with their runs and streams, runs recorded without a suite, the
+`merge=union` attribute beside it, the quarantine list with any expired entry, the alias file. Exit 1
+with `doctor: N problem(s)` when anything needs a hand; each line says what to run.
+
+**Import** records runs the ledger did not see. A Kronikol reports directory imports from its
+`TestRunReport.json` — the run id from the CI metadata, durations, branch and commit — so a ledger
+started today can be back-filled from the artifacts kept. `--from-ctrf` reads a
+[CTRF](https://ctrf.io) document from any tool: `extra.stableId` when the writer set one, otherwise the
+id is computed from `--suite`, the test's `suite` and its name the way Kronikol computes its own;
+`retries` becomes attempts, the failure `message` the error key, `environment.branchName` the stream.
+`--from-allure` reads an `allure-results` directory: the latest attempt per `historyId`, the attempt
+count, `broken` as failed, the `feature` or `suite` label as the feature. `--run-id` and `--branch`
+override what the file says. Imported runs carry results, attempts and durations; behaviour verdicts
+need the `History.run.json` a Kronikol run writes.
 
 ## Options
 
