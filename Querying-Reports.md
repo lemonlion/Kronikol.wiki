@@ -710,12 +710,37 @@ misleading per-index rows. Non-JSON bodies fall back to a line diff. Two scenari
 with a pointer at `compare`. Capture-time truncation markers inside a body surface here the same way
 `body` surfaces them.
 
-The run diff (two files) reports what broke, was fixed, got materially slower, disappeared — matched on
-`stableId`. A `stableId` is not always unique — a `[Theory]` with repeated data, the same row in two
-`Examples:` blocks, or a retried scenario give several scenarios one id — so scenarios sharing an id are
-matched in file order and the diff says so: `! N scenarios share a stableId (repeated rows or retries) —
-matched in order`. `--body s3/i47` resolves the address in the *old* report, matches the scenario into the new
-run by `stableId` (ordinals shift between runs), and diffs that one call's bodies across the two files.
+The run diff (two files) reports what broke, was fixed, is new, got materially slower, disappeared —
+matched on `stableId`. A `stableId` is not always unique — a `[Theory]` with repeated data, the same row
+in two `Examples:` blocks, or a retried scenario give several scenarios one id — so scenarios sharing an
+id are matched in file order and the diff says so: `! N scenarios share a stableId (repeated rows or
+retries) — matched in order`. `--body s3/i47` resolves the address in the *old* report, matches the
+scenario into the new run by `stableId` (ordinals shift between runs), and diffs that one call's bodies
+across the two files.
+
+**Two pairs of runs cannot be matched, and since 3.6.0 the diff says so instead of guessing.** When only
+one side carries `stableId`s (the other was written before 3.0.47, or by hand), and when both carry them
+but not one agrees while the scenario *names* do — the ids were computed under different suites: a
+renamed `SuiteName`, a merge across suites, a Kronikol4J run beside a .NET run of the same tests — the
+diff exits 2 before printing a line, naming the side that lacks ids or the two suites. Before 3.6.0 both
+cases printed `! this report has no stableIds … matched by position` and then reported every scenario
+as both new and gone, at exit 0. Two runs of genuinely different suites share no names and are still
+compared, because for them "everything gone, everything new" is the truth; two runs that both predate
+3.0.47 are still matched by position, with the note.
+
+**Tracking** is the section no test failure produces: an upgrade or a config change stops a client being
+tracked, every test still passes, and the diagrams quietly lose a service. Since 3.6.0 it is computed
+over the scenarios **both runs hold**, so a test added or removed since the baseline neither hides a loss
+nor invents one — what the unmatched scenarios carried is stated as `not compared: …`, never counted.
+It lists the total when it fell, every service that captured fewer calls (`PricingApi  252 → 0 calls —
+no longer tracked`), a service one scenario stopped seeing while the total held (`PricingApi  5 → 0
+calls in s3 Cart is priced — still 5 elsewhere`; a broken correlation looks like this, and so does a
+refactor that moved the calls), and a new run that captured nothing at all as the total loss it is
+(`total 3,908 → 0 calls — nothing tracked`). Before 3.6.0 that last run was skipped as "absent", and the
+diff then closed with `no change in results, timings or tracked calls`. The one absence that is not a
+loss is a side that cannot carry traffic — a mergeable file written before 3.1.0 — which is noted
+(`! old: a mergeable file written before 3.1.0 carries no interactions — tracked calls not compared`)
+and left out, after which the closing line claims nothing about calls.
 
 #### `--baseline` — comparing against last-green (3.1.0)
 

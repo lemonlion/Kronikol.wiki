@@ -5,7 +5,9 @@ When a test suite is large, it is often faster to split it across several CI run
 This works in two steps:
 
 1. Each test runner produces an enriched, *mergeable* `TestRunReport.json`.
-2. A final job runs `kronikol merge` over all the JSON files to produce the combined HTML report.
+2. A final job runs `kronikol merge` over all the JSON files to produce the combined report — the HTML,
+   the merged data file beside it, and (since 3.6.0) everything else a run writes beside its report:
+   `Failures.md`, `CLAUDE.md`, the schema, and the pointer in the job log.
 
 ---
 
@@ -56,7 +58,9 @@ kronikol merge ./artifacts -o TestRunReport.html -t "Nightly Build"
 | `<inputs...>` | One or more files, directories (searched recursively for `*.json`), or glob patterns. Schema files (`*.schema.json`) are ignored, and so is anything under a `baseline` folder — that is last-green kept beside a run for [`kronikol query diff --baseline`](Querying-Reports#diff--bodies-and-runs), not a shard. |
 | `-o`, `--output` | Output HTML path. Default: `TestRunReport.html`. The merged data file takes the same name with a `.json` extension. |
 | `-t`, `--title` | Report title. Default: `Test Run Report`. |
-| `--no-json` | Write the HTML only (since 3.1.0). |
+| `--no-json` | Write the HTML only (since 3.1.0): no data file, and none of the files that exist to help somebody read it. |
+| `--ci-summary` | Also write `CiSummary.md` and post it to the CI job summary — the GitHub Actions step summary, or an Azure DevOps upload (since 3.6.0). Off, a **failing** merge on CI still posts the short "Debug this run" section, exactly as a failing run does. |
+| `--publish-artifacts` | Hand the output directory to the CI artifact upload — the `reports-path` output on GitHub Actions, `artifact.upload` on Azure DevOps (since 3.6.0). |
 | `-h`, `--help` | Show usage. |
 
 ### The merged data file (3.1.0)
@@ -76,17 +80,44 @@ lives under `httpInteractions` — the key the standard report has always used �
 `kronikol query` reads it without knowing anything changed.
 
 `--no-json` suppresses it. The data file is written **only after** the HTML render succeeded, and never
-over one of the inputs: `kronikol merge ./artifacts -o ./artifacts/runner1.html` would otherwise
+over one of the inputs: `kronikol merge ./artifacts -o ./artifacts/runner1.json` would otherwise
 overwrite the shard it just read, and the next run of the same command would merge its own output back
-in. Merge refuses that write, says so, and still writes the HTML.
+in. Since 3.6.0 that refusal happens **before a byte is written** and checks both destinations — until
+then only the `.json` spelling was compared, so `-o <a-shard>.json` overwrote the shard with half a
+megabyte of HTML and then printed a message saying it had been protected.
+
+### Everything else a run writes (3.6.0)
+
+A run ends in a tail of outputs that are not the report, and a merge used to stop at the two files
+above — so the one shape of run that is always on CI had none of the things Kronikol builds for CI.
+`kronikol merge` now writes, beside the HTML and the data file:
+
+- **`Failures.md` and `Failures.jsonl`** — the [failure digest](Generated-Reports#failuresmd) for the
+  merged run, with each call attributed to the step that made it from the `stepPath` the shards carry.
+- **`CLAUDE.md` and `AGENTS.md`** — the agent instruction files, naming the merged report's own file
+  names. A file already in the output directory keeps its own text; the block is spliced in.
+- **`<name>.schema.json`** — the schema the merged data file validates against, named after `-o`.
+- **The run-end pointer** on stdout: where the files are, how big the data file is, what failed, and the
+  `kronikol query failures` command that explains it. When the data file is not called
+  `TestRunReport.json` — `-o Combined.html` gives `Combined.json` — the command names the **file**,
+  because `kronikol query <dir>` finds a `TestRunReport.json` and nothing else.
+- On CI, for a **failing** merge, the "Debug this run" section in the job summary and the job log, and on
+  GitHub Actions the `::notice` annotation — the same two channels a failing run uses.
+- With `--ci-summary`, the diagrammed `CiSummary.md`; with `--publish-artifacts`, the artifact upload.
+
+Each output is written on its own, so one that cannot be written costs one file, is reported on stderr,
+and never takes the report with it. `--no-json` means the HTML only.
 
 ### How merging works
 
-- **Features** are grouped by name, so a feature split across runners is recombined; its scenarios are unioned (deduplicated by scenario id). Scenario-outline rows keep their `Examples:` block identity (name, description, index) across the merge, so a split outline reassembles its named-block separator bands (3.0.64+).
-- **Component relationships** are re-aggregated across runners (call counts and test counts sum; method sets are unioned), producing **one** merged Component Diagram.
+- **Features** are grouped by name, so a feature split across runners is recombined; its scenarios are concatenated. Scenario-outline rows keep their `Examples:` block identity (name, description, index) across the merge, so a split outline reassembles its named-block separator bands (3.0.64+).
+- **A shard given twice is counted once** (3.6.0) — the same artifact downloaded into two folders, yesterday's merged file left in the directory being merged, the merge's own output fed back in. What tells a copy from a second run is the scenario's content *including how the run ended*: the same scenario with the same result, timing and message is the same runner's output twice, and its second copy is dropped with everything hung off it — traffic, diagrams, side tables — and a diagnostic saying how many were counted once. Before 3.6.0 the scenario was deduplicated but its interactions, diagrams and component counts were not, so a re-merge doubled every call count and every diagram. **Two runs of one scenario are both kept**: an overlapping partition, or a failed shard re-run beside its first attempt, differ in result or duration, and first-wins would merge a failing run green. A retried scenario keeps both attempts. Each case is named in the merged file's `diagnostics`.
+- **Runtime ids are not trusted across shards** (3.6.0). NUnit's scenario id is a per-process counter, so two shards routinely mint `0-1002` for two different tests; the merge used to deduplicate on it and *delete* one of them — a shard whose test failed merged green. Colliding ids of different scenarios are renumbered (`0-1002#1`), and everything keyed to them travels with the right scenario. `stableId` is unaffected: it is computed from content, and it is what the report prints and every cross-run comparison uses.
+- **Component relationships** are re-aggregated across runners (call counts and test counts sum; method sets are unioned), producing **one** merged Component Diagram. A shard that was the same runner's output twice is skipped whole, so the sum stays exact.
+- **What this build could not read is defaulted and said** (3.6.0). A scenario `result`, a step `status`, an annotation `kind` or an interaction `type` this build does not understand — a third-party writer, a hand-edited file, version skew between the Kronikol that wrote the shard and the one merging it — is read as the compatible default and recorded in `diagnostics` with the values seen. A step's unreadable status reads as *not recorded* rather than as passed.
 - **Internal-flow** popups and **whole-test-flow** fragments are unioned across runners.
 - **Times** use the earliest start and latest end across all runners.
-- **CI metadata** is taken from the first runner that captured it (runners in the same workflow share repository, branch and commit).
+- **CI metadata** is taken from the first runner that captured it (runners in the same workflow share repository, branch and commit). Since 3.6.0, shards from **different** CI runs — two commits, two branches — are merged with a diagnostic naming every run seen, and shards from different suites with one saying the merged `stableId`s match neither the shards nor a baseline; both used to happen in silence.
 - **Every input is version-gated before a byte of it is used** (3.1.0). A shard declaring a `formatVersion` or a `mergeableFormatVersion` this build does not understand — or declaring one that is not a number — is refused with a message naming the version, rather than read anyway. The reader had no such gate before 3.1.0: an unrecognised shard was read regardless, and since the merged output is stamped as version 1, whatever shape it really had would be laundered past every reader downstream.
 
 ### `stableId` across the merge
@@ -148,6 +179,11 @@ jobs:
           path: |
             TestRunReport.html
             TestRunReport.json      # the merged data file - keep it, it is the baseline
+            TestRunReport.schema.json
+            Failures.md             # since 3.6.0 the digest, the instruction files and the schema are
+            Failures.jsonl          # written beside the merged report, exactly as a run writes them
+            CLAUDE.md
+            AGENTS.md
           retention-days: 30        # longer than the shards: a baseline outlives the run that made it
 ```
 

@@ -861,8 +861,10 @@ When upgrading Kronikol versions, changing tracking configuration, or refactorin
    kronikol query diff ./Reports/TestRunReport.json --baseline
    ```
 
-   The answer names what broke, what was fixed, what got materially slower, what disappeared — and a
-   **Tracking** section listing every service that captured *fewer* calls than it did in the baseline:
+   The answer names what broke, what was fixed, what is new, what got materially slower, what
+   disappeared — and a **Tracking** section listing every service that captured *fewer* calls than it
+   did in the baseline, computed over the scenarios both runs hold, so a test added or removed since
+   the baseline neither hides a loss nor invents one (3.6.0):
 
    ```
    - baseline/TestRunReport.json  2026-01-14T22:10:03Z  412 scenarios, 0 failed
@@ -881,7 +883,14 @@ When upgrading Kronikol versions, changing tracking configuration, or refactorin
 
 5. **Reject a service falling to zero.** That is a correlation or configuration regression, not a
    thinner run. Messaging services (Service Bus, Kafka) are the usual casualties, because their
-   correlation depends on headers a client change can silently stop propagating.
+   correlation depends on headers a client change can silently stop propagating. The diff reports it in
+   three shapes: a service at `0 calls — no longer tracked`; a scenario that stopped seeing a service
+   while others still do (`PricingApi  5 → 0 calls in s3 Cart is priced — still 5 elsewhere`); and a
+   run that captured nothing at all (`total N → 0 calls — nothing tracked`). **Before 3.6.0 the last of
+   those never fired**: a run with no interactions was skipped as "absent", and the diff closed with
+   `no change in results, timings or tracked calls`. The one absence that is still not a loss is a side
+   that cannot carry traffic — a mergeable file written before 3.1.0 — which the diff notes and leaves
+   out.
 
 The other counts the old checklist tracked by hand — features, scenarios, diagrams, service names — are
 in `kronikol query summary` and `kronikol query services` for both files, and the scenario counts are on
