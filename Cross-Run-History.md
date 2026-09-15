@@ -215,6 +215,14 @@ regression reads as one, while a count that wobbles run to run — a retry again
 consumer's work landing in whichever scenario is running — is read out in the evidence and never tripped
 on. There is deliberately no base64 rule: measured, it templated route words like `customers`.
 
+**Named, not only counted (3.17.0).** The run's distinct calls are written once, in the clear, on a
+`shapes` line the run line references, and each scenario carries its calls as indices into it. A
+`behaviour-changed` verdict for a different set therefore names what changed: `same status, different
+calls: calls 3 in gh:41:1 to 4 now; new: Test>orders GET /api/orders/{n}/lines 200`, with `gone:` for
+what disappeared, three of each in the evidence and the full lists on the verdict (`NewCalls`,
+`GoneCalls`; `newCalls`, `goneCalls` under `kronikol query history --json`). Against a run recorded
+before 3.17.0 the change is still counted, not named.
+
 Flakiness and duration verdicts need `HistoryMinRuns` (5) verdicts; below that the status verdicts still
 apply and every surface says how many runs are recorded.
 
@@ -426,6 +434,11 @@ de-duplicates it) and a different set is a different key. A **run** references i
 carries one result character per position — `P` passed, `F` failed, `S` skipped, `B` bypassed, `A`
 skipped after failure, `?` no verdict, `.` absent — plus attempts, durations, calls, the two
 fingerprints, error keys (text per line, so a dropped line loses nothing else) and dependency pairs.
+Since 3.17.0 a run's distinct calls are interned too: a **shapes** line (`{"t":"shapes","hash",
+"calls":[...]}`, keyed by a content hash of the sorted list) that the run line names as `shapes`, with
+`callSets` giving each position's calls as indices into it. `kronikol history verify` checks the
+hash, the reference and the indices; `prune` and `compact` drop a shapes line no surviving run
+references.
 
 Appends take an exclusive lock with a jittered retry — measured, a plain append from thirty-two
 processes silently lost a third of its lines on every file system tried — and a writer that cannot win

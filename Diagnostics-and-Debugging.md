@@ -95,6 +95,7 @@ hand.
 | `TitlesNotStartingWithCapital` | Feature/rule/scenario titles that still start with a lower-case letter. |
 | `CaptureDegraded` | A **capture component** — a tap, a sink — lost or skipped data: a decoder that gave up on a connection, an oversize payload streamed past as a preview, export payloads dropped or refused, a forward that failed. Forwarding was never affected. Raised by the host, not by the ingest — see [Host diagnostics](#host-diagnostics-ingestrequesthostdiagnostics). |
 | `StepAttributionMismatch` | A step delimiter in the log stream did not line up with the step it should have opened, so the interactions after it carry no `stepPath`. Expected when a test does work on a background thread, where a record can enqueue after the following step's marker — see [Background-Thread-Correlation](Background-Thread-Correlation). Kronikol leaves the field empty rather than attributing a call to the wrong step. |
+| `BackgroundCalls` | Interactions captured under a scenario's identity after that scenario had ended (3.17.0): the test host's hosted services, timers and consumers still running with the identity the test's context handed them. One entry per scenario, saying how many; the calls are listed in the report's `background` block. |
 | `Other` | Anything without a dedicated kind yet. |
 
 ```csharp

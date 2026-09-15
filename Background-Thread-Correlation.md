@@ -29,6 +29,43 @@ Common scenarios where this occurs:
 
 ---
 
+## The scenario's calls and the host's (3.17.0)
+
+A web host built inside a test (a `WebApplicationFactory` in the test body, or a per-test fixture)
+inherits the test's execution context, and every hosted service, timer and message consumer the host
+starts inherits it in turn. Their calls resolved the test's identity for as long as the host lived, so
+a scenario's report carried an outbox processor's polls and other scenarios' messages, and its set of
+calls changed with the timing of a loop. 3.17.0 closes this from four sides, all of them automatic:
+
+1. **Provenance.** Every capture records how it got its scenario: `attributionSource` on each
+   interaction in the data files (`RequestHeader`, `TestContext`, `Scope`, `GlobalFallback`,
+   `Detached`, `None`, `Expired`). A stated identity (a header, a `Begin` scope, a message) is
+   distinguishable from an inherited one.
+2. **A scenario's end.** Every adapter records `endedAt`. At report time a call that *inherited* a
+   scenario's identity and started after the scenario ended is re-attributed to no scenario: its
+   `attributionSource` becomes `Expired` and `expiredFrom` names the scenario it was taken from. A pair
+   follows its request. The report lists them under a root `background` block (`calls`,
+   `afterScenarioEnd`, `interactions`), a **Background calls** section in the HTML, and a
+   `BackgroundCalls` diagnostic per scenario. The history line, the digest and the component diagram
+   read the same re-attributed snapshot.
+3. **Detached hosted services.** `services.DetachHostedServicesFromTestIdentity()` wraps every
+   `IHostedService` so it starts, runs and stops in a detached flow (`TestIdentityScope.Detach()`):
+   the loop inherits no identity, and neither does anything it starts. `AddTestTrackingContextPropagation()`
+   calls it, so nothing changes for a consumer already propagating context. A message that names
+   its scenario (`SetFromMessage`, `Begin`) still wins inside a detached flow. Call it after the
+   hosted services are registered; `ConfigureTestServices` runs after the application's own registrations.
+4. **Message identities end with the message.** `TestIdentityScope.ClearMessageIdentity()` clears an
+   identity `SetFromMessage` established and leaves one `Begin` established alone. The Kafka, Service
+   Bus and Event Hubs wrappers call it before they establish the next message's identity, the
+   MassTransit observer after the consumer ran, and the Pub/Sub subscriber scopes the identity to the
+   handler it owns, so a message that carries no identity is nobody's rather than the previous
+   message's.
+
+`RequestResponseLogger.CaptureBackground = true` (default off) keeps a call the resolver could not
+attribute, under the unknown identity with its source, instead of dropping it; such calls appear in
+the same `background` block. `TestIdentityScope.Detach()` is also usable directly around any
+long-lived infrastructure a test starts.
+
 ## Solution 1: TestIdentityScope (v2.28.5+)
 
 `TestIdentityScope` is an `AsyncLocal`-based ambient scope that propagates test identity across async boundaries. It is the **recommended** approach when you control the code that dispatches background work.
@@ -68,7 +105,7 @@ This registers `TestTrackingContextMiddleware` (via `IStartupFilter`) which read
 | 3 | `TestIdentityScope.Current` | Code wrapped in `TestIdentityScope.Begin(...)`, set via `SetFromMessage()`, or established by `TestTrackingContextMiddleware` (v3.0.19+) — propagates via `AsyncLocal` |
 | 4 | Message headers (`kronikol-test-name` / `kronikol-test-id`) | Consumer/subscriber receives a message produced during a tracked test (v2.34.0+) |
 | 5 | `TestIdentityScope.GlobalFallback` | Pre-existing background threads (Change Feed Processor, Hangfire, hosted services) |
-| 6 | Returns `null` | Operation is silently not logged |
+| 6 | Returns `null` | Operation is silently not logged, unless `RequestResponseLogger.CaptureBackground` is on (3.17.0), when it is kept under the unknown identity with its `attributionSource` and listed in the report's `background` block |
 
 > **v2.28.22+:** Priority 2 (`CurrentTestInfoFetcher`) now **throws** `InvalidOperationException` when invoked outside a test context. The resolver catches this and falls through to priorities 3–6. See [[Tracking Custom Dependencies#Test Context Availability]] for details.
 
