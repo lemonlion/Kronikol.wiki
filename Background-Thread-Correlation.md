@@ -40,8 +40,7 @@ calls changed with the timing of a loop. 3.17.0 closes this from four sides, all
 1. **Provenance.** Every capture records how it got its scenario: `attributionSource` on each
    interaction in the data files (`RequestHeader`, `TestContext`, `Scope`, `GlobalFallback`,
    `Detached`, `None`, `Expired`, and from 3.19.0 `DocumentOwner`). A stated identity (a header, a `Begin`
-   scope, a message) is
-   distinguishable from an inherited one.
+   scope, a message) is distinguishable from an inherited one.
 2. **A scenario's end.** Every adapter records `endedAt`. At report time a call that *inherited* a
    scenario's identity and started after the scenario ended is re-attributed to no scenario: its
    `attributionSource` becomes `Expired` and `expiredFrom` names the scenario it was taken from. A pair
