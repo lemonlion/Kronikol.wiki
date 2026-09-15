@@ -185,7 +185,7 @@ Per scenario, computed within the run's **branch stream** (its branch on CI; run
 | `flaky` | it has failed, recovered and failed again, at or above `HistoryFlakyRate` (0.1) — or it passed on a retry the runner reported |
 | `new` | not in any earlier run of the stream |
 | `slower` | above the window's 95th-percentile duration by `HistorySlowerBy` (1.5×) in this run *and* the previous one, and over it by at least `HistorySlowerMinMs` (100 ms); every duration is read against its run's speed — the median of the other scenarios' durations in that run — so a slow runner lifts the bar with the readings (3.16.0) |
-| `behaviour-changed` | the same status with a different **set of distinct calls** than the previous run — or the same calls made a different number of times, once the count has been constant over `HistoryMinRuns` runs (3.15.0); a count that wobbles run to run is read out in the evidence and never tripped on |
+| `behaviour-changed` | the same status with a different **set of distinct calls** than the previous run — or the same calls made a different number of times, once the count had been constant over `HistoryMinRuns` runs and the new count has held for `HistoryCountRuns` (2) consecutive runs (3.15.0; confirmed on the second run from 3.20.0): the run that shows the new count reads it out, the next run that still holds it is the verdict and names both. A count that wobbles run to run, or reverts the next run, is read out in the evidence and never tripped on |
 | `reordered` | the same calls in a different order; only with `HistoryReordered = true`, because parallel steps reorder calls run to run |
 | `alternating` | back on a set of calls it held within the last `HistoryAlternatingRuns` (10) passing runs, with a different set held in between (3.18.0): two states, both its own, and which one a run sees depends on ordering. A standing state like `flaky`, never a change, and not a summary count; the first sighting of each set is still `behaviour-changed`, and a set held only beyond the memory is a change again |
 | `unstable-shape` | the set of calls is new on most runs, so behaviour verdicts are suppressed for it |
@@ -211,10 +211,17 @@ was templated could keep the first characters of an id, and a scenario writing a
 changed the rule reads no behaviour verdict against the runs before it and says so. Two fingerprints are
 recorded — one over the set of *distinct* calls (the primary signal; a retry cannot move it) and one
 ordered — plus the call count. A scenario that still passes but now makes five calls where it made three
-is `behaviour-changed` once its count has been constant over `HistoryMinRuns` runs (3.15.0): an N+1
-regression reads as one, while a count that wobbles run to run — a retry against a throttled emulator, a
+is `behaviour-changed` once its count had been constant over `HistoryMinRuns` runs and the new count has
+held for `HistoryCountRuns` consecutive runs (default 2; 3.15.0, confirmed on the second run from 3.20.0).
+The run that shows the new count reads it out, `calls 3 in gh:41:1 to 5 now; a count verdict needs the new
+count held for 2 runs`, and the next run that still holds it is the verdict, naming both: `the same calls
+made a different number of times: calls 3 to 5 in gh:42:1 and now, constant over the 12 runs before`. An
+N+1 regression reads as one, a run later; a count that reverts the next run never trips (measured on a
+consumer's ledger, ten of thirteen count verdicts did, and the return reads `back to the count held over
+the 12 runs before it`), and a count that wobbles run to run — a retry against a throttled emulator, a
 consumer's work landing in whichever scenario is running — is read out in the evidence and never tripped
-on. There is deliberately no base64 rule: measured, it templated route words like `customers`.
+on. `HistoryCountRuns = 1` is the 3.15.0 rule. There is deliberately no base64 rule: measured, it templated
+route words like `customers`.
 
 **Named, not only counted (3.17.0).** The run's distinct calls are written once, in the clear, on a
 `shapes` line the run line references, and each scenario carries its calls as indices into it. A
@@ -269,6 +276,7 @@ kronikol query history <report> s3                       # one scenario: verdict
 kronikol query history <report> --branch main --compare-branch feature/x
 kronikol query history <report> --min-runs 3      # the bar the suite reports with (HistoryMinRuns); 3.14.0
 kronikol query history <report> --alternating-runs 10   # how far back a set of calls counts as a known state (HistoryAlternatingRuns); 3.18.0
+kronikol query history <report> --count-runs 2    # runs a changed call count must hold before it is behaviour (HistoryCountRuns); 3.20.0
 kronikol query history <report> --json
 ```
 
@@ -313,6 +321,7 @@ kronikol history gate ./Reports --max-new-failures 2 --min-pass-rate 0.95
 kronikol history gate ./Reports --fail-on duration-regression --slower-by 2
 kronikol history gate ./Reports --min-runs 3                     # the bar the suite reports with (HistoryMinRuns)
 kronikol history gate ./Reports --alternating-runs 10            # how far back a set of calls counts as a known state (HistoryAlternatingRuns)
+kronikol history gate ./Reports --count-runs 2                   # runs a changed call count must hold before it is behaviour (HistoryCountRuns)
 ```
 
 A gate that fails on any red cannot tell a regression from the test that has flipped for a month, and
@@ -419,6 +428,7 @@ All on `ReportConfigurationOptions`; see [Report Configuration](Report-Configura
 | `HistorySlowerBy` | `1.5` | the factor over the p95 that makes a run slower; durations are read against the run's speed (3.16.0) |
 | `HistorySlowerMinMs` | `100` | the least a scenario must be over the bar, in milliseconds, before it is slower (3.16.0) |
 | `HistoryAlternatingRuns` | `10` | how far back a set of calls the scenario held counts as a known state (3.18.0) |
+| `HistoryCountRuns` | `2` | how many consecutive runs a changed call count must hold before it is behaviour; 1 is the 3.15.0 rule (3.20.0) |
 | `HistoryPartialThreshold` | `0.10` | the share of the previous run a run may lack before it is partial |
 | `HistoryPartialRun` | `null` | say outright whether the run is partial |
 | `HistoryReordered` | `false` | report a reorder of the same calls |

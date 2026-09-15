@@ -39,7 +39,7 @@ calls changed with the timing of a loop. 3.17.0 closes this from four sides, all
 
 1. **Provenance.** Every capture records how it got its scenario: `attributionSource` on each
    interaction in the data files (`RequestHeader`, `TestContext`, `Scope`, `GlobalFallback`,
-   `Detached`, `None`, `Expired`, and from 3.19.0 `DocumentOwner`). A stated identity (a header, a `Begin`
+   `Detached`, `None`, `Expired`, from 3.19.0 `DocumentOwner`, and from 3.20.0 `DocumentFlow`). A stated identity (a header, a `Begin`
    scope, a message) is distinguishable from an inherited one.
 2. **A scenario's end.** Every adapter records `endedAt`. At report time a call that *inherited* a
    scenario's identity and started after the scenario ended is re-attributed to no scenario: its
@@ -78,8 +78,9 @@ change-stream decorators read). From 3.19.0 they also read it: a document operat
 and names a document a scenario wrote is attributed to that scenario, the document's last attributed writer,
 for that one call, with `attributionSource: "DocumentOwner"`.
 
-- Nothing ambient is established. The poll before the claim stays the host's; the claim, the retry updates
-  and the failed-status update land where the seed did.
+- The operation itself establishes nothing ambient: the poll before the claim stays the host's; the claim,
+  the retry updates and the failed-status update land where the seed did. What the flow does *between* two
+  operations on the document is the owner window's, below (3.20.0).
 - Only identity-less calls are candidates. A call that resolved by header, scope, context or fallback is never
   re-attributed, so the mechanism cannot take a call away from a flow that has an identity.
 - A query is never a candidate: it names no document.
@@ -90,6 +91,54 @@ for that one call, with `attributionSource: "DocumentOwner"`.
 switches it off. `DocumentOwnership.Resolve(resolved, key)` and `TestCorrelationStore.Lookup(key)` are public
 for any other capturer that knows which document a call named. Spanner does not take part: its capture
 exposes no key.
+
+## The flow that wrote a scenario's document is doing its work (3.20.0)
+
+Ownership by document leaves one call with no scenario: the one that names no document. An outbox
+processor claims the scenario's row, dispatches it through an HTTP client or a publisher, and updates the
+row's status; the claim and the update name the row, the dispatch names nothing. From 3.20.0 a detached flow
+that wrote a scenario's document keeps that scenario for what it does next, with the provenance
+`attributionSource: "DocumentFlow"`, until its next operation on a document that is not the scenario's.
+
+- **A write opens the window** (Cosmos: create, upsert, replace, patch, delete; Mongo: insert, update, delete,
+  findAndModify, bulk write) on a document with an attributed owner, made by a flow with no scenario of its
+  own, once the write succeeded. The write itself is the owner's per call, as in 3.19.0.
+- **While it is open**, a call in the flow that resolves nothing else (a header, a `Begin` scope, a message
+  identity all win) resolves to the owner: the dispatch, a publish, a call through any tracked client.
+- **Any operation on the owner's document confirms** what the flow did since the window opened, a read
+  included; the window stays open.
+- **A query ends it** (a Cosmos query or listing; a Mongo find, aggregate, count, distinct, getMore or
+  mapReduce naming no `_id`): it names no document, and it is the poll before the next claim. So does an
+  operation on **another scenario's** document; a write on that one opens a window for its owner.
+- **A document nobody owns**, or one not yet known (a create names its document in the body; a
+  multi-document write names none), leaves the window as it is, and is not the owner's either.
+- **A read never opens** a window: a poller reading a scenario's document every few hundred milliseconds
+  must not make everything between its reads the scenario's.
+
+**Held until confirmed.** What the window answers for is not recorded when it is captured:
+`RequestResponseLogger` holds a `DocumentFlow` entry on the flow, the next operation on the owner's
+document releases it into the store in its original place and with its original timestamp, and a foreign
+operation or a query drops it (kept under `(no scenario)` when `CaptureBackground` is on; whatever is
+still held at report time is settled as nobody's). A call is therefore attributed only when the same
+document closes it out with nothing else between: two workers that share one flow and interleave drop
+both dispatches, which is what 3.19.0 did with them, and a sequential loop over a batch attributes every
+one. There is no timeline in which one scenario's call lands in another scenario.
+
+**Only a detached flow holds a window.** The tracker that learns a document's owner runs inside the
+database SDK's async call, and an `AsyncLocal` value set there is restored when the call returns; so
+`TestIdentityScope.Detach()` keeps the flow's state on a holder object its callees share, and
+`TestIdentityScope.OwnerWindow` reads it. Every hosted service already runs detached
+(`DetachHostedServicesFromTestIdentity`, called by `AddTestTrackingContextPropagation`). Outside a detached
+flow ownership stays per call.
+
+**Mongo's claim by filter.** `findAndModify({status: Pending} -> {status: Processing})` names no document
+until the server answers with the one it took: the subscriber defers the request half until the reply,
+attributes both halves by the document the reply names (keeping the request's time), and opens the window.
+
+A call attributed by the window after its owner ended expires like an inherited one. `AttributeByDocumentOwner
+= false` switches the window off with the rest; `DocumentOwnership.ForOperation(resolved, key, kind)` and
+`DocumentOwnership.AfterWrite(identity)` are the two calls a capturer makes around a document operation. The
+store registers only attributed writers, and an owner whose id is the unknown one is no owner.
 
 ## Solution 1: TestIdentityScope (v2.28.5+)
 
