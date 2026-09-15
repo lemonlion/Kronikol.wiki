@@ -190,6 +190,7 @@ builder.ConfigureTestServices(services =>
 | `ExcludedOperations` | `HashSet<MongoDbOperation>` | `[]` | Operations to suppress from tracking entirely (e.g. suppress `ListDatabases` or `ServerStatus` noise) |
 | `LogFilterText` | `bool` | `true` | When `true`, includes the filter document text in **Detailed** mode request content |
 | `AutoCorrelateWrites` | `bool` | `true` | When `true`, tracked write operations (Insert, Update, FindAndModify) auto-populate `TestCorrelationStore` for parallel-safe background thread correlation (e.g. Change Stream attribution). See [Change Stream Correlation](#change-stream-correlation) |
+| `AttributeByDocumentOwner` | `bool` | `true` | When `true` (3.19.0), a command that names a document (a filter, update, findAndModify or delete by `_id`) and resolved no scenario is attributed to the scenario that last wrote the document, per call, with `attributionSource: "DocumentOwner"`. Reads the store `AutoCorrelateWrites` fills. See [Document ownership](#document-ownership) |
 | `LogResponseContent` | `bool` | `true` | Include response content (documents from `cursor.firstBatch`) in diagram response arrows at all verbosity levels (v2.37.3+). At Raw, the full reply is always shown regardless. Set to `false` to restore previous empty-arrow behaviour |
 | `MaxResponseDocuments` | `int` | `10` | Maximum number of documents to include from `cursor.firstBatch` in response content (v2.37.0+) |
 | `IgnoredCommands` | `HashSet<string>` | See below | Commands to ignore entirely (not logged even when test info is available) |
@@ -262,11 +263,28 @@ new MongoDbTrackingOptions
 
 ---
 
+## Document ownership
+
+A document a scenario wrote is the scenario's (3.19.0). Every attributed write (Insert, Update, FindAndModify)
+records its document in `TestCorrelationStore` when `AutoCorrelateWrites` is on. When a later command on that
+document resolves no scenario at all, such as a hosted service detached from every test
+(`DetachHostedServicesFromTestIdentity`, 3.17.0) claiming, retrying and failing an outbox row, the subscriber
+attributes that one command to the document's last attributed writer, with `attributionSource: "DocumentOwner"`
+in the data files. Nothing ambient is established: the poll before the claim stays the host's, while the claim
+and the updates land where the seed did. A command that already has a scenario is never re-attributed, a
+command that names no single `_id` is never a candidate, and a command attributed this way after its owner's
+scenario ended expires like an inherited one (see [[Background Thread Correlation]]).
+`AttributeByDocumentOwner = false` switches it off.
+
+Before 3.19.0 the store was never fed: the classifier named a document only from a top-level `filter`, which
+no write command carries. A single inserted document (`documents[0]._id`), a single update by `_id`
+(`updates[0].q._id`) and a `findAndModify` by `_id` (`query._id`) now name their document.
+
 ## Change Stream Correlation
 
 If your application uses MongoDB Change Streams, background processing generates tracking entries on threads where test context is unavailable. `ChangeStreamCorrelation` attributes change items back to the originating test using `TestCorrelationStore`.
 
-When `AutoCorrelateWrites` is `true` (the default), every tracked write (Insert, Update, FindAndModify) populates `TestCorrelationStore` with the document ID. When the Change Stream processes that document, `ChangeStreamCorrelation` looks up the test identity from the store.
+When `AutoCorrelateWrites` is `true` (the default), every tracked write (Insert, Update, FindAndModify) populates `TestCorrelationStore` with the document ID. When the Change Stream processes that document, `ChangeStreamCorrelation` looks up the test identity from the store. Before 3.19.0 no write reached the store (see [Document ownership](#document-ownership)).
 
 ### `ChangeStreamCorrelation.Wrap<T>()`
 

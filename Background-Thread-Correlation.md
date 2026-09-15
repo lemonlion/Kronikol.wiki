@@ -39,7 +39,8 @@ calls changed with the timing of a loop. 3.17.0 closes this from four sides, all
 
 1. **Provenance.** Every capture records how it got its scenario: `attributionSource` on each
    interaction in the data files (`RequestHeader`, `TestContext`, `Scope`, `GlobalFallback`,
-   `Detached`, `None`, `Expired`). A stated identity (a header, a `Begin` scope, a message) is
+   `Detached`, `None`, `Expired`, and from 3.19.0 `DocumentOwner`). A stated identity (a header, a `Begin`
+   scope, a message) is
    distinguishable from an inherited one.
 2. **A scenario's end.** Every adapter records `endedAt`. At report time a call that *inherited* a
    scenario's identity and started after the scenario ended is re-attributed to no scenario: its
@@ -66,6 +67,30 @@ attribute, under the unknown identity with its source, instead of dropping it; s
 the same `background` block, under `(no scenario)` in the HTML table, and the section's heading counts
 them apart from the calls that expired (3.18.0). `TestIdentityScope.Detach()` is also usable directly around any
 long-lived infrastructure a test starts.
+
+## A document a scenario wrote is the scenario's (3.19.0)
+
+Detaching a host's services leaves one kind of call with no scenario that has one: the work a scenario
+seeded and waited for. An outbox scenario writes a row through the SUT and waits for the host's processor to
+claim it, retry it and mark it failed; detached, the processor's replaces belong to nobody, and the scenario's
+diagram shows the seed and the polling reads alone. The Cosmos and Mongo trackers already record every
+attributed write in `TestCorrelationStore` (`AutoCorrelateWrites`, the store the change-feed and
+change-stream decorators read). From 3.19.0 they also read it: a document operation that resolved no scenario
+and names a document a scenario wrote is attributed to that scenario, the document's last attributed writer,
+for that one call, with `attributionSource: "DocumentOwner"`.
+
+- Nothing ambient is established. The poll before the claim stays the host's; the claim, the retry updates
+  and the failed-status update land where the seed did.
+- Only identity-less calls are candidates. A call that resolved by header, scope, context or fallback is never
+  re-attributed, so the mechanism cannot take a call away from a flow that has an identity.
+- A query is never a candidate: it names no document.
+- A call attributed this way after its owner ended expires like an inherited one, into the `background`
+  block with `expiredFrom`, so a scenario keeps what happened during its life and no more.
+
+`AttributeByDocumentOwner = false` on `CosmosTrackingMessageHandlerOptions` or `MongoDbTrackingOptions`
+switches it off. `DocumentOwnership.Resolve(resolved, key)` and `TestCorrelationStore.Lookup(key)` are public
+for any other capturer that knows which document a call named. Spanner does not take part: its capture
+exposes no key.
 
 ## Solution 1: TestIdentityScope (v2.28.5+)
 

@@ -339,6 +339,7 @@ Then share it across tests via xUnit's `IClassFixture<CosmosFixture>` or `IColle
 | `TrackDuringAction` | `bool` | `true` | When `false`, tracking is suppressed during Action. See [[Phase-Aware Tracking]] |
 | `AutoCorrelateWrites` | `bool` | `true` | When `true`, tracked write operations (Create, Upsert, Replace) auto-populate `TestCorrelationStore` for parallel-safe background thread correlation (e.g. Change Feed Processor attribution). See [Change Feed Correlation](#change-feed-correlation) |
 | `ChangeFeedKeyExtractor` | `Func<string, string, string>?` | `null` | Optional custom key extractor for Change Feed correlation. When `null`, uses the default key format `cosmos:{ServiceName}:{documentId}` |
+| `AttributeByDocumentOwner` | `bool` | `true` | When `true` (3.19.0), a document operation (a read, replace, patch or delete by id) that resolved no scenario is attributed to the scenario that last wrote the document, per call, with `attributionSource: "DocumentOwner"`. Reads the store `AutoCorrelateWrites` fills, through `ChangeFeedKeyExtractor` when one is set. See [Document ownership](#document-ownership) |
 | `LogResponseContent` | `bool` | `true` | When `true`, response arrows show the HTTP response body at all verbosity levels. Set to `false` for empty response arrows (previous behaviour) |
 
 > **v2.23.0+ Dual-Resolution:** `CosmosTrackingMessageHandler` accepts an optional `IHttpContextAccessor? httpContextAccessor` constructor parameter. When provided, the handler resolves test identity from HTTP request headers first (propagated by `TestTrackingMessageHandler` through the SUT pipeline), then falls back to `CurrentTestInfoFetcher`. **v2.26.3+:** Set `HttpContextAccessor` on `CosmosTrackingMessageHandlerOptions` instead — the tracker reads it automatically. See [[HTTP Tracking Setup#Dual-Resolution Test Identity (v2.23.0+)]] for full details and examples.
@@ -578,6 +579,19 @@ public async Task Returns_500_when_Cosmos_throttles()
     }
 }
 ```
+
+### Document ownership
+
+A document a scenario wrote is the scenario's (3.19.0). Every attributed write (Create, Upsert, Replace)
+already records its document in `TestCorrelationStore` when `AutoCorrelateWrites` is on. When a later
+operation on that document resolves no scenario at all, such as a hosted service detached from every test
+(`DetachHostedServicesFromTestIdentity`, 3.17.0) claiming, retrying and failing an outbox row, the handler
+attributes that one call to the document's last attributed writer, with `attributionSource: "DocumentOwner"`
+in the data files. Nothing ambient is established: the poll before the claim stays the host's, while the
+claim and the updates land where the seed did. A call that already has a scenario is never re-attributed, a
+query names no document and is never a candidate, and a call attributed this way after its owner's scenario
+ended expires like an inherited one (see [[Background Thread Correlation]]). `AttributeByDocumentOwner = false`
+switches it off; `ChangeFeedKeyExtractor`, when set, shapes the key on both sides.
 
 ### Change Feed Correlation
 
