@@ -63,7 +63,8 @@ calls changed with the timing of a loop. 3.17.0 closes this from four sides, all
 
 `RequestResponseLogger.CaptureBackground = true` (default off) keeps a call the resolver could not
 attribute, under the unknown identity with its source, instead of dropping it; such calls appear in
-the same `background` block. `TestIdentityScope.Detach()` is also usable directly around any
+the same `background` block, under `(no scenario)` in the HTML table, and the section's heading counts
+them apart from the calls that expired (3.18.0). `TestIdentityScope.Detach()` is also usable directly around any
 long-lived infrastructure a test starts.
 
 ## Solution 1: TestIdentityScope (v2.28.5+)

@@ -107,6 +107,16 @@ ClientNamesToServiceNames =
 >
 > See also: [[Tracking Dependencies — Gotcha: HTTP Calls During HttpClient Construction|Tracking-Dependencies#gotcha-http-calls-triggered-during-httpclient-construction]] for a related pitfall when HTTP calls are made during `HttpClient` construction (not just app startup).
 
+## A call that threw
+
+A send that throws (a refused connection, a broken response body, `HttpClient`'s timeout surfacing as a
+`TaskCanceledException`) is logged as a response whose status is the exception's type behind a bang,
+`!HttpRequestException`, with the message chain in `error` (3.18.0); the exception is rethrown untouched.
+The fingerprint the history reads names it (`GET /asyncapi/v1.json !HttpRequestException`), the diagram
+draws the return, and `kronikol query http <report> s3/i0` prints the message under the status. Before
+3.18.0 the request stood alone with no reason, which hid every first attempt a retry loop swallowed.
+`FailedSend.Status` and `FailedSend.Describe` are public for any other capturer.
+
 ## Non-HttpClient Dependencies
 
 Not all dependencies use `IHttpClientFactory`. For dependencies with their own HTTP internals:

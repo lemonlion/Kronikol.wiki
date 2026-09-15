@@ -187,7 +187,8 @@ Per scenario, computed within the run's **branch stream** (its branch on CI; run
 | `slower` | above the window's 95th-percentile duration by `HistorySlowerBy` (1.5×) in this run *and* the previous one, and over it by at least `HistorySlowerMinMs` (100 ms); every duration is read against its run's speed — the median of the other scenarios' durations in that run — so a slow runner lifts the bar with the readings (3.16.0) |
 | `behaviour-changed` | the same status with a different **set of distinct calls** than the previous run — or the same calls made a different number of times, once the count has been constant over `HistoryMinRuns` runs (3.15.0); a count that wobbles run to run is read out in the evidence and never tripped on |
 | `reordered` | the same calls in a different order; only with `HistoryReordered = true`, because parallel steps reorder calls run to run |
-| `unstable-shape` | the set of calls changes in most runs, so behaviour verdicts are suppressed for it |
+| `alternating` | back on a set of calls it held within the last `HistoryAlternatingRuns` (10) passing runs, with a different set held in between (3.18.0): two states, both its own, and which one a run sees depends on ordering. A standing state like `flaky`, never a change, and not a summary count; the first sighting of each set is still `behaviour-changed`, and a set held only beyond the memory is a change again |
+| `unstable-shape` | the set of calls is new on most runs, so behaviour verdicts are suppressed for it |
 | `quarantined` | on `.kronikol/quarantine.json` (3.10.0); additive |
 | `unknown` | no verdict: a defaulted result, or a failure with nothing earlier to compare against |
 
@@ -267,6 +268,7 @@ kronikol query history <report> --flaky                  # only the flaky ones (
 kronikol query history <report> s3                       # one scenario: verdicts, the numbers, its last runs
 kronikol query history <report> --branch main --compare-branch feature/x
 kronikol query history <report> --min-runs 3      # the bar the suite reports with (HistoryMinRuns); 3.14.0
+kronikol query history <report> --alternating-runs 10   # how far back a set of calls counts as a known state (HistoryAlternatingRuns); 3.18.0
 kronikol query history <report> --json
 ```
 
@@ -310,6 +312,7 @@ kronikol history gate ./Reports --fail-on new-failures,flaky      # also trip on
 kronikol history gate ./Reports --max-new-failures 2 --min-pass-rate 0.95
 kronikol history gate ./Reports --fail-on duration-regression --slower-by 2
 kronikol history gate ./Reports --min-runs 3                     # the bar the suite reports with (HistoryMinRuns)
+kronikol history gate ./Reports --alternating-runs 10            # how far back a set of calls counts as a known state (HistoryAlternatingRuns)
 ```
 
 A gate that fails on any red cannot tell a regression from the test that has flipped for a month, and
@@ -415,6 +418,7 @@ All on `ReportConfigurationOptions`; see [Report Configuration](Report-Configura
 | `HistoryFlakyRate` | `0.1` | the flip rate at or above which a scenario is flaky |
 | `HistorySlowerBy` | `1.5` | the factor over the p95 that makes a run slower; durations are read against the run's speed (3.16.0) |
 | `HistorySlowerMinMs` | `100` | the least a scenario must be over the bar, in milliseconds, before it is slower (3.16.0) |
+| `HistoryAlternatingRuns` | `10` | how far back a set of calls the scenario held counts as a known state (3.18.0) |
 | `HistoryPartialThreshold` | `0.10` | the share of the previous run a run may lack before it is partial |
 | `HistoryPartialRun` | `null` | say outright whether the run is partial |
 | `HistoryReordered` | `false` | report a reorder of the same calls |
