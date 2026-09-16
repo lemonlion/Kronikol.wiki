@@ -137,13 +137,13 @@ var result = IngestPipeline.Run(new IngestRequest
 Every capture component exposes the same surface — `TcpTap.Diagnostics()`, `ProxyTap.Diagnostics()`, `OtlpTap.Diagnostics()`, and (3.0.60+) `OtlpExportSink.Diagnostics()` → `IReadOnlyList<DiagnosticEntry>`, empty while healthy — so a host can collect them all the same way. The entries are carried **verbatim** and land in three places:
 
 1. **`IngestResult.Diagnostics`** — first, ahead of what the ingest itself records, so `kronikol ingest` prints them and a dashboard sees them with everything else.
-2. **`TestRunReport.html`** — a collapsed **"Report diagnostics"** block under the summary (after the failure clusters, when there are any): `Report diagnostics (3: CaptureDegraded ×2, MalformedLine)`, one line per entry with a kind badge (amber for `CaptureDegraded`, red for render/output/attachment failures), the message and the scenario id when there is one. The block shows *every* diagnostic recorded before the outputs are written — host entries, skipped lines, diagram render failures — and is absent when there are none, so a report without it is a report with nothing to say.
+2. **`TestRunReport.html`** — a collapsed **"Report diagnostics"** block under the summary (after the failure clusters, when there are any): `Report diagnostics (3: CaptureDegraded ×2, MalformedLine)`, one line per entry with a kind badge (amber for `CaptureDegraded`, red for render/output/attachment failures), the message and the scenario id when there is one. The block shows *every* diagnostic recorded before the outputs are written — host entries, skipped lines, diagram render failures — and is absent when there are none, so a report without it is a report with nothing to say. **From 3.21.0 the block is off unless `ShowReportDiagnosticsSection = true` asks for it** (`kronikol ingest --diagnostics-section` on the CLI): on a healthy run it was a line of noise above the features. Nothing else moves with it, so the two places below say everything they said before — which is where to look when arrows are missing and the report is quiet.
 3. **`TestRunReport.json`** (and the mergeable JSON) — a top-level `diagnostics` array of `{ "kind", "message", "scenarioId" }`; `TestRunReport.schema.json` describes it (`$defs/diagnostic`, `kind` an enum of the `DiagnosticKind` names). Empty array when nothing was recorded.
 
-The CLI form is `kronikol ingest --diagnostic "<kind>:<message>"` (repeatable; the kind is a `DiagnosticKind` name, anything else — or no colon — counts as `Other`):
+The CLI form is `kronikol ingest --diagnostic "<kind>:<message>"` (repeatable; the kind is a `DiagnosticKind` name, anything else — or no colon — counts as `Other`), with `--diagnostics-section` to render the block in the HTML (3.21.0):
 
 ```bash
-kronikol ingest ./captures --tests ./captures/tests.ndjson \
+kronikol ingest ./captures --tests ./captures/tests.ndjson --diagnostics-section \
   --diagnostic "CaptureDegraded:tap-di-redis: decoding disabled on 1 connection(s) — Redis arrows after 14:03:35Z are missing"
 ```
 

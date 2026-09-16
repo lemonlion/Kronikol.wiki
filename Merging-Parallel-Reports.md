@@ -61,7 +61,7 @@ kronikol merge ./artifacts -o TestRunReport.html -t "Nightly Build"
 | `--no-json` | Write the HTML only (since 3.1.0): no data file, and none of the files that exist to help somebody read it. |
 | `--ci-summary` | Also write `CiSummary.md` and post it to the CI job summary — the GitHub Actions step summary, or an Azure DevOps upload (since 3.6.0). Off, a **failing** merge on CI still posts the short "Debug this run" section, exactly as a failing run does. |
 | `--publish-artifacts` | Hand the output directory to the CI artifact upload — the `reports-path` output on GitHub Actions, `artifact.upload` on Azure DevOps (since 3.6.0). |
-| `--history <ledger>` | Read the [cross-run history ledger](Cross-Run-History) and render the merged run against it (since 3.11.0): the History section, sparklines and verdict pills in the HTML, the history lines in `Failures.md`, the summary in the pointer. Never writes to the ledger — folding the shards' `History.run.json` fragments is `kronikol history record`'s job. A ledger that is not there is exit 2; one that cannot be read is exit 1. |
+| `--history <ledger>` | Read the [cross-run history ledger](Cross-Run-History) and render the merged run against it (since 3.11.0): the History section, sparklines and verdict pills in the HTML (asking for history is what turns the section on, which a report is otherwise written without from 3.21.0), the history lines in `Failures.md`, the summary in the pointer. Never writes to the ledger — folding the shards' `History.run.json` fragments is `kronikol history record`'s job. A ledger that is not there is exit 2; one that cannot be read is exit 1. |
 | `-h`, `--help` | Show usage. |
 
 ### The merged data file (3.1.0)

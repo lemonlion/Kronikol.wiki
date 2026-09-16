@@ -450,7 +450,8 @@ a `TcpTap` whose decoder gave up on a connection (every arrow after that moment 
 looks healthy), an `OtlpTap` that dropped export payloads, a `ProxyTap` that answered `502`.
 `IngestRequest.HostDiagnostics` (`IReadOnlyList<DiagnosticEntry>`, default empty) carries that knowledge
 into the report **verbatim**: the entries come first in `IngestResult.Diagnostics`, appear in the collapsed
-**"Report diagnostics"** block of `TestRunReport.html` (kind badge, message, scenario id) and in the
+**"Report diagnostics"** block of `TestRunReport.html` when `ShowReportDiagnosticsSection` (or
+`kronikol ingest --diagnostics-section`) asks for it, off by default from 3.21.0, and in the
 top-level `diagnostics` array of `TestRunReport.json` (`{ kind, message, scenarioId }`, described by
 `TestRunReport.schema.json`). Every tap exposes the same surface — `TcpTap.Diagnostics()`,
 `ProxyTap.Diagnostics()`, `OtlpTap.Diagnostics()` — one `CaptureDegraded` entry per non-zero problem counter,

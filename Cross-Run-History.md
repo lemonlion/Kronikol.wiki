@@ -15,7 +15,8 @@ suite measured 228 KB. The design record is `plans/CROSS_RUN_HISTORY_PLAN.md` in
 quarantine, rename aliases, the doctor and imports from CTRF and Allure. 3.11.0 renders history in the
 HTML report (a sparkline and verdict beside each scenario, a History section beside the timeline,
 `$flaky` in the search box), adds `merge --history`, and dogfoods the ledger on this repository's own
-CI. The plan is executed in full.
+CI. The plan is executed in full. 3.21.0 leaves the History section out of the report unless
+`ShowHistorySection` asks for it; everything else is unchanged.
 
 ## What you get
 
@@ -248,7 +249,8 @@ rows' verdicts and one pill for the worst of them, and each example row carries 
 is a single element whose background paints the runs, so two hundred scenarios cost the page two hundred
 nodes and the filter and toggle budgets stay where they were.
 
-A **History** section sits beside the Scenario Timeline and opens when there is something to say: the
+A **History** section sits beside the Scenario Timeline, off since 3.21.0 and rendered when
+`ShowHistorySection = true` asks for it. It opens when there is something to say: the
 run's summary line (`1 broke, 2 flaky (against 12 earlier runs on main)`), the pass-rate and
 total-duration trend of the last runs, and the lists — new failures, failing since, flaky, newly fixed,
 slower, behaviour changed, new scenarios, quarantined, absent since the previous run, new
@@ -263,6 +265,12 @@ and is never looked up as a verdict. See [Search Syntax](Search-Syntax#history-v
 
 **Export Filtered HTML** keeps the sparklines and pills — they live in the scenario headers it copies —
 and leaves the History section behind on purpose, as it does the timeline and the toolbar.
+
+The section is **off by default from 3.21.0**: a run where nothing changed still has a section saying
+so, and above the features that reads as noise. Set `ShowHistorySection = true` to have it back. It is
+the section alone — the sparkline and pill are beside the scenario they are about and stay, as do
+`Failures.md`, the CTRF document, the pointer and everything `kronikol query history` answers.
+`kronikol merge --history` turns the section on for the report it was asked to render.
 
 `EmbedHistoryInReport = false` leaves the HTML exactly as it was; the ledger is still read and still
 appended to. `Specifications.html` gets none of it: a specification has no run history.
