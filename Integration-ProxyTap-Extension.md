@@ -75,6 +75,10 @@ services.AddProxyTapTestTracking(o =>
 
 One `IHostedService` per tap starts it with the host and stops it on shutdown. Call it once per hop (a `ProxyTap` per `listen → forward` pair); the taps are resolvable as `IEnumerable<ProxyTap>`.
 
+### Stopping a tap
+
+`await tap.DisposeAsync()` stops listening, gives the port back, drains in-flight exchanges briefly (≤ 2 s) so their captures land, and releases the upstream client. It is safe to await more than once, safe on a tap that never started or whose `StartAsync` failed, and — since **v3.20.1** — it will not throw because something else claimed the port the moment it was freed. Before that, disposal released the listener with `Stop()` then `Close()`, and off Windows the second call re-bound the port it had just given up: a parallel test or an outbound connection taking that port in between failed the disposal with `HttpListenerException: Address already in use`, in a test that had already passed (#74).
+
 ### Stamping identity from the test
 
 - **.NET + Playwright** — use [[Integration Playwright]] (`browser.NewTrackedContextAsync(identity)`): the four headers plus a `traceparent` land on every browser request.
