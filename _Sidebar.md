@@ -105,6 +105,7 @@
 * [[PlantUML Browser Rendering]]
   * [How Rendering Runs](PlantUML-Browser-Rendering#how-rendering-runs-3045)
   * [Note JSON/YAML Toggle](PlantUML-Browser-Rendering#note-payload-json--yaml-toggle-3059)
+  * [Note Width and Monospace](PlantUML-Browser-Rendering#note-appearance-note-width-and-opt-in-monospace)
 * [[Inline SVG Rendering]]
 * [[Internal Flow Tracking]]
 * [[Tags and Attributes]]
