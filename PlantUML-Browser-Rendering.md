@@ -150,25 +150,48 @@ The context menu's copy entries follow the displayed format: on a YAML-toggled n
 
 ---
 
-## Note Appearance: Monospace and Full Width (3.0.85+)
+## Note Appearance: Note Width, and Opt-In Monospace
 
-Two more per-note controls join the `Y`/`J` format toggle in a note's hover cluster, for the payloads
-that are hard to read rather than hard to parse — a wide analytics SQL query, an XML body, tabular
-text.
+Some payloads are hard to read rather than hard to parse: a wide analytics SQL query, an XML body,
+tabular text. Two per-note controls exist for them, beside the `Y`/`J` format toggle in a note's hover
+cluster. The width control is always there. The monospace control is opt-in.
+
+Both are `BrowserJs`-only: they re-render the diagram in the browser, which no other rendering mode
+can do. For `Server`, `Local` and `NodeJs` the generation-time
+[`DiagramNoteWrapWidth`](Report-Configuration#report-configuration-options) is the equivalent knob.
+
+### The width control (3.0.85+)
 
 | Glyph | Does |
 |---|---|
-| **`M`** / **`A`** | Draws this note's text in a monospace font, and back. |
 | **`↔`** / **`→←`** | Widens this note to fill the diagram's container, and back. |
 
-Compact **Aa / Mono** and **Fit / Full** dropdowns beside the filter toggles apply either to every
-note at once, report-wide or per scenario, and
-`ReportConfigurationOptions.TestRunReportToggleDefaults.NoteFont` / `.NoteWidth` start the whole
-report that way. Both are `BrowserJs`-only: they re-render the diagram in the browser, which no other
-rendering mode can do. For `Server`, `Local` and `NodeJs` the generation-time
-[`DiagramNoteWrapWidth`](Report-Configuration#report-configuration-options) is the equivalent knob.
+A compact dropdown beside the filter toggles does the same for every note at once, report-wide or per
+scenario. It reads **Wrap** (the state a report starts in: notes wrap at the report's
+`DiagramNoteWrapWidth`) and **Wide** (notes widen to fill the diagram), under a *Note width* heading
+that shows when the dropdown is open. Before 3.22.0 the two options read `Fit` and `Full`.
+`ReportConfigurationOptions.TestRunReportToggleDefaults.NoteWidth` starts the whole report in either
+state.
 
-### Why monospace is the bigger half
+### The monospace control (opt-in, 3.22.0+)
+
+```csharp
+new ReportConfigurationOptions { ShowNoteFontControls = true };
+```
+
+| Glyph | Does |
+|---|---|
+| **`M`** / **`A`** | Draws this note's text in a monospace font, and back. Offered on notes with more than one line. |
+
+With the option set, a compact **Aa / Mono** dropdown also appears at report and scenario level. With
+it unset, which is the default, the report shows no monospace control at all. From 3.0.85 to 3.21.0
+the controls were always shown.
+
+`TestRunReportToggleDefaults.NoteFont = NoteFontFamily.Monospace` is independent of the option. It
+starts every note in monospace whether or not the controls are shown, so setting it alone gives a
+report that is monospace throughout with nothing to switch it back.
+
+### Why you might opt in to monospace
 
 PlantUML draws note text in a **proportional** font, and the payloads that most need reading are
 written in columns: analytics SQL pads its `AS` clauses, nested `CASE`/`WHEN` blocks are indented,
@@ -191,7 +214,9 @@ with one correction pass after the re-render (widening a left-anchored request n
 participants right rather than extending the canvas, so the relation is not quite linear).
 
 The `↔` glyph appears only where widening would change something — a note whose text does not wrap
-does not offer it. Window resizes are deliberately not tracked: re-rendering every widened diagram on
+does not offer it. The dropdown cannot be gated the same way, because diagrams render lazily and a
+scenario's notes are not all drawn when the toolbar is. Wide changes only notes that wrap; a note that
+already fits stays as it is, so on a scenario of short payloads the control appears to do nothing. Window resizes are deliberately not tracked: re-rendering every widened diagram on
 a resize costs far more than it returns, and using the control again recomputes the target.
 
 ### Mechanics, for anyone reading the source
