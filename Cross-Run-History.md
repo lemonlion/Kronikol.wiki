@@ -449,11 +449,12 @@ render that recorded would count every re-render as a run. See
 | `quarantine <sid> --reason TEXT [--by NAME] [--until DATE]`, `--release`, `--list` | `.kronikol/quarantine.json` beside the ledger |
 | `rename <old-sid> <new-sid>` | `.kronikol/aliases.json`: history recorded under the old id reads as the new one |
 | `record … --accept-renames` | write the renames `record` suggests |
-| `doctor` | the ledger, its companions, the merge attribute, what is damaged or expired |
+| `doctor [<reports-dir>...]` | the ledger, its companions, the merge attribute, what is damaged or expired; with a reports directory (3.27.0), the runs kept under `runs/`, the newest failing one, and what an interrupted rotation left - answered even when history is switched off |
 | `import <report\|dir>... [--from-ctrf\|--from-allure] [--suite NAME] [--branch NAME] [--run-id ID]` | runs from reports the run did not write |
 
-All take `--history FILE`. Nothing rewrites the ledger during a test run; `prune` and `compact` are the
-only rewrites and both are explicit.
+All take `--history FILE`. Nothing rewrites the ledger wholesale during a test run; `prune` and
+`compact` are the only such rewrites and both are explicit. The one line a test run does replace is its
+own, when a retry of the same run appends again (3.27.0, [a retry is an attempt](#a-retry-is-an-attempt-not-a-shard-3270)).
 
 ## The gate: `kronikol history gate`
 
@@ -492,6 +493,42 @@ as the run did (3.13.0).
 The gate needs the ledger *before* the run's own line is recorded — it compares the report against
 the runs that came before it — so on CI it goes between the test step and `kronikol history record`.
 A quarantined failure trips nothing in any category.
+
+## A retry is an attempt, not a shard (3.27.0)
+
+A test runner's retry extension (`--retry-failed-tests`), or a second workflow step, runs again in a
+**new process** under the **same CI run id** and in the **same reports directory**. Until 3.27.0 that
+lost the failure entirely: the retry's `History.run.json` overwrote the first attempt's, and `history
+record` stored one run of one passing scenario. Folding the two as shards would be worse: a shard fold
+gives a repeated id a second slot, so the retried scenario would read `broke` plus a **new** scenario
+of the same name, and `fixed` plus **absent** in the next run.
+
+The ledger format has had the right home since v1: `attempts`. With [kept runs](Generated-Reports#earlier-runs-runjson-and-runs)
+the first attempt's fragment is under `runs/`, and:
+
+- **`kronikol history record <dir>`** groups what it finds by reports directory. The fragment on top and
+  the kept fragments **with its run id** are attempts of one another and are overlaid, oldest first by
+  the run's own clock: a scenario run again keeps its one position, takes the later attempt's result,
+  duration and calls, and counts the attempts. A scenario only one attempt ran is kept as it is. Kept
+  runs with another id are left alone (they were recorded, or not, by the run that wrote them).
+  Fragments in **different** directories are shards and fold exactly as before. The line reads
+  `gh:7:1  Suite  3 scenarios, 2 attempts`.
+- The retried run then reads **`flaky`** (`… passed on retry 2 in this run`), which is what the analyzer
+  has always made of `attempts`, and the next run reads nothing.
+- **A pass on retry keeps the failure's error text** on its now-passing position, so the message
+  outlives the report. Every surface says whose it is: `attempt 2` and, under the row, `an earlier
+  attempt failed: …` in `query history`, `passed on attempt 2 · … · an earlier attempt failed: …` in the
+  report's history tooltip.
+- **A run that appends to the ledger itself** (any job with `KRONIKOL_HISTORY=<file>` or
+  `HistoryFilePath`, and every run off CI) used to have its retry swallowed as a `Duplicate`, leaving
+  attempt 1's **failure** on record for a job that went green, then a `fixed` that never happened. The
+  retry now **amends** the run's own line: the two are overlaid by the same function `record` uses and
+  the line is replaced in place, under the writer's lock, every other line keeping its bytes and its
+  order. It is the one rewrite a test run performs, and a narrow one: only the run's own line, written
+  seconds earlier by the same job; a line that is not older than the run is the same attempt written
+  twice and stays a duplicate. **Known limit:** two matrix legs with the *same suite name* appending to
+  *one shared file* are read as a retry and the later leg wins (before, the second leg was dropped). Give
+  each leg its own suite name, which is the documented setup.
 
 ## Quarantine, renames, the doctor, imports
 

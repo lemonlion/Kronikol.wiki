@@ -62,7 +62,13 @@ These are consumed by the `actions/upload-artifact@v5` step in your workflow.
 
 All files in the `Reports` directory with an `.html`, `.yml`, `.md`, `.json`, `.jsonl` or `.xml`
 extension. The directory is enumerated **top level only**, so a subfolder is never uploaded — which is
-what makes `Reports/baseline/` a safe place to put last-green:
+what makes `Reports/baseline/` a safe place to put last-green. The one exception (3.27.0) is
+`Reports/runs/`, the [runs kept before this one](Generated-Reports#earlier-runs-runjson-and-runs): on
+CI that is empty unless a retry extension or a second workflow step ran again under the same run id
+(or `KeepRuns` was set), which is exactly the failing attempt worth keeping. On Azure DevOps each kept
+file is uploaded under the folder it has on disk (`TestReports/runs/gh_7_1/…`), so the downloaded
+artifact opens with `--run` as the directory does; on GitHub Actions the step is handed the directory
+and uploads them with it:
 
 | File | Condition |
 |---|---|
@@ -77,6 +83,7 @@ what makes `Reports/baseline/` a safe place to put last-green:
 | `Specifications.md` | When `GenerateSpecificationsMarkdown = true` |
 | `ctrf-report.json` | When `GenerateCtrfReport = true` — the run in [Common Test Report Format](https://ctrf.io), which is the point of uploading it: a downstream action reads it straight out of the artifact |
 | `ComponentDiagram.html` | When `GenerateComponentDiagram = true` |
+| `Run.json` | Always generated (3.27.0) — what this run is and which files it wrote; its absence means the run did not finish |
 | `History.run.json` | Always generated (`GenerateHistoryFragment`) — the run's line of [cross-run history](Cross-Run-History). It rides along here, but upload it **as its own artifact with its own `retention-days`** too: this artifact keeps one day by default, and the fold step of the next run needs the fragment to still exist |
 
 Because the JSON is in the artifact, `kronikol query` can be pointed at a downloaded artifact folder

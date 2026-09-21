@@ -11,12 +11,15 @@ After tests complete, the following files are written to the `Reports` folder in
 | `TestRunReport.schema.json` | JSON Schema / XSD for the test run data file, for validation and IDE auto-complete | No | Yes | Yes |
 | `ComponentDiagram.html` | C4-style component diagram showing service relationships | Yes | No | When `GenerateComponentDiagram = true` |
 | `CiSummary.md` | CI-friendly markdown summary with failure details | Inline PlantUML | Partially | When `WriteCiSummary = true` |
-| `Failures.md` | Every failure in context, small enough to read whole: the error, expected/actual, the steps around it, the calls it made, and the address to query next | No | Partially | Yes (3.1.0) — `# No failures` when nothing failed |
+| `Failures.md` | Every failure in context, small enough to read whole: the error, expected/actual, the steps around it, the calls it made, and the address to query next | No | Partially | Yes (3.1.0) — `# No failures` when nothing failed **in the newest run** (3.27.0: when the run it replaced had failures, the next line says so and where that run is kept) |
 | `Failures.jsonl` | The same failures, one JSON object per line, under a header line | No | Yes (JSONL) | Yes (3.1.0) — the header line alone when nothing failed |
 | `CLAUDE.md`, `AGENTS.md` | Byte-identical instruction files telling an agent what these files are and how to query them — two names because Claude Code reads one and Codex, Cursor and Copilot read the other | No | No | Yes (3.1.0) |
 | `Specifications.md` | The specification as prose — every feature, rule, scenario and step, with no run data at all | No | Partially | When `GenerateSpecificationsMarkdown = true` (3.1.0) |
 | `ctrf-report.json` | The run in [Common Test Report Format](https://ctrf.io), for CI tooling that already speaks it | No | Yes (JSON) | When `GenerateCtrfReport = true` (3.1.0) |
 | `History.run.json` | The run's own line of cross-run history with the roster it needs — what `kronikol history record` folds into the ledger, and what `kronikol query history` reads as the run's line. See [Cross-Run History](Cross-Run-History) | No | Yes (JSON) | Yes (3.9.0) — unless `KRONIKOL_HISTORY=off` or `GenerateHistoryFragment = false` |
+
+| `Run.json` | What this run is and what it wrote: its run id, when it ended, the suite, how many scenarios and how many failed, and the files and attachments that reached disk. Written **last**, so a directory without one is a run that did not finish. See [Earlier runs](#earlier-runs-runjson-and-runs) | No | Yes (JSON) | Yes (3.27.0) |
+| `runs/<run>/` | The runs before this one, each whole. See [Earlier runs](#earlier-runs-runjson-and-runs) | - | - | When `KeepRuns` > 0: 3 off CI, 0 on CI by default (3.27.0) |
 
 > A merged run (`kronikol merge`) writes its own `TestRunReport.html` and `TestRunReport.json` — see
 > [Merging Parallel Reports](Merging-Parallel-Reports).
@@ -288,6 +291,75 @@ ReportGenerator.GenerateTestRunReportSchema("TestRunReport.schema.xsd", DataForm
 ```
 
 ---
+
+## Earlier runs: `Run.json` and `runs/`
+
+Since 3.27.0. A test fails, you re-run it, it goes green, and the report of the run that failed is gone:
+every file in the reports directory is overwritten by the next run. The ledger of
+[cross-run history](Cross-Run-History) still has that run's results, but the steps, the calls and the
+payloads were only ever in the report.
+
+So the reports directory keeps the last few runs. The top level is **the newest run, exactly what it
+always was plus one small `Run.json`**. Before a run writes, the previous run's files are moved to `runs/<run>/`:
+
+```
+Reports/
+  TestRunReport.html  TestRunReport.json  Failures.md  …  Run.json     <- the newest run
+  runs/
+    local_20260918T101611Z_ab12cd34/                                   <- the run before it, whole
+      TestRunReport.html  TestRunReport.json  Failures.md  History.run.json  attachments/  Run.json
+```
+
+- **It is a move, not a copy**: a rename inside one volume, constant time for a report of any size, no
+  second copy on disk.
+- **`KeepRuns`** ([Report Configuration](Report-Configuration)) is how many are kept: **3 off CI, 0 on
+  CI** by default. `KRONIKOL_KEEP_RUNS` sets it from the environment (a number, or `off`); the option
+  beats the environment. CI defaults to 0 because a pipeline that uploads or publishes the whole reports
+  directory would otherwise quietly multiply every artifact and publish old runs.
+- **The newest kept run that failed is never the one pruned.** The directory therefore holds at most
+  `KeepRuns + 1` runs, and the last failure survives any number of green re-runs.
+- **On CI, the earlier attempts of the same run are kept even at 0.** A test runner's retry extension
+  (`--retry-failed-tests`) re-runs the failed tests in a **new process**, which used to overwrite the
+  failing run two seconds after it was written, leaving `# No failures` and `All 1 scenarios passed`. Runs
+  with another id are overwritten as before, so nothing accumulates on a persistent runner.
+- **The folder name** is the run id with every character outside `[A-Za-z0-9._-]` replaced by `_`
+  (`gh:18273645:1` is `gh_18273645_1`), the same on every operating system, with `-2`, `-3` appended
+  when the name is taken: two steps of one workflow run share one id. The true id is in the kept run's
+  `Run.json`.
+- **What moves** is exactly what the previous run's `Run.json` lists, plus the manifest. `CLAUDE.md` and
+  `AGENTS.md` describe the directory and never move. A differently named report a host writes into the
+  same folder is left alone, and an attachment it may link to is copied rather than taken. A directory
+  written before 3.27.0 has no manifest: it is rotated once, by the files this run is about to write.
+- **It never fails the run.** A report held open by a reader, a read-only file: the rotation is
+  abandoned whole (the report's data file is moved first, so nothing has moved), anything staged is put
+  back, a `ReportRotationFailed` diagnostic names the file, and the run overwrites as it always did. A
+  kept run is staged under `runs/.incoming-<name>/` and published by one directory rename, so it is
+  whole or absent, never half there; a process killed mid-rotation is resumed by the next run.
+- **It says what it did**, when the run it moved aside had failures: on the console (`previous run (1
+  failed) kept: …/runs/<name> — kronikol query failures <dir> --run last-failed`) and, because `dotnet
+  test` swallows the console, directly under the heading of the new `Failures.md`: `> The run before
+  this one failed — 1 of its 20 scenarios failed, and that run is kept, whole, in runs/<name>`. A retry
+  of the same run reads `> An earlier attempt of this run failed`.
+- **Reading one:** every `kronikol query` verb takes `--run` - see
+  [Querying Reports](Querying-Reports#--run-a-run-kept-under-runs). `kronikol history doctor
+  <reports-dir>` says how many are kept, which is the newest failing one, and what an interrupted
+  rotation left behind.
+- `kronikol merge` neither rotates nor writes a `Run.json`: its output is derived, and the shards are
+  the evidence. Every recursive sweep (`merge <dir>`, `query <parent-dir>`, `history record <dir>`)
+  skips `runs/`, as it skips `baseline/`; a kept run **named** on the command line is still read.
+
+`Run.json`:
+
+```json
+{ "runManifestVersion": 1, "run": "local:20260918T101611Z:ab12cd34", "at": "2026-09-18T10:16:11Z",
+  "suite": "Checkout", "scenarios": 396, "failed": 1, "partial": null, "kronikolVersion": "3.27.0",
+  "files": ["TestRunReport.html", "TestRunReport.json", "Failures.md", "Failures.jsonl", "History.run.json"],
+  "attachments": ["attachments/checkout_failure.png"] }
+```
+
+`run` is the history run id when history is on and an id minted the same way when it is off, so a run
+always has a name. `files` is what **reached disk**, collected where the bytes are written: an output
+that failed is absent, and one that fell back to `Failures2.md` is listed under that name.
 
 ## Failures.md and Failures.jsonl
 

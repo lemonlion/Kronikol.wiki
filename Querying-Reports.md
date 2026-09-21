@@ -852,6 +852,29 @@ s7  Refunds › Refund twice
 1 scenario(s) with a verdict · history s3 for one in full
 ```
 
+#### `--run`: a run kept under `runs/`
+
+Since 3.27.0 `--run` is a flag of **every** verb. A reports directory holds the newest run, and keeps
+the ones before it under [`runs/`](Generated-Reports#earlier-runs-runjson-and-runs); `--run` opens one
+of them in the newest run's place:
+
+```
+kronikol query failures ./Reports --run last-failed     # the run a green re-run replaced
+kronikol query interactions ./Reports --run last-failed s3 --service BigQuery
+kronikol query http ./Reports --run last-failed s3/i47 --keys
+kronikol query diff ./Reports/runs/<name> ./Reports     # what differs between the failing run and the re-run
+```
+
+It takes a run id, any part of one that only one kept run has, the **folder name**, `last-failed` (the
+newest run with a failure, the one on top included) or `previous`. Only each run's `Run.json` is read
+to resolve it. The kept run's `History.run.json`, attachments and HTML sit beside its report, so
+`history`, attachment paths and the `#sid-` deep link all resolve against the kept run. Two steps of one
+CI workflow run share an id: `--run gh:1:1` is then refused with both (time, scenarios, failed), and the
+folder name (`gh_1_1`, `gh_1_1-2`) picks one. A run that is not kept is exit 2 naming the ones that
+are, and the way on: `history --run <id>` still answers from the ledger. **The same `--run last-failed`
+works whether the report survived or only the ledger did**: `history` tries the kept report first and
+falls back to the ledger.
+
 #### Without a report: `--run`, `--sid`, `--window` (3.26.0)
 
 A re-run overwrites the report. The ledger still holds the run it replaced, and `history` is the one verb
