@@ -864,7 +864,15 @@ absent the tool reads the report itself and says that behaviour verdicts are off
 
 `s3` (or `sid:<id>`) answers for one scenario in full: every verdict, the flip and fail rates, since when
 it has been failing, its duration against the p95, its calls against the previous run, its quarantine
-entry, and its last runs one per line with commit and duration. The duration line reads `duration: 5760
+entry, and its last runs one per line with commit and duration. **Nothing in this view is cut
+(3.25.3):** a failed run's stored error is printed whole on its own line under the row (it used to be
+cut at 80 characters at the end of the row, which for an assertion is "expected X" without "but found
+Y"), the evidence is whole, and every new and gone call is listed one per line where the evidence names
+three and says `and N more`, so no free-text field is complete only in `--json`. The one limit left is
+the ledger's: it stores the first line of a message, up to 199 characters, and text ending in its `…`
+is followed by `… first line only — the whole message is in that run's Failures.md`. The run view is a
+list and does cut its evidence column, keeping both ends around ` … `; when it has cut anything its
+footer says `… marks cut text — history s3 prints it whole`. The duration line reads `duration: 5760
 ms · p95 of earlier full runs, at this run's speed 6012 ms` (3.23.0): the bar is scaled to the speed of
 the run being read, so it can stand above every raw reading listed under it, and partial runs are in no
 bar. When the run being read is itself partial nothing is scaled and the line says so. A row of a
@@ -1001,7 +1009,7 @@ straight back to `kronikol query`.
 | Code | Meaning |
 |---|---|
 | 0 | answered |
-| 1 | the report could not be read, or is not valid JSON |
+| 1 | the report could not be read, is not valid JSON, or changed while it was being read (3.25.3): a run finished and replaced the report between the scan and a payload read, and the tool says `… changed while it was being read; run the command again` instead of answering from the old offsets |
 | 2 | bad usage — unknown command, malformed address, out-of-range ordinal, ambiguous directory, a `--sort` the verb cannot apply, a `--json` the verb does not answer, or a `--baseline` that resolved to nothing |
 
 **`--json` does not change the codes**, and the prose on stderr is identical either way. What it changes
