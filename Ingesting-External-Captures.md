@@ -262,7 +262,11 @@ Full mapping table, tag conventions and diagnostics: [[Integration Cucumber Mess
 
 When a stack is captured from both sides — a [[proxy or TCP tap|Integration-ProxyTap-Extension]] that decodes the wire, and an [[OTLP tap|Integration-Otlp-Extension]] that reads the spans the services already export — the same call arrives twice: the wire record has the payload, the status and the hit/miss label but had to *guess* which test it belongs to; the span record carries the exact trace id but usually no payload. `kronikol ingest --merge-duplicates` (`IngestRequest.MergeDuplicateInteractions`, with `MergeOverlapThreshold`, default `0.8`) folds them into one arrow: the span's `testId`/`traceId`/`activityTraceId`/`activitySpanId` win, the wire's `content`/`statusCode`/label win, and the merged request carries an `x-kronikol-captured-by: wire + span` pseudo-header so the note says where the arrow came from.
 
-Two records are the same call when caller, service, the **verb** of the label (first word — `Get (Hit)` matches `GET`, `Find ← Trial` matches `Find`) and the last path segment of the URI (the Redis key, the Mongo collection) all agree, and their `[start, end]` intervals overlap by at least the threshold of the *shorter* interval. Matching is greedy by best overlap and strictly one-to-one, so a burst of N near-identical calls pairs off N times instead of collapsing. Capturers should stamp `capturedBy: "wire"` or `"span"` (`Kronikol.Ingestion.InteractionMerger.WireSource` / `.SpanSource`); without it the source is inferred — a record with a span id and no content is span-like, one with content and no span id is wire-like — and anything ambiguous is left alone. Unmatched records are never dropped.
+Two records are the same call when caller, service, the **verb** of the label (first word — `Get (Hit)` matches `GET`, `Find ← Trial` matches `Find`) and the last path segment of the URI (the Redis key, the Mongo collection) all agree, and their `[start, end]` intervals overlap by at least the threshold of the *shorter* interval. Matching is greedy by best overlap and strictly one-to-one, so a burst of N near-identical calls pairs off N times instead of collapsing. Two records the ingest already knows to belong to the same test pair before any that are not (3.22.3): a record nobody could identify must not take the twin of one somebody did. Capturers should stamp `capturedBy: "wire"` or `"span"` (`Kronikol.Ingestion.InteractionMerger.WireSource` / `.SpanSource`); without it the source is inferred — a record with a span id and no content is span-like, one with content and no span id is wire-like — and anything ambiguous is left alone. Unmatched records are never dropped.
+
+**Where the merge sits (3.22.3).** After the attribution passes below (content claims, then the window, then phases) and before `DropUnattributed`. A span twin is the last chance to identify a wire record, so a wire record whose claim was contested, which the filter used to remove before the merger ran, now takes its twin's test and stays: on a parallel suite with one long scenario claiming every seeded customer, that was 784 dropped records in one run, and whole scenarios read "MongoDB calls gone" run after run. It does not sit before the passes, because then a record the filter would have removed (a seeder's, another worker's) competes for a span that is not its own, and one that overlaps it as well as the true twin and starts closer wins it: a stranger's payload under the scenario's name. The passes are what say which twin is whose. A merge also never trades a known test for an unknown one: when the span carries no identity (no baggage, or the capturer's fallback id) and the wire record has a real one, the wire record's test stands.
+
+What this cannot bring back is a record with **no twin**. Redis has no OpenTelemetry span in most stacks, so a contested Redis wire record is still dropped.
 
 ---
 
@@ -287,6 +291,16 @@ reader can predict it:
 
 Deterministic, and exactly right for a suite running one worker at a time.
 
+**Content claims for parallel workers** (`IngestRequest.AttributeByClaims`, programmatic). Run before the window pass. A test declares the data it will touch as `claims` on its `start` record (or on a later `claims` record): customer ids, cache-key fragments, anything a captured record's URI or body would literally contain. A record goes to the test whose window contains its timestamp and whose claim appears in it, when exactly one such test exists. It is exact under fully overlapping windows provided concurrent tests touch disjoint data, and it is usually paired with `WindowAttribution = WindowAttributionMode.ExclusiveOnly`, which leaves a record inside two test windows unattributed instead of giving it to whichever test started last.
+
+A record two in-flight tests claim is **contested**: counted, left for the window pass, and under `ExclusiveOnly` usually unattributed after it. The diagnostic names the contest (3.22.3):
+
+```
+776 interaction record(s) matched the claims of more than one in-flight test and were left for window attribution; most contested: sweep × worker-a on "cust-111" (512), sweep × worker-b on "cust-222" (264).
+```
+
+The top three, by records. The cause is nearly always one test: **a test that claims everything contests everything for as long as it runs.** A sweep over every seeded customer is honest to claim them all, and for its whole window every record of every worker sharing a customer with it is contested. Put such a test in the suite's serial pass, not beside the workers.
+
 **An in-flight registry** (`Kronikol.Extensions.ProxyTap.InFlightIdentityRegistry`) is the live alternative
 for concurrent suites — see [[Integration ProxyTap Extension|Integration-ProxyTap-Extension]]. It couples
 the database tap to an HTTP tap in the same process, which is why window attribution is the default advice.
@@ -294,7 +308,7 @@ the database tap to an HTTP tap in the same process, which is why window attribu
 ### Dropping traffic nobody asked for
 
 A session-wide capturer also sees the seeder, the health probes, the warm-up. `IngestRequest.DropUnattributed`
-is a predicate evaluated on every record that is *still* unattributed after window attribution — by the same
+is a predicate evaluated on every record that is *still* unattributed after the attribution passes and after the wire and span views have been merged — by the same
 definition it uses, plus "names a test that does not exist" when `FoldUnknownTestsInto` is set. Returning
 `true` discards the record **and its paired response**, so a dropped request never leaves a reply arrow
 behind. Drops are counted in `IngestResult.Diagnostics`; a predicate that throws keeps the record and says so.

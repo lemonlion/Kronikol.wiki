@@ -202,7 +202,14 @@ a trend.
 
 **Behaviour, not only status.** With `HistoryShapes` on (the default) every scenario's calls are
 fingerprinted: `caller>service method templated-uri status`, with GUIDs, hex ids, ULIDs, timestamps and
-bare numbers in the path templated away and query keys kept but values dropped. A statement-shaped
+bare numbers in the path templated away and query keys kept but values dropped. An id is a GUID whose
+groups are joined by hyphens, by underscores (`job_09c68d49_adcf_47be_bf9e_fc041cdc4a8e`, which is how
+the BigQuery client names a job) or by nothing; a hex run of sixteen or more; a ULID; or, since 3.22.2,
+a hex run of 8 to 15 characters holding both a digit and a letter (a short digest, a short commit sha,
+the hash in `app.3f9a1c2b.js`). A word spelt in hex letters (`facade`, `deadbeef`) has no digit and
+stays, and so does anything under eight characters (`abc123`, `v2`, `ff00aa`). Bytes captured as text,
+which is what a raw hash in a cache key becomes (`%1D(%EF%BF%BD4...`), are `{bin}` from the delimiter
+before the first U+FFFD or control-character escape to the end of the path segment. A statement-shaped
 call (SQL, Cosmos DB, BigQuery, MongoDB and the rest) adds the first 120 characters of the statement,
 templated the same way, with what it carried as data dropped too: the values of a document, the
 literals of a query, while keys and quoted identifiers stay (3.14.0; before that a head cut before it
