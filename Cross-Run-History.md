@@ -604,11 +604,12 @@ reader and the writer alike: an older line in a newer file is a file neither ver
 
 **What it costs at the end of a run.** Reading follows the bytes of the suite's last `HistoryWindow` run
 lines, and the analysis is linear in scenarios × window. Measured at 5,000 scenarios over 50 runs, on
-lines that carry everything a run writes (15.6 MB): about 200 ms to read and about 200 ms to analyse.
-On suites of about 200 scenarios an analysis is about 3 ms. **Before 3.25.2 the analysis was quadratic
-in the number of scenarios**: about 2 s at 5,000 on every run with history on, and about 7 s through
-`kronikol query history` and `kronikol history gate`. A suite in the thousands on 3.9.0 to 3.25.1
-gets that time back by upgrading; nothing it reads changes.
+lines that carry everything a run writes (15.6 MB): about 0.2 s to read and 0.2 s to analyse once the
+code is compiled, and about 0.7 s and 0.5 s in a fresh process, which is nearer to what the one call
+at the end of a run pays. On suites of about 200 scenarios an analysis is about 3 ms. **Before 3.25.2
+the analysis was quadratic in the number of scenarios**: 2 to 3 s at 5,000 on every run with history
+on, and about 7 s through `kronikol query history` and `kronikol history gate` (1.1 s now). A suite in
+the thousands on 3.9.0 to 3.25.1 gets that time back by upgrading; nothing it reads changes.
 
 The ledger never holds a request or response body. It holds scenario names, feature names, source
 locations, the first line of failure messages (or a hash of it), URI *shapes* with the variable parts
