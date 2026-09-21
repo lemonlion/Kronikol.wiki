@@ -412,12 +412,21 @@ kronikol query history <report> --count-runs 2    # runs a changed call count mu
 kronikol query history <report> --degraded-by 2   # the pace at which a run is degraded (HistoryDegradedBy); 0 switches it off; 3.24.0
 kronikol query history <report> s3 --calls        # the scenario's distinct calls as the templater wrote them; 3.25.0
 kronikol query history <report> --json
+kronikol query history --run last-failed          # no report at all: the run a re-run overwrote, from the ledger; 3.26.0
+kronikol query history --run previous --sid <id>  # one scenario of it; --window N is how far back it is read against
 ```
 
 The ledger is `--history FILE`, else `$KRONIKOL_HISTORY`, else the `.kronikol/history.jsonl` above the
 report's directory or the working directory. The `History.run.json` beside the report is preferred as
 the run's own line (it carries the fingerprints); without it the report itself is read, and the tool says
 that behaviour verdicts are off. See [Querying Reports](Querying-Reports#history) for the output.
+
+**The report is not the run you want (3.26.0).** A re-run overwrites the reports directory; the ledger
+keeps every run. `kronikol query history` with no report reads a run from its own ledger line: the
+newest, or `--run` (an id, a unique part of one, `last-failed`, `previous`), against the runs recorded
+before it. And when a filter comes back empty the answer now says it is empty *of this run*, names the
+scenarios that failed earlier in the window, and gives the real reason a scenario that has flipped is
+not flaky. Both are described under [Querying Reports](Querying-Reports#without-a-report---run---sid---window-3260).
 
 **Merged reports.** `kronikol merge <shards> --history <ledger>` (3.11.0) renders the merged report
 against the ledger — the History section, sparklines and pills in the HTML, the history lines in

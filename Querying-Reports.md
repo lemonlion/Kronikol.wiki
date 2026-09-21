@@ -824,6 +824,8 @@ GitHub Actions and Azure DevOps recipes for putting last-green there.
 ### `history`
 
 ```
+kronikol query history --run last-failed         # NO report: the failing run a re-run overwrote, read from the ledger (3.26.0)
+kronikol query history --run T101611Z --sid 3fa9c0d1e2b47a65   # one scenario of one run, by a unique part of its id
 kronikol query history <report>                  # every scenario with a verdict, regressions first
 kronikol query history <report> --flaky          # only the ones the ledger calls flaky (also --new --failing --regressed --changed)
 kronikol query history <report> s3               # one scenario: its verdicts, the numbers, its last runs
@@ -849,6 +851,87 @@ s7  Refunds › Refund twice
   also: fixed
 1 scenario(s) with a verdict · history s3 for one in full
 ```
+
+#### Without a report: `--run`, `--sid`, `--window` (3.26.0)
+
+A re-run overwrites the report. The ledger still holds the run it replaced, and `history` is the one verb
+that answers with **no report at all**:
+
+```
+kronikol query history --failing                          # the ledger found above the working directory, its newest run
+kronikol query history --history .kronikol/history.jsonl --run last-failed
+kronikol query history --run T101611Z --sid 3fa9c0d1e2b47a65
+```
+
+- **The run** is the newest of the suite, or the one `--run ID` names: a whole id
+  (`local:20260918T101611Z:ab12cd34`), any part of one that only one id in the ledger has (`T101611Z`),
+  `last-failed` (the newest run holding a failure) or `previous`. A name that fits no run, or more than
+  one, is exit 2 **listing the last ten runs with their pass and fail counts**, so the refusal is
+  itself the index. It is read against the runs recorded **before** it, however far back it sits,
+  with behaviour verdicts on: the ledger's line carries the fingerprints.
+- **Several suites** in the ledger and no `--suite` is exit 2 naming them.
+- **Rows are addressed `sid:<id>`**, because `s3` is an ordinal in one report and means nothing without
+  it; `--sid <id>` (or `--sid sid:<id>`, the form a listing prints) selects one scenario and prints the
+  same block `history <report> s3` does. With a report, `--sid` is a synonym for the `sid:` positional.
+- **The header says what it is:** `ledger only — no report read; steps, calls and payloads need one`.
+  The stored first line of each error is in the ledger; the whole message, the steps and the traffic
+  are only ever in a report.
+- **A report and `--run` together:** the report names the ledger and the suite, the flag names the
+  run. Its own id is the ordinary reading; any other run is read from the ledger under a banner, `!
+  TestRunReport.json describes <its run> — reading <the other> from the ledger instead`.
+- **`--window N`** is how many runs back the run is read against, the report's `HistoryWindow`
+  (default 50).
+- A `next:` pointer and the `--json` `next` array carry the run an alias **resolved to**, never the
+  alias: `last-failed` names a different run the moment another failure is recorded. Every pointer
+  of a ledger reading names its run (`next: history --run gh:3:1 --sid <id>`), the newest included,
+  so following one a run later stays in the run it was printed for.
+- No ledger at all, or one with no run in it, is the usage error (exit 2). Every other verb still
+  needs a report: `history` is the only one with somewhere else to look.
+
+Under `--json` the envelope's `report` is `null`, rows carry `"address": "sid:…"`, and the `history`
+member has `"source": "ledger"` (`"report"` otherwise).
+
+#### An empty answer says what it is empty of (3.26.0)
+
+`history --failing` on a green re-run used to print `no scenario with a verdict (failing)`, which reads
+as "nothing failed" and is a statement about **the run the report describes**. It now says so, and
+points at what the window still holds:
+
+```
+history: nothing changed (against 4 earlier runs on local)
+ledger: …/history.jsonl · stream local · run local:20260918T102009Z:ab12cd34
+this run is partial: 34 scenarios, the last full run had 396 — a filter answers for these 34 only
+
+no scenario is failing in this run · 34 scenarios read against 4 earlier run(s)
+1 scenario here failed earlier in the window: s8 (2 runs ago, local:20260918T101611Z:ab12cd34) · next: history s8
+also: 3 scenarios outside this partial run were failing when they last ran (most recently in local:…T101611Z:ab12cd34) · next: history --run local:…T101611Z:ab12cd34
+```
+
+- The note is worded per filter: `…is failing in this run`, `…broke in this run`, `…is flaky as of this
+  run`, `…is new in this run`, `…changed its calls or its duration in this run`.
+- **`failing` is a verdict** - failing now **and** in the previous run - so a scenario that *broke* in
+  this run fails in it and is not in the `--failing` answer. A run with a failure in it is never told
+  nothing is failing: it reads `no scenario has been failing since an earlier run (what fails in this
+  one broke in it)`, and a hint names them with the verdict they do have. `--regressed` is the mirror
+  image.
+- **Failures earlier in the window** are named when they are at most five runs back (newest first, at
+  most five addresses, then `… and N more`); older ones are counted, and the count still comes with one
+  address (`… · and 1 older, the newest 6 runs ago in gh:1:1`), because a scenario that failed eight
+  runs ago and has passed since is `stable` and is in no listing the verb prints.
+- **`--flaky` gives the analyzer's own reason** for a scenario that has flipped and is not flaky: `s8 —
+  2 flips, one failing episode; flaky needs two`. One break and one fix is two flips and **one**
+  episode. `--min-runs` is named only when the bar is the sole obstacle (`4 of the 5 verdicts flaky
+  needs (--min-runs)`); when a scenario is under the bar *and* has one episode, lowering the bar makes
+  nothing flaky, and the hint does not suggest it. The scenario view prints `failing episodes N` beside
+  the flips for the same reason.
+- **A partial run** has its own header line with both counts, and the `also:` line for scenarios
+  outside its roster whose **latest** verdict in the window was a failure. The pointer names the run
+  and carries no filter: what failed there may have *broken* there, and `--failing` would be empty a
+  second time.
+- Under `--count` the answer is still one bare number; the hints go to stderr. The exit code stays 0.
+- `--json`: `history.nearMisses` (`address`, `stableId`, `kind` = `failed-earlier` | `failed-now` |
+  `flips-not-flaky`, `reason`, `runId`, `runsAgo`), `history.previousFullCount`,
+  `history.failingOutside`, and `failingEpisodes` on each row.
 
 The vocabulary — `broke`, `failing` (since which run), `always-failing`, `fixed`, `flaky` (flip rate,
 never fail rate), `new`, `slower`, `behaviour-changed`, `reordered`, `unstable-shape`, `quarantined`,
