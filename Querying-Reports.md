@@ -881,7 +881,12 @@ runs seen: 8 · verdicts: 9 · failed 1 (1 in a degraded run) · flips 2 · flip
 `[run degraded: …]` is a fact about the run. `(6.4× usual)` is a fact about the reading and not a
 cause: a failing test is usually slow because it failed. `--json` gains `history.pace`,
 `history.degraded`, per row `failuresInDegradedRuns`, and per run `timesUsual`, `overUsual` and
-`runDegraded`. `--json` carries the rows plus a
+`runDegraded`.
+
+`history <report> s3 --calls` (3.25.0) adds the scenario's distinct calls as the templater wrote them,
+`Test>orders GET /assets/app.{id}.js 200`, one per line (`calls` under `--json`). A wrong `{id}` is
+silent otherwise: two routes collapse into one line and a real change disappears. It needs the
+`History.run.json` beside the report. `--json` carries the rows plus a
 `history` member with the run-level summary, the counts per verdict, the absent scenarios and the new
 `caller>service` pairs.
 

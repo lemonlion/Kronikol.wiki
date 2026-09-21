@@ -263,6 +263,40 @@ before 3.17.0 the change is still counted, not named.
 Flakiness and duration verdicts need `HistoryMinRuns` (5) verdicts; below that the status verdicts still
 apply and every surface says how many runs are recorded.
 
+**Your own templating rules (3.25.0).** Cache-key formats are the application's own, and no built-in
+rule covers them all: a key holding a tenant, a hash and a period makes its scenario read
+`behaviour-changed` on every run, and once that has happened on most of `HistoryMinRuns` runs the
+scenario is `unstable-shape` and every behaviour verdict for it is suppressed, so the noise ends by
+hiding real changes. `HistoryShapeTemplates` says what is variable in yours:
+
+```csharp
+options.HistoryShapeTemplates.Add(new(@"(?<=app:_report_)\d+-\w+", "{tenant-period}"));
+options.HistoryShapeTemplates.Add(new(@"sess_[0-9a-z]+", "sess_{id}"));
+```
+
+An ordered list of .NET regular expressions and what replaces each match (a replacement pattern, so
+`$1` keeps a group), applied to a call's path and to a statement head **before** the built-in rules,
+which then see what yours left. Three things keep it safe to use:
+
+- **A rule edit costs one quiet run, not a flagged suite.** The rules have a hash, recorded on the run
+  line as `shapeRules` beside `shapeVersion`, and fingerprints made under a different pair are never
+  compared: the first run after an edit reads no behaviour verdict and says so.
+- **A bad expression cannot fail a test run.** A pattern that does not compile, or that runs past
+  250 ms on some text, is skipped and reported as a `HistoryShapeTemplate` diagnostic.
+- **Every shard must be given the same rules.** `kronikol history record` folds shards into one run
+  line; when shards were fingerprinted under different rules (or different Kronikol versions) it
+  records the run without fingerprints, which costs that run its behaviour verdicts and nothing else,
+  and says so, rather than writing one line that claims one rule.
+
+Two things tell you a rule is missing or wrong. The evidence of a `behaviour-changed` verdict says
+`the calls differ only in what looks like an id (sess_ab1… → sess_zz9…): a HistoryShapeTemplates rule
+would make them compare equal` when the new and the gone lines pair one to one once every run of
+letters, digits, hyphens and underscores holding a digit is masked. It is a hint and the verdict
+stands, because `/v2/` becoming `/v3/` pairs one to one too. And `kronikol query history <report> s3
+--calls` prints what the templater made of a scenario's calls, so a wrong `{id}` (two routes collapsed
+into one line, a real change gone) can be seen rather than suspected. `kronikol merge` and `kronikol
+ingest` take no rules: they build a run's history with fixed options.
+
 **Degraded runs (3.24.0).** A failure inside a run where everything was slow is weak evidence against
 the test, and one bad day on a shared CI agent explains a whole cluster of "new flaky tests". The ledger
 already holds every number needed to say so. A run's **pace** is the median, over the scenarios that
@@ -358,6 +392,7 @@ kronikol query history <report> --min-runs 3      # the bar the suite reports wi
 kronikol query history <report> --alternating-runs 10   # how far back a set of calls counts as a known state (HistoryAlternatingRuns); 3.18.0
 kronikol query history <report> --count-runs 2    # runs a changed call count must hold before it is behaviour (HistoryCountRuns); 3.20.0
 kronikol query history <report> --degraded-by 2   # the pace at which a run is degraded (HistoryDegradedBy); 0 switches it off; 3.24.0
+kronikol query history <report> s3 --calls        # the scenario's distinct calls as the templater wrote them; 3.25.0
 kronikol query history <report> --json
 ```
 
@@ -511,6 +546,7 @@ All on `ReportConfigurationOptions`; see [Report Configuration](Report-Configura
 | `HistorySlowerMinMs` | `100` | the least a scenario must be over the bar, in milliseconds, before it is slower (3.16.0) |
 | `HistoryAlternatingRuns` | `10` | how far back a set of calls the scenario held counts as a known state (3.18.0) |
 | `HistoryCountRuns` | `2` | how many consecutive runs a changed call count must hold before it is behaviour; 1 is the 3.15.0 rule (3.20.0) |
+| `HistoryShapeTemplates` | none | your own templating rules: an ordered list of `(regex, placeholder)` applied before the built-in ones; hashed onto the run line as `shapeRules`, so an edit costs one quiet run; a bad expression is a diagnostic, never a failed run (3.25.0) |
 | `HistoryDegradedBy` | `2.0` | the pace at or above which a run is degraded: its passing scenarios took this many times their usual. Labelled everywhere, a failure inside one says so, and no `slower` is read in it or against it; `0` switches it off (3.24.0) |
 | `HistoryPartialThreshold` | `0.10` | the share of the previous run a run may lack before it is partial |
 | `HistoryPartialRun` | `null` | say outright whether the run is partial |
@@ -558,6 +594,7 @@ templated away, and branch names and commit shas.
 |---|---|
 | `HistoryUnavailable` | no ledger could be found, the file declares a newer format, it stayed locked past the retry budget, a companion file beside it could not be read, or the append failed; the message names what to do |
 | `HistoryPartialRun` | the run was recorded as partial by the threshold |
+| `HistoryShapeTemplate` | a `HistoryShapeTemplates` rule did not compile or timed out, and was skipped (3.25.0) |
 | `HistoryLedgerDamaged` | lines were skipped; `kronikol history verify` names them |
 
 A test run never fails over its history: everything that stops it is one of these.
