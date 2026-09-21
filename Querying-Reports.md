@@ -830,9 +830,12 @@ kronikol query history <report> s3               # one scenario: its verdicts, t
 kronikol query history <report> --branch main --compare-branch feature/x
 ```
 
-What the last runs say about this one, from the [cross-run ledger](Cross-Run-History) — read against
-the ledger as it stands *now*, so a report downloaded from CI answers "has this been flaky?" without the
-run that wrote it. The first line is the run's summary, then one entry per scenario with a verdict,
+What the runs before this one say about it, from the [cross-run ledger](Cross-Run-History). The ledger
+is read as it stands *now*, so a report downloaded from CI answers "has this been flaky?" without the
+run that wrote it, and the report is read against the runs recorded **before** it: one that is no
+longer the newest run reads exactly as it did when it ran, not against what has happened since (3.25.1,
+[which runs a run is read against](Cross-Run-History#which-runs-a-run-is-read-against)). The first line
+is the run's summary, then one entry per scenario with a verdict,
 regressions first:
 
 ```

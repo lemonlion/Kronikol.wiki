@@ -196,7 +196,8 @@ alone). So:
 ## The verdicts
 
 Per scenario, computed within the run's **branch stream** (its branch on CI; runs off CI form the
-`local` stream), over the last `HistoryWindow` (50) runs:
+`local` stream), over the last `HistoryWindow` (50) runs of that stream **recorded before the run's
+own line**:
 
 | Verdict | Meaning |
 |---|---|
@@ -381,6 +382,23 @@ the section alone — the sparkline and pill are beside the scenario they are ab
 `EmbedHistoryInReport = false` leaves the HTML exactly as it was; the ledger is still read and still
 appended to. `Specifications.html` gets none of it: a specification has no run history.
 
+### Which runs a run is read against
+
+The last `HistoryWindow` runs of the stream that were appended to the ledger before the run's own
+line. While a run is being generated that is simply the end of the ledger, because its line is written
+afterwards. It matters when a report is read again later, which is what `kronikol query history`,
+`kronikol history gate` and `kronikol merge --history` do: the runs recorded since are not the run's
+history, and it reads exactly as it did when it ran. A run the ledger does not hold reads against all
+of it.
+
+Before 3.25.1 two things went wrong here (#95). A report that was not the newest run of its suite
+counted the later runs as earlier ones, so a scenario could read `fixed` from failures that had not
+happened yet, and a report older than the window saw nothing but later runs. And the window was the
+last 50 lines of the *suite*, whatever their branch, so where pull request runs outnumber runs of the
+branch they target, that branch had few runs in its own window, or none, and its scenarios read as
+new. The window now belongs to the stream. `kronikol history show` still lists the suite's last runs
+as they are in the file.
+
 ## Reading it back: `kronikol query history`
 
 ```
@@ -536,7 +554,7 @@ All on `ReportConfigurationOptions`; see [Report Configuration](Report-Configura
 |---|---|---|
 | `HistoryFilePath` | `null` | the ledger, instead of the resolved one |
 | `HistoryRunId` | `null` | the run identity on a CI provider Kronikol does not detect |
-| `HistoryWindow` | `50` | runs looked back over; also bounds the read cost |
+| `HistoryWindow` | `50` | runs of the stream looked back over, before the run's own line; also bounds the read cost |
 | `HistoryMinRuns` | `5` | verdicts needed before flaky and slower are judged |
 | `HistoryDurations` | `true` | record durations (the slower verdict and the duration trend) |
 | `HistoryShapes` | `true` | record the interaction fingerprints and call counts |
