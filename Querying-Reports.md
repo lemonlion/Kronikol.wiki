@@ -866,7 +866,22 @@ ms · p95 of earlier full runs, at this run's speed 6012 ms` (3.23.0): the bar i
 the run being read, so it can stand above every raw reading listed under it, and partial runs are in no
 bar. When the run being read is itself partial nothing is scaled and the line says so. A row of a
 partial run is marked `(partial)`; under `--json` each of `runs[]` carries `partial`, and the row
-carries `durationP95IsRaw`. `--json` carries the rows plus a
+carries `durationP95IsRaw`.
+
+Since 3.24.0 a run whose passing scenarios took `--degraded-by` (2.0) times their usual is **degraded**
+([[Cross Run History|Cross-Run-History]] has the definition and the measurements). The run view says so
+once, under the ledger line, `degraded: passing scenarios took 7.4× their usual, so no scenario is read
+slower in this run`; one scenario's view says it per row:
+
+```
+runs seen: 8 · verdicts: 9 · failed 1 (1 in a degraded run) · flips 2 · flip rate 0.25 · fail rate 0.11 · last failed 2 run(s) ago
+  F  gh:7:1  2026-09-01T07:00:00Z  c000007  82215 ms (6.4× usual)  [run degraded: passing scenarios took 2.3× their usual]  The service bigquery has thrown…
+```
+
+`[run degraded: …]` is a fact about the run. `(6.4× usual)` is a fact about the reading and not a
+cause: a failing test is usually slow because it failed. `--json` gains `history.pace`,
+`history.degraded`, per row `failuresInDegradedRuns`, and per run `timesUsual`, `overUsual` and
+`runDegraded`. `--json` carries the rows plus a
 `history` member with the run-level summary, the counts per verdict, the absent scenarios and the new
 `caller>service` pairs.
 

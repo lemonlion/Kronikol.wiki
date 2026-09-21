@@ -263,6 +263,44 @@ before 3.17.0 the change is still counted, not named.
 Flakiness and duration verdicts need `HistoryMinRuns` (5) verdicts; below that the status verdicts still
 apply and every surface says how many runs are recorded.
 
+**Degraded runs (3.24.0).** A failure inside a run where everything was slow is weak evidence against
+the test, and one bad day on a shared CI agent explains a whole cluster of "new flaky tests". The ledger
+already holds every number needed to say so. A run's **pace** is the median, over the scenarios that
+passed in it and usually take at least 10 ms, of *duration in the run* over *the scenario's usual*: its
+median passing duration over the other full runs in the window. Each scenario is measured against
+itself, so a roster that gained fifty slow scenarios has the pace it had; passing scenarios only, so
+timeouts do not inflate it; a partial run is in no usual and has no pace. A run whose pace is at or over
+`HistoryDegradedBy` (2.0) is **degraded**. Measured on one suite: 407 healthy runs never read above 1.56,
+three runs under real CPU contention never below 6.85, and a run merely pinned to one processor with
+nothing competing read 1.68 and, rightly, was not labelled (its wall time rose 20% and it handed out no
+false verdict).
+
+- **Pass and fail are never discounted.** A failure in a degraded run is a failure: it counts towards
+  the flip and fail rates, and `flaky` fires as it did. It is *labelled*: the evidence of a failing
+  scenario says `this run was degraded: its passing scenarios took 2.3× their usual`, a `flaky` verdict
+  whose failures all sit in degraded runs leads with that, `history sN` prints `failed 1 (1 in a
+  degraded run)`, and the failing row carries `[run degraded: …]`.
+- **No `slower` verdict is read in a degraded run, or against one.** Under contention the slowdown is
+  nowhere near uniform (one measured run: p25 2×, p50 7×, p90 54×), so reading each scenario against its
+  run's speed cannot absorb it, and every scenario whose previous reading happened to sit over its bar
+  was handed a `slower`: 5, 20 and 7 of 203 scenarios in three contended runs, all false, none with the
+  rule. Left in the baseline a degraded run costs again, because the p95 of a dozen readings is their
+  maximum: in the healthy run after two contended ones 47 of 198 bars stood more than 1.5× too high.
+  The price is one run of delay for a genuine regression that lands during a degraded run.
+- **A reading over its usual is a fact, not a cause.** `history sN` prints `(6.4× usual)` on any row at
+  or over the factor and at least `HistorySlowerMinMs` over its usual, failing or not. A failing test is
+  usually slow *because* it failed (a polling assertion ran to its timeout), so only the run's own
+  label says anything about the machine. A row is read against its usual from two other full-run
+  readings; a run is paced only once at least five scenarios have `HistoryMinRuns` other readings each,
+  because its label gates a verdict (measured over 394 healthy runs, a run paced against two to four
+  others read 2.0 or more one to three times in a thousand, and against five never). On a younger
+  ledger nothing is said about the run, and the degraded one is labelled after the fact.
+- **The limit.** Pace cannot tell a slow machine from a suite that really did get twice as slow
+  everywhere (a debug build, a new container). Such a shift reads as degraded until the shifted runs are
+  half the window, the first 25 at the default, and then stops by itself. `slower` was already blind to
+  a uniform shift by construction, and "passing scenarios took 2.3× their usual" on every run is the
+  first surface that shows one at all. `HistoryDegradedBy = 0` switches the whole thing off.
+
 **The other state, named (3.23.0).** When a scenario is `alternating` and the previous run held the same
 set as this one, the diff against the previous run is empty, so the evidence used to name no call at
 all. It now names the state the scenario alternates *with*: `...; other set last held in gh:41:1; new
@@ -319,6 +357,7 @@ kronikol query history <report> --branch main --compare-branch feature/x
 kronikol query history <report> --min-runs 3      # the bar the suite reports with (HistoryMinRuns); 3.14.0
 kronikol query history <report> --alternating-runs 10   # how far back a set of calls counts as a known state (HistoryAlternatingRuns); 3.18.0
 kronikol query history <report> --count-runs 2    # runs a changed call count must hold before it is behaviour (HistoryCountRuns); 3.20.0
+kronikol query history <report> --degraded-by 2   # the pace at which a run is degraded (HistoryDegradedBy); 0 switches it off; 3.24.0
 kronikol query history <report> --json
 ```
 
@@ -364,6 +403,7 @@ kronikol history gate ./Reports --fail-on duration-regression --slower-by 2
 kronikol history gate ./Reports --min-runs 3                     # the bar the suite reports with (HistoryMinRuns)
 kronikol history gate ./Reports --alternating-runs 10            # how far back a set of calls counts as a known state (HistoryAlternatingRuns)
 kronikol history gate ./Reports --count-runs 2                   # runs a changed call count must hold before it is behaviour (HistoryCountRuns)
+kronikol history gate ./Reports --degraded-by 2                  # the pace at which a run is degraded (HistoryDegradedBy); in one, no duration-regression is read and an advisory line says so
 ```
 
 A gate that fails on any red cannot tell a regression from the test that has flipped for a month, and
@@ -471,6 +511,7 @@ All on `ReportConfigurationOptions`; see [Report Configuration](Report-Configura
 | `HistorySlowerMinMs` | `100` | the least a scenario must be over the bar, in milliseconds, before it is slower (3.16.0) |
 | `HistoryAlternatingRuns` | `10` | how far back a set of calls the scenario held counts as a known state (3.18.0) |
 | `HistoryCountRuns` | `2` | how many consecutive runs a changed call count must hold before it is behaviour; 1 is the 3.15.0 rule (3.20.0) |
+| `HistoryDegradedBy` | `2.0` | the pace at or above which a run is degraded: its passing scenarios took this many times their usual. Labelled everywhere, a failure inside one says so, and no `slower` is read in it or against it; `0` switches it off (3.24.0) |
 | `HistoryPartialThreshold` | `0.10` | the share of the previous run a run may lack before it is partial |
 | `HistoryPartialRun` | `null` | say outright whether the run is partial |
 | `HistoryReordered` | `false` | report a reorder of the same calls |
