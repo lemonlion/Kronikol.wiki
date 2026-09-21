@@ -861,7 +861,12 @@ absent the tool reads the report itself and says that behaviour verdicts are off
 
 `s3` (or `sid:<id>`) answers for one scenario in full: every verdict, the flip and fail rates, since when
 it has been failing, its duration against the p95, its calls against the previous run, its quarantine
-entry, and its last runs one per line with commit and duration. `--json` carries the rows plus a
+entry, and its last runs one per line with commit and duration. The duration line reads `duration: 5760
+ms · p95 of earlier full runs, at this run's speed 6012 ms` (3.23.0): the bar is scaled to the speed of
+the run being read, so it can stand above every raw reading listed under it, and partial runs are in no
+bar. When the run being read is itself partial nothing is scaled and the line says so. A row of a
+partial run is marked `(partial)`; under `--json` each of `runs[]` carries `partial`, and the row
+carries `durationP95IsRaw`. `--json` carries the rows plus a
 `history` member with the run-level summary, the counts per verdict, the absent scenarios and the new
 `caller>service` pairs.
 

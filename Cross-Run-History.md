@@ -168,9 +168,30 @@ a pull request build when `--branch` is not given.
 
 A run that lacks more than `HistoryPartialThreshold` (10%) of the previous run's scenarios — one test in
 the debugger, a `--filter`, a crashed half — is recorded as **partial**: nothing is reported absent from
-it, and it is not the run the next one is compared against. The heuristic runs when the line is
-appended, against the ledger, so the shards of one run do not each declare themselves partial.
-`HistoryPartialRun` overrides it either way.
+it. The heuristic runs when the line is appended, against the ledger, so the shards of one run do not
+each declare themselves partial. `HistoryPartialRun` overrides it either way.
+
+**What a partial run is read for (3.23.0).** Its pass or fail is a fact about the scenario. Its
+duration relative to the run and its set of captured calls are facts about the run's conditions: a
+filtered run is alone on the machine, or pays the cold start with fewer scenarios to spread it over,
+and with one worker running an ingest's window attribution is suddenly exclusive for everything. They
+differ in either direction (measured: ten times faster on one suite, a median 1.32 times slower on
+another, and in that second one every bar stood at 1.9 times the full run's from the mix of scenarios
+alone). So:
+
+- **Status reads every run.** A fix seen in a filtered re-run is the fix: the full run after it has
+  nothing to announce. The `P` and `F` rows of filtered runs appear in a scenario's last runs, marked
+  `(partial)`.
+- **A full run's durations and behaviour are read against full runs only.** A partial run is in no p95
+  bar and no run speed, and it is not the run a full run's calls are compared with, nor one of the
+  states `alternating` remembers, nor part of the stretch a call count must be constant over. Before
+  3.23.0 a partial run in the window could lift a scenario's bar several times over and hide a real
+  slowdown, and a filtered run that captured 74 calls where the full suite captures 22 made the
+  scenario `alternating` for the next ten runs.
+- **A partial run itself** still compares its calls with the run before it, full or not (a developer
+  who filtered to one scenario after an edit wants to hear that its calls changed). It reads no
+  `slower`: its speed is the median of an arbitrary subset, so nothing is scaled to it, and its bar is
+  the plain p95 of what the scenario took in full runs, labelled as that.
 
 ## The verdicts
 
@@ -241,6 +262,12 @@ before 3.17.0 the change is still counted, not named.
 
 Flakiness and duration verdicts need `HistoryMinRuns` (5) verdicts; below that the status verdicts still
 apply and every surface says how many runs are recorded.
+
+**The other state, named (3.23.0).** When a scenario is `alternating` and the previous run held the same
+set as this one, the diff against the previous run is empty, so the evidence used to name no call at
+all. It now names the state the scenario alternates *with*: `...; other set last held in gh:41:1; new
+there: Api>cache GET /k 404; gone there: Api>cache GET /k 200`, from the most recent run in the memory
+that held a different set. `NewCalls` and `GoneCalls` stay the run-to-run lists, and are empty then.
 
 At run level: the scenarios **absent** (in the previous full run of the stream, not in this one, and
 this one not partial), the new `caller>service` dependency pairs, the pass-rate and duration series.
@@ -461,7 +488,11 @@ line. A **roster** is the ordered scenario list a run's results are positional a
 a content hash of the suite and its ids: the same set is the same key on every branch (so `merge=union`
 de-duplicates it) and a different set is a different key. A **run** references its roster by hash and
 carries one result character per position — `P` passed, `F` failed, `S` skipped, `B` bypassed, `A`
-skipped after failure, `?` no verdict, `.` absent — plus attempts, durations, calls, the two
+skipped after failure, `?` no verdict, `.` absent, `N` not a test (3.23.0: the scenario an ingest folds
+unattributed traffic into with `FoldUnknownTestsInto`; it exists only in the runs where such traffic
+survived, so it reads no verdict and is never reported new or absent, and it keeps its position because
+a roster position is the scenario's `sN` address; a reader from before 3.23.0 takes it as it takes a
+skip) — plus attempts, durations, calls, the two
 fingerprints, error keys (text per line, so a dropped line loses nothing else) and dependency pairs.
 Since 3.17.0 a run's distinct calls are interned too: a **shapes** line (`{"t":"shapes","hash",
 "calls":[...]}`, keyed by a content hash of the sorted list) that the run line names as `shapes`, with
