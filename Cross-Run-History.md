@@ -602,6 +602,14 @@ windowed runs per suite; a damaged line (a torn tail from a killed process) is s
 the next append starts on a fresh line. A file declaring a newer `historyFormatVersion` is refused by the
 reader and the writer alike: an older line in a newer file is a file neither version reads correctly.
 
+**What it costs at the end of a run.** Reading follows the bytes of the suite's last `HistoryWindow` run
+lines, and the analysis is linear in scenarios × window. Measured at 5,000 scenarios over 50 runs, on
+lines that carry everything a run writes (15.6 MB): about 200 ms to read and about 200 ms to analyse.
+On suites of about 200 scenarios an analysis is about 3 ms. **Before 3.25.2 the analysis was quadratic
+in the number of scenarios**: about 2 s at 5,000 on every run with history on, and about 7 s through
+`kronikol query history` and `kronikol history gate`. A suite in the thousands on 3.9.0 to 3.25.1
+gets that time back by upgrading; nothing it reads changes.
+
 The ledger never holds a request or response body. It holds scenario names, feature names, source
 locations, the first line of failure messages (or a hash of it), URI *shapes* with the variable parts
 templated away, and branch names and commit shas.
