@@ -158,7 +158,7 @@ services.AddMassTransit(cfg =>
 | `Verbosity` | `MassTransitTrackingVerbosity` | `Detailed` | Controls how much detail appears in the diagram (`Raw`, `Detailed`, `Summarised`) |
 | `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Returns the current test's name and ID. **Required** — if `null`, messages are not logged |
 | `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Optional — returns the current BDD step type (Given/When/Then) |
-| `HttpContextAccessor` | `IHttpContextAccessor?` | `null` | Optional — enables dual-resolution of test identity from HTTP headers. Auto-resolved by DI extensions (v2.26.3+). See [[HTTP Tracking Setup#Dual-Resolution Test Identity (v2.23.0+)]] |
+| `HttpContextAccessor` | `IHttpContextAccessor?` | `null` | Optional — enables dual-resolution of test identity from HTTP headers. Auto-resolved by DI extensions (v2.26.3+). See [[HTTP Tracking Setup › Dual-Resolution Test Identity (v2.23.0+)|HTTP-Tracking-Setup#dual-resolution-test-identity-v2230]] |
 | `TrackSend` | `bool` | `true` | Whether to track `ISendObserver` events |
 | `TrackPublish` | `bool` | `true` | Whether to track `IPublishObserver` events |
 | `TrackConsume` | `bool` | `true` | Whether to track `IConsumeObserver` events |
@@ -168,9 +168,9 @@ services.AddMassTransit(cfg =>
 | `ActionVerbosity` | `MassTransitTrackingVerbosity?` | `null` | Verbosity override for the Action phase. See [[Phase-Aware Tracking]] |
 | `TrackDuringSetup` | `bool` | `true` | When `false`, tracking is suppressed during Setup. See [[Phase-Aware Tracking]] |
 | `TrackDuringAction` | `bool` | `true` | When `false`, tracking is suppressed during Action. See [[Phase-Aware Tracking]] |
-| `PropagateTestIdentity` | `bool` | `true` | When `true`, send/publish observers inject `kronikol-test-name` / `kronikol-test-id` into transport headers and consume observers extract them to establish `TestIdentityScope`. See [[Background Thread Correlation#Solution 1b: Automatic Message Header Propagation (v2.34.0+)]] |
+| `PropagateTestIdentity` | `bool` | `true` | When `true`, send/publish observers inject `kronikol-test-name` / `kronikol-test-id` into transport headers and consume observers extract them to establish `TestIdentityScope`. See [[Background Thread Correlation › Solution 1b: Automatic Message Header Propagation (v2.34.0+)|Background-Thread-Correlation#solution-1b-automatic-message-header-propagation-v2340]] |
 
-> **v2.23.0+ Dual-Resolution:** `MassTransitTracker` accepts an optional `IHttpContextAccessor? httpContextAccessor` constructor parameter for resolving test identity from HTTP request headers when running inside the SUT's request pipeline. **v2.26.3+:** Set `HttpContextAccessor` on `MassTransitTrackingOptions` instead — the tracker reads it automatically. See [[HTTP Tracking Setup#Dual-Resolution Test Identity (v2.23.0+)]] for details.
+> **v2.23.0+ Dual-Resolution:** `MassTransitTracker` accepts an optional `IHttpContextAccessor? httpContextAccessor` constructor parameter for resolving test identity from HTTP request headers when running inside the SUT's request pipeline. **v2.26.3+:** Set `HttpContextAccessor` on `MassTransitTrackingOptions` instead — the tracker reads it automatically. See [[HTTP Tracking Setup › Dual-Resolution Test Identity (v2.23.0+)|HTTP-Tracking-Setup#dual-resolution-test-identity-v2230]] for details.
 
 ### Selective Tracking
 
@@ -227,4 +227,4 @@ var options = new MassTransitTrackingOptions
 };
 ```
 
-See [[Background Thread Correlation#Solution 1b: Automatic Message Header Propagation (v2.34.0+)]] for the full architecture overview.
+See [[Background Thread Correlation › Solution 1b: Automatic Message Header Propagation (v2.34.0+)|Background-Thread-Correlation#solution-1b-automatic-message-header-propagation-v2340]] for the full architecture overview.

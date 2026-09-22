@@ -2,7 +2,7 @@
 
 Kronikol can render PlantUML sequence diagrams **entirely in the browser** — no remote server, no IKVM package, and no Java installation required. This uses the official [PlantUML TeaVM JavaScript engine](https://plantuml.github.io/plantuml/js-plantuml), which compiles the full PlantUML Java codebase to JavaScript via [TeaVM](https://teavm.org/).
 
-Because this runs the **complete** PlantUML engine, all features are supported — including the [Teoz layout engine](https://plantuml.com/teoz) (`!pragma teoz true`), themes, all diagram types, and advanced sequence diagram features like parallel messages (`&`), nested boxes, and anchored durations.
+Because this runs the **complete** PlantUML engine, all features are supported — including the [Teoz layout engine](https://plantuml.com/teoz) (`!pragma teoz true`), all diagram types, and advanced sequence diagram features like parallel messages (`&`), nested boxes, and anchored durations. The one exception today is `PlantUmlTheme`: see [PlantUML Options That Still Apply](#plantuml-options-that-still-apply).
 
 ---
 
@@ -107,7 +107,7 @@ query: |-
   WHERE o.status = 'open'
 ```
 
-The toggle is entirely client-side: nothing extra is embedded in the report, and already-generated reports gain the feature once they use the updated script asset. It is listed alongside the rest of the report features in [[Generated Reports#report-features]].
+The toggle is entirely client-side: nothing extra is embedded in the report, and already-generated reports gain the feature once they use the updated script asset. It is listed alongside the rest of the report features in [[Generated Reports › Report Features|Generated-Reports#report-features]].
 
 ### Bulk toggles and the default format (3.0.66+)
 
@@ -276,11 +276,23 @@ it renders identically.
 | **HTML embedding** | `<img src="...">` | `<img src="...">` | Empty `<div>` + compressed source map, rendered via IntersectionObserver |
 | **External dependencies** | PlantUML server | IKVM NuGet package | None (JS loaded from CDN on page open) |
 | **Teoz support** | Yes | Yes | Yes |
-| **Themes** | Yes | Yes | Yes |
+| **Themes** (`PlantUmlTheme`) | Applied by the engine, unvalidated | Applied by the engine, unvalidated | **No effect**: the theme text never reaches the worker (see below) |
 | **Offline/self-contained** | No (needs server) | Yes with Base64 | Requires internet for CDN scripts |
 | **Download cost** | 0 (images are pre-rendered) | 0 (images are pre-rendered) | ~8 MB JS on first page load (cached) |
 | **Lazy loading** | `<img loading="lazy">` | `<img loading="lazy">` | `IntersectionObserver` |
 | **NuGet package needed** | None | `Kronikol.PlantUml.Ikvm` | None |
+
+### Node.js rendering (`PlantUmlRendering.NodeJs`)
+
+The fourth mode runs the same TeaVM engine as `BrowserJs`, but at report-generation time in a local Node.js process, so the report carries **pre-rendered** diagrams (`<img>` with a `data:image/svg+xml;base64` source, or inline SVG when `InlineSvgRendering` is on) and needs no engine at viewing time.
+
+1. On first use the renderer downloads `plantuml.js` and `viz-global.js` from the engine CDN and caches them under `%LOCALAPPDATA%/Kronikol/plantuml-js/<engine-tag>/` (the directory carries the CDN tag, so an engine upgrade re-downloads instead of silently reusing the old build). A small render script (an embedded resource) is extracted alongside them, and the engine's V8 code cache (`plantuml.js.v8cache`) is kept there too, so only the first render pays for compiling the engine.
+2. Every diagram of the report goes through **one** `node` process (`NodeJsPlantUmlRenderer.RenderMany`, NDJSON in and out, since 3.0.45): node start, engine compile and warm-up are paid once per report, not once per diagram.
+3. A diagram the engine refuses gets a placeholder note, rendered in a second small batch, so an image-based report still shows it. If `node` is not on `PATH` or the engine cannot be downloaded, every diagram falls back to its PlantUML source as code-behind.
+
+**Requirements:** `node` on `PATH`. It is pre-installed on the hosted runners of GitHub Actions, Azure DevOps, GitLab CI and CircleCI.
+
+Diagram splitting uses the same 8,000-character limit as `BrowserJs` and `Local`, not the 2,000-character limit of server URLs.
 
 ---
 
@@ -290,7 +302,7 @@ Use `PlantUmlRendering.BrowserJs` when you want:
 
 - **No server dependency** — Reports work without access to a PlantUML server (public or private)
 - **No IKVM overhead** — No 30 MB NuGet package, no in-process Java rendering during test execution
-- **Full PlantUML feature set** — Including Teoz, themes, and all diagram types
+- **Full PlantUML feature set** — Including Teoz and all diagram types (themes excepted, see below)
 - **Local browsing** — Open the HTML report file directly in a browser and diagrams render on the spot
 - **Fast test execution** — Diagram rendering is deferred to report viewing time, not test execution time
 
@@ -298,9 +310,7 @@ Consider other options when:
 
 - **No internet at viewing time** — The CDN scripts need to be fetched on first page load. Use `PlantUmlRendering.Local` with `Base64Png`/`Base64Svg` for fully offline reports
 - **You need pre-rendered images** — Use `PlantUmlRendering.Server` or `PlantUmlRendering.Local` for `<img>` tags that don't require JavaScript
-- **CI summary rendering** — Use `CiSummaryPlantUmlRendering = PlantUmlRendering.NodeJs` to render diagrams as inline base64 SVGs via Node.js, with no server dependency. See [[CI Summary Integration#nodejs-rendering]]
-
-> **Note:** `PlantUmlRendering` controls how PlantUML diagrams are rendered.
+> **Note:** `PlantUmlRendering` controls how PlantUML diagrams are rendered in the HTML report. The CI job summary is separate from this choice: its diagrams are always PlantUML server URLs with the source alongside, whatever `PlantUmlRendering` is. See [[CI Summary Integration › Where the Diagram Images Come From|CI-Summary-Integration#where-the-diagram-images-come-from]].
 
 ---
 
@@ -308,7 +318,7 @@ Consider other options when:
 
 These configuration options work with `PlantUmlRendering.BrowserJs` because the same PlantUML text generation pipeline is used:
 
-- `PlantUmlTheme` — Themes are embedded in the PlantUML text (`!theme <name>`) and applied by the browser engine
+- `PlantUmlTheme` — **not yet.** The option writes `!theme <name>` into the diagram text and the pinned engine honours the directive, but the report renders in Web Workers, where the engine cannot load its theme bundle and Kronikol does not yet supply the theme text, so the diagram renders unthemed (the engine logs a console warning). Under `Server` and `Local` the engine applies the theme, and under `NodeJs` the same engine runs without its theme bundle, so expect no theme there either. Where a theme does render it was never designed for Kronikol's notes and page: measured in August 2026 with the theme text reaching the browser engine, 30 of the 43 bundled themes fail contrast on the report page and 4 lose the note controls. Making the option work for every bundled theme, notes included, is planned (`THEME_PLAN.md` under `plans/` in the repository).
 - `SeparateSetup` / `HighlightSetup` — Setup separation boxes are part of the PlantUML syntax
 - `FocusEmphasis` / `FocusDeEmphasis` — Field highlighting is applied to the PlantUML text
 - `ExcludedHeaders` — Header filtering happens during text generation
@@ -333,10 +343,10 @@ These options are ignored when using `PlantUmlRendering.BrowserJs`:
 
 plantuml.js reports two failures by writing into the diagram's place instead of throwing:
 
-- **`java.lang.RuntimeException: Diagram too large for browser rendering: 413164x3671 (max 98304; override via the maxSvgSize option, or set it to 0 to disable this check)`** — the rendered image is wider or taller than the engine's canvas (since 3.0.76 the limit is passed as the `maxSvgSize` render option — the stock default is 8192 px; earlier releases shipped an engine with the limit patched into the file, and builds before 3.0.50 printed the unpatched `(max 4096)` in this message even though the enforced limit was already 98304). The report shows it as a red *Diagram too large for client-side rendering* block with the engine's text and a collapsed **Raw PlantUML** `<details>`. The usual cause is one unbreakable line in a note (PlantUML's `wrapWidth` wraps at spaces only); the library now breaks whitespace-free runs longer than 120 characters and re-indents capture-truncated JSON (see [[Content Formatting#Formatting Pipeline]]), so this should not recur for captured bodies — if it does, the raw source tells you which line.
+- **`java.lang.RuntimeException: Diagram too large for browser rendering: 413164x3671 (max 98304; override via the maxSvgSize option, or set it to 0 to disable this check)`** — the rendered image is wider or taller than the engine's canvas (since 3.0.76 the limit is passed as the `maxSvgSize` render option — the stock default is 8192 px; earlier releases shipped an engine with the limit patched into the file, and builds before 3.0.50 printed the unpatched `(max 4096)` in this message even though the enforced limit was already 98304). The report shows it as a red *Diagram too large for client-side rendering* block with the engine's text and a collapsed **Raw PlantUML** `<details>`. The usual cause is one unbreakable line in a note (PlantUML's `wrapWidth` wraps at spaces only); the library now breaks whitespace-free runs longer than 120 characters and re-indents capture-truncated JSON (see [[Content Formatting › Formatting Pipeline|Content-Formatting#formatting-pipeline]]), so this should not recur for captured bodies — if it does, the raw source tells you which line.
 - **`Syntax Error? (Assumed diagram type: class)`** — the engine could not parse the source, or (for a sequence diagram) there was nothing to draw: a source with no participants and no arrows answers exactly this way, at the last header line. The report never sends an empty body to the engine (the "nothing to draw with the current filters" message stands in, on the initial render and on every re-render), and a real syntax error gets the same **Raw PlantUML** `<details>` under the error image.
 
-**Over-long statements are diagnosed by name (3.0.48+).** A single statement past the engine's parse limits also answers `Syntax Error?`, with no hint from the engine about why: the statement matches no parse rule, so the parser abandons the entire fragment, which is why every other statement in it disappears too. The failure block now classifies the raw source itself and, when it finds a statement over its limit, names the offending line number, its kind (message statement or block label) and its length alongside the limit. A second, nastier failure mode exists for one statement form: a **coloured `hnote` bar** past its limit overflows the engine's own JavaScript stack (`RangeError: Maximum call stack size exceeded`) and yields no SVG at all. Kronikol caps every statement it emits below these limits at generation time; the measured caps and constants are in [[Large Response and Diagram Handling#statement-length-limits-3048]].
+**Over-long statements are diagnosed by name (3.0.48+).** A single statement past the engine's parse limits also answers `Syntax Error?`, with no hint from the engine about why: the statement matches no parse rule, so the parser abandons the entire fragment, which is why every other statement in it disappears too. The failure block now classifies the raw source itself and, when it finds a statement over its limit, names the offending line number, its kind (message statement or block label) and its length alongside the limit. A second, nastier failure mode exists for one statement form: a **coloured `hnote` bar** past its limit overflows the engine's own JavaScript stack (`RangeError: Maximum call stack size exceeded`) and yields no SVG at all. Kronikol caps every statement it emits below these limits at generation time; the measured caps and constants are in [[Large Response and Diagram Handling › Statement-Length Limits (3.0.48+)|Large-Response-and-Diagram-Handling#statement-length-limits-3048]].
 
 Neither failure stalls the page: both render paths treat *any* engine output as completion (with a 15 s per-fragment timeout as the backstop), never cache a failure as a result, and move on to the next diagram. Earlier versions waited for an `<svg>` on re-render, so one too-large fragment left `window._plantumlRendering` stuck and, after the 15 s force-reset, let renders overlap in the engine's shared state — diagrams after that point came out blank, stale or wrong.
 
@@ -358,6 +368,6 @@ new ReportConfigurationOptions
 }
 ```
 
-Or use `TrackingDiagramOverride.InsertPlantUml("!pragma teoz true")` at the start of a test to enable it per-scenario. See [[Diagram Customisation#InsertPlantUml]] for details.
+Or use `TrackingDiagramOverride.InsertPlantUml("!pragma teoz true")` at the start of a test to enable it per-scenario. See [[Diagram Customisation › InsertPlantUml|Diagram-Customisation#insertplantuml]] for details.
 
 Teoz is fully supported by the browser engine because the complete PlantUML codebase is compiled to JavaScript.

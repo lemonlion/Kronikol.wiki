@@ -161,7 +161,7 @@ public class BDDfyTestSetup : IAsyncLifetime
 | `BDDfyDiagramsConfigurator.Configure()` | Registers BDDfy processors that capture scenario info and enhance BDDfy's HTML report |
 | `BDDfyScenarioCollector.StartRunTime` | Sets the test run start time for the report header |
 | `TrackDependenciesForDiagrams()` | Configures HTTP tracking for outgoing requests from the SUT |
-| `CreateTestTrackingClient()` | Creates an `HttpClient` wrapped in a `TestTrackingMessageHandler` so calls from the test to the SUT appear in diagrams. Equivalent to `factory.CreateDefaultClient(new TestTrackingMessageHandler(options))`. See [[HTTP Tracking Setup#Creating a Tracking Client]] for chaining with additional handlers. |
+| `CreateTestTrackingClient()` | Creates an `HttpClient` wrapped in a `TestTrackingMessageHandler` so calls from the test to the SUT appear in diagrams. Equivalent to `factory.CreateDefaultClient(new TestTrackingMessageHandler(options))`. See [[HTTP Tracking Setup › Creating a Tracking Client|HTTP-Tracking-Setup#creating-a-tracking-client]] for chaining with additional handlers. |
 | `BDDfyReportGenerator.CreateStandardReportsWithDiagrams()` | Generates all report files in `bin/Debug/net10.0/Reports/` |
 
 ---
@@ -322,7 +322,7 @@ Recommended approaches:
 - **[JustEat HttpClient Interception](https://github.com/justeattakeaway/httpclient-interception)** — handler-level interception, chain with `TestTrackingMessageHandler`
 - **[WireMock.Net](https://github.com/WireMock-Net/WireMock.Net)** — real HTTP server on a random port, map in `PortsToServiceNames`
 
-See [[Tracking Dependencies#faking-dependencies-getting-proper-http-tracking]] for detailed examples of each approach.
+See [[Tracking Dependencies › Faking Dependencies: Getting Proper HTTP Tracking|Tracking-Dependencies#faking-dependencies-getting-proper-http-tracking]] for detailed examples of each approach.
 
 ---
 

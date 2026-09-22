@@ -142,15 +142,15 @@ new EventHubsTrackingOptions
 | `Verbosity` | `EventHubsTrackingVerbosity` | `Detailed` | Verbosity level (`Raw`, `Detailed`, `Summarised`) |
 | `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Required: provides test context for log correlation |
 | `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Optional — returns the current BDD step type (Given/When/Then) |
-| `HttpContextAccessor` | `IHttpContextAccessor?` | `null` | Optional — enables dual-resolution of test identity from HTTP headers. Auto-resolved by DI extensions (v2.26.3+). See [[HTTP Tracking Setup#Dual-Resolution Test Identity (v2.23.0+)]] |
+| `HttpContextAccessor` | `IHttpContextAccessor?` | `null` | Optional — enables dual-resolution of test identity from HTTP headers. Auto-resolved by DI extensions (v2.26.3+). See [[HTTP Tracking Setup › Dual-Resolution Test Identity (v2.23.0+)|HTTP-Tracking-Setup#dual-resolution-test-identity-v2230]] |
 | `SetupVerbosity` | `EventHubsTrackingVerbosity?` | `null` | Verbosity override for the Setup phase. See [[Phase-Aware Tracking]] |
 | `ActionVerbosity` | `EventHubsTrackingVerbosity?` | `null` | Verbosity override for the Action phase. See [[Phase-Aware Tracking]] |
 | `TrackDuringSetup` | `bool` | `true` | When `false`, tracking is suppressed during Setup. See [[Phase-Aware Tracking]] |
 | `TrackDuringAction` | `bool` | `true` | When `false`, tracking is suppressed during Action. See [[Phase-Aware Tracking]] |
-| `PropagateTestIdentity` | `bool` | `true` | When `true`, producers inject `kronikol-test-name` / `kronikol-test-id` into `EventData.Properties` and consumers extract them to establish `TestIdentityScope`. See [[Background Thread Correlation#Solution 1b: Automatic Message Header Propagation (v2.34.0+)]] |
+| `PropagateTestIdentity` | `bool` | `true` | When `true`, producers inject `kronikol-test-name` / `kronikol-test-id` into `EventData.Properties` and consumers extract them to establish `TestIdentityScope`. See [[Background Thread Correlation › Solution 1b: Automatic Message Header Propagation (v2.34.0+)|Background-Thread-Correlation#solution-1b-automatic-message-header-propagation-v2340]] |
 | `AutoCorrelateOnConsume` | `bool` | `true` | When `true`, consumed events auto-populate `TestCorrelationStore` for parallel-safe background thread correlation |
 
-> **v2.23.0+ Dual-Resolution:** `EventHubsTracker` accepts an optional `IHttpContextAccessor? httpContextAccessor` constructor parameter for resolving test identity from HTTP request headers when running inside the SUT's request pipeline. **v2.26.3+:** Set `HttpContextAccessor` on `EventHubsTrackingOptions` instead — the tracker reads it automatically. See [[HTTP Tracking Setup#Dual-Resolution Test Identity (v2.23.0+)]] for details.
+> **v2.23.0+ Dual-Resolution:** `EventHubsTracker` accepts an optional `IHttpContextAccessor? httpContextAccessor` constructor parameter for resolving test identity from HTTP request headers when running inside the SUT's request pipeline. **v2.26.3+:** Set `HttpContextAccessor` on `EventHubsTrackingOptions` instead — the tracker reads it automatically. See [[HTTP Tracking Setup › Dual-Resolution Test Identity (v2.23.0+)|HTTP-Tracking-Setup#dual-resolution-test-identity-v2230]] for details.
 
 ## ITrackingComponent
 
@@ -189,10 +189,10 @@ var options = new EventHubsTrackingOptions
 };
 ```
 
-See [[Background Thread Correlation#Solution 1b: Automatic Message Header Propagation (v2.34.0+)]] for the full architecture overview.
+See [[Background Thread Correlation › Solution 1b: Automatic Message Header Propagation (v2.34.0+)|Background-Thread-Correlation#solution-1b-automatic-message-header-propagation-v2340]] for the full architecture overview.
 
 ## See Also
 
-- [[Integration: ServiceBus Extension]]
-- [[Integration: PubSub Extension]]
-- [[Integration: SQS Extension]]
+- [[Integration: ServiceBus Extension|Integration-ServiceBus-Extension]]
+- [[Integration: PubSub Extension|Integration-PubSub-Extension]]
+- [[Integration: SQS Extension|Integration-SQS-Extension]]

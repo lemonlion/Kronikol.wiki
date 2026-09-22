@@ -81,7 +81,7 @@ services.ReplaceWithTracked<TService>(
 | `CurrentTestInfoFetcher` | `Func<(string, string)>?` | `null` | Provides the current test name and ID. Required for `Immediate` mode. For `Deferred` mode, the `DeferredLogFlushHandler` supplies test info at flush time. |
 | `DependencyCategory` | `string?` | `null` | Dependency category string for participant shape/colour in diagrams |
 
-> **v2.23.0+ Dual-Resolution:** `TrackingProxyOptions` has an `HttpContextAccessor` property (`IHttpContextAccessor?`). When set, the proxy resolves test identity from HTTP request headers first, then falls back to `CurrentTestInfoFetcher`. The MediatR extension and the `ReplaceWithTrackingProxy` simplified overload (v2.26.3+) auto-resolve this from DI. See [[HTTP Tracking Setup#Dual-Resolution Test Identity (v2.23.0+)]] for details.
+> **v2.23.0+ Dual-Resolution:** `TrackingProxyOptions` has an `HttpContextAccessor` property (`IHttpContextAccessor?`). When set, the proxy resolves test identity from HTTP request headers first, then falls back to `CurrentTestInfoFetcher`. The MediatR extension and the `ReplaceWithTrackingProxy` simplified overload (v2.26.3+) auto-resolve this from DI. See [[HTTP Tracking Setup › Dual-Resolution Test Identity (v2.23.0+)|HTTP-Tracking-Setup#dual-resolution-test-identity-v2230]] for details.
 
 ---
 
@@ -212,4 +212,4 @@ Tracking Components
 └─────────────────────────────────────────────┴─────────────┴──────────┘
 ```
 
-When you see this, switch to a manual tracking decorator. See the `IDistributedCache` example in [[Tracking Custom Dependencies#example-tracking-idistributedcache]].
+When you see this, switch to a manual tracking decorator. See the `IDistributedCache` example in [[Tracking Custom Dependencies › Example: Tracking IDistributedCache|Tracking-Custom-Dependencies#example-tracking-idistributedcache]].

@@ -356,7 +356,7 @@ services.AddSingleton(sp =>
 });
 ```
 
-See [[Integration Grpc Extension#Dual-Resolution Test Identity (HttpContextAccessor)]] for the full explanation.
+See [[Integration Grpc Extension › Dual-Resolution Test Identity (HttpContextAccessor)|Integration-Grpc-Extension#dual-resolution-test-identity-httpcontextaccessor]] for the full explanation.
 
 ### Spanner gRPC interceptor not appearing in per-test reports
 
@@ -376,7 +376,7 @@ services.AddSingleton<ISpannerConnectionFactory>(sp =>
 });
 ```
 
-See [[Integration Spanner Extension#DI Setup (WebApplicationFactory)]] for the full example.
+See [[Integration Spanner Extension › DI Setup (WebApplicationFactory)|Integration-Spanner-Extension#di-setup-webapplicationfactory]] for the full example.
 
 ### Other dependencies not appearing in per-test reports
 
@@ -402,7 +402,7 @@ services.AddSingleton(sp =>
 });
 ```
 
-See [[HTTP Tracking Setup#Dual-Resolution Test Identity (v2.23.0+)]] for details.
+See [[HTTP Tracking Setup › Dual-Resolution Test Identity (v2.23.0+)|HTTP-Tracking-Setup#dual-resolution-test-identity-v2230]] for details.
 
 ### `CurrentTestInfo.Fetcher` throws `NullReferenceException` on background threads (fixed in v2.27.10)
 
@@ -474,7 +474,7 @@ services.AddSingleton<IHttpMessageHandlerBuilderFilter>(sp =>
     new MyFilter(options, sp.GetService<IHttpContextAccessor>()));
 ```
 
-**Fix:** Use `sp =>` instead of `_ =>` in the factory lambda. See [[HTTP Tracking Setup#Dual-Resolution Test Identity (v2.23.0+)]].
+**Fix:** Use `sp =>` instead of `_ =>` in the factory lambda. See [[HTTP Tracking Setup › Dual-Resolution Test Identity (v2.23.0+)|HTTP-Tracking-Setup#dual-resolution-test-identity-v2230]].
 
 ### Service Bus publishes not appearing in diagrams
 
@@ -519,7 +519,7 @@ Or use `TestIdentityScope.Begin()` — see [[Background Thread Correlation]].
 
 **Cause:** The handler captured a null `HttpContextAccessor` at construction time because DI wasn't yet available.
 
-**Fix:** Use the `LazyHttpContextAccessor` pattern — assign a wrapper to `options.HttpContextAccessor` before building the Cosmos client, then wire the real `IHttpContextAccessor` after `WebApplicationFactory` initialisation. See [[Background Thread Correlation#LazyHttpContextAccessor Pattern]].
+**Fix:** Use the `LazyHttpContextAccessor` pattern — assign a wrapper to `options.HttpContextAccessor` before building the Cosmos client, then wire the real `IHttpContextAccessor` after `WebApplicationFactory` initialisation. See [[Background Thread Correlation › LazyHttpContextAccessor Pattern|Background-Thread-Correlation#lazyhttpcontextaccessor-pattern]].
 
 ### HTTP dependency tracked but with wrong service name
 
@@ -527,7 +527,7 @@ Or use `TestIdentityScope.Begin()` — see [[Background Thread Correlation]].
 
 **Cause:** `ClientNamesToServiceNames` key doesn't exactly match the HttpClient name. For typed HttpClients (`services.AddHttpClient<PaymentGatewayHttpClient>(...)`), the name is the **full type name** (`"PaymentGatewayHttpClient"`).
 
-**Fix:** Use the exact type name as the dictionary key. See [[HTTP Tracking Setup#ClientNamesToServiceNames — Matching Semantics]].
+**Fix:** Use the exact type name as the dictionary key. See [[HTTP Tracking Setup › ClientNamesToServiceNames — Matching Semantics|HTTP-Tracking-Setup#clientnamestoservicenames--matching-semantics]].
 
 ### Is the report rendering in worker mode?
 

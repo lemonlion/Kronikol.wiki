@@ -267,7 +267,7 @@ public void Seed_test_data() { /* ... */ }
 
 **Added in v2.33.46 | Restricted to ReqNRoll in v2.33.71**
 
-When multiple ReqNRoll scenarios within the same feature (or the same [[Rule|Generated-Reports#rules]]) share a common prefix of steps, those steps are extracted into `Scenario.BackgroundSteps`. This mirrors how Gherkin's `Background:` keyword works — and a Gherkin `Background:` block, or a `background: true` record from an external capture, lands in the same place without the heuristic running at all.
+When multiple ReqNRoll scenarios within the same feature (or the same [[Rule|Generated-Reports#report-features]]) share a common prefix of steps, those steps are extracted into `Scenario.BackgroundSteps`. This mirrors how Gherkin's `Background:` keyword works — and a Gherkin `Background:` block, or a `background: true` record from an external capture, lands in the same place without the heuristic running at all.
 
 **Since v3.0.48 they render inline**, first, in the scenario's one **Steps** list rather than behind their own collapsible section. Set `SeparateBackgroundSteps = true` on `ReportConfigurationOptions` for the old two-section layout.
 
@@ -300,7 +300,7 @@ Both are rendering choices. The keyword every data output emits is the one the p
 
 **Localisation is a known limit.** `CollapseRepeatedStepKeywords` recognises the English keywords (and the Cucumber keyword types `Context`/`Action`/`Outcome`/`Conjunction`). A localised keyword — `Angenommen`, `Étant donné` — passes through untouched and switches collapsing off until the next keyword the collapser understands, so a non-English feature file renders exactly as it did before. ReqNRoll supplies an English keyword enum, so this only affects the Cucumber-messages ingest path.
 
-**Step delimiter bars.** A diagram's `<<stepDelimiter>>` bars come from the tracked step stream, and explicit background steps never had one (`InteractionRecord.Background`); heuristically-detected ones do. Combining the two lists into one makes that difference slightly more visible, but nothing about which steps get a bar changed. What did change in 3.0.48 is that a bar's label is now truncated at 1,400 characters — past ~1,458 the JS PlantUML engine overflows its own stack and the scenario loses every diagram it had. (Since 3.0.78, that cap applies only to the plain coloured bar: a bar carrying a table, doc string or multi-line text takes the tag-free `<<stepBody>>` form and truncates at the 16,000-character note ceiling instead.) See [[Large Response and Diagram Handling#statement-length-limits-3048]].
+**Step delimiter bars.** A diagram's `<<stepDelimiter>>` bars come from the tracked step stream, and explicit background steps never had one (`InteractionRecord.Background`); heuristically-detected ones do. Combining the two lists into one makes that difference slightly more visible, but nothing about which steps get a bar changed. What did change in 3.0.48 is that a bar's label is now truncated at 1,400 characters — past ~1,458 the JS PlantUML engine overflows its own stack and the scenario loses every diagram it had. (Since 3.0.78, that cap applies only to the plain coloured bar: a bar carrying a table, doc string or multi-line text takes the tag-free `<<stepBody>>` form and truncates at the 16,000-character note ceiling instead.) See [[Large Response and Diagram Handling › Statement-Length Limits (3.0.48+)|Large-Response-and-Diagram-Handling#statement-length-limits-3048]].
 
 Both HTML reports go through the same renderer, so Specifications and TestRunReport always agree.
 

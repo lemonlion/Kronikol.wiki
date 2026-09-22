@@ -42,7 +42,7 @@ See [Filtering and Redacting Diagram Content — My Diagrams Are Too Wide](Filte
 
 **Why does a diagram say "Syntax Error", or a whole scenario have no diagrams at all?**
 
-A single statement longer than the engine can parse makes it abandon that fragment. Since 3.0.48 labels are capped at generation time and the failure block names the offending line; before that, very long coloured note bars could crash the engine outright. See [[Large Response and Diagram Handling#statement-length-limits-3048]].
+A single statement longer than the engine can parse makes it abandon that fragment. Since 3.0.48 labels are capped at generation time and the failure block names the offending line; before that, very long coloured note bars could crash the engine outright. See [[Large Response and Diagram Handling › Statement-Length Limits (3.0.48+)|Large-Response-and-Diagram-Handling#statement-length-limits-3048]].
 
 ---
 
@@ -62,13 +62,13 @@ Use the `TestCorrelationStore` system (v2.36.0+). The CosmosDB tracking extensio
 
 **My consumer is tracked but downstream HTTP calls show as "Unknown"**
 
-This usually means a decoupled processing pattern — the consumer thread has `AsyncLocal` set but passes work through a `Channel<T>` or queue to a processing thread that doesn't. Wrap the processing side with `ProcessingCorrelation.Wrap<T>()`. See [[Parallel-Safe Background Correlation#setup-guide-decoupled-kafkaservicebus-consumer]].
+This usually means a decoupled processing pattern — the consumer thread has `AsyncLocal` set but passes work through a `Channel<T>` or queue to a processing thread that doesn't. Wrap the processing side with `ProcessingCorrelation.Wrap<T>()`. See [[Parallel-Safe Background Correlation › Setup Guide: Decoupled Kafka/ServiceBus Consumer|Parallel-Safe-Background-Correlation#setup-guide-decoupled-kafkaservicebus-consumer]].
 
 ---
 
 **What's the difference between GlobalFallback and TestCorrelationStore?**
 
-`GlobalFallback` is a single process-wide static — only safe for serial execution. `TestCorrelationStore` is a concurrent dictionary keyed by work-item, so each test's operations are attributed correctly even under parallel execution. Use `TestCorrelationStore` for new code; `GlobalFallback` for legacy serial-only fixtures. See [[Parallel-Safe Background Correlation#comparison-table]].
+`GlobalFallback` is a single process-wide static — only safe for serial execution. `TestCorrelationStore` is a concurrent dictionary keyed by work-item, so each test's operations are attributed correctly even under parallel execution. Use `TestCorrelationStore` for new code; `GlobalFallback` for legacy serial-only fixtures. See [[Parallel-Safe Background Correlation › Comparison Table|Parallel-Safe-Background-Correlation#comparison-table]].
 
 ---
 

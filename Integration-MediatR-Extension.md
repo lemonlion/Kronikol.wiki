@@ -73,7 +73,7 @@ services.TrackMediatorForDiagrams(new MediatorTrackingOptions
 | `TrackDuringSetup` | `bool` | `true` | When `false`, tracking is suppressed during Setup. See [[Phase-Aware Tracking]] |
 | `TrackDuringAction` | `bool` | `true` | When `false`, tracking is suppressed during Action. See [[Phase-Aware Tracking]] |
 
-> **v2.23.0+ Auto-Resolution:** `TrackMediatorForDiagrams` automatically resolves `IHttpContextAccessor` from DI (if available) and passes it to the underlying `TrackingProxy<IMediator>`. This enables dual-resolution of test identity — HTTP headers are tried first, then `CurrentTestInfoFetcher`. No explicit parameter needed. See [[HTTP Tracking Setup#Dual-Resolution Test Identity (v2.23.0+)]] for details.
+> **v2.23.0+ Auto-Resolution:** `TrackMediatorForDiagrams` automatically resolves `IHttpContextAccessor` from DI (if available) and passes it to the underlying `TrackingProxy<IMediator>`. This enables dual-resolution of test identity — HTTP headers are tried first, then `CurrentTestInfoFetcher`. No explicit parameter needed. See [[HTTP Tracking Setup › Dual-Resolution Test Identity (v2.23.0+)|HTTP-Tracking-Setup#dual-resolution-test-identity-v2230]] for details.
 
 ---
 
@@ -122,7 +122,7 @@ builder.ConfigureTestServices(services =>
 var client = factory.CreateTestTrackingClient(options, new DeferredLogFlushHandler(options));
 ```
 
-See [[Integration DispatchProxy Extension#Log Modes]] for more details on Immediate vs Deferred modes.
+See [[Integration DispatchProxy Extension › Log Modes|Integration-DispatchProxy-Extension#log-modes]] for more details on Immediate vs Deferred modes.
 
 ---
 

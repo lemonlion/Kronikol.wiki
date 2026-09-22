@@ -21,9 +21,9 @@ Kronikol provides several tracking APIs, each suited to a different type of depe
 
 Use `RequestResponseLogger.Log()` when your dependency is faked at the SDK level (e.g. overriding `BlobClient` virtual methods) and there is no HTTP pipeline to intercept. This is the same API that `CosmosTrackingMessageHandler` uses internally.
 
-> **Simpler alternative:** If you have both request and response data available at once, use `RequestResponseLogger.LogPair()` instead of two separate `Log()` calls. See [[Diagnostics and Debugging#RequestResponseLogger.LogPair()]] for details.
+> **Simpler alternative:** If you have both request and response data available at once, use `RequestResponseLogger.LogPair()` instead of two separate `Log()` calls. See [[Diagnostics and Debugging › RequestResponseLogger.LogPair()|Diagnostics-and-Debugging#requestresponseloggerlogpair]] for details.
 
-> **Why not `MessageTracker`?** `MessageTracker` marks entries with `RequestResponseMetaType.Event`, which produces event-styled diagram arrows (light blue background, rounded corners, "Responded" instead of status codes). This is semantically incorrect for synchronous request/response dependencies like blob storage. `RequestResponseLogger.Log()` produces standard-styled arrows (white background, HTTP method/status labels) — matching what `TestTrackingMessageHandler` produces for HTTP dependencies. See [[Event & Message Tracking|Event-Annotations#when-to-use-messagetracker-vs-testtrackingemessagehandler]] for a visual comparison.
+> **Why not `MessageTracker`?** `MessageTracker` marks entries with `RequestResponseMetaType.Event`, which produces event-styled diagram arrows (light blue background, rounded corners, "Responded" instead of status codes). This is semantically incorrect for synchronous request/response dependencies like blob storage. `RequestResponseLogger.Log()` produces standard-styled arrows (white background, HTTP method/status labels) — matching what `TestTrackingMessageHandler` produces for HTTP dependencies. See [[Event & Message Tracking|Event-Annotations#when-to-use-messagetracker-vs-testtrackingmessagehandler]] for a visual comparison.
 
 ---
 
@@ -526,7 +526,7 @@ using (TestIdentityScope.Begin(testName, testId))
 
 ## Example: Tracking `IDistributedCache`
 
-`IDistributedCache` is a common dependency that can't use `ReplaceWithTracked<T>()` when the consuming framework caches a direct reference at startup (see [[Integration DispatchProxy Extension#when-replacewithtracked-wont-work]]). Instead, use a manual decorator:
+`IDistributedCache` is a common dependency that can't use `ReplaceWithTracked<T>()` when the consuming framework caches a direct reference at startup (see [[Integration DispatchProxy Extension › When ReplaceWithTracked Won't Work|Integration-DispatchProxy-Extension#when-replacewithtracked-wont-work]]). Instead, use a manual decorator:
 
 ```csharp
 public class TrackingDistributedCache(

@@ -25,7 +25,7 @@ Task-oriented guides for common Kronikol scenarios. Each entry links to the rele
 → [[Large Response and Diagram Handling]]
 
 **Why does a diagram fail with a Syntax Error?**
-→ [[Large Response and Diagram Handling#statement-length-limits-3048]]
+→ [[Large Response and Diagram Handling › Statement-Length Limits (3.0.48+)|Large-Response-and-Diagram-Handling#statement-length-limits-3048]]
 
 **How do I reduce noise in setup/arrange steps?**
 → [Filtering and Redacting Diagram Content — Less Noise in Setup Steps](Filtering-and-Redacting-Diagram-Content#i-want-less-noise-in-setup-steps) and [[Phase-Aware Tracking]]
@@ -44,7 +44,7 @@ Task-oriented guides for common Kronikol scenarios. Each entry links to the rele
 → [[Parallel-Safe Background Correlation]]
 
 **How do I track a decoupled consumer (channel/queue handoff)?**
-→ [[Parallel-Safe Background Correlation#setup-guide-decoupled-kafkaservicebus-consumer]]
+→ [[Parallel-Safe Background Correlation › Setup Guide: Decoupled Kafka/ServiceBus Consumer|Parallel-Safe-Background-Correlation#setup-guide-decoupled-kafkaservicebus-consumer]]
 
 **How do I track Service Bus messages (publish + consume)?**
 → [[Service Bus Tracking Patterns]]

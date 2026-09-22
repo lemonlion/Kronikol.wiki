@@ -143,10 +143,10 @@ new PubSubTrackingOptions
 | `ActionVerbosity` | `PubSubTrackingVerbosity?` | `null` | Verbosity override for the Action phase. See [[Phase-Aware Tracking]] |
 | `TrackDuringSetup` | `bool` | `true` | When `false`, tracking is suppressed during Setup. See [[Phase-Aware Tracking]] |
 | `TrackDuringAction` | `bool` | `true` | When `false`, tracking is suppressed during Action. See [[Phase-Aware Tracking]] |
-| `PropagateTestIdentity` | `bool` | `true` | When `true`, publishers inject `kronikol-test-name` / `kronikol-test-id` into `PubsubMessage.Attributes` and subscribers extract them to establish `TestIdentityScope`. See [[Background Thread Correlation#Solution 1b: Automatic Message Header Propagation (v2.34.0+)]] |
+| `PropagateTestIdentity` | `bool` | `true` | When `true`, publishers inject `kronikol-test-name` / `kronikol-test-id` into `PubsubMessage.Attributes` and subscribers extract them to establish `TestIdentityScope`. See [[Background Thread Correlation › Solution 1b: Automatic Message Header Propagation (v2.34.0+)|Background-Thread-Correlation#solution-1b-automatic-message-header-propagation-v2340]] |
 | `AutoCorrelateOnConsume` | `bool` | `true` | When `true`, consumed messages auto-populate `TestCorrelationStore` for parallel-safe background thread correlation |
 
-> **v2.23.0+ Dual-Resolution:** `PubSubTracker` accepts an optional `IHttpContextAccessor? httpContextAccessor` constructor parameter for resolving test identity from HTTP request headers when running inside the SUT's request pipeline. See [[HTTP Tracking Setup#Dual-Resolution Test Identity (v2.23.0+)]] for details. The `AddPubSubTestTracking()` DI helper (v2.23.11+) resolves this automatically.
+> **v2.23.0+ Dual-Resolution:** `PubSubTracker` accepts an optional `IHttpContextAccessor? httpContextAccessor` constructor parameter for resolving test identity from HTTP request headers when running inside the SUT's request pipeline. See [[HTTP Tracking Setup › Dual-Resolution Test Identity (v2.23.0+)|HTTP-Tracking-Setup#dual-resolution-test-identity-v2230]] for details. The `AddPubSubTestTracking()` DI helper (v2.23.11+) resolves this automatically.
 
 ## ITrackingComponent
 
@@ -178,10 +178,10 @@ var options = new PubSubTrackingOptions
 };
 ```
 
-See [[Background Thread Correlation#Solution 1b: Automatic Message Header Propagation (v2.34.0+)]] for the full architecture overview.
+See [[Background Thread Correlation › Solution 1b: Automatic Message Header Propagation (v2.34.0+)|Background-Thread-Correlation#solution-1b-automatic-message-header-propagation-v2340]] for the full architecture overview.
 
 ## See Also
 
-- [[Integration: SQS Extension]]
-- [[Integration: Amazon DynamoDB Extension]]
-- [[Integration: Azure Service Bus Extension]]
+- [[Integration: SQS Extension|Integration-SQS-Extension]]
+- [[Integration: Amazon DynamoDB Extension|Integration-DynamoDB-Extension]]
+- [[Integration: Azure Service Bus Extension|Integration-ServiceBus-Extension]]

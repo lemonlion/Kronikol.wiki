@@ -13,13 +13,13 @@ Service Bus tracking uses the `MessageTracker` class registered via `TrackMessag
 | `TrackSendEvent()` | You want event-styled arrows (light blue, "Responded" label) — standard for fire-and-forget publishes |
 | `TrackMessageRequest()` + `TrackMessageResponse()` | You want standard-styled arrows (white, status labels) — useful when the publish is a synchronous side effect of an HTTP request |
 
-See [[Event & Message Tracking#When to Use MessageTracker vs TestTrackingMessageHandler|Event-Annotations#when-to-use-messagetracker-vs-testtrackingemessagehandler]] for a visual comparison of the arrow styles.
+See [[Event & Message Tracking#When to Use MessageTracker vs TestTrackingMessageHandler|Event-Annotations#when-to-use-messagetracker-vs-testtrackingmessagehandler]] for a visual comparison of the arrow styles.
 
 ---
 
 ## Setup
 
-> **⚠ WebApplicationFactory threading model:** When your SUT publishes a message during request processing, the publishing code runs on the **server's thread pool** — not the test thread. `TestContext.Current` is `null` on that thread, so `CurrentTestInfo.Fetcher` alone cannot resolve test identity. Setting `UseHttpContextCorrelation = true` is **essential** — it reads test identity from HTTP request headers propagated by `TestTrackingMessageHandler`. See [[Background Thread Correlation#scenario-resolution-reference]] for the full resolution chain and scenario reference table.
+> **⚠ WebApplicationFactory threading model:** When your SUT publishes a message during request processing, the publishing code runs on the **server's thread pool** — not the test thread. `TestContext.Current` is `null` on that thread, so `CurrentTestInfo.Fetcher` alone cannot resolve test identity. Setting `UseHttpContextCorrelation = true` is **essential** — it reads test identity from HTTP request headers propagated by `TestTrackingMessageHandler`. See [[Background Thread Correlation › Scenario Resolution Reference|Background-Thread-Correlation#scenario-resolution-reference]] for the full resolution chain and scenario reference table.
 
 ### 1. Register MessageTracker
 
@@ -38,7 +38,7 @@ services.TrackMessagesForDiagrams(new MessageTrackerOptions
 | `CallerName` | The service **publishing** the message (shown as the source in diagrams) |
 | `ServiceName` | The message broker (typically "Service Bus") |
 | `UseHttpContextCorrelation` | **Required for WebApplicationFactory scenarios.** Reads tracking headers from `HttpContext` to correlate async messages back to the originating test |
-| `CurrentTestInfoFetcher` | Fallback when `HttpContext` is not available (e.g. timer-triggered or standalone background publishing). See [[Background Thread Correlation#scenario-resolution-reference]] for when each resolution level is used |
+| `CurrentTestInfoFetcher` | Fallback when `HttpContext` is not available (e.g. timer-triggered or standalone background publishing). See [[Background Thread Correlation › Scenario Resolution Reference|Background-Thread-Correlation#scenario-resolution-reference]] for when each resolution level is used |
 
 ### 2. Create a Tracking Handler
 
@@ -130,7 +130,7 @@ if (messageTracker is not null)
 }
 ```
 
-> **Timing:** The tracker must be wired **after** both the API host and any Function host are initialised. See [[Multi-Host Test Architectures#Cross-Container Tracker Bridging]].
+> **Timing:** The tracker must be wired **after** both the API host and any Function host are initialised. See [[Multi-Host Test Architectures › Cross-Container Tracker Bridging|Multi-Host-Test-Architectures#cross-container-tracker-bridging]].
 
 ---
 

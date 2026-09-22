@@ -98,7 +98,7 @@ All internal flow content types support the right-click context menu:
 - **Flame charts** (`data-diagram-type="flamechart"`) — PNG copy/save only
 - **Call trees** (`data-diagram-type="calltree"`) — PNG copy/save only
 
-The context menu renders at `z-index: 20001` to appear above popup overlays. See [[Inline SVG Rendering#context-menu]] for the full menu reference.
+The context menu renders at `z-index: 20001` to appear above popup overlays. See [[Inline SVG Rendering › Context Menu|Inline-SVG-Rendering#context-menu]] for the full menu reference.
 
 ---
 
@@ -173,7 +173,7 @@ When the OpenTelemetry extension is not installed, or spans are not captured for
 | Value | Effect |
 |---|---|
 | `HideLink` (default) | The arrow is not clickable — no `[[link]]` is injected for segments without span data. |
-| `ShowMessage` | The arrow is still clickable but the popup shows a diagnostic message including the current granularity setting, configured sources, total span count, and actionable suggestions. See [[Diagnostics and Debugging#Empty Diagram Diagnostics]]. |
+| `ShowMessage` | The arrow is still clickable but the popup shows a diagnostic message including the current granularity setting, configured sources, total span count, and actionable suggestions. See [[Diagnostics and Debugging › Empty Diagram Diagnostics|Diagnostics-and-Debugging#empty-diagram-diagnostics]]. |
 | `VisualDistinction` | The arrow is clickable but visually styled differently (e.g. dashed or lighter colour) to indicate no data is available. |
 
 ---

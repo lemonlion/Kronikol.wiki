@@ -223,7 +223,7 @@ The following extensions support both the enable/disable toggle (`TrackDuringSet
 | Kafka | `KafkaTrackingOptions` | `KafkaTrackingVerbosity` |
 | gRPC | `GrpcTrackingOptions` | `GrpcTrackingVerbosity` |
 
-> **gRPC note:** If your gRPC calls run inside the SUT's request pipeline (SUT → downstream), phase-aware tracking will only work if test identity can be resolved. **v2.26.0+:** `AddTrackedGrpcClient<TClient>()` auto-resolves `IHttpContextAccessor` from DI. For older versions, set `HttpContextAccessor` on `GrpcTrackingOptions` manually. See [[Integration Grpc Extension#Dual-Resolution Test Identity (HttpContextAccessor)]].
+> **gRPC note:** If your gRPC calls run inside the SUT's request pipeline (SUT → downstream), phase-aware tracking will only work if test identity can be resolved. **v2.26.0+:** `AddTrackedGrpcClient<TClient>()` auto-resolves `IHttpContextAccessor` from DI. For older versions, set `HttpContextAccessor` on `GrpcTrackingOptions` manually. See [[Integration Grpc Extension › Dual-Resolution Test Identity (HttpContextAccessor)|Integration-Grpc-Extension#dual-resolution-test-identity-httpcontextaccessor]].
 
 | MassTransit | `MassTransitTrackingOptions` | `MassTransitTrackingVerbosity` |
 | MongoDB | `MongoDbTrackingOptions` | `MongoDbTrackingVerbosity` |
@@ -247,7 +247,7 @@ The following extensions support both the enable/disable toggle (`TrackDuringSet
 
 ## Combining with Setup Separation
 
-Phase-aware tracking works independently from [[Diagram Customisation#Setup Separation]] (`SeparateSetup = true`). They complement each other:
+Phase-aware tracking works independently from [[Diagram Customisation › Setup Separation|Diagram-Customisation#setup-separation]] (`SeparateSetup = true`). They complement each other:
 
 | Feature | Purpose |
 |---|---|

@@ -37,7 +37,7 @@ This is no longer necessary — the handler now works correctly in all pipeline 
 
 </details>
 
-You can still use `ConfigurePrimaryHttpMessageHandler` if you prefer, or use the `IHttpMessageHandlerBuilderFilter` approach shown in [[#Pattern 8|Pattern 8]] below.
+You can still use `ConfigurePrimaryHttpMessageHandler` if you prefer, or use the `IHttpMessageHandlerBuilderFilter` approach shown in [[Pattern 8|Tracking-Dependencies#pattern-8-ihttpmessagehandlerbuilderfilter-dynamic-per-client-configuration]] below.
 
 ### `TrackDependenciesForDiagrams` vs `TrackMessagesForDiagrams`
 
@@ -90,7 +90,7 @@ Every integration test has two categories of HTTP traffic to track:
 └─────────┘          └─────────────┘          └────────────────────┘
 ```
 
-1. **Incoming: Test → SUT** — Use `CreateTestTrackingClient()` on the `WebApplicationFactory` (see [[HTTP Tracking Setup#Creating a Tracking Client]]). This wraps the test's `HttpClient` in a `TestTrackingMessageHandler` so the call from the test to the SUT appears in diagrams.
+1. **Incoming: Test → SUT** — Use `CreateTestTrackingClient()` on the `WebApplicationFactory` (see [[HTTP Tracking Setup › Creating a Tracking Client|HTTP-Tracking-Setup#creating-a-tracking-client]]). This wraps the test's `HttpClient` in a `TestTrackingMessageHandler` so the call from the test to the SUT appears in diagrams.
 
 2. **Outgoing: SUT → Dependencies** — Override the SUT's `IHttpClientFactory` (or individual `HttpClient` registrations) in `ConfigureTestServices` so that all outgoing calls go through a `TestTrackingMessageHandler`. **This is the part that varies depending on how your project uses `HttpClient`.**
 
@@ -104,7 +104,7 @@ The rest of this page focuses on **(2)** — how to intercept the SUT's outgoing
 
 > **gRPC services:** gRPC clients use `GrpcChannel` with HTTP/2 transport, not `IHttpClientFactory`. Raw HTTP tracking would show binary protobuf bodies and `POST` labels. Instead, use the `Kronikol.Extensions.Grpc` package, which provides `GrpcTrackingInterceptor` — a `Grpc.Core.Interceptors.Interceptor` that classifies gRPC operations, deserializes protobuf messages to JSON, and produces rich labels like `SayHello: grpc:///greet.Greeter/SayHello`. For **incoming** gRPC calls (test → SUT), use `GrpcTrackingChannel.Create(factory.Server.CreateHandler(), ...)`. See [[Integration Grpc Extension]] for the full setup guide.
 >
-> **⚠️ SUT → downstream gRPC:** If your SUT makes gRPC calls to downstream services during request processing, use `AddTrackedGrpcClient<TClient>()` (v2.26.0+) which **auto-resolves** `IHttpContextAccessor` from DI. Without it, the interceptor cannot resolve test identity on the SUT's worker thread and calls will silently disappear from per-test reports. See [[Integration Grpc Extension#DI Extension: AddTrackedGrpcClient]].
+> **⚠️ SUT → downstream gRPC:** If your SUT makes gRPC calls to downstream services during request processing, use `AddTrackedGrpcClient<TClient>()` (v2.26.0+) which **auto-resolves** `IHttpContextAccessor` from DI. Without it, the interceptor cannot resolve test identity on the SUT's worker thread and calls will silently disappear from per-test reports. See [[Integration Grpc Extension › DI Extension: AddTrackedGrpcClient<TClient>()|Integration-Grpc-Extension#di-extension-addtrackedgrpcclienttclient]].
 
 > **Other non-HTTP dependencies (Blob Storage, Key Vault, SDK fakes, etc.):** If your dependency is faked at the SDK level (e.g. overriding `BlobClient` virtual methods) and there is no HTTP pipeline to intercept, use `RequestResponseLogger.Log()` directly. This is the same API that `CosmosTrackingMessageHandler` uses internally. See [[Tracking Custom Dependencies]] for a complete guide with examples.
 

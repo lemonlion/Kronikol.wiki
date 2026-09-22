@@ -33,7 +33,7 @@ Amazon EventBridge uses **JSON-RPC over HTTP POST** — all requests go to the s
 
 The extension plugs a `DelegatingHandler` into the AWS SDK's HTTP pipeline via `AmazonEventBridgeConfig.HttpClientFactory`. Every HTTP request/response is intercepted, classified, and logged to `RequestResponseLogger` for diagram generation.
 
-This follows the exact same AWS SDK interception pattern as the [[Integration S3 Extension|S3]], [[Integration DynamoDB Extension|DynamoDB]], [[Integration SQS Extension|SQS]], and [[Integration SNS Extension|SNS]] extensions.
+This follows the exact same AWS SDK interception pattern as the [[S3|Integration-S3-Extension]], [[DynamoDB|Integration-DynamoDB-Extension]], [[SQS|Integration-SQS-Extension]], and [[SNS|Integration-SNS-Extension]] extensions.
 
 ## Setup
 
@@ -86,7 +86,7 @@ public class MyWebAppFactory : WebApplicationFactory<Program>
 | `Verbosity` | `EventBridgeTrackingVerbosity` | `Detailed` | Level of detail in logged entries |
 | `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Required — provides current test context |
 | `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Optional step type for BDD frameworks |
-| `HttpContextAccessor` | `IHttpContextAccessor?` | `null` | Optional — enables dual-resolution of test identity from HTTP headers. Auto-resolved by DI extensions (v2.26.3+). See [[HTTP Tracking Setup#Dual-Resolution Test Identity (v2.23.0+)]] |
+| `HttpContextAccessor` | `IHttpContextAccessor?` | `null` | Optional — enables dual-resolution of test identity from HTTP headers. Auto-resolved by DI extensions (v2.26.3+). See [[HTTP Tracking Setup › Dual-Resolution Test Identity (v2.23.0+)|HTTP-Tracking-Setup#dual-resolution-test-identity-v2230]] |
 | `ExcludedOperations` | `HashSet<EventBridgeOperation>` | Tag + ListEventBuses ops | Operations to skip logging |
 | `ExcludedHeaders` | `HashSet<string>` | AWS auth/SDK headers | Headers to omit from logs |
 | `SetupVerbosity` | `EventBridgeTrackingVerbosity?` | `null` | Verbosity override for the Setup phase. See [[Phase-Aware Tracking]] |
@@ -94,7 +94,7 @@ public class MyWebAppFactory : WebApplicationFactory<Program>
 | `TrackDuringSetup` | `bool` | `true` | When `false`, tracking is suppressed during Setup. See [[Phase-Aware Tracking]] |
 | `TrackDuringAction` | `bool` | `true` | When `false`, tracking is suppressed during Action. See [[Phase-Aware Tracking]] |
 
-> **v2.23.0+ Dual-Resolution:** `EventBridgeTrackingMessageHandler` accepts an optional `IHttpContextAccessor? httpContextAccessor` constructor parameter for resolving test identity from HTTP request headers when running inside the SUT's request pipeline. **v2.26.3+:** Set `HttpContextAccessor` on `EventBridgeTrackingMessageHandlerOptions` instead — the tracker reads it automatically. See [[HTTP Tracking Setup#Dual-Resolution Test Identity (v2.23.0+)]] for details.
+> **v2.23.0+ Dual-Resolution:** `EventBridgeTrackingMessageHandler` accepts an optional `IHttpContextAccessor? httpContextAccessor` constructor parameter for resolving test identity from HTTP request headers when running inside the SUT's request pipeline. **v2.26.3+:** Set `HttpContextAccessor` on `EventBridgeTrackingMessageHandlerOptions` instead — the tracker reads it automatically. See [[HTTP Tracking Setup › Dual-Resolution Test Identity (v2.23.0+)|HTTP-Tracking-Setup#dual-resolution-test-identity-v2230]] for details.
 
 ### Default Excluded Operations
 

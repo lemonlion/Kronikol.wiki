@@ -49,7 +49,7 @@ var response = await client.WithDiagramFocus()
     .GetAsync("/api/orders/123");
 ```
 
-Non-focused fields are completely removed from the diagram note, replaced with `...`. See [[Content Formatting#DiagramFocus (Field Highlighting)]] for full details.
+Non-focused fields are completely removed from the diagram note, replaced with `...`. See [[Content Formatting › DiagramFocus (Field Highlighting)|Content-Formatting#diagramfocus-field-highlighting]] for full details.
 
 ### Exclude Noisy Headers
 

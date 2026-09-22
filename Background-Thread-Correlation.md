@@ -181,7 +181,7 @@ This registers `TestTrackingContextMiddleware` (via `IStartupFilter`) which read
 | 5 | `TestIdentityScope.GlobalFallback` | Pre-existing background threads (Change Feed Processor, Hangfire, hosted services) |
 | 6 | Returns `null` | Operation is silently not logged, unless `RequestResponseLogger.CaptureBackground` is on (3.17.0), when it is kept under the unknown identity with its `attributionSource` and listed in the report's `background` block |
 
-> **v2.28.22+:** Priority 2 (`CurrentTestInfoFetcher`) now **throws** `InvalidOperationException` when invoked outside a test context. The resolver catches this and falls through to priorities 3–6. See [[Tracking Custom Dependencies#Test Context Availability]] for details.
+> **v2.28.22+:** Priority 2 (`CurrentTestInfoFetcher`) now **throws** `InvalidOperationException` when invoked outside a test context. The resolver catches this and falls through to priorities 3–6. See [[Tracking Custom Dependencies › Test Context Availability|Tracking-Custom-Dependencies#test-context-availability]] for details.
 
 ### Scenario Resolution Reference
 
@@ -194,7 +194,7 @@ This registers `TestTrackingContextMiddleware` (via `IStartupFilter`) which read
 | Change Feed Processor / hosted service with `SetGlobalFallback` | Priority 5 | Pre-existing thread reads the static fallback |
 | Background thread with nothing configured | Priority 6 | Returns null — operation not tracked |
 
-See [[Tracking Custom Dependencies#Tracking Background Processing with TestIdentityScope (v2.28.5+)]] for full details and examples.
+See [[Tracking Custom Dependencies › Tracking Background Processing with TestIdentityScope|Tracking-Custom-Dependencies#tracking-background-processing-with-testidentityscope]] for full details and examples.
 
 ---
 
@@ -403,7 +403,7 @@ public class MyTestBase : IAsyncLifetime
 }
 ```
 
-**Resolution order (v2.28.16+):** Same as the [[#scenario-resolution-reference|table above]] — HTTP headers → delegate → scope → GlobalFallback → null.
+**Resolution order (v2.28.16+):** Same as the [[table above|Background-Thread-Correlation#scenario-resolution-reference]] — HTTP headers → delegate → scope → GlobalFallback → null.
 
 > **⚠ Parallel execution warning:** `GlobalFallback` is a single process-wide value. It only works correctly when tests sharing the same background infrastructure run **serially** (e.g. within an xUnit collection fixture). This matches the existing `ActiveTestTracker` pattern's semantics — if your tests already run in parallel with shared infrastructure, use Solution 1 (`TestIdentityScope.Begin`) instead.
 
@@ -436,8 +436,8 @@ If **all** entries for a component are Unknown, investigate:
 
 | Symptom | Likely Cause | Fix |
 |---------|-------------|-----|
-| All Cosmos operations are Unknown | `IHttpContextAccessor` not wired to the tracking handler | See [[Integration CosmosDB Extension#Using with CosmosDB.InMemoryEmulator]] |
-| All outgoing HTTP calls are Unknown | `IHttpContextAccessor` not passed to `TestTrackingMessageHandler` | See [[HTTP Tracking Setup#Dual-Resolution Test Identity (v2.23.0+)]] |
+| All Cosmos operations are Unknown | `IHttpContextAccessor` not wired to the tracking handler | See [[Integration CosmosDB Extension › Using with CosmosDB.InMemoryEmulator|Integration-CosmosDB-Extension#using-with-cosmosdbinmemoryemulator]] |
+| All outgoing HTTP calls are Unknown | `IHttpContextAccessor` not passed to `TestTrackingMessageHandler` | See [[HTTP Tracking Setup › Dual-Resolution Test Identity (v2.23.0+)|HTTP-Tracking-Setup#dual-resolution-test-identity-v2230]] |
 | Unknown count matches total | `IHttpContextAccessor` was null at handler construction time | Use the LazyHttpContextAccessor pattern (see below) |
 
 ### Healthy Benchmarks

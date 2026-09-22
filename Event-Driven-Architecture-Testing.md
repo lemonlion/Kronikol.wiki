@@ -31,7 +31,7 @@ This is the most complex tracking scenario because the test thread never directl
 | 1. Test publishes event | Test identity injected into message metadata | Messaging extension producer (e.g. `TrackingKafkaProducer`, `TrackingSendObserver`) |
 | 2. Message delivered | Headers travel with the message through the broker | Native transport headers (Kafka `Headers`, SB `ApplicationProperties`, etc.) |
 | 3. SUT consumer receives | Headers extracted, `TestIdentityScope.SetFromMessage()` called | Messaging extension consumer (e.g. `TrackingConsumeObserver`, `TrackingKafkaConsumer`) |
-| 4. SUT makes HTTP calls | `TestTrackingMessageHandler` reads `TestIdentityScope.Current` | [[Background Thread Correlation#scenario-resolution-reference\|Priority 3: AsyncLocal]] |
+| 4. SUT makes HTTP calls | `TestTrackingMessageHandler` reads `TestIdentityScope.Current` | [[Priority 3: AsyncLocal\|Background-Thread-Correlation#scenario-resolution-reference]] |
 | 5. SUT writes to database | Database extension reads `TestIdentityScope.Current` | Same resolution chain as HTTP |
 
 Because `SetFromMessage()` sets an `AsyncLocal<T>` value, **all subsequent async operations** on the same execution context inherit the test identity. This includes outbound HTTP calls, database writes, further message publishes, and any other tracked interaction.
@@ -168,7 +168,7 @@ Event-driven tracking is **inherently parallel-safe** because each message carri
 
 Each consumer invocation sets its own `AsyncLocal` value independently. There is no shared state between parallel test executions — each message processing context is isolated.
 
-> **Important:** This parallel safety only applies when the SUT processes messages using standard `async/await` patterns. If the consumer dispatches work to **pre-existing threads** that don't participate in the consumer's async context, see [[Background Thread Correlation#solution-3-globalfallback-v22816]] and the [[#Pre-Existing Thread Correlation]] section below.
+> **Important:** This parallel safety only applies when the SUT processes messages using standard `async/await` patterns. If the consumer dispatches work to **pre-existing threads** that don't participate in the consumer's async context, see [[Background Thread Correlation › Solution 3: GlobalFallback (v2.28.16+)|Background-Thread-Correlation#solution-3-globalfallback-v22816]] and the [[Pre-Existing Thread Correlation|Event-Driven-Architecture-Testing#pre-existing-thread-correlation]] section below.
 
 ---
 
@@ -180,10 +180,10 @@ If the SUT's consumer dispatches work to threads that were started **before** th
 
 | Approach | Parallel-Safe? | Use When |
 |----------|---------------|----------|
-| [[Background Thread Correlation#solution-1b-automatic-message-header-propagation-v2340\|Automatic message propagation]] | ✅ Yes | The pre-existing thread processes messages that carry Kronikol headers |
-| [[#Work-Item Correlation (v2.36.0+)]] | ✅ Yes | The thread processes data items that can carry a correlation ID |
-| [[Background Thread Correlation#solution-2-instance-scoped-test-tracker\|Instance-scoped tracker]] | ✅ Yes (per-collection) | Tests within a collection run sequentially |
-| [[Background Thread Correlation#solution-3-globalfallback-v22816\|GlobalFallback]] | ❌ No | Last resort — serial execution only |
+| [[Automatic message propagation\|Background-Thread-Correlation#solution-1b-automatic-message-header-propagation-v2340]] | ✅ Yes | The pre-existing thread processes messages that carry Kronikol headers |
+| [[Work-Item Correlation (v2.36.0+)|Event-Driven-Architecture-Testing#work-item-correlation-v2360]] | ✅ Yes | The thread processes data items that can carry a correlation ID |
+| [[Instance-scoped tracker\|Background-Thread-Correlation#solution-2-instance-scoped-test-tracker]] | ✅ Yes (per-collection) | Tests within a collection run sequentially |
+| [[GlobalFallback\|Background-Thread-Correlation#solution-3-globalfallback-v22816]] | ❌ No | Last resort — serial execution only |
 
 ### Work-Item Correlation (v2.36.0+)
 

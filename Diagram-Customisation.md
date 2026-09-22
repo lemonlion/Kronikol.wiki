@@ -123,7 +123,7 @@ See [[Phase-Aware Tracking]] for the full guide on configuring per-phase verbosi
 
 ## Field Highlighting with DiagramFocus
 
-For controlling which JSON fields are visually emphasised or de-emphasised within diagram notes, see [[Content Formatting#DiagramFocus (Field Highlighting)]]. The preferred approach is the fluent `WithDiagramFocus()` extension method on `HttpClient`, which makes the association between focus and HTTP call explicit:
+For controlling which JSON fields are visually emphasised or de-emphasised within diagram notes, see [[Content Formatting › DiagramFocus (Field Highlighting)|Content-Formatting#diagramfocus-field-highlighting]]. The preferred approach is the fluent `WithDiagramFocus()` extension method on `HttpClient`, which makes the association between focus and HTTP call explicit:
 
 ```csharp
 var response = await client.WithDiagramFocus()

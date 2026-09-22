@@ -319,7 +319,7 @@ The `ComponentRelationship` record passed to the formatter contains:
 | `CallCount` | `int` | Total number of calls across all tests |
 | `TestCount` | `int` | Number of distinct tests that exercised this relationship |
 
-> **Label length cap (3.0.48+):** component-diagram edge labels are defensively capped at the sequence-diagram message limit (2,000 characters of whole statement; the component parser's own limits are unmeasured), so very long formatter output is truncated with a trailing `…`. See [[Large Response and Diagram Handling#statement-length-limits-3048]].
+> **Label length cap (3.0.48+):** component-diagram edge labels are defensively capped at the sequence-diagram message limit (2,000 characters of whole statement; the component parser's own limits are unmeasured), so very long formatter output is truncated with a trailing `…`. See [[Large Response and Diagram Handling › Statement-Length Limits (3.0.48+)|Large-Response-and-Diagram-Handling#statement-length-limits-3048]].
 
 > **Label line wrapping (3.0.83+):** an edge label longer than 100 characters is broken onto several display lines with `\n` escapes, between comma-separated operations wherever it can be. The emitted statement is still one physical line — only the drawn label is multi-line.
 >

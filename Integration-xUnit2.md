@@ -423,7 +423,7 @@ Recommended approaches:
 - **[JustEat HttpClient Interception](https://github.com/justeattakeaway/httpclient-interception)** — handler-level interception, chain with `TestTrackingMessageHandler`
 - **[WireMock.Net](https://github.com/WireMock-Net/WireMock.Net)** — real HTTP server on a random port, map in `PortsToServiceNames`
 
-See [[Tracking Dependencies#faking-dependencies-getting-proper-http-tracking]] for detailed examples of each approach.
+See [[Tracking Dependencies › Faking Dependencies: Getting Proper HTTP Tracking|Tracking-Dependencies#faking-dependencies-getting-proper-http-tracking]] for detailed examples of each approach.
 
 ---
 
@@ -495,7 +495,7 @@ Client = factory.CreateDefaultClient(trackingHandler, existingHandler1, existing
 
 ### 4. Wire `MessageTracker` into Existing Fakes
 
-Register `MessageTracker` via `TrackMessagesForDiagrams` in `ConfigureTestServices`, then resolve it from DI in your existing fake infrastructure. If your fakes are created before DI is built, read the tracker from the DI-resolved parent at send time rather than capturing it at construction time. See [[Event Annotations#tips-for-tracking-in-memory-message-brokers]] for details.
+Register `MessageTracker` via `TrackMessagesForDiagrams` in `ConfigureTestServices`, then resolve it from DI in your existing fake infrastructure. If your fakes are created before DI is built, read the tracker from the DI-resolved parent at send time rather than capturing it at construction time. See [[Event Annotations › Tips for Tracking In-Memory Message Brokers|Event-Annotations#tips-for-tracking-in-memory-message-brokers]] for details.
 
 ### 5. Adopt Incrementally
 

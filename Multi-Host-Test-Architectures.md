@@ -152,7 +152,7 @@ For background thread correlation (change feed processors, message handlers), se
 
 When using `CosmosTrackingMessageHandler` with a multi-host setup, `IHttpContextAccessor` is typically not available at Cosmos client construction time. The handler captures the accessor reference from options at construction time.
 
-Use the `LazyHttpContextAccessor` pattern — see [[Background Thread Correlation#LazyHttpContextAccessor Pattern]] — to provide a non-null wrapper at construction time that delegates to the real accessor once `WebApplicationFactory` is available:
+Use the `LazyHttpContextAccessor` pattern — see [[Background Thread Correlation › LazyHttpContextAccessor Pattern|Background-Thread-Correlation#lazyhttpcontextaccessor-pattern]] — to provide a non-null wrapper at construction time that delegates to the real accessor once `WebApplicationFactory` is available:
 
 ```csharp
 // 1. Create lazy accessor before building Cosmos client

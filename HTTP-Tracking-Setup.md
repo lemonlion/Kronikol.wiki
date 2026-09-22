@@ -46,11 +46,11 @@ This registers:
 | `HeadersToForward` | `IEnumerable<string>` | `[]` | Additional HTTP headers to forward from incoming requests to outgoing requests (propagated through the call chain). |
 | `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Delegate that returns the current test's name and unique ID. Each framework-specific options class sets this automatically. |
 | `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Delegate that returns the current BDD step type (e.g. `"GIVEN"`, `"WHEN"`). Used for automatic setup separation. Set automatically by BDDfy and ReqNRoll options classes. |
-| `InternalFlowActivitySources` | `string[]?` | `null` | Additional `ActivitySource` names to capture for [[Internal Flow Tracking]]. The handler auto-starts a listener for well-known sources (ASP.NET Core, HttpClient, EF Core, etc.). Add your custom source names here to include them in internal flow diagrams. See [[Internal Flow Tracking#Span Granularity]] for the full list of well-known sources and granularity modes. |
+| `InternalFlowActivitySources` | `string[]?` | `null` | Additional `ActivitySource` names to capture for [[Internal Flow Tracking]]. The handler auto-starts a listener for well-known sources (ASP.NET Core, HttpClient, EF Core, etc.). Add your custom source names here to include them in internal flow diagrams. See [[Internal Flow Tracking › Span Granularity|Internal-Flow-Tracking#span-granularity]] for the full list of well-known sources and granularity modes. |
 | `TrackDuringSetup` | `bool` | `true` | When `false`, HTTP requests made during the Setup phase are not tracked. See [[Phase-Aware Tracking]]. |
 | `TrackDuringAction` | `bool` | `true` | When `false`, HTTP requests made during the Action phase are not tracked. See [[Phase-Aware Tracking]]. |
 | `ExcludedHosts` | `IReadOnlyCollection<string>` | `["override.com"]` | Host names to exclude from tracking. Requests to these hosts are forwarded without logging. Default includes `override.com` (ASP.NET Core TestServer's internal base address in `WebApplicationFactory` scenarios). Set to an empty collection to disable host-based filtering. |
-| `HttpContextAccessor` | `IHttpContextAccessor?` | `null` | Optional — enables dual-resolution of test identity from HTTP headers. Auto-resolved by `CreateTestTrackingClient()` (v2.26.3+). See [[#Dual-Resolution Test Identity (v2.23.0+)]]. |
+| `HttpContextAccessor` | `IHttpContextAccessor?` | `null` | Optional — enables dual-resolution of test identity from HTTP headers. Auto-resolved by `CreateTestTrackingClient()` (v2.26.3+). See [[Dual-Resolution Test Identity (v2.23.0+)|HTTP-Tracking-Setup#dual-resolution-test-identity-v2230]]. |
 
 ### ClientNamesToServiceNames — Matching Semantics
 
@@ -363,7 +363,7 @@ services.AddSingleton<IHttpMessageHandlerBuilderFilter>(sp =>
     new HttpClientInterceptionFilter(interceptorOptions, sp, trackingOptions));
 ```
 
-> **Common mistake — `_ =>` vs `sp =>`:** Using `_ =>` discards the service provider, leaving `IHttpContextAccessor` null. Always use `sp =>` and resolve `IHttpContextAccessor` from it. See [[#Dual-Resolution Test Identity (v2.23.0+)]].
+> **Common mistake — `_ =>` vs `sp =>`:** Using `_ =>` discards the service provider, leaving `IHttpContextAccessor` null. Always use `sp =>` and resolve `IHttpContextAccessor` from it. See [[Dual-Resolution Test Identity (v2.23.0+)|HTTP-Tracking-Setup#dual-resolution-test-identity-v2230]].
 
 ---
 

@@ -40,7 +40,7 @@ Assign categories to scenarios for grouping and filtering in the reports. Catego
 | **LightBDD** | `[Label("smoke")]` attribute on the scenario method |
 | **ReqNRoll** | `@category:smoke` tag on the Gherkin scenario or feature |
 
-In the HTML reports, categories are searchable using `@smoke` in the search bar. See [[Search Syntax#Tag Filtering (@tag)]].
+In the HTML reports, categories are searchable using `@smoke` in the search bar. See [[Search Syntax › Tag Filtering (@tag)|Search-Syntax#tag-filtering-tag]].
 
 ## Labels
 

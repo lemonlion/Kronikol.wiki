@@ -10,15 +10,15 @@ Requests can be marked with `RequestResponseMetaType.Event` to give them special
 
 This is useful for distinguishing **genuinely asynchronous or non-HTTP interactions** — such as Kafka events, EventGrid notifications, RabbitMQ messages, SNS/SQS, or webhooks — from standard HTTP request/response flows.
 
-> **⚠️ Important: Do NOT use `MessageTracker` for HTTP-based dependencies.** If the real production interaction between your SUT and a dependency is HTTP, you must route it through `TestTrackingMessageHandler` instead. Using `MessageTracker` for HTTP calls produces event-style diagram arrows (blue notes, no HTTP method, no status code, no headers) that are misleading and inconsistent with the rest of the diagram. See [[Tracking Dependencies#faking-dependencies-getting-proper-http-tracking]] for the correct approaches to faking HTTP dependencies (WireMock, JustEat HttpClient Interception, in-memory fake APIs, etc.).
+> **⚠️ Important: Do NOT use `MessageTracker` for HTTP-based dependencies.** If the real production interaction between your SUT and a dependency is HTTP, you must route it through `TestTrackingMessageHandler` instead. Using `MessageTracker` for HTTP calls produces event-style diagram arrows (blue notes, no HTTP method, no status code, no headers) that are misleading and inconsistent with the rest of the diagram. See [[Tracking Dependencies › Faking Dependencies: Getting Proper HTTP Tracking|Tracking-Dependencies#faking-dependencies-getting-proper-http-tracking]] for the correct approaches to faking HTTP dependencies (WireMock, JustEat HttpClient Interception, in-memory fake APIs, etc.).
 
 ## MessageTracker
 
 The `MessageTracker` class makes it easy to log non-HTTP interactions — such as events, messages, or commands sent via Kafka, EventGrid, RabbitMQ, SNS, or any other transport — so they appear in the generated sequence diagrams alongside regular HTTP traffic.
 
-> **Outbox pattern?** If your service publishes events through an outbox (e.g. writing to Cosmos DB and dispatching via a background service), you need to track at the outbox **write** point — not the background dispatcher. See [[Tracking Custom Dependencies#tracking-outbox-event-publishing]] for a complete guide with `UseHttpContextCorrelation = true`.
+> **Outbox pattern?** If your service publishes events through an outbox (e.g. writing to Cosmos DB and dispatching via a background service), you need to track at the outbox **write** point — not the background dispatcher. See [[Tracking Custom Dependencies › Tracking Outbox Event Publishing|Tracking-Custom-Dependencies#tracking-outbox-event-publishing]] for a complete guide with `UseHttpContextCorrelation = true`.
 
-`MessageTracker` implements `ITrackingComponent`, so it automatically registers with the `TrackingComponentRegistry` and participates in [[unused-component diagnostics|Diagnostics-and-Debugging#unused-component-warnings]]. If you register a `MessageTracker` but no messages are tracked during a test, the report will flag it as unused.
+`MessageTracker` implements `ITrackingComponent`, so it automatically registers with the `TrackingComponentRegistry` and participates in [[unused-component diagnostics|Diagnostics-and-Debugging#automatic-warnings]]. If you register a `MessageTracker` but no messages are tracked during a test, the report will flag it as unused.
 
 ### Registration (Recommended)
 
@@ -40,7 +40,7 @@ builder.ConfigureTestServices(services =>
 });
 ```
 
-> **Null-safety:** `TestContext.Current.Test` can be `null` during app startup or DI container warm-up. Always use a null-safe delegate. See [[HTTP Tracking Setup — Startup HTTP Calls|HTTP-Tracking-Setup#startup-http-calls]] for details.
+> **Null-safety:** `TestContext.Current.Test` can be `null` during app startup or DI container warm-up. Always use a null-safe delegate. See [[HTTP Tracking Setup — Startup HTTP Calls|HTTP-Tracking-Setup#clientnamestoservicenames--matching-semantics]] for details.
 
 **xUnit 2:**
 ```csharp
@@ -543,7 +543,7 @@ public class TrackingScvProvider : IScvProvider
 }
 ```
 
-**The fix:** Replace the mock with a real HTTP fake (WireMock, JustEat HttpClient Interception, or an in-memory API) and let `TestTrackingMessageHandler` capture the call automatically. See [[Tracking Dependencies#faking-dependencies-getting-proper-http-tracking]] for detailed examples of each approach.
+**The fix:** Replace the mock with a real HTTP fake (WireMock, JustEat HttpClient Interception, or an in-memory API) and let `TestTrackingMessageHandler` capture the call automatically. See [[Tracking Dependencies › Faking Dependencies: Getting Proper HTTP Tracking|Tracking-Dependencies#faking-dependencies-getting-proper-http-tracking]] for detailed examples of each approach.
 
 ---
 
