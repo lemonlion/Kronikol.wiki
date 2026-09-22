@@ -873,7 +873,8 @@ CI workflow run share an id: `--run gh:1:1` is then refused with both (time, sce
 folder name (`gh_1_1`, `gh_1_1-2`) picks one. A run that is not kept is exit 2 naming the ones that
 are, and the way on: `history --run <id>` still answers from the ledger. **The same `--run last-failed`
 works whether the report survived or only the ledger did**: `history` tries the kept report first and
-falls back to the ledger.
+falls back to the ledger. A directory with no report on top yet - a run in progress has moved the
+previous one to `runs/` and not written its own - still opens its kept runs with `--run` (3.27.2).
 
 #### Without a report: `--run`, `--sid`, `--window` (3.26.0)
 
@@ -983,7 +984,8 @@ failures <reports-dir> --run <id>` when that run is kept under `runs/` (3.27.1; 
 the run being read, `… and run <id> is not kept under <dir>` when it is not, and `… when the run is
 retained` when no report was given and there is no directory to look in). The run view is a
 list and does cut its evidence column, keeping both ends around ` … `; when it has cut anything its
-footer says `… marks cut text — history s3 prints it whole`. The duration line reads `duration: 5760
+footer says `… marks cut text — history s3 prints it whole`, and the `history:` line of `failures` is
+cut and announced the same way (3.27.2). The duration line reads `duration: 5760
 ms · p95 of earlier full runs, at this run's speed 6012 ms` (3.23.0): the bar is scaled to the speed of
 the run being read, so it can stand above every raw reading listed under it, and partial runs are in no
 bar. When the run being read is itself partial nothing is scaled and the line says so. A row of a
