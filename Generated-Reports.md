@@ -397,7 +397,9 @@ of failures stops at 100, each followed by a line saying how many were not liste
 **Written on a green run too**, as `# No failures` followed by the scenario count. That is the point of
 it: if the file were skipped when nothing failed, "nothing broke" and "the run never finished" would be
 the same absence. Its presence is the signal that generation completed, and its contents say which of the
-two happened.
+two happened. `# No failures` means nothing failed **in the newest run**: since 3.27.0, when the run it
+replaced had failures, the line under the heading says so and names the folder under `runs/` that keeps
+it (see [Earlier runs](#earlier-runs-runjson-and-runs)).
 
 `Failures.jsonl` is the same information for a script, one JSON object per line:
 

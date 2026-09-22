@@ -896,7 +896,9 @@ kronikol query history --run T101611Z --sid 3fa9c0d1e2b47a65
 - **Rows are addressed `sid:<id>`**, because `s3` is an ordinal in one report and means nothing without
   it; `--sid <id>` (or `--sid sid:<id>`, the form a listing prints) selects one scenario and prints the
   same block `history <report> s3` does. With a report, `--sid` is a synonym for the `sid:` positional.
-- **The header says what it is:** `ledger only — no report read; steps, calls and payloads need one`.
+- **The header says what it is:** `ledger only — no report read; steps, calls and payloads need one` - and,
+  when a report was given and `--run` named another run, `… and run <id> is not kept under <dir>` (3.27.1):
+  the run was looked for under `runs/` before the ledger was read.
   The stored first line of each error is in the ledger; the whole message, the steps and the traffic
   are only ever in a report.
 - **A report and `--run` together:** the report names the ledger and the suite, the flag names the
@@ -976,7 +978,10 @@ cut at 80 characters at the end of the row, which for an assertion is "expected 
 Y"), the evidence is whole, and every new and gone call is listed one per line where the evidence names
 three and says `and N more`, so no free-text field is complete only in `--json`. The one limit left is
 the ledger's: it stores the first line of a message, up to 199 characters, and text ending in its `…`
-is followed by `… first line only — the whole message is in that run's Failures.md`. The run view is a
+is followed by `… first line only — the whole message is in that run's Failures.md: kronikol query
+failures <reports-dir> --run <id>` when that run is kept under `runs/` (3.27.1; the report on top for
+the run being read, `… and run <id> is not kept under <dir>` when it is not, and `… when the run is
+retained` when no report was given and there is no directory to look in). The run view is a
 list and does cut its evidence column, keeping both ends around ` … `; when it has cut anything its
 footer says `… marks cut text — history s3 prints it whole`. The duration line reads `duration: 5760
 ms · p95 of earlier full runs, at this run's speed 6012 ms` (3.23.0): the bar is scaled to the speed of
