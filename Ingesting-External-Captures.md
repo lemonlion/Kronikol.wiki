@@ -33,8 +33,11 @@ One line per **request** *or* **response**. The shape is the `httpInteraction` o
 | `activityTraceId` / `activitySpanId` | | W3C ids for cross-linking to Tempo/Jaeger. |
 | `trackingIgnore` | | `true` to store but not draw. |
 | `capturedBy` | | Which capture path produced the record — `wire` (a proxy/TCP tap that decoded the protocol) or `span` (an OTLP receiver). Only used by `--merge-duplicates` (see below). |
-| `kind` | | `ui` for a **user action** (see below); `step` / `assertion` for diagram markers emitted by an interaction capturer (the tests NDJSON is the usual source of those). Absent = an ordinary request/response. |
+| `kind` | | `ui` for a **user action** (see below); `step` / `assertion` for diagram markers emitted by an interaction capturer (the tests NDJSON is the usual source of those); `marker` for one half of a **raw diagram marker** as the in-process store held it, what `NdjsonInteractionWriter` writes for a marker (3.29.0, see below). Absent = an ordinary request/response. |
 | `durationMs` | | How long the call took, when you measured it. Use it when you send one record for a whole call rather than a request/response pair — Kronikol otherwise derives duration from the two timestamps and a lone record would have none. For `ui` records it is the interval the action owns, so calls starting inside it nest under it in the diagram. It reaches `httpInteractions[].durationMs` in the report from 3.0.47; before that it was consumed for flow nesting and then dropped, making the round trip lossy. |
+| `markerKind` | | `marker` records: what the marker stands for, a `DiagramMarkerKind` name (`Custom`, `Row`, `Step`, `Assertion`, `Phase`), the same strings `annotations[].kind` uses in `TestRunReport.json`. Unknown or absent reads as `Custom`, the value for an unclassified marker. |
+| `plantUml` | | `marker` records: the PlantUML fragment verbatim, buffering newlines included, so the diagram source is byte-identical after replay. Absent when the half carries none (the usual closing half, and the `Phase` boundary). |
+| `markerEnd` | | `marker` records: `true` for the closing half of an override pair. Absent means the opening half, or for `Phase` the Setup/Action boundary. |
 
 > **Capturer to report is lossless from 3.0.47.** Every field above survives into
 > `TestRunReport.json` — `phase`, `metaType`, both dependency categories, the W3C ids, `capturedBy` and
@@ -44,8 +47,12 @@ One line per **request** *or* **response**. The shape is the `httpInteraction` o
 >
 > The other direction, the in-process store written out through `NdjsonInteractionWriter`
 > (`InteractionRecord.FromLog`), was not: it dropped `durationMs` until 3.27.4 (#94), so a measured
-> duration came back as the timestamp delta, and it still writes every diagram marker (a step bar, an
-> assertion note, a custom fragment, the Setup/Action boundary) as an empty request line (#93, open).
+> duration came back as the timestamp delta, and until 3.29.0 it wrote every diagram marker (a step
+> bar, an assertion note, a custom fragment, the Setup/Action boundary) as an empty request line, which
+> an ingest then listed among the interactions and drew as an arrow with no sender (#93). From 3.29.0
+> a marker is one `kind: "marker"` record per half, and an ingest of a projected store draws the
+> diagram the run drew, byte for byte (measured on the LightBDD example suite: 6 of 6). What the
+> writer still leaves behind is pinned, member by member, in `RequestResponseLogRoundTripTests`.
 
 ### User actions (`kind: "ui"`)
 
@@ -61,9 +68,22 @@ What the *person* (or the browser test acting as one) did — `Navigate to`, `Cl
 
 .NET: `InteractionRecord.UserAction(testId, label, pageUrl, timestamp, durationMs, detail)`; `RequestResponseLog.IsUserAction`; `DependencyCategories.User`.
 
+### Raw markers (`kind: "marker"`)
+
+What a Kronikol run's own diagram markers look like on the wire (3.29.0). A step bar, an assertion note, a custom fragment (`TrackingDiagramOverride.InsertPlantUml`), a tabular-input row band and the Setup/Action boundary (`StartAction`) all live in the in-process store as **override halves**: an opening record carrying a PlantUML fragment and a closing record, spliced into the sequence diagram between the calls they wrap. `NdjsonInteractionWriter` writes each half as one record, verbatim, and `kronikol ingest` restores the half as it was, so a store projected to NDJSON replays to the diagram the run drew. The pair a `Given a basket` step bar produces:
+
+```json
+{"type":"Request","uri":"http://override.com/","serviceName":"","callerName":"","traceId":"c6887e9e-…","requestResponseId":"930c7fd6-…","timestamp":"2026-09-22T10:00:01+00:00","testId":"0af7…","testName":"Probe","kind":"marker","markerKind":"Step","plantUml":"\nhnote across <<stepDelimiter>> #black:<color:white>Given a basket\n\n"}
+{"type":"Request","uri":"http://override.com/","serviceName":"","callerName":"","traceId":"35e7eb50-…","requestResponseId":"2675b405-…","timestamp":"2026-09-22T10:00:01.001+00:00","testId":"0af7…","testName":"Probe","kind":"marker","markerKind":"Step","markerEnd":true}
+```
+
+- A `marker` record is a control record: no `method`, no `content`, never listed in `httpInteractions`, never paired by `--merge-duplicates`, never given a phase by `--phase-from-steps`; in call-tree order it nests under the user action in flight or stays at top level, like a `step` record.
+- Structure stays primary. A capturer that knows a step's text, keyword and table sends a `step` record and lets Kronikol draw the bar; `marker` is the fallback for what has no structured form (a custom fragment, a row band, the phase boundary) and for a projected store, which holds fragments only.
+- **A capture carrying `marker` records of kind `Step` for a scenario draws no tests-file step bars for it.** The tests file still fills the step list (and attributes `stepPath`), the capture's bars are the drawing; otherwise a projected run ingested with its own tests file would draw every bar twice. `Row` and `Custom` opening halves are exported as `annotations`, as in-process.
+
 Unknown properties are ignored, so capturers can add their own diagnostics. Anything you want *rendered* goes in `content` (the diagram note) — e.g. fold tokens/sec or a coalescing verdict into the JSON body.
 
-In .NET the record is `Kronikol.Ingestion.InteractionRecord` (`FromLog`, `ToLog`, `Pair(...)`, `ToJson`, `FromJson`); `NdjsonInteractionWriter` is an `IRequestResponseSink` that appends lines (thread-safe, flushed per line, tail-able), and `NdjsonInteractionReader` reads them back.
+In .NET the record is `Kronikol.Ingestion.InteractionRecord` (`FromLog`, `ToLog`, `ToLogs`, `Pair(...)`, `ToJson`, `FromJson`); `NdjsonInteractionWriter` is an `IRequestResponseSink` that appends lines (thread-safe, flushed per line, tail-able), writing a diagram marker in the store as a `marker` record, and `NdjsonInteractionReader` reads them back.
 
 ---
 
