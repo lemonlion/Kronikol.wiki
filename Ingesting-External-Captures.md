@@ -36,11 +36,16 @@ One line per **request** *or* **response**. The shape is the `httpInteraction` o
 | `kind` | | `ui` for a **user action** (see below); `step` / `assertion` for diagram markers emitted by an interaction capturer (the tests NDJSON is the usual source of those). Absent = an ordinary request/response. |
 | `durationMs` | | How long the call took, when you measured it. Use it when you send one record for a whole call rather than a request/response pair — Kronikol otherwise derives duration from the two timestamps and a lone record would have none. For `ui` records it is the interval the action owns, so calls starting inside it nest under it in the diagram. It reaches `httpInteractions[].durationMs` in the report from 3.0.47; before that it was consumed for flow nesting and then dropped, making the round trip lossy. |
 
-> **The round trip is lossless from 3.0.47.** Every field above now survives into
+> **Capturer to report is lossless from 3.0.47.** Every field above survives into
 > `TestRunReport.json` — `phase`, `metaType`, both dependency categories, the W3C ids, `capturedBy` and
 > `durationMs`. Previously a capturer could send `activityTraceId`, watch Kronikol store it and the
 > diagram use it, and then find it absent from the data file. See
 > [Generated-Reports](Generated-Reports#interaction-fields).
+>
+> The other direction, the in-process store written out through `NdjsonInteractionWriter`
+> (`InteractionRecord.FromLog`), was not: it dropped `durationMs` until 3.27.4 (#94), so a measured
+> duration came back as the timestamp delta, and it still writes every diagram marker (a step bar, an
+> assertion note, a custom fragment, the Setup/Action boundary) as an empty request line (#93, open).
 
 ### User actions (`kind: "ui"`)
 
@@ -79,7 +84,7 @@ A companion NDJSON of `start` / `step` / `end` events supplies each scenario's o
 {"event":"assertion","testId":"…","text":"\"customers\" to have text 42","status":"failed","error":"Expected 42, received 41","timestamp":"2026-08-21T10:00:09Z"}
 ```
 
-- **Steps draw in the diagram too.** A top-level `step` (`level` 0 or absent) injects the same black `hnote across <<stepDelimiter>>` bar at its `timestamp` that [[Step Tracking|Step-Tracking]] emits (`keyword text`, or just `text`); nested steps (`level` > 0) are sub-steps in the step list only. `status` / `durationMs` / `error` fill the step row.
+- **Steps draw in the diagram too.** A top-level `step` (`level` 0 or absent) injects the same black `hnote across <<stepDelimiter>>` bar at its `timestamp` that [[Step Tracking|Step-Tracking]] emits (`keyword text`, or just `text`); nested steps (`level` > 0) are sub-steps in the step list only. `status` / `durationMs` / `error` fill the step row. From 3.27.4 the bar is classified as a step marker, so the calls under it carry `stepPath` in `httpInteractions` exactly as an in-process run's do, `Failures.md` names the calls made inside a failing step, and a bar that does not match the step list raises `StepAttributionMismatch`. Before that every ingested bar and assertion note was an unclassified marker: `stepPath` was always `null`, and each one appeared in `annotations` as raw PlantUML.
 - **`assertion` events** draw the same green ✓ / red ✗ `hnote across <<assertionNote>>` that [[Assertion Tracking|Assertion-Tracking]] emits (a failed one shows `error` under the text) and appear as sub-steps of the enclosing step (`StepTrackingOptions.IncludeTrackedAssertionsInStepList`). The report's Show/Hide Steps and Show/Hide Assertions toggles apply exactly as for in-process tracking.
 - Markers are placed by timestamp in call-tree order: under the **user action** in flight at that moment (a `kind: "ui"` record whose interval contains the timestamp), otherwise at top level — never inside a backend call.
 - `status` accepts the Playwright / Jest / JUnit vocabularies: `passed`, `failed`, `timedOut`, `interrupted`, `skipped`, `pending`, `bypassed` (anything unknown is `Failed`).
@@ -177,7 +182,7 @@ kronikol ingest ./captures --tests ./captures/tests.ndjson -o ./Reports -t "E2E 
 | `<inputs…>` | — | Files, directories (searched recursively for `*.ndjson` / `*.jsonl`) or globs. |
 | `--tests <file>` | — | The tests NDJSON. |
 | `-o, --output <dir>` | `./Reports` | Output directory (absolute or relative). |
-| `--render <mode>` | `browserjs` | `browserjs` (client-side, needs internet at view time), `nodejs` (offline SVG, needs `node`), `local`, `server`. |
+| `--render <mode>` | `browserjs` | `browserjs` (client-side, needs internet at view time), `nodejs` (offline SVG, needs `node`), `server`. `local` is library-only: it runs the `ReportConfigurationOptions.LocalDiagramRenderer` delegate, which a command line cannot set, so the command refuses it as a usage error (exit `2`; before 3.27.4 it crashed after the `Ingesting …` lines). |
 | `-t, --title <text>` | | Report title. |
 | `--feature <name>` | `Ingested` | Feature for tests without one. |
 | `--collapse` / `--no-collapse`, `--collapse-threshold <n>` | on / 2 | Collapse consecutive identical calls into a `loop ×N` fragment. |
@@ -203,6 +208,13 @@ kronikol ingest ./captures --tests ./captures/tests.ndjson -o ./Reports -t "E2E 
 | `--diagnostic <kind>:<message>` | — | Carry a host diagnostic into the report (repeatable) — typically a tap's capture health, e.g. `"CaptureDegraded:tap-di-redis: decoding disabled on 1 connection(s)"`. The kind is a `DiagnosticKind` name (anything else, or no colon, counts as `Other`); the message is free text. See [Host diagnostics](#host-diagnostics). |
 
 Exit codes: `0` ok, `1` runtime failure (nothing found, malformed line), `2` usage.
+
+When any scenario failed, `Specifications.html` and `Specifications.yml` are written **blank**, the same
+rule an in-process run follows ([[Generated Reports|Generated-Reports#specificationshtml]]: the
+specification is only published from a green run, so a broken build cannot publish half-truths as
+documentation). From 3.27.4 the command prints one line saying so, with the count
+(`Specifications.html and Specifications.yml are blank: 1 of 1 scenario(s) failed, …`); before that the
+two empty files were the only clue. `TestRunReport.html` and the data files are written in full either way.
 
 ### Verifying an ingest
 
