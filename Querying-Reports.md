@@ -733,6 +733,7 @@ kronikol query diff report.json b:4bdea521 b:9f31c02a
 kronikol query diff old.json new.json               # two runs, matched on stableId
 kronikol query diff old.json new.json --body s3/i47 # the same call across two runs
 kronikol query diff report.json --baseline          # the same, against last-green
+kronikol query diff ./Reports --baseline-run last-failed   # the same, against the failing run a re-run replaced (3.28.0)
 ```
 
 The body diff answers the most common debugging move — "this call succeeded in the passing scenario,
@@ -819,6 +820,20 @@ A `baseline` folder is invisible to everything that scans a directory for report
 [Merging Parallel Reports](Merging-Parallel-Reports#keeping-the-combined-run-as-a-baseline) has the
 GitHub Actions and Azure DevOps recipes for putting last-green there.
 
+#### `--baseline-run` — comparing against a kept run (3.28.0)
+
+The flaky-debugging question is "what differs between the failing run and the green re-run", and since
+3.27.0 both are on disk: the re-run on top, the failing run under [`runs/`](#--run-a-run-kept-under-runs).
+`--baseline-run ID` names the old side the way `--run` names a run: a run id, any part of one that only
+one kept run has, the folder name, `last-failed` or `previous`, resolved against the directory the
+command line named. So the two flags compose: `diff ./Reports --run previous --baseline-run last-failed`
+diffs two kept runs. The report named is the new side, as under `--baseline`, and the header labels the
+two files by the paths that tell them apart (`runs/<name>/TestRunReport.json` against
+`TestRunReport.json`). Pass one of `--baseline` and `--baseline-run`. A run that is not kept is exit 2
+naming the ones that are, with `history --run <id>` as the way on, and the run the report already is
+cannot be its own old side. The same comparison by path, with no flag: `diff ./Reports/runs/<name>
+./Reports`, the kept run first.
+
 ---
 
 ### `history`
@@ -862,7 +877,8 @@ of them in the newest run's place:
 kronikol query failures ./Reports --run last-failed     # the run a green re-run replaced
 kronikol query interactions ./Reports --run last-failed s3 --service BigQuery
 kronikol query http ./Reports --run last-failed s3/i47 --keys
-kronikol query diff ./Reports/runs/<name> ./Reports     # what differs between the failing run and the re-run
+kronikol query diff ./Reports --baseline-run last-failed   # what differs between the failing run and the re-run (3.28.0)
+kronikol query diff ./Reports/runs/<name> ./Reports     # the same, by path
 ```
 
 It takes a run id, any part of one that only one kept run has, the **folder name**, `last-failed` (the
@@ -1127,7 +1143,7 @@ straight back to `kronikol query`.
 |---|---|
 | 0 | answered |
 | 1 | the report could not be read, is not valid JSON, or changed while it was being read (3.25.3): a run finished and replaced the report between the scan and a payload read, and the tool says `… changed while it was being read; run the command again` instead of answering from the old offsets |
-| 2 | bad usage — unknown command, malformed address, out-of-range ordinal, ambiguous directory, a `--sort` the verb cannot apply, a `--json` the verb does not answer, or a `--baseline` that resolved to nothing |
+| 2 | bad usage — unknown command, malformed address, out-of-range ordinal, ambiguous directory, a `--sort` the verb cannot apply, a `--json` the verb does not answer, a `--baseline` that resolved to nothing, or a `--baseline-run` naming a run that is not kept (3.28.0) |
 
 **`--json` does not change the codes**, and the prose on stderr is identical either way. What it changes
 is stdout: every non-zero exit also writes a failure envelope there, carrying
@@ -1214,6 +1230,7 @@ finish rather than that nothing broke. See
 | did it even call X? | `services` |
 | which example row broke? | `steps s3` and `annotations s3` |
 | what broke since yesterday? | `diff <report> --baseline`, or `diff old.json new.json` |
+| what differs between the failing run and the re-run? | `diff <reports-dir> --baseline-run last-failed` (3.28.0) |
 | show me the flow | `flow s3`, never the diagram |
 | the report shows X but I can't find it | `note s3/d0` |
 
