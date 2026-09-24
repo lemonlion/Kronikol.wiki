@@ -43,11 +43,16 @@ The diagnostic report includes:
 
 ## Report Diagnostics
 
-`ReportDiagnostics.Analyse()` runs automatically at report generation time and produces warning strings that appear in the report footer. Common warnings include:
+`ReportDiagnostics.Analyse()` runs automatically at report generation time and prints its lines to the console, one per line, after the outputs are written. They are not written into the report; the [structured diagnostics](#structured-diagnostics-ingestresultdiagnostics) below are. What it can print:
 
-- **"No request/response logs recorded"** — No interactions were tracked. Check that `TestTrackingMessageHandler` is wired up.
-- **"N test(s) have no request/response logs"** — Some scenarios didn't produce any HTTP interactions.
-- **"InternalFlowSpanStore contains 0 spans"** — No OTel spans were captured. Check that the activity listener is running.
+- **`Report diagnostics: N log entries across M test(s).`** Always, once anything was logged or any test ran.
+- **`Warning: Logs were recorded but no test contexts were provided`** Calls were captured but no scenario reached the generator, so the reports will be empty. Check that every test hands its context over (the line names the call for xUnit v3).
+- **`Warning: N unpaired request(s) detected`** A request with no response sharing its `RequestResponseId`. Diagram markers and user actions are single records by design and are not counted.
+- **`Info: N interaction(s) carried a scenario's identity after that scenario had ended`** Background calls, listed in the report's Background calls section instead of under the scenario.
+- **`Warning: N orphaned test ID(s) in logs do not match any feature scenario.`** Calls attributed to a test id that no scenario has.
+- **`Warning: InternalFlowSpanStore has 0 spans`** (or `InternalFlowSpanStore: N span(s).` when there are some) No OpenTelemetry spans were captured for the activity diagrams: check that the activity listener is running. Printed only when `InternalFlowTracking` is on. From 3.27.4 a run with it off says nothing about the store, and `kronikol ingest` turns it off, so an ingest prints neither line.
+- **`Warning: N tracking component(s) were registered but never invoked`** See [TrackingComponentRegistry](#trackingcomponentregistry).
+- **`Info: N assertion argument(s) could not be resolved to runtime values`** Enable `DiagnosticMode` and read `DiagnosticReport.html`.
 
 When `ActivitySourceDiscovery` is enabled on `ReportConfigurationOptions`, the diagnostics additionally list all discovered activity sources with their span counts:
 
