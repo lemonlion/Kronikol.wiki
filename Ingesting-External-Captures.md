@@ -138,7 +138,7 @@ emits only `event`/`testId`/`text` still works exactly as before.
 |---|---|
 | `background: true` | The step came from `Background:` → `Scenario.BackgroundSteps`. It draws **no** delimiter bar: a background is not part of the run's timeline. When any scenario supplies an explicit background, the heuristic [[background detector\|Step-Tracking]] is not run at all. |
 | `keywordType` | `Context` \| `Action` \| `Outcome` \| `Conjunction` \| `Unknown` — Cucumber's `PickleStepType`. Used for phase assignment when the literal `keyword` cannot be trusted; `Conjunction` inherits the previous step's meaning, exactly as `And`/`But` do. `keyword` is still what the report renders. |
-| `docString` / `docStringMediaType` | A doc-string argument and its content type (`json`, `xml`), rendered as a highlighted code block under the step — and (v3.0.78+) as indented lines inside the step's delimiter bar in the diagram. |
+| `docString` / `docStringMediaType` | A doc-string argument and its content type (`json`, `xml`), rendered as a code block under the step — and (v3.0.78+) as indented lines inside the step's delimiter bar in the diagram. |
 | `table` | `[["name","plan"],["ada","pro"]]` — first row is the header. Becomes the step's `table` parameter and a toggle in the step line — and (v3.0.78+) draws as a real table inside the step's delimiter bar in the diagram (see [[Step Tracking|Step-Tracking#tables-and-doc-strings-in-the-bar]]). A ragged row is padded; a header-only table is ignored in the step list. |
 | `stackTrace` | Added to the step's comments under `error`. |
 | `bypassReason` | Why the step was skipped, when `status` is `bypassed`. |
