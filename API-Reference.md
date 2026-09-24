@@ -65,7 +65,7 @@
 | `WholeTestFlowVisualization` | Enum: `None`, `FlameChart`, `ActivityDiagram`, `Both`. Controls whole-test-flow visualization in the HTML report. |
 | `InternalFlowHasDataBehavior` | Enum: `ShowLinkOnHover`, `ShowLink`. Controls how internal flow links appear on diagram arrows when span data exists. |
 | `StringCasing` | Static class; string casing conversions (`Titleize`, `Camelize`, `Underscore`, `Dasherize`). Ported from Humanizer for zero-dependency usage. |
-| `Stylesheets` | Constants class; `VioletThemeStyleSheet` (the default HTML report stylesheet). Used as the default for `HtmlSpecificationsCustomStyleSheet`. |
+| `Stylesheets` | Constants class; `HtmlReportStyleSheet` (the base stylesheet every HTML report carries) and `VioletThemeStyleSheet` (the violet overlay on it that is the default `HtmlSpecificationsCustomStyleSheet`). |
 | `NodeJsPlantUmlRenderer` | Static class; `Render(plantUml, format)` renders PlantUML diagrams locally via Node.js. Downloads the PlantUML JS engine on first use and shells out to `node`. Requires `node` on PATH. |
 | `RequestResponseType` | Enum: `Request`, `Response`. Distinguishes request and response entries in `RequestResponseLog`. |
 | `OneOf<TOption1, TOption2>` | Discriminated union type. Wraps one of two possible values with `IsOption1`/`IsOption2` and `Match()`. Used in configuration options that accept either a fixed value or a delegate. |

@@ -162,7 +162,7 @@ new ReportConfigurationOptions
 | `InternalFlowFlameChartPosition` | `InternalFlowFlameChartPosition` | `BehindWithToggle` | Where the flame chart appears. `Underneath` places it below the main content. `BehindWithToggle` shows a toggle button to switch between the main view and the flame chart. |
 | `InternalFlowContentStrategy` | `InternalFlowContentStrategy` | `Embedded` | How segment data is stored. `Embedded` includes all data inline in the HTML. `SeparateFragments` writes each segment to a separate file in `InternalFlowFragmentsFolderName`. |
 | `InternalFlowFragmentsFolderName` | `string` | `"spans"` | Folder name for separate fragment files when `InternalFlowContentStrategy` is `SeparateFragments`. Relative to the reports folder. |
-| `InternalFlowPopupCustomStyleSheet` | `string?` | `null` | Custom CSS injected into the popup. When set, allows overriding or extending the default popup styles. |
+| `InternalFlowPopupCustomStyleSheet` | `string?` | `null` | Custom CSS added to both HTML reports while internal-flow tracking is on, after the built-in stylesheets and the specifications stylesheet and before `CustomCss`, so it can override or extend the default popup styles. Applied from 3.29.2; earlier releases ignored it. |
 
 ---
 
