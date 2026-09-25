@@ -242,6 +242,8 @@ is its longest unbreakable run, because `MaximumWidth`, like `wrapWidth`, only b
 Right-click a note for **Copy box text** and **Open box text in new tab** (each split into *full* and
 *current* when the note is collapsed or truncated), and right-click the diagram for **Copy all caller
 request payloads**. All of them hand back the payload **as it was captured**, not as it is drawn.
+Before 3.29.6 the last one was offered only with `SequenceDiagramArrowColors` off: it looked for a
+plain `caller ->` arrow, and arrows are coloured by default.
 
 That distinction is the whole point of this section. Kronikol writes real line breaks into a note
 body so the diagram stays inside its width budget — `skinparam wrapWidth` only breaks at spaces, and
@@ -276,7 +278,7 @@ it renders identically.
 | **HTML embedding** | `<img src="...">` | `<img src="...">` | Empty `<div>` + compressed source map, rendered via IntersectionObserver |
 | **External dependencies** | PlantUML server | IKVM NuGet package | None (JS loaded from CDN on page open) |
 | **Teoz support** | Yes | Yes | Yes |
-| **Themes** (`PlantUmlTheme`) | Applied by the engine, unvalidated | Applied by the engine, unvalidated | **No effect**: the theme text never reaches the worker (see below) |
+| **Themes** (`PlantUmlTheme`) | Applied by the engine, unvalidated | Applied by the engine, unvalidated | **No effect**: the engine runs without its theme bundle and draws the diagram unthemed (see below) |
 | **Offline/self-contained** | No (needs server) | Yes with Base64 | Requires internet for CDN scripts |
 | **Download cost** | 0 (images are pre-rendered) | 0 (images are pre-rendered) | ~8 MB JS on first page load (cached) |
 | **Lazy loading** | `<img loading="lazy">` | `<img loading="lazy">` | `IntersectionObserver` |
@@ -318,7 +320,7 @@ Consider other options when:
 
 These configuration options work with `PlantUmlRendering.BrowserJs` because the same PlantUML text generation pipeline is used:
 
-- `PlantUmlTheme` — **not yet.** The option writes `!theme <name>` into the diagram text and the pinned engine honours the directive, but the report renders in Web Workers, where the engine cannot load its theme bundle and Kronikol does not yet supply the theme text, so the diagram renders unthemed (the engine logs a console warning). Under `Server` and `Local` the engine applies the theme, and under `NodeJs` the same engine runs without its theme bundle, so expect no theme there either. Where a theme does render it was never designed for Kronikol's notes and page: measured in August 2026 with the theme text reaching the browser engine, 30 of the 43 bundled themes fail contrast on the report page and 4 lose the note controls. Making the option work for every bundled theme, notes included, is planned (`THEME_PLAN.md` under `plans/` in the repository).
+- `PlantUmlTheme` — **not yet.** The option writes `!theme <name>` into the diagram text, and the directive does reach the engine in the render worker. The engine then asks for its theme bundle (`themes.js`) by adding a script element to its page, which a render worker cannot load, so from 3.29.6 the worker answers at once with a load failure and the engine draws the diagram unthemed, with a console warning (`themes.js could not be loaded`). From 3.0.76 to 3.29.5 nothing answered: a themed diagram was never drawn, and neither was anything after it, so a report with a theme set showed no diagrams. The engine loads OpenIconic icons (`<&name>`), emoji (`<:name:>`) and stdlib `!include` modules the same way; from 3.29.6 such a diagram fails on its own with a message, and Kronikol escapes all three forms in the text it copies in from payloads and tests. Under `Server` and `Local` the engine applies the theme, and under `NodeJs` the same engine runs without its theme bundle, so expect no theme there either. Where a theme does render it was never designed for Kronikol's notes and page: measured in August 2026 with the theme text reaching the browser engine, 30 of the 43 bundled themes fail contrast on the report page and 4 lose the note controls. Making the option work for every bundled theme, notes included, is planned (`THEME_PLAN.md` under `plans/` in the repository).
 - `SeparateSetup` / `HighlightSetup` — Setup separation boxes are part of the PlantUML syntax
 - `FocusEmphasis` / `FocusDeEmphasis` — Field highlighting is applied to the PlantUML text
 - `ExcludedHeaders` — Header filtering happens during text generation

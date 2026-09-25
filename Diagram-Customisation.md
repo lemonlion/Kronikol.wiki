@@ -145,7 +145,14 @@ new ReportConfigurationOptions
 }
 ```
 
-This injects a `!theme spacelab` directive into every generated diagram, changing colours, fonts, and styling to match the chosen theme.
+This injects a `!theme spacelab` directive into every generated diagram. What the directive does depends on the rendering mode:
+
+| `PlantUmlRendering` | What a theme does |
+|---|---|
+| `Server`, `Local` | The engine applies it: colours, fonts and styling change to match the theme. Themes are not checked against Kronikol's notes and page, and some of them hide arrow labels or note controls. |
+| `BrowserJs` (the default), `NodeJs` | Nothing: the renderer loads the engine without its theme bundle, so every diagram is drawn unthemed, and the engine warns (`themes.js could not be loaded`) in the browser console. Under `NodeJs` the warning goes to the Node renderer's stderr, which Kronikol does not keep for a diagram that renders. From 3.0.76 to 3.29.5 a theme under these modes left the report without diagrams; see [[PlantUML Browser Rendering|PlantUML-Browser-Rendering]]. |
+
+The directive is written into every diagram source either way, so it is in the report's JSON and mergeable output too.
 
 Browse available themes:
 - [PlantUML Theme Gallery](https://the-lum.github.io/puml-themes-gallery/) — visual gallery of all built-in themes

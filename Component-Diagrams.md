@@ -125,7 +125,7 @@ When `GenerateComponentDiagram` is `false`, no component diagram files are gener
 | `FileName` | `string` | `"ComponentDiagram"` | Base filename for the generated `.puml` and `.html` files |
 | `EmbedInTestRunReport` | `bool` | `true` | When `true`, the component diagram is embedded in the TestRunReport (hidden by default) with a "Component Diagram" toggle button in the toolbar. Clicking the button shows/hides the diagram. The standalone file is always generated. The embedded diagram is exempt from the report's filter toggles (headers/assertions/steps/databases) — in particular, hiding databases never removes the overview's database/collections dependency nodes (3.0.82+). |
 | `Title` | `string` | `"Component Diagram"` | The title displayed in the PlantUML diagram and HTML page |
-| `PlantUmlTheme` | `string?` | `null` | Optional PlantUML theme name (e.g. `"cerulean"`, `"superhero"`) |
+| `PlantUmlTheme` | `string?` | `null` | Optional PlantUML theme name (e.g. `"cerulean"`, `"superhero"`). Applied under `PlantUmlRendering.Server` and `Local` only; see [PlantUML Theme](#plantuml-theme) |
 | `ParticipantFilter` | `Func<string, bool>?` | `null` | Predicate to include/exclude participants by name |
 | `RelationshipLabelFormatter` | `Func<ComponentRelationship, string>?` | `null` | Custom function to format relationship labels |
 | `ShowRelationshipFlows` | `bool` | `true` | Adds a clickable relationship list below the component diagram. Each relationship opens a popup showing the aggregated internal flow (OTel spans) for that caller→service path. Requires `InternalFlowTracking = true`. |
@@ -280,7 +280,7 @@ var options = new ComponentDiagramOptions
 };
 ```
 
-This inserts `!theme cerulean` into the generated PlantUML.
+This inserts `!theme cerulean` into the generated PlantUML, after the generator's own skinparam palette, so where the theme applies it overrides the dependency-type colours. It applies under `PlantUmlRendering.Server` and `Local`. Under `BrowserJs` (the default) and `NodeJs` the component diagram goes through the same in-page engine as the sequence diagrams, which runs without its theme bundle, so the diagram is drawn unthemed (see [[Diagram Customisation › PlantUML Themes|Diagram-Customisation#plantuml-themes]]).
 
 ### Participant Filter
 
@@ -676,7 +676,7 @@ public record ComponentDiagramOptions
     public string FileName { get; set; } = "ComponentDiagram";
     public bool EmbedInTestRunReport { get; set; } = true;
     public string Title { get; set; } = "Component Diagram";
-    public string? PlantUmlTheme { get; set; }
+    public string? PlantUmlTheme { get; set; }   // applied under PlantUmlRendering.Server and Local only
     public Func<string, bool>? ParticipantFilter { get; set; }
     public Func<ComponentRelationship, string>? RelationshipLabelFormatter { get; set; }
     public bool ShowRelationshipFlows { get; set; } = true;

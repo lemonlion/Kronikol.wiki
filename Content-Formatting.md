@@ -381,6 +381,8 @@ The distinction matters because the library's built-in formatting does several t
 
 Since 3.0.62 the pipeline carries a payload's backslash bytes into the diagram note verbatim. Earlier versions doubled every backslash for PlantUML escaping, so a wire `\n` escape displayed as `\\n`; PlantUML block notes actually render backslash sequences literally, so the doubling was never needed. The one sequence that cannot be protected is `\t`, which PlantUML always renders as a real tab. The note's JSON ⇄ YAML toggle builds on the same contract; see [[PlantUML Browser Rendering › Note Payload JSON ⇄ YAML Toggle (3.0.59+)|PlantUML-Browser-Rendering#note-payload-json--yaml-toggle-3059]].
 
+PlantUML reads markup inside a note, so a captured body is creole-neutralised on its way in: a `**`, `//` or `<b>` in a payload is drawn as captured instead of styling the text around it. **Since 3.29.6** that covers `<&name>`, `<:name:>` and `<$name>` too, PlantUML's icon, emoji and sprite syntax. The first two made the engine fetch a bundle the report's renderers cannot load: a body quoting Rust's `Vec<&str>` left its diagram undrawn, along with every diagram the same engine rendered after it. A sprite reference was dropped from the text. Step names, test names, assertion messages, UI action labels and internal-flow span names escape the same three from 3.29.6, while their other markup still styles them; see [[Step Tracking|Step-Tracking]].
+
 If the raw body isn't in a format the library recognises (e.g. it's compressed, encrypted, or non-JSON), the formatter can't do its job. That's where pre-processors come in.
 
 ---
