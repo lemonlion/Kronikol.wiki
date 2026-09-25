@@ -280,7 +280,7 @@ var options = new ComponentDiagramOptions
 };
 ```
 
-This inserts `!theme cerulean` into the generated PlantUML, after the generator's own skinparam palette, so where the theme applies it overrides the dependency-type colours. It applies under `PlantUmlRendering.Server` and `Local`. Under `BrowserJs` (the default) and `NodeJs` the component diagram goes through the same in-page engine as the sequence diagrams, which runs without its theme bundle, so the diagram is drawn unthemed (see [[Diagram Customisation › PlantUML Themes|Diagram-Customisation#plantuml-themes]]).
+This inserts `!theme cerulean` into the generated PlantUML, after the generator's own skinparam palette, so where the theme applies it overrides the dependency-type colours. It applies under `PlantUmlRendering.Server` and `Local`. Under `BrowserJs` (the default) and `NodeJs` the component diagram goes through the same in-page engine as the sequence diagrams, which runs without its theme bundle, so the diagram is drawn unthemed, and from 3.30.0 the run records an `OptionNotApplied` diagnostic (see [[Diagram Customisation › PlantUML Themes|Diagram-Customisation#plantuml-themes]]).
 
 ### Participant Filter
 
@@ -676,7 +676,7 @@ public record ComponentDiagramOptions
     public string FileName { get; set; } = "ComponentDiagram";
     public bool EmbedInTestRunReport { get; set; } = true;
     public string Title { get; set; } = "Component Diagram";
-    public string? PlantUmlTheme { get; set; }   // applied under PlantUmlRendering.Server and Local only
+    public string? PlantUmlTheme { get; set; }   // applied under PlantUmlRendering.Server and Local only; elsewhere the run records OptionNotApplied (3.30.0)
     public Func<string, bool>? ParticipantFilter { get; set; }
     public Func<ComponentRelationship, string>? RelationshipLabelFormatter { get; set; }
     public bool ShowRelationshipFlows { get; set; } = true;
