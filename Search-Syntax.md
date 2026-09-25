@@ -212,6 +212,10 @@ which was right for indented JSON and wrong for a plain-text or SQL payload whos
 column 0 — those lost their line breaks in the index and could match across them. A payload's own
 newlines are now always preserved, and only Kronikol's own breaks are undone.
 
+Since **3.30.1** the same goes for the characters Kronikol writes as code points to keep them from
+PlantUML (see [[Content Formatting|Content-Formatting]]): a payload's `'`, `!` or `~` is indexed as
+captured. A query's own `~` is matched as typed.
+
 Deep matches reveal the **scenario** (or parameterized group) that contains the text; pinpointing
 *which* note, row or diagram matched is not highlighted — open the scenario and use the browser's
 in-page find, or `kronikol query grep` for addressed results.
