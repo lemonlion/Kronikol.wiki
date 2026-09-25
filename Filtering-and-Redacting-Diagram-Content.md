@@ -21,7 +21,7 @@ Content exceeding 2,000 characters is trimmed to: `…truncated (N chars total)`
 
 ### Split Long Words
 
-Tokens and base64 strings are single unbroken words that prevent line wrapping. The built-in `SplitLongWords()` extension inserts zero-width spaces so PlantUML can wrap them:
+Tokens and base64 strings are single unbroken words that prevent line wrapping. Kronikol already breaks any whitespace-free run longer than 120 characters across lines itself. For a tighter limit, a `SplitLongWords()` helper of your own does it as a post-processor; [[Content Formatting › Full Example|Content-Formatting#full-example-building-a-composable-redaction-pipeline]] has one:
 
 ```csharp
 new ReportConfigurationOptions
@@ -76,7 +76,7 @@ Tokens, secrets, PII, and API keys should not appear in diagrams — especially 
 
 ### Bearer Token Redaction (3 lines)
 
-The simplest and most common recipe. Use a **mid-processor** for clean regex without PlantUML markup interference:
+The simplest and most common recipe for a token in a body. Use a **mid-processor**: it sees the body as captured, before Kronikol escapes it for PlantUML, so the regex matches the whole token. A token in the `Authorization` header never reaches a mid-processor; see [[Filtering and Redacting Diagram Content › A Token in a Header|Filtering-and-Redacting-Diagram-Content#a-token-in-a-header]].
 
 ```csharp
 new ReportConfigurationOptions
@@ -129,9 +129,11 @@ new ReportConfigurationOptions
 };
 ```
 
-### Exclude the Authorization Header Entirely
+### A Token in a Header
 
-If you don't need to see the token format at all, exclude the header from diagrams:
+A content processor does not reach a header the way it reaches a body. A mid-processor is never given the header lines, and a post-processor gets each header value cut onto lines of 80 characters, each but the last ending in the `<U+200B>` marker and each starting with the header tag, so the Bearer regex above stops at the first cut. Measured on a 700-character token, 642 characters stayed in the diagram with the regex as a post-processor, and all 700 as a mid-processor. Three ways work.
+
+Exclude the header from diagrams, if you don't need to see it at all:
 
 ```csharp
 new ReportConfigurationOptions
@@ -139,6 +141,27 @@ new ReportConfigurationOptions
     ExcludedHeaders = ["Authorization"]
 };
 ```
+
+Redact it when it is captured, so the token reaches no file the run writes (the diagram, `TestRunReport.json`, the mergeable JSON). The header stays in the diagram as `[Authorization=[REDACTED]]`, and `DefaultSecretHeaders` covers the other credential headers too:
+
+```csharp
+RequestResponseLogger.Redaction = CaptureRedaction.Secrets();
+```
+
+Or follow the value across its lines and through the code points in a post-processor:
+
+```csharp
+private static readonly Regex BearerTokenRegex = new(
+    @"(?<=Bearer )(?:[A-Za-z0-9._~+/=-]|<U\+[0-9A-F]{4,6}>(?:\r?\n<color:[^>]+>)?)+",
+    RegexOptions.Compiled);
+
+new ReportConfigurationOptions
+{
+    RequestResponsePostProcessor = content => BearerTokenRegex.Replace(content, "***")
+};
+```
+
+The diagram-only options (`ExcludedHeaders` and the processors) change what the diagram shows; the token is still in the report's data file. Only capture-time redaction keeps it out.
 
 ### Exposing JWT Claims While Hiding the Token
 
@@ -290,12 +313,14 @@ See [[Phase-Aware Tracking]] for full details on phase configuration, per-extens
 
 ### Strip HTML Tags
 
-If a response contains rendered HTML that's meaningless in a diagram:
+If a response contains rendered HTML that's meaningless in a diagram, strip it in a mid-processor, which sees the body as captured:
 
 ```csharp
-RequestResponsePostProcessor = content =>
+RequestResponseMidProcessor = content =>
     Regex.Replace(content, "<[^>]+>", "").Trim()
 ```
+
+Not as a post-processor: there the regex also deletes the header tags that Hide Headers, the YAML view and Copy box text look for, and the `<U+hhhh>` code points captured characters are written as, and it leaves the `~` that escapes each `<` of the body. Before 3.30.2, when a mid-processor saw the body already escaped, use `DiagramsFetcherOptions.ResponsePreFormattingProcessor`, which gets the raw body.
 
 ### Pretty-Print XML
 
@@ -326,7 +351,7 @@ RequestResponseMidProcessor = content =>
 ```csharp
 new ReportConfigurationOptions
 {
-    // Clean text: redact tokens, PII
+    // The body as captured: redact tokens, PII (helpers of your own)
     RequestResponseMidProcessor = content => content
         .RedactBearerTokens()
         .RedactAccessTokens()

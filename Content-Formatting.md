@@ -300,9 +300,13 @@ new ReportConfigurationOptions
 
 This is what most integration guides show. Internally, the library maps this to both `RequestPostFormattingProcessor` and `ResponsePostFormattingProcessor` on `DiagramsFetcherOptions`.
 
+The chained methods on this page (`RedactBearerTokens()`, `RedactAccessTokens()`, `RedactPii()`, `RegexReplace()`, `SplitLongWords()`) are helpers you write; Kronikol ships none of them. [[Content Formatting › Full Example|Content-Formatting#full-example-building-a-composable-redaction-pipeline]] defines several, and `RegexReplace` is one line: `static string RegexReplace(this string s, Regex regex, string with) => regex.Replace(s, with);`.
+
 ### Mid-Processor
 
-If you need to transform content **after** JSON pretty-printing but **before** DiagramFocus styling and header wrapping, use `RequestResponseMidProcessor`. The mid-processor receives clean, human-readable text with no PlantUML markup — making simple regex-based redaction straightforward:
+If you need to transform content **after** JSON pretty-printing but **before** DiagramFocus styling and header wrapping, use `RequestResponseMidProcessor`. The mid-processor receives the body as it was captured, laid out but not yet escaped for PlantUML, so a simple regex matches a value whole. It is given the body only: the header lines are added after it runs, so a token in a header needs one of the ways in [[Filtering and Redacting Diagram Content › A Token in a Header|Filtering-and-Redacting-Diagram-Content#a-token-in-a-header]]. What it returns is escaped like the payload, so markup it returns is drawn as text; markup belongs in a post-processor.
+
+> **Before 3.30.2** the body was escaped before the mid-processor saw it (since 3.0.47). From 3.30.1 that escaping writes a literal `~` as `<U+007E>`, so under 3.30.1 a redaction regex stopped at a token's first `~` and the rest of the token was drawn. Upgrade rather than work around it.
 
 ```csharp
 new ReportConfigurationOptions
@@ -318,7 +322,7 @@ new ReportConfigurationOptions
 
 Internally, the library maps `RequestResponseMidProcessor` to both `RequestMidFormattingProcessor` and `ResponseMidFormattingProcessor` on `DiagramsFetcherOptions`.
 
-> **When to choose mid vs post:** Use mid-processors when your regex targets raw values (tokens, secrets, PII) and you don't want to account for PlantUML markup like `$color(gray)`, `<b>`, or `<color:blue>`. Use post-processors when you need to manipulate the final rendered text (e.g. splitting long words that may already contain markup).
+> **When to choose mid vs post:** Use mid-processors when your regex targets raw values (tokens, secrets, PII) in a body and you don't want to account for PlantUML markup: the header tag `<color:#686868>`, `<b>` or `<color:blue>` from DiagramFocus, and the `<U+hhhh>` code points captured text is escaped with. Use post-processors when you need to manipulate the final rendered text (e.g. splitting long words that may already contain markup).
 
 ---
 
@@ -344,10 +348,10 @@ var options = new DiagramsFetcherOptions
 |---|---|---|---|
 | `PlantUmlServerBaseUrl` | `string` | `"https://plantuml.com/plantuml"` | Base URL of the PlantUML server. |
 | `RequestPreFormattingProcessor` | `Func<string, string>?` | `null` | Transform raw request body **before** the library formats it into the PlantUML note. |
-| `RequestMidFormattingProcessor` | `Func<string, string>?` | `null` | Transform request content **after** JSON pretty-printing but **before** DiagramFocus styling and header wrapping. Receives clean text with no PlantUML markup. |
+| `RequestMidFormattingProcessor` | `Func<string, string>?` | `null` | Transform request content **after** JSON pretty-printing but **before** DiagramFocus styling and header wrapping. Receives the body as captured, without the header lines; what it returns is escaped. |
 | `RequestPostFormattingProcessor` | `Func<string, string>?` | `null` | Transform the formatted request note **after** the library has formatted it. |
 | `ResponsePreFormattingProcessor` | `Func<string, string>?` | `null` | Transform raw response body **before** the library formats it into the PlantUML note. |
-| `ResponseMidFormattingProcessor` | `Func<string, string>?` | `null` | Transform response content **after** JSON pretty-printing but **before** DiagramFocus styling and header wrapping. Receives clean text with no PlantUML markup. |
+| `ResponseMidFormattingProcessor` | `Func<string, string>?` | `null` | Transform response content **after** JSON pretty-printing but **before** DiagramFocus styling and header wrapping. Receives the body as captured, without the header lines; what it returns is escaped. |
 | `ResponsePostFormattingProcessor` | `Func<string, string>?` | `null` | Transform the formatted response note **after** the library has formatted it. |
 | `ExcludedHeaders` | `IEnumerable<string>` | `[]` | HTTP headers to exclude from diagram notes. |
 | `SeparateSetup` | `bool` | `false` | When `true`, HTTP calls made before `StartAction()` are wrapped in a visual "Setup" partition in the diagram. See [[Diagram Customisation]]. |
@@ -362,13 +366,13 @@ var options = new DiagramsFetcherOptions
 The formatting pipeline for each request/response is:
 
 ```
-Raw body → PreFormattingProcessor → Library formatting (JSON pretty-print) → MidFormattingProcessor → DiagramFocus styling → Header layout → PostFormattingProcessor → Diagram note
+Raw body → PreFormattingProcessor → Library formatting (JSON pretty-print) → MidFormattingProcessor → Escaping for PlantUML → DiagramFocus styling → Header layout → PostFormattingProcessor → Diagram note
 ```
 
 - **Pre-processor** — Runs on the raw body text **before** the library formats it (JSON pretty-printing, header extraction, etc.). Use this to deserialise, decrypt, decompress, or restructure the raw content so the library's formatter can process it correctly.
-- **Mid-processor** — Runs **after** JSON pretty-printing (or form-encoded formatting) but **before** DiagramFocus styling and header wrapping. The content at this stage is clean, human-readable text with no PlantUML markup. Ideal for redacting tokens and secrets with simple regex patterns. See [[Content Formatting › Mid-Processor Use Cases|Content-Formatting#mid-processor-use-cases]].
+- **Mid-processor** — Runs **after** JSON pretty-printing (a form-encoded body arrives one field per line) but **before** escaping, DiagramFocus styling and header wrapping. The content at this stage is the body as captured: no header lines, no escapes and no markup. What it returns is escaped like the payload. Ideal for redacting tokens and secrets in a body with simple regex patterns. See [[Content Formatting › Mid-Processor Use Cases|Content-Formatting#mid-processor-use-cases]].
 - **DiagramFocus** — Applied automatically during diagram generation. Annotates lines of the pretty-printed JSON with PlantUML emphasis/de-emphasis markup based on the focus fields set by the test. Runs before post-processors.
-- **Post-processor** — Runs on the fully formatted note text **after** the library has laid it out (including any DiagramFocus markup and headers with `$color(gray)` wrapping). Use this to redact sensitive values, shorten long strings, strip noise, or wrap long lines. **This is the one you'll use most often.**
+- **Post-processor** — Runs on the fully formatted note text **after** the library has laid it out, including any DiagramFocus markup, the header lines (each starts `<color:#686868>`, and a value longer than 80 characters is cut onto several lines, each but the last ending in the `<U+200B>` marker) and the `<U+hhhh>` code points captured text is escaped with. What it returns is drawn as written. Use this to redact sensitive values, shorten long strings, strip noise, or wrap long lines. **This is the one you'll use most often.**
 
 The distinction matters because the library's built-in formatting does several things automatically:
 - Pretty-prints JSON bodies with indentation
@@ -383,7 +387,9 @@ Since 3.0.62 the pipeline carries a payload's backslash bytes into the diagram n
 
 PlantUML reads markup inside a note, so a captured body is creole-neutralised on its way in: a `**`, `//` or `<b>` in a payload is drawn as captured instead of styling the text around it. **Since 3.29.6** that covers `<&name>`, `<:name:>` and `<$name>` too, PlantUML's icon, emoji and sprite syntax. The first two made the engine fetch a bundle the report's renderers cannot load: a body quoting Rust's `Vec<&str>` left its diagram undrawn, along with every diagram the same engine rendered after it. A sprite reference was dropped from the text. Step names, test names, assertion messages, UI action labels and internal-flow span names escape the same three from 3.29.6, while their other markup still styles them; see [[Step Tracking|Step-Tracking]].
 
-**Since 3.30.1** a note's text is also kept from PlantUML's preprocessor, which reads every line before the note is drawn, and from the rest of creole. A captured line opening with `'` was a comment and vanished. `/'` or a line that is only `{{` broke the diagram. A line opening with `!` was a directive: `!define` ran, and under `PlantUmlRendering.Local` `!include <path>` drew that file into the report. `%date()` and the other builtin calls were evaluated anywhere in a line, and a line reading `end note` closed the note, so the diagram failed to draw. Under the Java engine, a line opening with `@end` or `@start` ended the diagram, and a line ending in `\` was joined to the next. Creole ate a literal `~` before `/ < . " ] # * _ - [`, drew a line opening with `=` as a heading, `| a |` as a table, `..x..` as a separator and `---` as a rule, drew `a << b >> c` with guillemets, and decoded `&#39;` to `'`. Each such character is written into the source as its code point, `<U+hhhh>`, which PlantUML paints as the character. A character reference is broken with a zero-width space instead. Copy box text, Open box text, Copy all caller request payloads, the YAML view and search read the code points back, so what you copy is what was captured. Step names, test names and assertion text keep their own markup; a builtin call in them is escaped, and an assertion note's lines get the line-start escapes.
+**Since 3.30.1** a note's text is also kept from PlantUML's preprocessor, which reads every line before the note is drawn, and from the rest of creole. A captured line opening with `'` was a comment and vanished. `/'` or a line that is only `{{` broke the diagram. A line opening with `!` was a directive: `!define` ran, and under `PlantUmlRendering.Local` `!include <path>` drew that file into the report. `%date()` and the other builtin calls were evaluated anywhere in a line, and a line reading `end note` closed the note, so the diagram failed to draw. Under the Java engine, a line opening with `@end` or `@start` ended the diagram, and a line ending in `\` was joined to the next. Creole ate a literal `~` before `/ < . " ] # * _ - [`, drew a line opening with `=` as a heading, `| a |` as a table, `..x..` as a separator and `---` as a rule, drew `a << b >> c` with guillemets, and decoded `&#39;` to `'`. Each such character is written into the source as its code point, `<U+hhhh>`, which PlantUML paints as the character. A character reference is broken with a zero-width space instead. Copy box text, Open box text, Copy all caller request payloads, the YAML view and search read the code points back, so what you copy is what was captured. Step names, test names and assertion text keep their own markup; a builtin call in them is escaped, and an assertion note's lines get the preprocessor's line-start escapes, though not creole's.
+
+**Since 3.30.2** a request's path in its arrow label, and a step bar's doc string and table cells, get the same escapes. A path such as `/api/__internal__/x` or `/articles?page[size]=10` is drawn as captured, and the internal-flow link around it still opens. A mid-processor now runs before the escaping, so it sees a body as captured (see [[Content Formatting › Mid-Processor|Content-Formatting#mid-processor]]).
 
 If the raw body isn't in a format the library recognises (e.g. it's compressed, encrypted, or non-JSON), the formatter can't do its job. That's where pre-processors come in.
 
@@ -557,11 +563,11 @@ var options = new DiagramsFetcherOptions
 
 ## Mid-Processor Use Cases
 
-Mid-processors run **after** JSON pretty-printing (or form-encoded formatting) but **before** DiagramFocus styling and header wrapping. At this stage, the content is clean, human-readable text with no PlantUML markup — making simple regex patterns reliable.
+Mid-processors run **after** JSON pretty-printing (a form-encoded body arrives one field per line) but **before** escaping, DiagramFocus styling and header wrapping. At this stage the content is the body as captured, with no PlantUML markup, which makes simple regex patterns reliable. The header lines are not part of it.
 
 ### Redacting Tokens Without Markup Interference
 
-The most common use case. Post-processors receive content that may contain PlantUML markup (`$color(gray)` on wrapped lines, `<b>` from DiagramFocus), which breaks simple regex. A mid-processor avoids this entirely:
+The most common use case. Post-processors receive content that carries PlantUML markup (the header tag and wrap markers on header lines, `<b>` from DiagramFocus, `<U+hhhh>` code points), which breaks simple regex. A mid-processor sees a body before any of it is added:
 
 ```csharp
 RequestResponseMidProcessor = content =>
@@ -600,7 +606,7 @@ Use mid-processors for value-level redaction (tokens, PII) and post-processors f
 ```csharp
 new ReportConfigurationOptions
 {
-    // Redact on clean text — simple regex, no markup concerns
+    // Redact the body as captured — simple regex, no markup concerns
     RequestResponseMidProcessor = content => content
         .RedactBearerTokens()
         .RedactAccessTokens()
@@ -629,25 +635,25 @@ RequestResponsePostProcessor = content =>
     Regex.Replace(content, @"Bearer [A-Za-z0-9\-._~+/]+=*", "Bearer ***")
 ```
 
-> **Simpler alternative — use a mid-processor:** Post-processors receive content that may already contain PlantUML markup (`$color(gray)` on wrapped header lines, `<b>` / `<color:blue>` from DiagramFocus). This can break simple regex patterns for bearer tokens. A mid-processor runs on clean text **before** any markup is applied, so a simple regex works without special handling:
+> **A token in a body — use a mid-processor:** Post-processors receive content that already carries PlantUML markup (`<b>` / `<color:blue>` from DiagramFocus, `<U+hhhh>` code points). A mid-processor runs on the body as captured **before** any markup is applied, so a simple regex works without special handling:
 >
 > ```csharp
 > RequestResponseMidProcessor = content =>
 >     Regex.Replace(content, @"Bearer [A-Za-z0-9\-._~+/]+=*", "Bearer ***")
 > ```
 >
-> If you must use a post-processor (e.g. because you also need to transform markup), account for the wrapped format:
+> **A token in a header** never reaches a mid-processor, and the one-line regex above does not cover it as a post-processor either: a header value longer than 80 characters is cut onto several lines, each but the last ending in `<U+200B>` and each starting with the header tag, so the regex stops at the first cut (measured: 642 characters of a 700-character token stayed in the diagram). A post-processor regex has to follow the value across its lines and through the code points:
 >
 > ```csharp
 > private static readonly Regex BearerTokenRegex = new(
->     @"(Bearer )[A-Za-z0-9\-._~+/_]+=*(?:\r?\n\$color\(gray\)[A-Za-z0-9\-._~+/_]+=*)*",
+>     @"(?<=Bearer )(?:[A-Za-z0-9._~+/=-]|<U\+[0-9A-F]{4,6}>(?:\r?\n<color:[^>]+>)?)+",
 >     RegexOptions.Compiled);
 >
 > RequestResponsePostProcessor = content =>
->     BearerTokenRegex.Replace(content, "$1***")
+>     BearerTokenRegex.Replace(content, "***")
 > ```
 >
-> Alternatively, ensure your `RedactBearerTokens()` call runs **before** `SplitLongWords()` in the pipeline so the token is redacted before it gets split.
+> `ExcludedHeaders = ["Authorization"]` drops the header from the diagram instead, and `RequestResponseLogger.Redaction = CaptureRedaction.Secrets()` redacts it before anything is stored, so it reaches no file the run writes. See [[Filtering and Redacting Diagram Content › A Token in a Header|Filtering-and-Redacting-Diagram-Content#a-token-in-a-header]].
 
 **Before:**
 ```
@@ -1013,4 +1019,4 @@ If you redact tokens before extracting claims, the JWT will already be truncated
 - **Use `RedactMiddle`** for tokens — keeping the start and end visible makes it possible to correlate which token is which across diagram notes.
 - **Use `RedactEnding`** for cookies and session data where only the name/start matters.
 - **Set a size threshold** for HTML redaction (e.g. 3,000 characters) so small HTML fragments still appear but full pages are collapsed.
-- **Pre-processors vs mid-processors vs post-processors:** Use pre-processors only when you need to transform the raw body before the library's JSON pretty-printer runs (e.g. decrypting, decompressing, parsing XML). Use mid-processors for clean regex-based redaction of values (tokens, PII) on pretty-printed text with no PlantUML markup. Use post-processors for everything else — they operate on the final formatted text which includes DiagramFocus markup and header wrapping.
+- **Pre-processors vs mid-processors vs post-processors:** Use pre-processors only when you need to transform the raw body before the library's JSON pretty-printer runs (e.g. decrypting, decompressing, parsing XML). Use mid-processors for regex-based redaction of values in a body (tokens, PII) on pretty-printed text with no PlantUML markup. Use post-processors for everything else, headers included — they operate on the final formatted text which includes DiagramFocus markup, header wrapping and code points.

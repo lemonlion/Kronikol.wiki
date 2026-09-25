@@ -280,7 +280,7 @@ var options = new ComponentDiagramOptions
 };
 ```
 
-This inserts `!theme cerulean` into the generated PlantUML, after the generator's own skinparam palette, so where the theme applies it overrides the dependency-type colours. It applies under `PlantUmlRendering.Server` and `Local`. Under `BrowserJs` (the default) and `NodeJs` the component diagram goes through the same in-page engine as the sequence diagrams, which runs without its theme bundle, so the diagram is drawn unthemed, and from 3.30.0 the run records an `OptionNotApplied` diagnostic (see [[Diagram Customisation › PlantUML Themes|Diagram-Customisation#plantuml-themes]]).
+This inserts `!theme cerulean` into the generated PlantUML. It applies under `PlantUmlRendering.Server` and `Local`, where the component diagram is drawn with the C4 library: the directive follows its `!include <C4/C4_Context>`, and the generator's own skinparam palette (the dependency-type colours) is not written there, only under `BrowserJs` and `NodeJs`. Under `BrowserJs` (the default) and `NodeJs` the component diagram goes through the same in-page engine as the sequence diagrams, which runs without its theme bundle, so the diagram is drawn unthemed, and from 3.30.0 the run records an `OptionNotApplied` diagnostic (see [[Diagram Customisation › PlantUML Themes|Diagram-Customisation#plantuml-themes]]).
 
 ### Participant Filter
 

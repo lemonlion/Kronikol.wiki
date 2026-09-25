@@ -645,6 +645,12 @@ copy of it. `FocusFields`, phase variants, GraphQL query-only mode, note truncat
 formatting processors all change it — and a processor can *add* information that exists nowhere in
 `httpInteractions`. This is where to look when someone quotes something the payloads do not contain.
 
+Since 3.30.2 a note prints as it is drawn: the header tag and the wrap markers are dropped and escapes are
+decoded, so a captured `~` or `'` reads as captured. `grep --in notes` and a number grep read the same
+text. Earlier versions read the note's PlantUML source, so from 3.30.1, which writes such characters as
+code points, a grep missed them and a number grep matched the digits inside an escape (`<U+0027>` as 27).
+A captured line reading `end notes follow` no longer ends the note it is in.
+
 Step-delimiter bars are not payload notes and are skipped (before v3.0.78 a bar's unspaced colon flipped
 the reader into note mode and it swallowed every note up to the next `end note`; the same release also
 fixed event notes — `note<<eventNote>> right` — never being listed at all).
