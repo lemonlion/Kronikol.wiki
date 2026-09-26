@@ -43,12 +43,21 @@ Kronikol caps what it emits against the engine it ships (measured on `plantuml-j
 | `hnote across … #black:<color:white>…` (the plain step-delimiter bar) | 1,458 on 1.2026.6; ~4,124 on 1.2026.8beta1 (same wobble) | `MaxColouredNoteBarChars` = 1,400 |
 | `hnote across <<stepDelimiter>><<stepBody>>: …` (v3.0.78's table/doc-string-carrying bar — no inline colour tags, styled via `.stepBody`) | no crash and no size refusal measured at 15.9k characters | rides `MaxNoteLineChars` = 16,000 |
 | note bodies, `note over a : …`, uncoloured `hnote across` | 16,371–16,398 (16,370–16,377 on 1.2026.8beta1 — unchanged) | `MaxNoteLineChars` = 16,000 |
+| the text inside an internal-flow link: `[[#iflow-<id> …]]` on a request arrow, `[[#iflow-rel-… …]]` on a component edge (3.30.4) | not a parser limit: the Chromium worker `BrowserJs` renders in overflows its stack parsing a long link, from 980 characters in a worker whose JIT has not warmed up and from 475 with V8's optimizing compilers off; the page's main thread, node, Firefox and WebKit draw every length measured | `MaxLinkedLabelChars` = 350 |
 
 `PlantUmlCreator`'s `maxUrlLength` (default 100) controls where a long URL **wraps for display**, not how long the label may get: a 5,300-character path becomes 53 display chunks joined by a literal `\n` escape plus indentation, and one 5,410-character statement. That is what this cap exists for.
 
 **Nothing is lost when a request label is truncated.** The untruncated `PathAndQuery` is appended to the note beside the arrow, under a `[Full path]` heading and chunked like every other note value, so it stays visible, searchable and copyable. Note bodies are not capped at the message limit, and the plain step-delimiter bar is the only note form that is capped low. Since v3.0.78 a bar carrying a data table, a doc string or multi-line step text switches to the styled `<<stepBody>>` form, which has no inline colour tags and therefore escapes the coloured-bar crash cap entirely — it truncates only at the 16,000-character note ceiling. A pathologically wide table under that ceiling cannot crash the engine either: past the `maxSvgSize` limit it refuses with a legible "Diagram too large" message, and hiding steps re-renders the diagram without the bar.
 
 The request label is not the only capped emitter. User-action arrow labels (a long Playwright locator is one message statement), response arrow labels, and `loop`/`partition` labels (capped at the block-opener limit) are cut the same way. Only the request label gets the `[Full path]` note preservation; the others are simply truncated with the marker.
+
+**The text inside a link is capped lower (3.30.4).** With internal-flow tracking on, the default, a request
+label sits inside its `[[#iflow-<id> …]]` link, and a component diagram edge's method list inside
+`[[#iflow-rel-… …]]`. Parsing a long link overflows the stack of the Chromium worker that `BrowserJs` renders
+in, and the diagram's place then holds `RangeError: Maximum call stack size exceeded` and nothing else, so the
+text inside a link is cut at 350 characters, measured as written. The link always stays closed, a cut request
+label keeps its `[Full path]` note, and a component edge keeps the stats line after its link. Without
+internal-flow tracking a request label keeps the 2,000-character limit.
 
 A truncated statement ends with `…`.
 

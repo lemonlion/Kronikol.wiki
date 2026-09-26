@@ -200,7 +200,10 @@ If a relationship has a non-zero error rate, it is also shown:
 P50: 45ms | P95: 120ms | P99: 250ms | 15% errors
 ```
 
-Labels are clickable (via `[[#iflow-rel-...]]` PlantUML links) and open the relationship flow popup.
+Labels are clickable (via `[[#iflow-rel-...]]` PlantUML links) and open the relationship flow popup. The
+method list inside the link is cut at 350 characters (3.30.4): a longer link overflowed the stack of the browser
+worker `BrowserJs` renders in and lost the diagram, and an edge with enough methods was cut inside its link by the
+statement limit, losing its stats line.
 
 ### Dependency-Type Arrow Colouring (Default)
 
