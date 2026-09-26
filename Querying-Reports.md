@@ -150,7 +150,7 @@ If you did not see a footer like that, you saw everything.
 | `--max-bytes N` | the budget; `0` removes it |
 | `--offset N` | resume a truncated listing |
 | `--limit N` | cap rows |
-| `--count` | print how many matched and nothing else |
+| `--count` | print how many matched and nothing else, on every verb that counts something (not `http`, `body`, `note`, `diagram`, `steps` or `compare`) |
 | `--out FILE` | write the answer to a file and print one line, instead of printing it |
 | `--json` | one JSON envelope instead of text, on the listing verbs |
 
@@ -477,6 +477,14 @@ address in the first place, under a `--json` field named `address`.
 The scenario as an interleaved sequence — step bars, annotations, and one line per call with status,
 duration and body pointer. **This replaces reading the diagram**, at one or two kilobytes against 663.
 
+A filter or a step address keeps the calls it matches, and a step header or an annotation is printed
+only above a call that is shown. `flow s3 --errors-only` on a passing scenario prints only
+`(nothing matched the filters)`, and `flow s3/4` starts at step 4; before 3.30.3 both printed the
+header of every step that made a call, with nothing under it, which read as steps that made no calls.
+An annotation whose call is filtered out stands above the next call shown, and one recorded after the
+scenario's last call closes the view (before 3.30.3 it was never printed; `annotations` listed it).
+`--count` prints how many calls the view shows; before 3.30.3 it printed the whole flow.
+
 #### `annotations <report> s3`
 
 Example-row markers (`Row 3`) and fragments injected with
@@ -722,14 +730,17 @@ Rows are chronological with offsets from the first call (file order, flagged, wh
 missing). The cross-scenario warning is the command's second job: a trace id that leaks across scenarios
 is the classic flaky-test smell, and nothing else in the tool can see it. Parent span ids are not
 captured, so this is the chronology of the trace, not its tree. An ambiguous prefix exits 2 listing the
-candidates; an unenriched report is told to re-run on a current Kronikol.
+candidates; an unenriched report is told to re-run on a current Kronikol. `--count` prints how many
+calls carry the trace, with the span-id and cross-scenario lines on stderr; before 3.30.3 it printed
+the whole trace.
 
 #### `compare <report> s3 s7`
 
 Two scenarios side by side: example values, the first differing steps, the first differing calls, and how
 many bodies are byte-identical — plus the address of the first differing body, ready to paste into `diff`
 (`first differing body: diff s3/i12 s7/i12`). A passing neighbour is the best available oracle for a
-failing scenario.
+failing scenario. It takes no `--count`, since it selects nothing to count: the flag was accepted and
+ignored before 3.30.3, and is refused now.
 
 #### `diff` — bodies and runs
 
