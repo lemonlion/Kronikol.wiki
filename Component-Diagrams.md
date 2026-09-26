@@ -172,13 +172,13 @@ The `DependencyCategory` is automatically set by each extension package. For exa
 By default, each relationship label contains:
 
 ```
-<Protocol>: <Methods> — <CallCount> calls across <TestCount> tests
+<Protocol>: <Methods> - <CallCount> calls across <TestCount> tests
 ```
 
 Examples:
-- `HTTP: GET, POST — 14 calls across 8 tests`
-- `Publish: Publish — 3 calls across 2 tests`
-- `CosmosDB: Query, Upsert — 5 calls across 3 tests`
+- `HTTP: GET, POST - 14 calls across 8 tests`
+- `Publish: Publish - 3 calls across 2 tests`
+- `CosmosDB: Query, Upsert - 5 calls across 3 tests`
 
 The protocol is determined automatically:
 - **HTTP** — For standard HTTP requests (`MetaType == Default`). The distinct HTTP method names (GET, POST, PUT, etc.) are listed.
@@ -186,7 +186,9 @@ The protocol is determined automatically:
 
 ### Stats-Driven Labels
 
-When request/response timestamp pairs are available, relationship labels automatically include **latency percentiles**:
+A diagram generated with relationship stats, computed from request/response timestamp pairs, gives each
+relationship label **latency percentiles**. A generated report passes no stats and draws the default labels
+above; the paragraph after the examples says how to get these:
 
 ```
 HTTP: GET, POST
@@ -203,7 +205,9 @@ P50: 45ms | P95: 120ms | P99: 250ms | 15% errors
 A stats label puts its method list inside a `[[#iflow-rel-...]]` PlantUML link. A generated report never
 passes stats, so it never draws one; you get it by calling `ComponentDiagramGenerator.GeneratePlantUml` with the
 stats from `ComponentFlowSegmentBuilder.ComputeRelationshipStats` and handing the result to
-`ReportGenerator.GenerateHtmlReport` as `componentDiagramPlantUml`. The method list inside the link is cut at 350
+`ReportGenerator.GenerateHtmlReport` as `componentDiagramPlantUml`. The link rests in the ink of the label's own
+stats line and turns blue when hovered; before 3.31.2 the first edge's rested in the colour of the component name
+drawn before it, white on the default palette. The method list inside the link is cut at 350
 characters (3.30.4): in a `BrowserJs` report a longer link can overflow the stack of the browser worker the diagram
 renders in and lose the diagram, and before 3.30.4 an edge with enough methods was cut inside its link by the
 statement limit, losing its stats line.
