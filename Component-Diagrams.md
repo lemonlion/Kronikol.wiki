@@ -200,9 +200,12 @@ If a relationship has a non-zero error rate, it is also shown:
 P50: 45ms | P95: 120ms | P99: 250ms | 15% errors
 ```
 
-Labels are clickable (via `[[#iflow-rel-...]]` PlantUML links) and open the relationship flow popup. The
-method list inside the link is cut at 350 characters (3.30.4): a longer link overflowed the stack of the browser
-worker `BrowserJs` renders in and lost the diagram, and an edge with enough methods was cut inside its link by the
+A stats label puts its method list inside a `[[#iflow-rel-...]]` PlantUML link. A generated report never
+passes stats, so it never draws one; you get it by calling `ComponentDiagramGenerator.GeneratePlantUml` with the
+stats from `ComponentFlowSegmentBuilder.ComputeRelationshipStats` and handing the result to
+`ReportGenerator.GenerateHtmlReport` as `componentDiagramPlantUml`. The method list inside the link is cut at 350
+characters (3.30.4): in a `BrowserJs` report a longer link can overflow the stack of the browser worker the diagram
+renders in and lose the diagram, and before 3.30.4 an edge with enough methods was cut inside its link by the
 statement limit, losing its stats line.
 
 ### Dependency-Type Arrow Colouring (Default)
