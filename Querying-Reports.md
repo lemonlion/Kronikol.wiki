@@ -485,6 +485,45 @@ An annotation whose call is filtered out stands above the next call shown, and o
 scenario's last call closes the view (before 3.30.3 it was never printed; `annotations` listed it).
 `--count` prints how many calls the view shows; before 3.30.3 it printed the whole flow.
 
+A call is indented two spaces under the call it ran inside: made while that call was waiting for its
+answer, by the service handling it or on its trace, which is how a message delivered on the trace of the
+call that published it sits inside that call (3.31.0). Indented means "ran during", not "caused by": work a
+service does in the background while a call is open nests too. From a real report:
+
+```text
+── 0  Given a pancake batch has been created
+  s26/i0    Caller → Breakfast Provider  GET /milk  OK  15 ms
+    s26/i1    Breakfast Provider → Cow Service  GET /milk  OK  14 ms
+  s26/i8    Caller → Breakfast Provider  POST /pancakes  Created  1.1 s  b:2195078e 80 B
+    s26/i9    Breakfast Provider → CosmosDB  CREATE /orders  Created
+    s26/i11   Kafka Broker → Breakfast Provider  CONSUME (KAFKA) /breakfast_recipe_logs  Ack  0 ms  b:1cc793f0 189 B
+```
+
+Where the indentation cannot show a line's parent (a filter dropped it, it is in an earlier step, or two
+branches' calls interleave), the line names it, `inside s26/i8`, an address `http` takes. So
+`flow s26 --service CosmosDB` says which request each write belonged to:
+
+```text
+── 0  Given a pancake batch has been created
+  s26/i9    Breakfast Provider → CosmosDB  CREATE /orders  Created  inside s26/i8
+```
+
+and `flow s59 --errors-only` shows a failing call with the failure inside it:
+
+```text
+── 1  When goat milk is requested
+  s59/i0    Caller → Breakfast Provider  GET /goat-milk  BadGateway  48 ms
+    s59/i1    Breakfast Provider → Goat Service  GET /goat-milk  ServiceUnavailable  22 ms
+```
+
+The footer adds `indented calls ran inside the call above them` when a line is indented. A request that
+never got an answer says `no response` where the status goes; a call answered without a status still shows
+nothing there, and so do a user action and a call with no pairing id. A line is built from the fields it
+has, so none ends in spaces. Two calls from one party are never shown one inside the other, and a request
+never answered, or with no pairing id, holds no calls, since nobody knows when it ended: a report whose
+records carry no pairing id prints flat. An ingested report nests what its order shows, and ingest places a
+record without a timestamp first in its test, so such a call prints at the top level there.
+
 #### `annotations <report> s3`
 
 Example-row markers (`Row 3`) and fragments injected with
