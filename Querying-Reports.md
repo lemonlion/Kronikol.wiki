@@ -488,7 +488,8 @@ scenario's last call closes the view (before 3.30.3 it was never printed; `annot
 A call is indented two spaces under the call it ran inside: made while that call was waiting for its
 answer, by the service handling it or on its trace, which is how a message delivered on the trace of the
 call that published it sits inside that call (3.31.0). Indented means "ran during", not "caused by": work a
-service does in the background while a call is open nests too. From a real report:
+service does in the background while a call is open nests too. From a real report, with some of the step's
+calls left out:
 
 ```text
 ── 0  Given a pancake batch has been created
@@ -499,8 +500,8 @@ service does in the background while a call is open nests too. From a real repor
     s26/i11   Kafka Broker → Breakfast Provider  CONSUME (KAFKA) /breakfast_recipe_logs  Ack  0 ms  b:1cc793f0 189 B
 ```
 
-Where the indentation cannot show a line's parent (a filter dropped it, it is in an earlier step, or two
-branches' calls interleave), the line names it, `inside s26/i8`, an address `http` takes. So
+Where the indentation cannot show a line's parent (a filter dropped it, it is in an earlier step or above an
+annotation, or two branches' calls interleave), the line names it, `inside s26/i8`, an address `http` takes. So
 `flow s26 --service CosmosDB` says which request each write belonged to:
 
 ```text
@@ -519,7 +520,9 @@ and `flow s59 --errors-only` shows a failing call with the failure inside it:
 The footer adds `indented calls ran inside the call above them` when a line is indented. A request that
 never got an answer says `no response` where the status goes; a call answered without a status still shows
 nothing there, and so do a user action and a call with no pairing id. A line is built from the fields it
-has, so none ends in spaces. Two calls from one party are never shown one inside the other, and a request
+has, so none ends in spaces. An annotation is printed two spaces in, so a call below one whose parent stands
+above it names that parent; before 3.31.5 it named nothing and read as the annotation's.
+Two calls from one party are never shown one inside the other, and a request
 never answered, or with no pairing id, holds no calls, since nobody knows when it ended: a report whose
 records carry no pairing id prints flat. An ingested report nests what its order shows, and ingest places a
 record without a timestamp first in its test, so such a call prints at the top level there.
