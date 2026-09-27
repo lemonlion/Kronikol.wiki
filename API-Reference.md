@@ -34,7 +34,7 @@
 | `PlantUmlCreator` | Converts `RequestResponseLog` entries into PlantUML sequence diagram code. |
 | `PlantUmlTextEncoder` | Encodes PlantUML text to URL-safe format for server rendering. |
 | `InternalFlowSegment` | Record: `RequestResponseId`, `BoundaryType`, `TestId`, `StartTime`, `EndTime`, `Spans`. Represents a segment of internal flow between two consecutive HTTP boundaries. |
-| `InternalFlowSegmentBuilder` | Static class; `BuildSegments(logs, spans)` correlates OTel spans with HTTP boundary timestamps to produce a dictionary of segments keyed by `iflow-{id}`. |
+| `InternalFlowSegmentBuilder` | Static class; `BuildSegments(logs, spans)` correlates OTel spans with HTTP boundary timestamps to produce a dictionary of segments keyed by `iflow-{id}`, one per request that is a call: a diagram marker or a user action gets none, since no arrow links it (from 3.31.4). |
 | `InternalFlowRenderer` | Static class; `RenderActivityDiagram(segment)` produces PlantUML activity diagram with swimlanes. `RenderCallTree(segment)` produces HTML nested list. |
 | `InternalFlowHtmlGenerator` | Static class; `GenerateSegmentDataScript(segments, style)` produces a `<script>` block populating `window.__iflowSegments`. |
 | `InternalFlowSpanCollector` | Static class; `CollectSpans(granularity, sources)` loads spans from `InternalFlowSpanStore` and filters by granularity. |

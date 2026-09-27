@@ -260,16 +260,16 @@ var options = new ReportConfigurationOptions
 
 ### Output
 
-When enabled, a collapsed `<details>` block titled **"Whole Test Flow (N spans)"** appears after the sequence diagrams for each scenario. Expanding it shows:
+When enabled, each scenario whose calls captured spans gets two more views in its diagrams section, beside its sequence diagrams (or on their own when it has none):
 
-- **Activity view** — A full PlantUML activity diagram with swimlanes grouped by `ActivitySource` name.
-- **Flame Chart view** — An HTML flame chart where each span is a horizontal bar proportional to its duration. Vertical dashed markers show when HTTP requests were made. **Supports click-to-zoom** — click any bar to zoom into that time range, double-click to reset. Tooltips show the source name, span name, duration, and percentage of total.
+- **Activity Diagrams**: a full PlantUML activity diagram with swimlanes grouped by `ActivitySource` name.
+- **Flame Chart**: an HTML flame chart where each span is a horizontal bar proportional to its duration. Vertical dashed markers show when the scenario's requests were made, one per request; a step bar or an assertion note draws none (from 3.31.4: since 3.15.1 each drew a line labelled `: /`). **Supports click-to-zoom**: click any bar to zoom into that time range, double-click to reset. Tooltips show the source name, span name, duration, and percentage of total.
 
-The toggle buttons let you switch between views without reloading.
+The toggle buttons let you switch between views without reloading. A scenario that made no tracked call has no whole-test flow: which spans are a scenario's own is known only from its calls (from 3.31.4: since 3.15.1 such a scenario showed every span of the run). `InternalFlowHtmlGenerator.GenerateWholeTestFlowHtml` renders the same views as a collapsed `<details>` block titled **"Whole Test Flow (N spans)"**, for a page you compose yourself.
 
 ### LightBDD Integration
 
-Whole-test flow is automatically integrated into LightBDD HTML reports when `InternalFlowTracking` is enabled. The `WholeTestFlowHtmlProvider` is wired up in both `Kronikol.LightBDD.xUnit2` and `Kronikol.LightBDD.xUnit3` packages.
+A LightBDD run writes the same Kronikol report as every other framework, so it carries the whole-test flow whenever `InternalFlowTracking` is enabled. (The `WholeTestFlowHtmlProvider` that added it to LightBDD's own HTML report was retired with `LightBDD.Contrib.ReportingEnhancements` in 2.0.61-beta.)
 
 ---
 
