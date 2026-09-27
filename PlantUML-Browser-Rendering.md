@@ -321,6 +321,8 @@ The fourth mode runs the same TeaVM engine as `BrowserJs`, but at report-generat
 
 **Requirements:** `node` on `PATH`. It is pre-installed on the hosted runners of GitHub Actions, Azure DevOps, GitLab CI and CircleCI. WebAssembly is not required: under `node --jitless`, which `NODE_OPTIONS` can carry, the script leaves Graphviz out as the page does, the engine lays component diagrams out with Smetana, and stderr says `[plantuml-render] layout: smetana (…)`. Until 3.31.3 the process stopped before its first diagram there, and every diagram of the report stood as a placeholder.
 
+**What the page still draws (3.31.8).** With internal-flow tracking on (the default), the Activity tab and the internal-flow popups are drawn in the browser, as under `BrowserJs`: there is one per scenario and one per call, too many to draw when the report is written. The page carries the engine on demand, fetches nothing when it opens, and fetches the engine from the CDN the first time a reader opens one of those views; offline, the view says the engine could not be loaded. The page binds each diagram's internal-flow links when the diagram comes into view, since this engine draws a link as text. The embedded component diagram is drawn when the report is written, as `ComponentDiagram.html` is, from the plain component syntax (the Node renderer cannot load the C4 library). Until 3.31.8 those views were blank and the links opened nothing.
+
 Diagram splitting uses the same 8,000-character limit as `BrowserJs` and `Local`, not the 2,000-character limit of server URLs.
 
 ---

@@ -397,6 +397,11 @@ PlantUML reads markup inside a note, so a captured body is creole-neutralised on
 - A carriage return that ends no line was a line break for the Java engine's preprocessor, so the text after it began a line of its own, past every line-start escape: under `PlantUmlRendering.Local`, a body holding `x`, a carriage return and `!include <path>` drew the file into the report. It is written as its code point, which the Java engine draws as nothing and the browser engine as the character.
 - NEL, LINE SEPARATOR and PARAGRAPH SEPARATOR ended a step bar's or an arrow label's one-line statement, and the diagram failed to draw on both engines. A line break in a GraphQL request's `operationName`, or in a status recorded as thrown (a leading `!`), ended its arrow's statement the same way; it is drawn as a space.
 
+**Since 3.31.8** three more, found by a third audit (the plan's §12.6):
+- A character XML cannot hold (a C0 control other than a tab, a line feed or a carriage return, such as a terminal's escape character; U+FFFE; U+FFFF) is drawn as its Control Pictures symbol (the escape character as ␛), or U+FFFD, and so is a code point or a numeric reference naming one. Both engines copied it into the SVG, which is then not XML: as an image (`NodeJs`, `Local` and `Server` with internal-flow tracking off) the diagram did not load, and the context menu's PNG and SVG copies failed.
+- A numeric reference past U+10FFFF (`&#9999999;`) in a step name, a test name, a UI action's label or an assertion message made both engines fail, and the diagram was lost. It is drawn as written.
+- In an assertion message, as in a payload note since 3.31.2, `\t` is drawn as written and a backslash no longer takes an escaping `~` with it.
+
 If the raw body isn't in a format the library recognises (e.g. it's compressed, encrypted, or non-JSON), the formatter can't do its job. That's where pre-processors come in.
 
 ---

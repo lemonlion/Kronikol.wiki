@@ -72,7 +72,7 @@ The popup content can be rendered in two styles, controlled by `InternalFlowDiag
 
 ### ActivityDiagram (default)
 
-Renders a PlantUML activity diagram with **swimlanes grouped by ActivitySource name**. Each span appears as an action in its source's swimlane, with duration shown in milliseconds. The activity diagram is rendered client-side using the PlantUML TeaVM JS engine.
+Renders a PlantUML activity diagram with **swimlanes grouped by ActivitySource name**. Each span appears as an action in its source's swimlane, with duration shown in milliseconds. The activity diagram is rendered client-side using the PlantUML TeaVM JS engine. That holds under every `PlantUmlRendering`: under `NodeJs`, `Server` and `Local`, whose report arrives with its sequence diagrams drawn, the page fetches the engine the first time a reader opens the Activity tab or a popup, and never when it opens. Until 3.31.8 such a page carried no engine and those views stayed blank; under `NodeJs` an arrow's link, which that engine draws as text, also opened nothing.
 
 ```csharp
 InternalFlowDiagramStyle = InternalFlowDiagramStyle.ActivityDiagram
