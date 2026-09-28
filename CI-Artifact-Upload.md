@@ -54,7 +54,7 @@ reports-path=/path/to/Reports
 reports-retention-days=1
 ```
 
-These are consumed by the `actions/upload-artifact@v5` step in your workflow.
+These are consumed by the `actions/upload-artifact@v7` step in your workflow.
 
 ---
 
@@ -118,10 +118,10 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v5
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.x'
 
@@ -130,8 +130,8 @@ jobs:
         run: dotnet test
 
       - name: Upload reports
-        if: always()
-        uses: actions/upload-artifact@v5
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
         with:
           name: test-reports
           path: ${{ steps.test.outputs.reports-path }}
@@ -139,7 +139,16 @@ jobs:
           if-no-files-found: ignore
 ```
 
-> **Note:** The `id: test` is essential — it allows the `upload-artifact` step to read the outputs set by the library. The `if: always()` ensures artifacts are uploaded even when tests fail.
+> **Note:** The `id: test` is what lets the upload step read the outputs the library writes. `if: ${{ !cancelled() }}`
+> uploads the reports when tests fail, which is when they matter most, and skips the upload when the run was
+> cancelled. GitHub advises it over `always()`, which runs on a cancelled run too and can hold a workflow until it
+> times out.
+
+**One reports directory per step.** The step's `reports-path` output holds one directory. A `dotnet test` over a
+solution runs each Kronikol test project in its own process, each writes its own `reports-path` line, and the
+output keeps the last one written, so the upload carries only the project that finished last. Run each project
+in a step of its own, each with its own upload and artifact name, or combine the runs with
+`kronikol merge <inputs…> --publish-artifacts`, which writes the same two outputs for the merged report.
 
 ### Combining with CI Summary
 
@@ -155,6 +164,29 @@ new ReportConfigurationOptions
 ```
 
 The CI summary appears inline in the job summary, while the full reports are available as downloadable artifacts.
+
+### Link the report on the pull request
+
+An artifact is found from the workflow run's page, a few clicks away from the pull request that caused it. The
+[`kronikol-pr-report-link`](https://github.com/lemonlion/Kronikol/tree/main/templates/github-actions/kronikol-pr-report-link)
+action keeps one comment on the pull request instead: a line for each lane, linking its newest report, with
+when it was uploaded and when it expires. Every run rewrites the comment, so the newest report is always one
+click from the PR.
+
+It runs in a job of its own after the job that uploads. The action's README has the job to copy and says why
+each part is there:
+
+- **its own job**, so the test job keeps a read-only token, and `needs` waits for the upload;
+- **`actions: read` and `pull-requests: write`**, to list the run's artifacts and to write the comment;
+- **pull requests from the repository only**, because a fork's token cannot write comments;
+- **one concurrency group, with `queue: max`, for every job that links into the comment, in every workflow**, so
+  the jobs take turns and none is cancelled while it waits.
+
+Copy the folder into `.github/actions/`, or reference it from the tag of a Kronikol release that carries it (the
+first is the release after 3.32.4). A lane that is re-run links its newest upload: re-running all jobs replaces
+the earlier attempt's artifact, and re-running failed jobs keeps both, so the upload made last is linked either
+way. The links download a zip, need a GitHub sign-in, and expire with the artifact: `CiArtifactRetentionDays`
+defaults to one day.
 
 ---
 
