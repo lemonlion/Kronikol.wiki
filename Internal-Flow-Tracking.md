@@ -172,7 +172,7 @@ When the OpenTelemetry extension is not installed, or spans are not captured for
 
 | Value | Effect |
 |---|---|
-| `HideLink` (default) | The arrow is not a link: it rests in the diagram's ink and a click opens nothing. Kronikol writes the `[[link]]` on every tracked arrow before the spans are known, and the report hides the ones whose segment captured nothing, under every rendering mode (from 3.31.9; before it, an inline SVG drawn by Server or Local rendering kept the link, and a click opened a popup saying there was no data). |
+| `HideLink` (default) | The arrow is not a link: it rests in the diagram's ink and a click opens nothing. Kronikol writes the `[[link]]` on every tracked arrow before the spans are known, and the report hides the ones whose segment captured nothing, under every rendering mode (from 3.31.9, and its look from 3.32.3 under Server and Local rendering, where it kept the link's blue and underline; before 3.31.9, an inline SVG drawn by Server or Local rendering kept the link, and a click opened a popup saying there was no data). |
 | `ShowMessage` | The arrow is still clickable but the popup shows a diagnostic message including the current granularity setting, configured sources, total span count, and actionable suggestions. See [[Diagnostics and Debugging › Empty Diagram Diagnostics|Diagnostics-and-Debugging#empty-diagram-diagnostics]]. |
 | `VisualDistinction` | Not implemented: behaves as `ShowMessage`. |
 
@@ -184,7 +184,7 @@ When spans are captured for a segment, the `InternalFlowHasDataBehavior` setting
 
 | Value | Effect |
 |---|---|
-| `ShowLinkOnHover` (default) | The clickable link is only visible when hovering over the diagram arrow. This keeps the diagram clean while maintaining interactivity. |
+| `ShowLinkOnHover` (default) | The clickable link is only visible when hovering over the diagram arrow. This keeps the diagram clean while maintaining interactivity. Under every rendering mode since 3.32.3; before it, under `Server` and `Local` rendering, whose Java engine draws a link as an `<a>`, every link showed at rest, blue and underlined. |
 | `ShowLink` | The clickable link is always visible on arrows that have internal flow data. |
 
 ---

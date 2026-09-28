@@ -36,7 +36,7 @@ The behaviour depends on your `PlantUmlRendering` mode:
 1. During report generation, `DefaultDiagramsFetcher` renders SVG bytes in-process via IKVM using `LocalDiagramRenderer`.
 2. The XML declaration is stripped and the SVG markup is embedded inline, same as the server path.
 
-Under both, and under `PlantUmlRendering.NodeJs`, the run report's embedded component diagram is drawn the same way when the report is written (since 3.31.8; it was left blank). The diagrams only a page can draw, the Activity tab and the internal-flow popups, are drawn in the browser, which fetches the engine the first time one of them is opened (see [[Internal Flow Tracking|Internal-Flow-Tracking]]).
+Under both, and under `PlantUmlRendering.NodeJs`, the run report's embedded component diagram is drawn the same way when the report is written (since 3.31.8; it was left blank; under `Server`, from 3.31.8 until 3.32.3 it was an `<img>` of the server's address, drawn only where the reader could reach the server). The diagrams only a page can draw, the Activity tab and the internal-flow popups, are drawn in the browser, which fetches the engine the first time one of them is opened (see [[Internal Flow Tracking|Internal-Flow-Tracking]]).
 
 ### Browser Rendering (`PlantUmlRendering.BrowserJs`)
 
