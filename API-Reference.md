@@ -36,17 +36,17 @@
 | `InternalFlowSegment` | Record: `RequestResponseId`, `BoundaryType`, `TestId`, `StartTime`, `EndTime`, `Spans`. Represents a segment of internal flow between two consecutive HTTP boundaries. |
 | `InternalFlowSegmentBuilder` | Static class; `BuildSegments(logs, spans)` correlates OTel spans with HTTP boundary timestamps to produce a dictionary of segments keyed by `iflow-{id}`, one per request that is a call: a diagram marker or a user action gets none, since no arrow links it (from 3.31.4). |
 | `InternalFlowRenderer` | Static class; `RenderActivityDiagram(segment)` produces PlantUML activity diagram with swimlanes. `RenderCallTree(segment)` produces HTML nested list. |
-| `InternalFlowHtmlGenerator` | Static class; `GenerateSegmentDataScript(segments, style)` produces a `<script>` block populating `window.__iflowSegments`. |
+| `InternalFlowHtmlGenerator` | Static class; `GenerateSegmentDataScript(segments, style)` produces the `<script id="iflow-segments" type="application/json">` element holding the segment map gzipped and base64-encoded, and `WrapSegmentData(map)` wraps a map built already (both set `window.__iflowSegments` before 3.31.9). |
 | `InternalFlowSpanCollector` | Static class; `CollectSpans(granularity, sources)` loads spans from `InternalFlowSpanStore` and filters by granularity. |
 | `InternalFlowSpanStore` | Static class; thread-safe `ConcurrentQueue<Activity>` store in core package. `Add(Activity)`, `Complete(Activity?)` (stops + adds), `GetSpans()`, `Clear()`. Deduplicates by reference identity. Both `InternalFlowActivityListener` and `TestTrackingSpanExporter` write here. |
 | `InternalFlowActivityListener` | Sealed class implementing `IDisposable`; wraps `System.Diagnostics.ActivityListener` with `AllData` sampling. Auto-started by `TestTrackingMessageHandler` constructor (process-wide singleton). Captures well-known auto-instrumentation sources plus custom sources. |
 | `InternalFlowServiceCollectionExtensions` | Extension methods; `AddActivityListenerForInternalFlowTracking(this IServiceCollection, params string[])` registers an `InternalFlowActivityListener` for DI. Optional — auto-start covers the default case. |
 | `InternalFlowDiagramStyle` | Enum: `ActivityDiagram`, `CallTree`, `SequenceDiagram`. Controls the visual style of internal flow popup content. |
-| `InternalFlowDisplay` | Enum: `Popup`, `Inline`. Controls how internal flow content is shown. |
-| `InternalFlowTrigger` | Enum: `Click`, `Hover`. Controls the user interaction that opens the popup. |
+| `InternalFlowDisplay` | Enum: `Popup`, `Inline`. Meant to control how internal flow content is shown; not implemented (every report uses the popup). |
+| `InternalFlowTrigger` | Enum: `Click`, `Hover`. Meant to control the user interaction that opens the popup; not implemented (a click opens it). |
 | `InternalFlowSpanGranularity` | Enum: `AutoInstrumentation`, `Manual`, `Full`. Controls which spans are included. |
-| `InternalFlowNoDataBehavior` | Enum: `ShowMessage`, `HideLink`, `VisualDistinction`. Controls behaviour when no spans exist for a segment. |
-| `InternalFlowContentStrategy` | Enum: `Embedded`, `SeparateFragments`. Controls how segment data is stored in the report. |
+| `InternalFlowNoDataBehavior` | Enum: `ShowMessage`, `HideLink`, `VisualDistinction`. Controls behaviour when no spans exist for a segment; `VisualDistinction` is not implemented and behaves as `ShowMessage`. |
+| `InternalFlowContentStrategy` | Enum: `Embedded`, `SeparateFragments`. Meant to control how segment data is stored; not implemented (every report embeds it). |
 | `InternalFlowFlameChartPosition` | Enum: `Underneath`, `BehindWithToggle`. Controls flame chart positioning. |
 | `ActivitySourceDiscovery` | Static class; `GetDiscoveredSources()` returns a `Dictionary<string, int>` of all `ActivitySource` names that produced spans, with their counts. See [[Diagnostics and Debugging]]. |
 | `ReportDiagnostics` | Static class; `Analyse(logs, features, includeSourceDiscovery)` returns diagnostic warning strings for the report footer. |

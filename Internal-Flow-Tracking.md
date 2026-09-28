@@ -18,7 +18,7 @@ This lets you see not just *what* your API called, but *what happened inside* th
 
 4. **Clickable links are injected** into the PlantUML sequence diagram arrows using PlantUML's `[[link]]` syntax. Each arrow becomes a clickable hyperlink with an `#iflow-{id}` anchor.
 
-5. **A popup script** intercepts clicks on these SVG links. When you click an arrow, it looks up the segment data from `window.__iflowSegments` and displays the internal flow as either a PlantUML activity diagram (rendered in-browser) or an HTML call tree.
+5. **A popup script** intercepts clicks on these SVG links. When you click an arrow, it looks up the segment data in the report's `iflow-segments` element, which it decodes once, on the first popup, and displays the internal flow as either a PlantUML activity diagram (rendered in-browser) or an HTML call tree.
 
 > **Note:** Internal Flow Tracking requires `DiagramFormat = DiagramFormat.PlantUml`.
 
@@ -151,17 +151,17 @@ new ReportConfigurationOptions
 | Property | Type | Default | Description |
 |---|---|---|---|
 | `InternalFlowTracking` | `bool` | `true` | Master switch. When `true`, enables internal flow popups on PlantUML sequence diagram arrows. Forces `InlineSvgRendering = true` and `PlantUmlImageFormat.Svg` for Server/Local. |
-| `InternalFlowDisplay` | `InternalFlowDisplay` | `Popup` | How the internal flow content is shown. `Popup` shows it in a modal overlay. `Inline` embeds it directly below the diagram. |
-| `InternalFlowTrigger` | `InternalFlowTrigger` | `Click` | User interaction that opens the popup. `Click` requires clicking the arrow. `Hover` shows on mouse hover. |
+| `InternalFlowDisplay` | `InternalFlowDisplay` | `Popup` | How the internal flow content is shown. `Popup` shows it in a modal overlay. `Inline` is not implemented: no report reads this option, and every report uses the popup. |
+| `InternalFlowTrigger` | `InternalFlowTrigger` | `Click` | User interaction that opens the popup. `Click` requires clicking the arrow. `Hover` is not implemented: no report reads this option, and a click opens the popup. |
 | `InternalFlowDiagramStyle` | `InternalFlowDiagramStyle` | `ActivityDiagram` | Visual style for the internal flow content. `ActivityDiagram` renders a PlantUML activity diagram with swimlanes. `CallTree` renders an HTML nested list. |
 | `InternalFlowSpanGranularity` | `InternalFlowSpanGranularity` | `AutoInstrumentation` | Controls which spans are included. `AutoInstrumentation` filters to well-known sources. `Manual` uses `InternalFlowActivitySources`. `Full` includes everything. |
 | `InternalFlowActivitySources` | `string[]?` | `null` | Activity source names to include when `InternalFlowSpanGranularity` is `Manual`. Ignored for other granularity settings. |
-| `InternalFlowNoDataBehavior` | `InternalFlowNoDataBehavior` | `HideLink` | What happens when an arrow has no captured spans. `HideLink` (default) removes the clickable link. `ShowMessage` shows "No internal activity captured". `VisualDistinction` visually marks the arrow differently. |
+| `InternalFlowNoDataBehavior` | `InternalFlowNoDataBehavior` | `HideLink` | What happens when an arrow has no captured spans. `HideLink` (default) removes the clickable link. `ShowMessage` shows "No internal activity captured". `VisualDistinction` is not implemented and behaves as `ShowMessage`. |
 | `InternalFlowHasDataBehavior` | `InternalFlowHasDataBehavior` | `ShowLinkOnHover` | What happens when an arrow has captured spans. `ShowLinkOnHover` (default) shows the clickable link only on hover. `ShowLink` always shows the link. |
 | `InternalFlowShowFlameChart` | `bool` | `true` | When `true`, adds a flame chart visualisation alongside the main content. |
 | `InternalFlowFlameChartPosition` | `InternalFlowFlameChartPosition` | `BehindWithToggle` | Where the flame chart appears. `Underneath` places it below the main content. `BehindWithToggle` shows a toggle button to switch between the main view and the flame chart. |
-| `InternalFlowContentStrategy` | `InternalFlowContentStrategy` | `Embedded` | How segment data is stored. `Embedded` includes all data inline in the HTML. `SeparateFragments` writes each segment to a separate file in `InternalFlowFragmentsFolderName`. |
-| `InternalFlowFragmentsFolderName` | `string` | `"spans"` | Folder name for separate fragment files when `InternalFlowContentStrategy` is `SeparateFragments`. Relative to the reports folder. |
+| `InternalFlowContentStrategy` | `InternalFlowContentStrategy` | `Embedded` | Not implemented: no report reads it. Every report embeds the segment data, compressed, in one element (see [[Content Strategy|Internal-Flow-Tracking#content-strategy]]). |
+| `InternalFlowFragmentsFolderName` | `string` | `"spans"` | Not implemented: no report writes fragment files. |
 | `InternalFlowPopupCustomStyleSheet` | `string?` | `null` | Custom CSS added to both HTML reports while internal-flow tracking is on, after the built-in stylesheets and the specifications stylesheet and before `CustomCss`, so it can override or extend the default popup styles. Applied from 3.29.2; earlier releases ignored it. |
 
 ---
@@ -172,9 +172,9 @@ When the OpenTelemetry extension is not installed, or spans are not captured for
 
 | Value | Effect |
 |---|---|
-| `HideLink` (default) | The arrow is not clickable — no `[[link]]` is injected for segments without span data. |
+| `HideLink` (default) | The arrow is not a link: it rests in the diagram's ink and a click opens nothing. Kronikol writes the `[[link]]` on every tracked arrow before the spans are known, and the report hides the ones whose segment captured nothing, under every rendering mode (from 3.31.9; before it, an inline SVG drawn by Server or Local rendering kept the link, and a click opened a popup saying there was no data). |
 | `ShowMessage` | The arrow is still clickable but the popup shows a diagnostic message including the current granularity setting, configured sources, total span count, and actionable suggestions. See [[Diagnostics and Debugging › Empty Diagram Diagnostics|Diagnostics-and-Debugging#empty-diagram-diagnostics]]. |
-| `VisualDistinction` | The arrow is clickable but visually styled differently (e.g. dashed or lighter colour) to indicate no data is available. |
+| `VisualDistinction` | Not implemented: behaves as `ShowMessage`. |
 
 ---
 
@@ -191,20 +191,11 @@ When spans are captured for a segment, the `InternalFlowHasDataBehavior` setting
 
 ## Content Strategy
 
-By default, all segment data is embedded inline in the HTML report as a `<script>` block containing `window.__iflowSegments`. For large test suites with many spans, this can increase file size significantly.
+Both HTML reports carry the segment data as one element in the head, `<script id="iflow-segments" type="application/json">`. It holds the whole map of segments, gzipped and base64-encoded, and the list of arrow ids the page needs to know which arrows open something without decoding the map: `hidden`, the linked ids that have no segment, or `has`, the segment ids some diagram links, whichever is shorter. The map is decoded once, on the first popup, and the popup shows "Loading…" until it is. A report with no segment carries no element. From 3.31.9; before it, the map was a raw JavaScript object in a `<script>` that set `window.__iflowSegments`, which a page may still set itself.
 
-Use `InternalFlowContentStrategy.SeparateFragments` to write each segment's data to a separate file:
+Measured on a real suite (BreakfastProvider's xUnit lane, 203 scenarios, 1,296 segments), the report went from 4,842,803 to 2,565,751 bytes and what a visitor downloads from a server that compresses it (GitHub Pages) from about 1,157,608 to 898,931 bytes, and the page's `domContentLoaded` from 99 to 75 ms. A filtered export carries the element whole.
 
-```csharp
-new ReportConfigurationOptions
-{
-    InternalFlowTracking = true,
-    InternalFlowContentStrategy = InternalFlowContentStrategy.SeparateFragments,
-    InternalFlowFragmentsFolderName = "spans"  // default
-}
-```
-
-This produces files like `Reports/spans/iflow-{guid}.html` that are loaded on demand when the user clicks an arrow.
+`InternalFlowContentStrategy.SeparateFragments` and `InternalFlowFragmentsFolderName`, which this section used to recommend for large reports, are not implemented: no report reads them. Whether v4 removes or implements them is recorded in the roadmap.
 
 ---
 
@@ -293,8 +284,8 @@ Test Execution                                    Report Generation
 │  └─ TestTrackingSpanExporter ┼──┤               │     CallTree output          │
 │                              │  │               │                              │
 │ Both paths write to:         │  ▼               │ InternalFlowHtmlGenerator    │
-│  InternalFlowSpanStore ◄─────┼──┘               │  └─ window.__iflowSegments   │
-│  (core package, static)      │                  │     JSON data block          │
+│  InternalFlowSpanStore ◄─────┼──┘               │  └─ iflow-segments element   │
+│  (core package, static)      │                  │     gzip JSON + id list      │
 │  (dedup by reference)        │                  │                              │
 │                              │                  │ DiagramContextMenu           │
 │ TestTrackingMessageHandler ──┼──────────────►   │  └─ Popup JS/CSS for         │
