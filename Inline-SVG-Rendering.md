@@ -120,6 +120,10 @@ For HTML-based content (`flamechart`, `calltree`):
 - **Save as PNG** — Downloads the rendered PNG
 - **Show default browser menu** — Displays a toast instruction
 
+### A report served over plain http from another machine (3.32.2)
+
+A browser gives its clipboard API only to a secure context: `https://`, `localhost` and `file://`. A report a team serves over plain `http://` from another machine, a LAN address or an internal host name, has none. There every text copy goes through the page's own selection instead, so Copy PlantUML source, Copy as SVG, Copy box text, Copy Highlighted Text, the payload copy and the scenario name's copy button all copy. An image reaches the clipboard only through that API, so the menu leaves Copy as PNG and Copy as PNG (no transparency) out there; Save as PNG and the Open items still work. Before 3.32.2 every copy on such a page did nothing, and the console showed a TypeError. Firefox before 127 has no `ClipboardItem` on any page, so the menu leaves the PNG copies out there too.
+
 ### Z-Index
 
 The context menu renders at `z-index: 20001` to appear above internal flow popup overlays (`z-index: 20000`).
