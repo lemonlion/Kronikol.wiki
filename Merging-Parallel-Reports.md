@@ -7,7 +7,7 @@ This works in two steps:
 1. Each test runner produces an enriched, *mergeable* `TestRunReport.json`.
 2. A final job runs `kronikol merge` over all the JSON files to produce the combined report — the HTML,
    the merged data file beside it, and (since 3.6.0) everything else a run writes beside its report:
-   `Failures.md`, `CLAUDE.md`, the schema, and the pointer in the job log.
+   `Failures.md`, `CLAUDE.md`, the schema, the pointer in the job log, and (since 3.32.0) `query.cs`.
 
 ---
 
@@ -98,6 +98,10 @@ above — so the one shape of run that is always on CI had none of the things Kr
 - **`CLAUDE.md` and `AGENTS.md`** — the agent instruction files, naming the merged report's own file
   names. A file already in the output directory keeps its own text; the block is spliced in.
 - **`<name>.schema.json`** — the schema the merged data file validates against, named after `-o`.
+- **`query.cs`** (3.32.0) — `kronikol query` with no tool installed, running the engine of the
+  `Kronikol` version that did the merge: from the output directory, `dotnet run --file query.cs -- failures .`,
+  or with the data file's name when it is not `TestRunReport.json` (`-- failures Combined.json`). A `query.cs`
+  Kronikol did not write is left alone. See [Querying Reports](Querying-Reports).
 - **The run-end pointer** on stdout: where the files are, how big the data file is, what failed, and the
   `kronikol query failures` command that explains it. When the data file is not called
   `TestRunReport.json` — `-o Combined.html` gives `Combined.json` — the command names the **file**,
@@ -185,6 +189,7 @@ jobs:
             Failures.jsonl          # written beside the merged report, exactly as a run writes them
             CLAUDE.md
             AGENTS.md
+            query.cs                # since 3.32.0: kronikol query with no tool installed
           retention-days: 30        # longer than the shards: a baseline outlives the run that made it
 ```
 

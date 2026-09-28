@@ -14,6 +14,7 @@ After tests complete, the following files are written to the `Reports` folder in
 | `Failures.md` | Every failure in context, small enough to read whole: the error, expected/actual, the steps around it, the calls it made, and the address to query next | No | Partially | Yes (3.1.0) — `# No failures` when nothing failed **in the newest run** (3.27.0: when the run it replaced had failures, the next line says so and where that run is kept) |
 | `Failures.jsonl` | The same failures, one JSON object per line, under a header line | No | Yes (JSONL) | Yes (3.1.0) — the header line alone when nothing failed |
 | `CLAUDE.md`, `AGENTS.md` | Byte-identical instruction files telling an agent what these files are and how to query them — two names because Claude Code reads one and Codex, Cursor and Copilot read the other | No | No | Yes (3.1.0) |
+| `query.cs` | `kronikol query` with nothing installed and no network: `dotnet run --file query.cs -- summary .` from this directory runs the engine that wrote the report ([Querying Reports](Querying-Reports#with-nothing-installed-and-no-network-querycs-3320)) | No | No (C#) | Yes (3.32.0) — beside a JSON data file, unless `WriteQueryScript` is off or the directory is inside a C# project's folder |
 | `Specifications.md` | The specification as prose — every feature, rule, scenario and step, with no run data at all | No | Partially | When `GenerateSpecificationsMarkdown = true` (3.1.0) |
 | `ctrf-report.json` | The run in [Common Test Report Format](https://ctrf.io), for CI tooling that already speaks it | No | Yes (JSON) | When `GenerateCtrfReport = true` (3.1.0) |
 | `History.run.json` | The run's own line of cross-run history with the roster it needs — what `kronikol history record` folds into the ledger, and what `kronikol query history` reads as the run's line. See [Cross-Run History](Cross-Run-History) | No | Yes (JSON) | Yes (3.9.0) — unless `KRONIKOL_HISTORY=off` or `GenerateHistoryFragment = false` |
@@ -328,8 +329,8 @@ Reports/
   (`gh:18273645:1` is `gh_18273645_1`), the same on every operating system, with `-2`, `-3` appended
   when the name is taken: two steps of one workflow run share one id. The true id is in the kept run's
   `Run.json`.
-- **What moves** is exactly what the previous run's `Run.json` lists, plus the manifest. `CLAUDE.md` and
-  `AGENTS.md` describe the directory and never move. A differently named report a host writes into the
+- **What moves** is exactly what the previous run's `Run.json` lists, plus the manifest. `CLAUDE.md`,
+  `AGENTS.md` and `query.cs` describe the directory and never move. A differently named report a host writes into the
   same folder is left alone, and an attachment it may link to is copied rather than taken. A directory
   written before 3.27.0 has no manifest: it is rotated once, by the files this run is about to write.
 - **It never fails the run.** A report held open by a reader, a read-only file: the rotation is

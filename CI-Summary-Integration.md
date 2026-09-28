@@ -238,6 +238,8 @@ Do not open `TestRunReport.json` or `TestRunReport.html` — a real report reach
 dotnet tool install -g Kronikol.Tool
 kronikol query summary ./Reports
 ```
+
+Nothing to install and no network needed: `dotnet run --file ./Reports/query.cs -- summary ./Reports` runs the same engine from the `query.cs` written beside the report, given the .NET 10 SDK.
 ````
 
 ### 3 Failures Out of 203
@@ -305,6 +307,8 @@ dotnet tool install -g Kronikol.Tool
 kronikol query summary ./Reports
 kronikol query failures ./Reports
 ```
+
+Nothing to install and no network needed: `dotnet run --file ./Reports/query.cs -- summary ./Reports` runs the same engine from the `query.cs` written beside the report, given the .NET 10 SDK.
 
 history: 1 broke, 2 flaky (against 12 earlier runs on main)
 

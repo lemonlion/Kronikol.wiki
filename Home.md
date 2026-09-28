@@ -57,7 +57,7 @@ Kronikol was published as **TestTrackingDiagrams** until 3.0.0 (May 2026); it is
 - [CI Artifact Upload](CI-Artifact-Upload)
 - [Merging Parallel Reports](Merging-Parallel-Reports)
 - [Cross-Run History](Cross-Run-History) — the append-only ledger a run reads and appends to, so `Failures.md`, the CTRF document, the pointer and `kronikol query history` say whether a failure is a regression, has been failing since a particular run, or flips (3.9.0); `kronikol history gate` fails the build on what is new, with quarantine, rename aliases and CTRF/Allure imports (3.10.0); a sparkline and verdict beside every scenario, a History section (off by default from 3.21.0, `ShowHistorySection` brings it back) and `$flaky` in the report, and `merge --history` (3.11.0)
-- [Querying Reports](Querying-Reports) — `kronikol query`: debug a run without reading a report of tens of megabytes — including aggregating a field across every call (`values`) — and the AI agent skill that uses it, which `kronikol init-agents` installs into any repository
+- [Querying Reports](Querying-Reports) — `kronikol query`: debug a run without reading a report of tens of megabytes — including aggregating a field across every call (`values`) — and the AI agent skill that uses it, which `kronikol init-agents` installs into any repository; with no tool installed and no network, the `query.cs` every run writes beside its report runs the same engine (3.32.0)
 - [PlantUML Server Configuration](PlantUML-Server-Configuration)
 - [Example Project](Example-Project)
 - [API Reference](API-Reference)

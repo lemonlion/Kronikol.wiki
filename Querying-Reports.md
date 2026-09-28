@@ -29,6 +29,52 @@ answers `--help` and `--version` itself, so the tool's own help is `dnx Kronikol
 the right shape for a one-off question on a machine you do not own, and the wrong one for a debugging
 session - install for those.
 
+### With nothing installed and no network: `query.cs` (3.32.0)
+
+Every run writes `query.cs` beside its report ([`WriteQueryScript`](Report-Configuration), on by default).
+From the reports directory:
+
+```bash
+dotnet run --file query.cs -- summary .
+dotnet run --file query.cs -- failures .
+dotnet run --file query.cs -- http . s3/i47 --keys
+```
+
+It is `kronikol query` for a machine where the tool is not installed and cannot be: an AI agent's session
+that may not install tools, a sandbox without a network. It takes every verb, address and flag and prints
+the same bytes, because it runs the same engine, the `Kronikol` that wrote the report, loaded from where the
+test run left it. It restores nothing and downloads nothing.
+
+- **Where the engine comes from.** The test run's own `Kronikol.dll` when the test project targets .NET 10
+  (that build carries the engine), found by a path relative to `query.cs`, never an absolute one; else
+  `lib/net10.0` of the `Kronikol` package in the NuGet cache (`$NUGET_PACKAGES`, else `~/.nuget/packages`),
+  which every consumer holds whatever it targets, because NuGet caches whole packages. A `NuGet.config` can
+  move the cache (`globalPackagesFolder`), so where both miss, the file asks NuGet
+  (`dotnet nuget locals global-packages --list`, from its own folder) and looks there. Each is used only at
+  exactly the version that wrote the report. When none is there it says where it looked, exits 1, and prints
+  the `dnx` line for that version.
+- **What it needs.** The .NET 10 SDK. The first run compiles it, in a few seconds; later runs start at once.
+- **Keep `--file`.** From a folder holding a project, a bare `dotnet run query.cs` runs that project and
+  hands it `query.cs` as an argument.
+- **A `global.json` pinning an older SDK** stops any `dotnet run` under it. Run from outside with full
+  paths: `cd / && dotnet run --file /path/to/Reports/query.cs -- summary /path/to/Reports`.
+- **A repository's build settings do not reach it.** A file-based app takes the `Directory.Build.props`
+  and `Directory.Packages.props` above it; `query.cs` overrides what would break it or print into its
+  answer: native AOT (which fetches a package), a pinned `TargetFramework`, warnings as errors, analyzers,
+  NuGet audit. A `Directory.Build.targets` would come after all of that, so `query.cs` imports none.
+- **Never where a project would compile it.** A C# project compiles every `.cs` file below it except under
+  `bin`, `obj` and a folder whose name starts with a dot (the SDK's default items leave `**/.*/**` out), and
+  the file's `#:` directives are an error there, so `query.cs` is not written into such a folder unless that
+  project already leaves it out (default compile items off, or a `Compile Remove` of that folder, with no `**`
+  glob of its own reaching below its folder). The run records an `OptionNotApplied` diagnostic instead. The
+  default reports folder, under `bin/`, is always fine, and so is a dot-folder such as `.logs/kronikol/`.
+- **A `query.cs` Kronikol did not write, or cannot read, is left alone.** Like `CLAUDE.md`, the file belongs to the directory
+  rather than the run: it is not in `Run.json` and is never moved into `runs/`. Retained runs are queried
+  through the top-level one: `dotnet run --file query.cs -- failures . --run last-failed`.
+
+On a machine without the .NET 10 SDK neither the tool nor `query.cs` can run, and the skill's
+`scripts/query.py` answers a smaller set of commands under Python.
+
 `<report>` may be the file or a directory holding one. Given a directory with several reports, the tool
 lists them and stops rather than guessing which you meant.
 
@@ -1241,7 +1287,7 @@ which installs the same three files and adds the instruction block to `CLAUDE.md
 .claude/skills/kronikol-test-debugging/
   SKILL.md
   references/commands.md
-  scripts/query.py      # a smaller fallback for machines without the dotnet tool
+  scripts/query.py      # a smaller fallback for a machine without the .NET 10 SDK
 CLAUDE.md               # the block, appended - the rest of the file is left alone
 AGENTS.md               # byte-identical: Claude Code reads one, Codex, Cursor and Copilot the other
 ```
@@ -1257,8 +1303,9 @@ The three files are also still readable in the repository, if you would rather c
 That folder is the single canonical copy - the twelve templates pack it, `init-agents` embeds it, and the
 Kronikol repository itself installs it, with a test pinning all four to the same bytes.
 
-The fallback script supports only `summary`, `failures`, `steps`, `services`, `grep` and `http`; every
-other verb needs the dotnet tool and will error under the script. Its counts and its addresses are pinned
+The fallback script is for a machine without the .NET 10 SDK, where neither the tool nor the report's own
+`query.cs` can run. It supports only `summary`, `failures`, `steps`, `services`, `grep` and `http`; every
+other verb needs the engine and will error under the script. Its counts and its addresses are pinned
 against the real tool's, so an address it prints is one you can paste into `kronikol query`.
 
 The skill's description tells the agent to load it whenever a Kronikol report exists and the question is

@@ -61,7 +61,7 @@ These are consumed by the `actions/upload-artifact@v5` step in your workflow.
 ## What Gets Uploaded
 
 All files in the `Reports` directory with an `.html`, `.yml`, `.md`, `.json`, `.jsonl` or `.xml`
-extension. The directory is enumerated **top level only**, so a subfolder is never uploaded — which is
+extension, and `query.cs` (3.32.0). The directory is enumerated **top level only**, so a subfolder is never uploaded — which is
 what makes `Reports/baseline/` a safe place to put last-green. The one exception (3.27.0) is
 `Reports/runs/`, the [runs kept before this one](Generated-Reports#earlier-runs-runjson-and-runs): on
 CI that is empty unless a retry extension or a second workflow step ran again under the same run id
@@ -79,6 +79,7 @@ and uploads them with it:
 | `Specifications.yml` | Always generated |
 | `Failures.md`, `Failures.jsonl` | Always generated (`GenerateFailuresDigest`) — written on a green run too, so that the file's *absence* means the run did not finish rather than that nothing broke |
 | `CLAUDE.md`, `AGENTS.md` | Always generated — identical instruction files telling an agent how to read the rest |
+| `query.cs` | When `WriteQueryScript = true`, the default, and the data file is JSON (3.32.0) — `kronikol query` with no tool installed: `dotnet run --file query.cs -- failures .` |
 | `CiSummary.md` | When `WriteCiSummary = true` |
 | `Specifications.md` | When `GenerateSpecificationsMarkdown = true` |
 | `ctrf-report.json` | When `GenerateCtrfReport = true` — the run in [Common Test Report Format](https://ctrf.io), which is the point of uploading it: a downstream action reads it straight out of the artifact |
@@ -88,6 +89,9 @@ and uploads them with it:
 
 Because the JSON is in the artifact, `kronikol query` can be pointed at a downloaded artifact folder
 (`kronikol query failures ./TestReports`) without re-running anything — see [Querying Reports](Querying-Reports).
+The artifact's `query.cs` answers the same with no tool installed on a machine that has restored the
+`Kronikol` version that wrote it, such as a developer's own; anywhere else it says where it looked for the
+engine and prints the `dnx` line that fetches it.
 
 ### Keeping one artifact as a baseline
 
