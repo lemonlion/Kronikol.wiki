@@ -156,29 +156,31 @@ jobs:
         shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
       # Run this shard's subset of the tests (split however you like).
       - run: dotnet test --filter "Shard=${{ matrix.shard }}"
         env:
           # Ensure your ReportConfigurationOptions sets GenerateMergeableData = true.
           KRONIKOL_SHARD: ${{ matrix.shard }}
-      - uses: actions/upload-artifact@v5
+      - if: ${{ !cancelled() }}       # a shard whose tests failed uploads too: its report matters most
+        uses: actions/upload-artifact@v7
         with:
           name: report-shard-${{ matrix.shard }}
           path: '**/Reports/TestRunReport.json'
 
   merge:
     needs: test
+    if: ${{ !cancelled() }}         # merge when shards failed too, not only when every one passed
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/setup-dotnet@v6
       - run: dotnet tool install --global Kronikol.Tool
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v8
         with:
           path: ./artifacts          # all report-shard-* artifacts land here
       - run: kronikol merge ./artifacts -o TestRunReport.html -t "Combined Test Run"
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         with:
           name: combined-report
           path: |

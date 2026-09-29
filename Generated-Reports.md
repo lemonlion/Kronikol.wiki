@@ -333,11 +333,14 @@ Reports/
   `AGENTS.md` and `query.cs` describe the directory and never move. A differently named report a host writes into the
   same folder is left alone, and an attachment it may link to is copied rather than taken. A directory
   written before 3.27.0 has no manifest: it is rotated once, by the files this run is about to write.
-- **It never fails the run.** A report held open by a reader, a read-only file: the rotation is
-  abandoned whole (the report's data file is moved first, so nothing has moved), anything staged is put
-  back, a `ReportRotationFailed` diagnostic names the file, and the run overwrites as it always did. A
-  kept run is staged under `runs/.incoming-<name>/` and published by one directory rename, so it is
-  whole or absent, never half there; a process killed mid-rotation is resumed by the next run.
+- **It never fails the run.** A report held open by a reader, a read-only file this process cannot write:
+  the rotation is abandoned whole (the report's data file is moved first, so nothing has moved), anything
+  staged is put back, a `ReportRotationFailed` diagnostic names the file, and the run overwrites as it
+  always did. Root on Linux and macOS writes a read-only file, so for root the run replaces it either way,
+  and since 3.34.1 it is rotated like any other (before, the rotation stopped and the previous run was
+  overwritten anyway). A kept run is staged under `runs/.incoming-<name>/` and published by one directory
+  rename, so it is whole or absent, never half there; a process killed mid-rotation is resumed by the next
+  run.
 - **It says what it did**, when the run it moved aside had failures: on the console (`previous run (1
   failed) kept: …/runs/<name> — kronikol query failures <dir> --run last-failed`) and, because `dotnet
   test` swallows the console, directly under the heading of the new `Failures.md`: `> The run before
