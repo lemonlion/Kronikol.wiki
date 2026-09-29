@@ -67,6 +67,7 @@ new ReportConfigurationOptions
     GenerateSpecificationsData = true,    // Set to false to skip YAML/JSON/XML specifications data
     GenerateTestRunReportData = true,     // Set to false to skip test run report data file
     GenerateMergeableData = false,        // Set to true to emit a mergeable report (see Merging Parallel Reports)
+    CompressTestRunReportPayloads = false, // Set to true to write large bodies and diagrams compressed in TestRunReport.json
     GenerateTestRunReportSchema = true,   // Set to false to skip schema file
     GenerateSpecificationsMarkdown = false, // Set to true to write Specifications.md (prose, no run data)
     GenerateCtrfReport = false,           // Set to true to write ctrf-report.json (Common Test Report Format)
@@ -183,6 +184,7 @@ The `SpecificationsDataFormat` controls the format of the machine-readable speci
 | `GenerateTestRunReport` | `bool` | `true` | When `false`, skips generating the HTML test run report. |
 | `GenerateSpecificationsData` | `bool` | `true` | When `false`, skips generating the specifications data file (YAML/JSON/XML). |
 | `GenerateTestRunReportData` | `bool` | `true` | When `false`, skips generating the test run report data file. |
+| `CompressTestRunReportPayloads` | `bool` | `false` | When `true` (and the data format is JSON), a captured body or a diagram's PlantUML source of 512 characters or more is written in `TestRunReport.json` as `{"$h", "$n", "$z"}` in place of its text, unless that would not make it smaller: `$z` is the base64 of the gzip of the text's UTF-8, `$h` its `b:` address and `$n` its length. A file holding one declares `formatVersion` 2. `kronikol query`, `kronikol merge` and the skill's `query.py` from 3.35.0 read it as they read the plain form; an older `kronikol` refuses it and says to upgrade. See [[Generated Reports › Compressed payloads|Generated-Reports#compressed-payloads-3350]] (3.35.0, #85; the default becomes `true` at 4.0.0). |
 | `GenerateMergeableData` | `bool` | `false` | When `true` (and the data format is JSON), enriches `TestRunReport.json` with everything needed to reconstruct a full HTML report later — component relationships, internal-flow data, whole-test-flow fragments, CI metadata and the run's diagnostics — so several files can be combined with `kronikol merge`, which since 3.1.0 writes the merged data file beside the merged HTML. See [Merging Parallel Reports](Merging-Parallel-Reports). The file is larger than the standard report. |
 | `GenerateTestRunReportSchema` | `bool` | `true` | When `false`, skips generating the test run report schema file (`.schema.json` or `.schema.xsd`). |
 | `GenerateSpecificationsMarkdown` | `bool` | `false` | When `true`, writes `<YamlSpecificationsFileName>.md` — the specification as prose, with no run data at all. Unlike its two siblings it is **not** blanked on a failed run. Suppressed by `ExpectedTestCount` like every other specification output. See [Generated Reports](Generated-Reports#specificationsmd). Since 3.1.0. |

@@ -97,6 +97,30 @@ A machine-readable structured data file containing the complete test run results
 > [`kronikol query`](Querying-Reports), which answers questions about
 > the file without loading it. This page documents the *contract*; that page documents how to use it.
 
+### Compressed payloads (3.35.0+)
+
+With `ReportConfigurationOptions.CompressTestRunReportPayloads` (or `kronikol ingest --payloads compressed`), a large
+payload is written compressed in its place: an interaction's `content`, or an entry of a scenario's `diagrams`, of 512
+characters or more becomes
+
+```json
+"content": {
+  "$h": "b:4bdea521",
+  "$n": 18342,
+  "$z": "H4sIAAAAAAAA..."
+}
+```
+
+unless that would not make it smaller. `$z` is the base64 of the gzip of the text's UTF-8, `$h` is the text's `b:`
+address (the one `kronikol query` prints, so an address does not move with the option) and `$n` its length in UTF-16
+code units. The file stays JSON: `jq`, a schema validator and a script read it as before, and only a reader that wants
+a body's text has to inflate `$z` (`base64 -d | gunzip`, or `gzip.decompress(base64.b64decode(z))` in Python). A
+file that holds a compressed payload declares `formatVersion` 2, which `kronikol query` and `kronikol merge` older than
+3.35.0 refuse with a message to upgrade, instead of reading a body as missing. `kronikol query`, `kronikol merge`,
+the `query.cs` beside the report and the skill's `query.py` of 3.35.0 read both forms, and `kronikol merge` writes
+the merged file compressed when any shard was. On BreakfastProvider's xUnit lane the option took the file from
+5,855,252 bytes to 4,344,734 (74%); a report whose bodies are larger compresses further.
+
 ### Schema
 
 The top-level structure contains the test run time window and a list of features with nested scenarios:
@@ -202,7 +226,7 @@ The top-level structure contains the test run time window and a list of features
 
 | Field | Description |
 |---|---|
-| `formatVersion` | The version of the file's **shape**, written as the first key so a reader can check the contract before parsing anything that depends on it. `1` since 3.1.0, and absent from every report written before. It is deliberately not `kronikolVersion`, which moves on every release whether the shape moved or not and is the same string for every working-tree build. Adding a key does not move it — a reader that does not know a key ignores it — it moves when a key changes meaning or type, which is exactly when a reader must stop rather than continue. `kronikol query` and `kronikol merge` refuse a version they do not understand instead of half-reading the file, and a value that is present but is not an integer is refused as well, since that is a file claiming a contract it cannot state. |
+| `formatVersion` | The version of the file's **shape**, written as the first key so a reader can check the contract before parsing anything that depends on it. `2` when the file holds a compressed payload (3.35.0+, [[compressed payloads|Generated-Reports#compressed-payloads-3350]]), otherwise `1` since 3.1.0, and absent from every report written before. It is deliberately not `kronikolVersion`, which moves on every release whether the shape moved or not and is the same string for every working-tree build. Adding a key does not move it — a reader that does not know a key ignores it — it moves when a key changes meaning or type, which is exactly when a reader must stop rather than continue. `kronikol query` and `kronikol merge` refuse a version they do not understand instead of half-reading the file, and a value that is present but is not an integer is refused as well, since that is a file claiming a contract it cannot state. |
 | `kronikolVersion` | The build that produced the **run**, not the one doing the writing — so a file written by `kronikol merge` names the version the tests actually ran on. |
 | `suite` | The test suite this run belongs to (3.1.0). Every `stableId` in the file is scoped to it, and it is written out so the hash input is inspectable rather than implied. Resolved from the test assembly that produced the run, or set explicitly with [`SuiteName`](Report-Configuration). `null` when it could not be resolved, in which case ids are unscoped and byte-identical to the ones Kronikol minted before 3.1.0. |
 | `background` | The interactions that belong to no scenario (3.17.0): `calls` (a request and its response count once), `afterScenarioEnd` (per scenario: `scenarioId`, `scenario`, `calls`, `lastAt`) for calls that inherited a scenario's identity after it had ended, and `interactions` in the same shape as a scenario's `httpInteractions`, each with `attributionSource: "Expired"` and `expiredFrom`. Always present; `calls` is 0 when there were none. XML writes `<Background>` and omits the two containers when empty; YAML writes `Background:`. See [Background-Thread-Correlation](Background-Thread-Correlation). |
