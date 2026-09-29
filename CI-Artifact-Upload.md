@@ -85,7 +85,7 @@ and uploads them with it:
 | `ctrf-report.json` | When `GenerateCtrfReport = true` — the run in [Common Test Report Format](https://ctrf.io), which is the point of uploading it: a downstream action reads it straight out of the artifact |
 | `ComponentDiagram.html` | When `GenerateComponentDiagram = true` |
 | `Run.json` | Always generated (3.27.0) — what this run is and which files it wrote; its absence means the run did not finish |
-| `History.run.json` | Always generated (`GenerateHistoryFragment`) — the run's line of [cross-run history](Cross-Run-History). It rides along here, but upload it **as its own artifact with its own `retention-days`** too: this artifact keeps one day by default, and the fold step of the next run needs the fragment to still exist |
+| `History.run.json` | Always generated (`GenerateHistoryFragment`): the run's line of [cross-run history](Cross-Run-History). It rides along here too, but on GitHub Actions the [`kronikol-history` action](https://github.com/lemonlion/Kronikol/tree/main/templates/github-actions/kronikol-history)'s `save` phase uploads it **as an artifact of its own**, kept seven days, for its `record` phase to fold. Its own artifact, because this one keeps one day by default and holds the whole report: a fold re-run the next day would find nothing, and a fold that read this artifact would download every report to reach a file of about 10 KB |
 
 Because the JSON is in the artifact, `kronikol query` can be pointed at a downloaded artifact folder
 (`kronikol query failures ./TestReports`) without re-running anything — see [Querying Reports](Querying-Reports).
@@ -130,7 +130,7 @@ jobs:
         run: dotnet test
 
       - name: Upload reports
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.test.outputs.reports-path != '' }}
         uses: actions/upload-artifact@v7
         with:
           name: test-reports
@@ -142,7 +142,9 @@ jobs:
 > **Note:** The `id: test` is what lets the upload step read the outputs the library writes. `if: ${{ !cancelled() }}`
 > uploads the reports when tests fail, which is when they matter most, and skips the upload when the run was
 > cancelled. GitHub advises it over `always()`, which runs on a cancelled run too and can hold a workflow until it
-> times out.
+> times out. The upload also waits for `reports-path`: a test step that stops before Kronikol writes its report, on
+> a build error for example, leaves the output empty, and `upload-artifact` fails on an empty `path` whatever
+> `if-no-files-found` says.
 
 **One reports directory per step.** The step's `reports-path` output holds one directory. A `dotnet test` over a
 solution runs each Kronikol test project in its own process, each writes its own `reports-path` line, and the
