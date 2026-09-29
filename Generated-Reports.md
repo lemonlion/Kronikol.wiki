@@ -90,6 +90,8 @@ A machine-readable structured data file containing the complete test run results
 
 > **Data format:** The default format is JSON (`TestRunReportDataFormat = DataFormat.Json`). Set to `DataFormat.Yaml` or `DataFormat.Xml` to produce `.yml` or `.xml` files instead.
 
+> **Escaping (3.34.2+):** strings carry only the escapes JSON needs. A quote inside a string is written `\"`, and `<`, `>`, `&`, `'`, `+` and non-ASCII text are written as they are. Until 3.34.2 each was a six-byte `\uXXXX` escape, and on one measured report the escaped quotes alone were a fifth of the file. Every JSON parser reads the same values as before, and every `b:` address `kronikol query` prints is unchanged, since it is a hash of the decoded text.
+
 > **Reading it by hand — or with an agent — is not the way in.** A real report is tens of megabytes (10.7 MB
 > and 82.7 MB on two measured suites), with single embedded diagrams past 600 KB. Use
 > [`kronikol query`](Querying-Reports), which answers questions about
