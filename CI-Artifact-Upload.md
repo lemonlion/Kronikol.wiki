@@ -183,7 +183,7 @@ each part is there:
   the jobs take turns and none is cancelled while it waits.
 
 Copy the folder into `.github/actions/`, or reference it from the tag of a Kronikol release that carries it (the
-first is the release after 3.32.4). A lane that is re-run links its newest upload: re-running all jobs replaces
+first is 3.33.0). A lane that is re-run links its newest upload: re-running all jobs replaces
 the earlier attempt's artifact, and re-running failed jobs keeps both, so the upload made last is linked either
 way. The links download a zip, need a GitHub sign-in, and expire with the artifact: `CiArtifactRetentionDays`
 defaults to one day.
