@@ -73,8 +73,8 @@ diagnostic naming the fix: `git init`, or `kronikol history init`, or `HistoryFi
 
 A CI checkout is discarded, so a run that merely *found* the repository's ledger does not append to it
 (`WriteHistoryLedger = null`, the default: append when the ledger was named explicitly, or when the run
-is not on CI). It writes `History.run.json` beside its report instead — one file per run, part of the
-artifact by construction, race-free because one process wrote it into its own directory — and a step
+is not on CI). It writes `History.run.json` beside its report instead: one file per run, part of the
+artifact by construction, and race-free because one process wrote it into its own directory. A step
 after the test jobs folds them in:
 
 ```
@@ -86,68 +86,270 @@ Eight shards of one workflow run share a run id (`gh:<run id>:<attempt>` on GitH
 `ado:<build id>:1` on Azure DevOps) and fold into **one** ledger line. A run already recorded is skipped
 as a duplicate, so re-running the step is safe. A re-run of a failed job has a different attempt number
 and is a different run, so it never erases the failure it re-ran. On a provider Kronikol does not
-detect, set `HistoryRunId` from the pipeline's own variables — `gitlab:$CI_PIPELINE_ID:1`.
+detect, set `HistoryRunId` from the pipeline's own variables, such as `gitlab:$CI_PIPELINE_ID:1`.
 
-To read the ledger *during* the CI run — so `Failures.md` in the artifact already carries the verdicts —
-fetch it from wherever it is kept and set `KRONIKOL_HISTORY` to the file. (Naming the ledger explicitly
-also makes the run append to it; set `WriteHistoryLedger = false` if the fold step is the one writer.)
+To read the ledger *during* the CI run, so that `Failures.md` in the artifact already carries the
+verdicts, fetch it from wherever it is kept and set `KRONIKOL_HISTORY` to the file. (Naming the ledger
+explicitly also makes the run append to it; set `WriteHistoryLedger = false` if the fold step is the one
+writer.)
 
 ### The recommended shape: an orphan data branch
 
 Where the ledger lives decides who ever sees it in a diff. Committing it to `main` puts a machine-written
-line into every pull request's history; keeping it on an **orphan data branch** — no shared ancestor with
-`main`, so a fetch of it costs nothing and a merge into `main` can never happen by accident — gives the
-ledger its own history and keeps the working tree clean. The cost is the one real one: the ledger is not
-in the checkout, so the page must say which branch holds it and how to read it. This is the recipe
-Kronikol's own repository runs on every push of `main`
-([`ci-summary-preview.yml`](https://github.com/lemonlion/Kronikol/blob/main/.github/workflows/ci-summary-preview.yml),
-branch `kronikol-history`), so it is executed, not merely written:
+line into every pull request's history. An **orphan data branch** has no shared ancestor with `main`, so a
+fetch of it costs nothing and a merge into `main` cannot happen by accident: the ledger gets its own
+history and the working tree stays clean. The cost is the one real one: the ledger is not in the
+checkout, so the page must say which branch holds it and how to read it.
+
+**On GitHub Actions, use the
+[`kronikol-history` action](https://github.com/lemonlion/Kronikol/tree/main/templates/github-actions/kronikol-history).**
+It is four small actions in one folder, because the fold has to follow every test job of the run:
+
+| Phase | Where | What it does |
+|---|---|---|
+| `read` | each test job, before the tests | Fetches the ledger with its quarantine and aliases and names it in `KRONIKOL_HISTORY`, so the run's own report, `Failures.md` and job summary carry the verdicts. It never fails the job. |
+| `gate` | each test job, after the tests, optional | Runs `kronikol history gate` on each report and puts each reading in the job summary. |
+| `save` | each test job, after the tests | Uploads the run's `History.run.json` fragments as an artifact of their own. |
+| `record` | one job after every test job | Folds the fragments into the ledger on `kronikol-history` and pushes it. The first run makes the branch. |
+
+Copy the folder to `.github/actions/kronikol-history/`, keeping its `.gitattributes`, and add:
 
 ```yaml
-# Before the tests: read the ledger, so the run's own Failures.md carries the verdicts.
-- name: Fetch the history ledger
-  run: |
-    if git fetch --depth=1 origin kronikol-history 2>/dev/null; then
-      git show FETCH_HEAD:history.jsonl > "$RUNNER_TEMP/history.jsonl"
-      echo "KRONIKOL_HISTORY=$RUNNER_TEMP/history.jsonl" >> "$GITHUB_ENV"
-    fi
-# After the tests: the fragment, as its OWN artifact with its own retention.
-- uses: actions/upload-artifact@v4
-  with:
-    name: history-${{ strategy.job-index }}
-    path: '**/History.run.json'
-    retention-days: 90
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      - uses: ./.github/actions/kronikol-history/read
+      - run: dotnet test
+      - uses: ./.github/actions/kronikol-history/save
+        if: ${{ !cancelled() }}
+
+  history:
+    needs: test
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/actions
+      - uses: ./.github/actions/kronikol-history/record
 ```
 
-```yaml
-# One job after every shard, with `contents: write`: fold and push.
-- uses: actions/download-artifact@v4
-  with: { pattern: history-*, path: fragments }
-- run: |
-    git worktree add "$RUNNER_TEMP/history-branch" origin/kronikol-history   # or --orphan on the first run
-    kronikol history record fragments --history "$RUNNER_TEMP/history-branch/history.jsonl"
-    cd "$RUNNER_TEMP/history-branch" && git add history.jsonl && git commit -m "Record run $GITHUB_RUN_ID" \
-      && (git push origin HEAD:kronikol-history || (git fetch origin kronikol-history && git rebase origin/kronikol-history && git push origin HEAD:kronikol-history))
-```
+The action's
+[README](https://github.com/lemonlion/Kronikol/blob/main/templates/github-actions/kronikol-history/README.md)
+has the rest: a workflow with one test job, which records from the workspace with no artifact; the gate;
+every input and output; and referencing the folder from a Kronikol release tag instead of copying it (the
+first tag that holds it is the release after 3.33.0). Kronikol's own
+[`ci-summary-preview.yml`](https://github.com/lemonlion/Kronikol/blob/main/.github/workflows/ci-summary-preview.yml)
+runs it on every push of `main`, on the branch `kronikol-history`.
 
-To read it locally: `git fetch origin kronikol-history && git show FETCH_HEAD:history.jsonl > /tmp/history.jsonl`,
+What it does that a hand-written fold step tends not to, each found by running the steps this page gave
+before:
+
+- **It makes the branch on the first run,** with the ledger, the `merge=union` attribute and a README.
+  Only a remote that answers "no such branch" starts one: a remote it cannot read is an error, never an
+  empty ledger. The fold step this page gave before failed on every run of a new repository, because its
+  job never fetched the branch.
+- **It never rebases.** When another run's push lands first, it records again on the branch as it now
+  is, which is safe because a run already in the ledger is skipped. Loops that rebased lost runs when
+  several workflow runs finished together, and on a first run they wrote the same roster lines twice.
+- **It reads the quarantine and the aliases with the ledger.** They sit beside it on the branch
+  (`quarantine.json`, `aliases.json`), and a step that fetched the ledger alone ignored every quarantine.
+- **Its git is its own.** It folds in a repository of its own under `RUNNER_TEMP`, never in the job's
+  checkout, so the checkout's version and how it stored its credentials do not matter. The token goes to
+  git as a header through the environment, in no file and on no command line. No credential helper is
+  asked, so a wrong token fails at once and the machine's stored credentials are left alone, and no hook
+  of the machine's runs.
+- **Pull requests are not recorded** unless `record-pull-requests: true`. A pull request's run reads
+  against the branch it targets anyway ([[Pull requests|Cross-Run-History#pull-requests]]).
+
+To read the ledger locally: `git fetch origin kronikol-history && git show FETCH_HEAD:history.jsonl > /tmp/history.jsonl`,
 then `kronikol query history ./Reports --history /tmp/history.jsonl`.
 
 Three things about the mechanics, each measured rather than assumed:
 
 - **`merge=union` is read from the working tree, not from the commit.** The `.gitattributes` line lets
   two branches that both appended merge without a conflict on a local merge, rebase, pull or CI
-  commit-back — and it does nothing for a merge performed server-side, such as GitHub's merge button,
-  which does not read attributes at all. The data-branch recipe has exactly one writer (the fold job),
-  so no pull request ever touches the file and the case never arises; a ledger committed to `main` and
-  merged through the web UI will conflict.
+  commit-back, and it does nothing for a merge performed server-side, such as GitHub's merge button,
+  which does not read attributes at all. The data branch has exactly one writer (the fold), so no pull
+  request ever touches the file and the case never arises; a ledger committed to `main` and merged
+  through the web UI will conflict.
 - **`HistoryWindow` does not save repository space.** Pruning the oldest lines makes the packed
   repository *larger* (measured: 55% larger over four hundred commits), because dropping the head of
-  an append-only file breaks git's delta chains. The window is a read-cost and reviewability control;
-  the committed ledger costs about 1.8 KB packed per build.
+  an append-only file breaks git's delta chains. The window is a read-cost and reviewability control.
 - **Artifact retention.** Kronikol's own reports artifact keeps one day (`CiArtifactRetentionDays`),
-  which is right for a report and wrong for history: a fragment that rode along in it would be gone
-  before the next run. The fragment gets its own artifact and its own retention.
+  which is right for a report and too short for a fragment waiting on a fold that is re-run the next
+  day. `save` gives the fragments an artifact of their own, kept seven days: `record` reads it minutes
+  later, and the week covers a `history` job re-run after a fix.
+
+**Size.** The ledger grows with every run, and every lane fetches all of it: each test run reads it
+whole at its end, and each fold rewrites the tip. A consumer's ledger reached 7.1 MB in its first 12.7
+days (1.0 MB gzipped), while git packed its history at about 28 KB a run. Grown to a year's 180 MB, it
+would be 23.8 MB gzipped for every lane to fetch, and each test run's reading would take 1.4 s and
+454 MB of memory, against 0.56 s and 107 MB at 7 MB. `record` puts the ledger's size in its job summary
+and warns from 50 MB (`warn-ledger-mb`). `kronikol history prune` shrinks the tip, but the runs it drops
+survive only in the branch's git history, which no reader reads, and the packed repository grows.
+
+### Without the action
+
+The same phases written out, for a workflow that cannot call the action. They use only released tools,
+and they are the action's own logic in two shell steps, so they share its limits and none of its extras
+(the gate step, the job summary, the size warning). Two steps go in each test job, one on each side of the tests, and one job
+comes after them. No concurrency group: the record step's loop is the lock, and a group with the default queue
+cancels a waiting job when a third arrives, which loses that run's line.
+
+```yaml
+# In each test job, before the tests: the ledger and its two companions, so the run's own Failures.md
+# carries the verdicts. It never stops the tests: with no branch yet, or no access, they run without history.
+- name: Read the history ledger
+  continue-on-error: true
+  shell: bash
+  env:
+    TOKEN: ${{ github.token }}
+    SERVER: ${{ github.server_url }}
+    REMOTE: ${{ github.server_url }}/${{ github.repository }}.git
+  run: |
+    basic=$(printf 'x-access-token:%s' "$TOKEN" | base64 | tr -d '\r\n')
+    echo "::add-mask::$basic"
+    export GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=Never GIT_CONFIG_COUNT=3 \
+      GIT_CONFIG_KEY_0=credential.helper GIT_CONFIG_VALUE_0= \
+      GIT_CONFIG_KEY_1="http.$SERVER/.extraheader" GIT_CONFIG_VALUE_1= \
+      GIT_CONFIG_KEY_2="http.$SERVER/.extraheader" GIT_CONFIG_VALUE_2="AUTHORIZATION: basic $basic"
+    repo="$RUNNER_TEMP/kronikol-history-read" out="$RUNNER_TEMP/kronikol-history"
+    rm -rf "$repo" "$out"; git init -q "$repo"; git -C "$repo" remote add origin "$REMOTE"
+    status=0; git -C "$repo" ls-remote --exit-code origin refs/heads/kronikol-history > /dev/null || status=$?
+    case $status in
+      0) ;;
+      2) echo "No kronikol-history branch yet: the first record starts it"; exit 0 ;;
+      *) echo "::warning::could not read kronikol-history (git ls-remote exit $status): the tests run without history"; exit 0 ;;
+    esac
+    git -C "$repo" fetch -q --depth=1 --filter=blob:none origin refs/heads/kronikol-history
+    mkdir -p "$out"
+    for f in history.jsonl quarantine.json aliases.json; do
+      if [ -n "$(git -C "$repo" ls-tree --name-only FETCH_HEAD -- "$f")" ]; then git -C "$repo" cat-file blob "FETCH_HEAD:$f" > "$out/$f"; fi
+    done
+    if [ -f "$out/history.jsonl" ]; then echo "KRONIKOL_HISTORY=$out/history.jsonl" >> "$GITHUB_ENV"; fi
+
+# In each test job, after the tests: the fragments, as an artifact of their own. The name must be unique in
+# the workflow run, so it carries the job, the matrix entry and the attempt (a reusable workflow called more
+# than once needs a part of its own as well). Hidden folders are kept (.logs/kronikol/); a staged rotation,
+# which every reader of runs/ ignores, is left out.
+- name: Save the history fragments
+  if: ${{ !cancelled() }}
+  uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+  with:
+    name: kronikol-history-${{ github.job }}-${{ strategy.job-index }}-${{ github.run_attempt }}
+    path: |
+      **/History.run.json
+      !**/runs/.incoming-*/**
+    include-hidden-files: true
+    if-no-files-found: warn
+    retention-days: 7
+```
+
+```yaml
+# One job after every test job. It needs no checkout: it folds in a repository of its own.
+record-history:
+  needs: [test]
+  if: ${{ !cancelled() && github.event_name != 'pull_request' }}
+  runs-on: ubuntu-latest
+  permissions:
+    contents: write
+  steps:
+    - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+      with:
+        pattern: kronikol-history-*
+        path: ${{ runner.temp }}/kronikol-history-fragments
+    # Kronikol.Tool needs a .NET 10 SDK to install, which GitHub's hosted images carry.
+    - run: dotnet tool install Kronikol.Tool --tool-path "$RUNNER_TEMP/kronikol-tool" && echo "$RUNNER_TEMP/kronikol-tool" >> "$GITHUB_PATH"
+    - name: Record the run on kronikol-history
+      shell: bash
+      env:
+        TOKEN: ${{ github.token }}
+        SERVER: ${{ github.server_url }}
+        REMOTE: ${{ github.server_url }}/${{ github.repository }}.git
+        FRAGMENTS: ${{ runner.temp }}/kronikol-history-fragments
+      run: |
+        basic=$(printf 'x-access-token:%s' "$TOKEN" | base64 | tr -d '\r\n')
+        echo "::add-mask::$basic"
+        export GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=Never GIT_CONFIG_COUNT=5 \
+          GIT_CONFIG_KEY_0=credential.helper GIT_CONFIG_VALUE_0= \
+          GIT_CONFIG_KEY_1=core.autocrlf GIT_CONFIG_VALUE_1=false \
+          GIT_CONFIG_KEY_2=core.hooksPath GIT_CONFIG_VALUE_2="$RUNNER_TEMP/kronikol-history-no-hooks" \
+          GIT_CONFIG_KEY_3="http.$SERVER/.extraheader" GIT_CONFIG_VALUE_3= \
+          GIT_CONFIG_KEY_4="http.$SERVER/.extraheader" GIT_CONFIG_VALUE_4="AUTHORIZATION: basic $basic"
+        if [ -z "$(find "$FRAGMENTS" -name History.run.json 2> /dev/null)" ]; then echo "No History.run.json to record"; exit 0; fi
+        repo="$RUNNER_TEMP/kronikol-history-record"
+        for attempt in 1 2 3 4 5 6 7 8; do
+          status=0; tip=$(git ls-remote --exit-code "$REMOTE" refs/heads/kronikol-history) || status=$?
+          if [ $status != 0 ] && [ $status != 2 ]; then echo "::error::could not read kronikol-history (git ls-remote exit $status)"; exit 1; fi
+          rm -rf "$repo"; git init -q -b kronikol-history "$repo"
+          git -C "$repo" config user.name "github-actions[bot]"
+          git -C "$repo" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ $status = 2 ]; then
+            kronikol history init --history "$repo/history.jsonl"   # the first run: the header and merge=union
+          else
+            git -C "$repo" fetch -q --depth=1 "$REMOTE" refs/heads/kronikol-history
+            git -C "$repo" reset -q --hard FETCH_HEAD
+            tip=$(git -C "$repo" rev-parse HEAD)
+          fi
+          kronikol history record "$FRAGMENTS" --history "$repo/history.jsonl"
+          git -C "$repo" add -A
+          if git -C "$repo" diff --cached --quiet; then exit 0; fi   # every run here is on the branch already
+          git -C "$repo" commit -q --no-verify -m "Record run $GITHUB_RUN_ID:$GITHUB_RUN_ATTEMPT (${GITHUB_SHA::7}) [skip ci]"
+          if git -C "$repo" push -q --no-verify "$REMOTE" HEAD:refs/heads/kronikol-history; then exit 0; fi
+          sleep "0.$((RANDOM % 9 + 1))"   # a competing push lands; a branch that has not moved means no race
+          now=$(git ls-remote "$REMOTE" refs/heads/kronikol-history)
+          if [ "${now%%[[:space:]]*}" = "${tip%%[[:space:]]*}" ]; then
+            echo "::error::the push was refused and kronikol-history did not move, so this was not a lost race"; exit 1
+          fi
+          echo "Push $attempt lost the race to another run; recording again on the branch as it is now"
+        done
+        echo "::error::every push lost a race to another run; re-run this job, which is safe"; exit 1
+```
+
+Why each part is there:
+
+- **A repository of its own, never a worktree of the checkout.** It works with no checkout, with
+  `persist-credentials: false`, and with any version of `actions/checkout`: v6.0.0 kept its token in a
+  file a worktree could not see, and a worktree's push then failed on every run.
+- **The token as a header, through the environment.** It reaches no file, URL or command line. The
+  server's header is emptied first, so a header the machine already holds is not sent beside it.
+  `credential.helper` is reset, so a wrong token fails at once: a machine's credential helper would
+  otherwise be asked, could wait for a person, and is told by git to erase what it stores.
+- **Only `git ls-remote`'s exit 2 means there is no branch.** A wrong token, a missing repository and a
+  server that is down all exit 128. Those stop the record step, and a new ledger is started only when
+  the branch is truly absent (`kronikol history init` writes its header and its `merge=union` line).
+- **A lost race is recorded again, never rebased.** On a first run every writer makes its own root, and
+  replaying one onto another duplicates every roster line under `merge=union`. Recording again on the
+  branch as it now is loses nothing and duplicates nothing, because a run already in the ledger is a
+  duplicate. Eight attempts cover eight record jobs finishing together.
+- **A refusal while the branch stands still is not retried.** A ruleset, a hook or a token that cannot
+  write does not go away in a second, so the step fails at once and git's message above it says why.
+- **The companions.** `quarantine.json` and `aliases.json` live beside the ledger on the branch, and are
+  read beside it. Without them a quarantined failure trips the gate, and a renamed scenario reads as one
+  deletion plus one `new`.
+- **`core.autocrlf=false` and no hooks.** The ledger's bytes are the tool's, and a policy hook meant for
+  people's commits does not stop the data commit. `[skip ci]` keeps a push made with a personal access
+  token or an app token from starting another run.
+- **The upload leaves a staged rotation out.** `kronikol history record` up to 3.33.0 folds the
+  fragments under `runs/.incoming-*` as well, so the record step must never be handed one.
+- **Pull requests are not recorded.** Their runs are still read against the branch they target.
+
+Both steps were run from this page's own text in the plan's harness
+([`plans/HISTORY_ACTION_PLAN.harness`](https://github.com/lemonlion/Kronikol/tree/main/plans/HISTORY_ACTION_PLAN.harness)),
+on Linux with Kronikol.Tool 3.33.0 from nuget.org. They passed a first run, a later run, the record job re-run
+(nothing new, so no commit), a quarantine kept on the branch (read by the next run and kept by its record) and a
+record job with nothing to record. Record jobs racing six at a time, in ten races on a first run and ten on an
+existing branch, lost no run and duplicated no roster line, recording again after 170 lost races. Over HTTP with
+the token, six more races lost none. A read-only token and a hook that refuses the branch each stopped the step
+after one push, and the token reached no output line and no file.
 
 ### Pull requests
 

@@ -85,7 +85,7 @@ and uploads them with it:
 | `ctrf-report.json` | When `GenerateCtrfReport = true` — the run in [Common Test Report Format](https://ctrf.io), which is the point of uploading it: a downstream action reads it straight out of the artifact |
 | `ComponentDiagram.html` | When `GenerateComponentDiagram = true` |
 | `Run.json` | Always generated (3.27.0) — what this run is and which files it wrote; its absence means the run did not finish |
-| `History.run.json` | Always generated (`GenerateHistoryFragment`) — the run's line of [cross-run history](Cross-Run-History). It rides along here, but upload it **as its own artifact with its own `retention-days`** too: this artifact keeps one day by default, and the fold step of the next run needs the fragment to still exist |
+| `History.run.json` | Always generated (`GenerateHistoryFragment`): the run's line of [cross-run history](Cross-Run-History). It rides along here too, but on GitHub Actions the [`kronikol-history` action](https://github.com/lemonlion/Kronikol/tree/main/templates/github-actions/kronikol-history)'s `save` phase uploads it **as an artifact of its own**, kept seven days, for its `record` phase to fold. Its own artifact, because this one keeps one day by default and holds the whole report: a fold re-run the next day would find nothing, and a fold that read this artifact would download every report to reach a file of about 10 KB |
 
 Because the JSON is in the artifact, `kronikol query` can be pointed at a downloaded artifact folder
 (`kronikol query failures ./TestReports`) without re-running anything — see [Querying Reports](Querying-Reports).
