@@ -145,7 +145,7 @@ The action's
 [README](https://github.com/lemonlion/Kronikol/blob/main/templates/github-actions/kronikol-history/README.md)
 has the rest: a workflow with one test job, which records from the workspace with no artifact; the gate;
 every input and output; and referencing the folder from a Kronikol release tag instead of copying it (the
-first tag that holds it is the release after 3.33.0). Kronikol's own
+first tag that holds it is `v3.34.0`). Kronikol's own
 [`ci-summary-preview.yml`](https://github.com/lemonlion/Kronikol/blob/main/.github/workflows/ci-summary-preview.yml)
 runs it on every push of `main`, on the branch `kronikol-history`.
 
@@ -339,7 +339,8 @@ Why each part is there:
   people's commits does not stop the data commit. `[skip ci]` keeps a push made with a personal access
   token or an app token from starting another run.
 - **The upload leaves a staged rotation out.** `kronikol history record` up to 3.33.0 folds the
-  fragments under `runs/.incoming-*` as well, so the record step must never be handed one.
+  fragments under `runs/.incoming-*` as well (3.34.0 leaves them alone), so the record step must never be
+  handed one.
 - **Pull requests are not recorded.** Their runs are still read against the branch they target.
 
 Both steps were run from this page's own text in the plan's harness
