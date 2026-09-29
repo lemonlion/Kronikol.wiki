@@ -197,12 +197,14 @@ finally
 
 ## Empty Diagram Diagnostics
 
-When `InternalFlowNoDataBehavior` is set to `ShowMessage` (the default), segments with no captured spans show an enriched diagnostic message instead of a generic "No data" notice. The message includes:
+When `InternalFlowNoDataBehavior` is set to `ShowMessage` (the default is `HideLink`, which leaves such an arrow unlinked), a segment with no captured spans shows "No internal activity captured for this segment" and, under **Diagnostic info**:
 
+- The number of spans in `InternalFlowSpanStore`, across the whole process
 - The current `InternalFlowSpanGranularity` setting
-- The configured `InternalFlowActivitySources` (if `Manual` granularity)
-- A count of total spans in the `InternalFlowSpanStore`
-- Actionable suggestions (e.g. "Try switching to `Full` granularity", "Check that your activity sources are listed")
+- The configured `InternalFlowActivitySources`, or a warning when the granularity is `Manual` and none are configured
+- Common causes: an `ActivityListener` not registered for the expected source, `Activity.Stop()` not called before `InternalFlowSpanStore.Add()`, or the wrong `InternalFlowSpanGranularity` for your setup
+
+The popup shows this as a list from 3.35.1; before, it showed the message's markup as text.
 
 This makes it much easier to diagnose why a particular popup has no internal flow content.
 

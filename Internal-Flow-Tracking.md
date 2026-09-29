@@ -14,7 +14,7 @@ This lets you see not just *what* your API called, but *what happened inside* th
 
 2. **HTTP boundaries are timestamped** — `TestTrackingMessageHandler` and `MessageTracker` record `Activity.Current?.TraceId`, `Activity.Current?.SpanId`, and `DateTimeOffset.UtcNow` on every request and response log entry.
 
-3. **Segments are built** at report generation time. `InternalFlowSegmentBuilder` correlates the captured OTel spans with the HTTP boundary timestamps, grouping spans into *segments* — one segment per arrow in the sequence diagram. Each segment contains the spans that started between two consecutive HTTP boundaries.
+3. **Segments are built** at report generation time. `InternalFlowSegmentBuilder` correlates the captured spans with the calls' records, one segment per arrow in the sequence diagram. A call's segment holds the spans of its trace that started between its request (less 50 ms, for a span that starts before the request is logged) and its response. A call that records no trace id, as no database tracker does, takes what its scenario's traced calls could take, or, when they record none, the spans of traces no call records. Where the calls of several scenarios record one trace (an ambient `Activity` around them), a call takes its own span and the spans descending from it. A span that calls of two scenarios would both take goes to neither, and the popup says how many spans it left out and why (from 3.35.1, #87: before, a call that recorded no trace id took every span of the run that started in its time, so with tests running at the same time one request's popup showed the others' work as its own).
 
 4. **Clickable links are injected** into the PlantUML sequence diagram arrows using PlantUML's `[[link]]` syntax. Each arrow becomes a clickable hyperlink with an `#iflow-{id}` anchor.
 
@@ -173,8 +173,10 @@ When the OpenTelemetry extension is not installed, or spans are not captured for
 | Value | Effect |
 |---|---|
 | `HideLink` (default) | The arrow is not a link: it rests in the diagram's ink and a click opens nothing. Kronikol writes the `[[link]]` on every tracked arrow before the spans are known, and the report hides the ones whose segment captured nothing, under every rendering mode (from 3.31.9, and its look from 3.32.3 under Server and Local rendering, where it kept the link's blue and underline; before 3.31.9, an inline SVG drawn by Server or Local rendering kept the link, and a click opened a popup saying there was no data). |
-| `ShowMessage` | The arrow is still clickable but the popup shows a diagnostic message including the current granularity setting, configured sources, total span count, and actionable suggestions. See [[Diagnostics and Debugging › Empty Diagram Diagnostics|Diagnostics-and-Debugging#empty-diagram-diagnostics]]. |
+| `ShowMessage` | The arrow is still clickable but the popup shows a diagnostic message including the current granularity setting, configured sources, total span count, and actionable suggestions (from 3.35.1 as a list under **Diagnostic info**: before, the popup showed the message's tags as text). See [[Diagnostics and Debugging › Empty Diagram Diagnostics|Diagnostics-and-Debugging#empty-diagram-diagnostics]]. |
 | `VisualDistinction` | Not implemented: behaves as `ShowMessage`. |
+
+A call that captured spans but lost all of them to calls of another scenario (see step 3 of [[How It Works|Internal-Flow-Tracking#how-it-works]]) is not empty: under every setting its arrow stays a link, and its popup says how many spans it left out and why (3.35.1).
 
 ---
 
@@ -256,7 +258,7 @@ When enabled, each scenario whose calls captured spans gets two more views in it
 - **Activity Diagrams**: a full PlantUML activity diagram with swimlanes grouped by `ActivitySource` name.
 - **Flame Chart**: an HTML flame chart where each span is a horizontal bar proportional to its duration. Vertical dashed markers show when the scenario's requests were made, one per request; a step bar or an assertion note draws none (from 3.31.4: since 3.15.1 each drew a line labelled `: /`). **Supports click-to-zoom**: click any bar to zoom into that time range, double-click to reset. Tooltips show the source name, span name, duration, and percentage of total.
 
-The toggle buttons let you switch between views without reloading. A scenario that made no tracked call has no whole-test flow: which spans are a scenario's own is known only from its calls (from 3.31.4: since 3.15.1 such a scenario showed every span of the run). `InternalFlowHtmlGenerator.GenerateWholeTestFlowHtml` renders the same views as a collapsed `<details>` block titled **"Whole Test Flow (N spans)"**, for a page you compose yourself.
+The toggle buttons let you switch between views without reloading. A scenario that made no tracked call has no whole-test flow: which spans are a scenario's own is known only from its calls (from 3.31.4: since 3.15.1 such a scenario showed every span of the run). A scenario's flow holds every span of each trace only its calls record, and, of a trace other scenarios' calls record too or for calls that record none, the spans its calls' popups kept (from 3.35.1: before, a scenario whose calls recorded no trace id showed every span of the run). `InternalFlowHtmlGenerator.GenerateWholeTestFlowHtml` renders the same views as a collapsed `<details>` block titled **"Whole Test Flow (N spans)"**, for a page you compose yourself.
 
 ### LightBDD Integration
 
