@@ -101,8 +101,8 @@ A machine-readable structured data file containing the complete test run results
 
 By default from 4.0.0, and before it with `ReportConfigurationOptions.CompressTestRunReportPayloads` (or
 `kronikol ingest --payloads compressed`), a large
-payload is written compressed in its place: an interaction's `content`, or an entry of a scenario's `diagrams`, of 512
-characters or more becomes
+payload is written compressed in its place: an interaction's `content`, or an entry of a scenario's `diagrams`, of
+8,192 characters or more (512 in 4.0.0 and 4.0.1) becomes
 
 ```json
 "content": {

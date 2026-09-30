@@ -24,7 +24,7 @@ var options = new ReportConfigurationOptions
 
 ## Compressed payloads
 
-A body or a diagram's PlantUML source of 512 characters or more is written as `{"$h": "b:…", "$n": length, "$z": "…"}` in its place when that is smaller, and a file holding one declares `formatVersion` 2 (#85). The file is still JSON, and every `kronikol query` verb answers as it does on an uncompressed copy of the same run. On BreakfastProvider's xUnit lane the file came to 4,345,421 bytes, 74% of the 5,855,252 that 3.34.2 wrote. See [[Generated Reports › Compressed payloads|Generated-Reports#compressed-payloads-3350]].
+A body or a diagram's PlantUML source of 8,192 characters or more (512 in 4.0.0 and 4.0.1) is written as `{"$h": "b:…", "$n": length, "$z": "…"}` in its place when that is smaller, and a file holding one declares `formatVersion` 2 (#85). The file is still JSON, and every `kronikol query` verb answers as it does on an uncompressed copy of the same run. On BreakfastProvider's xUnit lane the file came to 4,345,421 bytes, 74% of the 5,855,252 that 3.34.2 wrote. 4.0.2 compresses from 8,192 characters, not 512: zipped as a CI artifact, or served gzipped as GitHub Pages serves it, a report whose payloads are mostly under a few kilobytes had come out larger than with nothing compressed, since each payload gzipped on its own no longer compresses against the others. On BreakfastProvider's in-memory xUnit lane the zip of the file went from 44.6% larger than with nothing compressed to 8.5% larger, and the file stays 20% smaller than with nothing compressed. See [[Generated Reports › Compressed payloads|Generated-Reports#compressed-payloads-3350]].
 
 What reads it:
 
