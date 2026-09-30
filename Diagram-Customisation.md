@@ -82,7 +82,8 @@ new ReportConfigurationOptions
 The boundary between setup and action is determined by:
 
 1. **Explicit** — Call `TrackingDiagramOverride.StartAction()` in your test code (see StartAction below)
-2. **Implicit (BDD frameworks)** — Automatically detected when the test transitions from a GIVEN step to a WHEN or THEN step (supported in BDDfy, LightBDD, and ReqNRoll)
+2. **Implicit (BDD frameworks)** — Automatically detected when the test transitions from a GIVEN step to a WHEN or THEN step (supported in BDDfy, LightBDD, and ReqNRoll): the test's HTTP client marks the boundary just before its first request in the later step, once a request was made during a GIVEN step. A GIVEN step whose calls did not go through that client marks none, and so draws no partition
+3. **Ingested runs (4.1.0+)** — `kronikol ingest --separate-setup` places the boundary from each test's steps (the first When or Then step after a Given step), else from its calls' phases; a capture that carries its own boundary keeps it. See [[Ingesting External Captures › The Setup partition|Ingesting-External-Captures#the-setup-partition-410]]
 
 ### StartAction
 

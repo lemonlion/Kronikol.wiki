@@ -222,7 +222,8 @@ kronikol ingest ./captures --tests ./captures/tests.ndjson -o ./Reports -t "E2E 
 | `--run-window` | off | Keep only this run's traffic: drop interaction pairs whose request lies before the earliest tests record (a `testrun`/`started` marker, if the host writes one) or after the `testrun` end marker — see [The run window](#the-run-window-only-this-runs-traffic) |
 | `--run-start <iso>` / `--run-end <iso>` | — | Explicit run window bounds (UTC); each implies `--run-window` |
 | `--attribute-by-window [id]` | off | Attribute interactions that carry no `testId` to the test that was running at their timestamp; the optional value is the capturer's fallback marker (`session`) — see [Attribution without a test id](#attribution-without-a-test-id). |
-| `--phase-from-steps` | off | Give interactions the phase of the `Given`/`When`/`Then` step they happened during, so `SeparateSetup` / `HighlightSetup` work for an ingested run. |
+| `--phase-from-steps` | off | Give interactions the phase of the `Given`/`When`/`Then` step they happened during: each call's `phase` in the data files and for `kronikol query`. It draws nothing; the Setup partition is `--separate-setup`'s (before 4.1.0 this row said otherwise, and it never drew one) — see [Phases from steps](#phases-from-steps). |
+| `--separate-setup` | off | Draw each test's setup calls inside a `Setup` partition, as an in-process run with `SeparateSetup` does: the calls before its first `When`/`Then` step that follows a `Given` step, else before its first call phased `Action` that follows one phased `Setup`. A capture's own boundary wins. Sets `ReportConfigurationOptions.SeparateSetup` (4.1.0+) — see [The Setup partition](#the-setup-partition-410). |
 | `--attachments-base <dir>` | cwd | Resolve relative `attachment` paths against this directory. |
 | `--clean-attachments` | off | Empty the report's `attachments/` folder first, so it holds exactly this run's artefacts. |
 | `--cucumber-messages <file>` | — | A Cucumber Messages NDJSON (repeatable) — the Gherkin structure of a BDD run. Wins over `--tests` for the scenarios it owns; see [Cucumber Messages](#cucumber-messages). |
@@ -378,9 +379,36 @@ window that belongs to no test — set-up, a health probe — is untouched and s
 whose window contains it: `Given`/`Context` → `Setup`, `When`/`Then` (`Action`/`Outcome`) → `Action`,
 `And`/`But`/`Conjunction` inherit the previous step's phase. A step's window is its `timestamp` plus its
 `durationMs`. Only records whose own `phase` is absent or `Unknown` are touched, so a capturer that knows
-better still wins. This is what makes [[Phase Aware Tracking|Phase-Aware-Tracking]]'s `SeparateSetup` and
-`HighlightSetup` partitions work for an ingested run — until now they needed the in-process
-`TestPhaseContext`.
+better still wins. A step's `keywordType` wins over its keyword, which is how a step in any Gherkin language
+gets its phase; the Cucumber Messages lane passes each pickle step's type from 4.1.0, so `Angenommen` and
+`Wenn` are `Setup` and `Action` there too.
+
+The phase is data: each call's `phase` in `TestRunReport.json`, the XML and YAML files and `kronikol query interactions
+--group-by phase`. **It draws nothing.** From 3.0.45 to 4.0.2 this page, the option's documentation and the
+command's usage said it made `SeparateSetup` partition an ingested diagram; it never did, because the
+partition is drawn at the Setup/Action boundary (the marker `StartAction()` logs), which ingest made only from
+a hand-written `kind: marker`, `markerKind: Phase` line. The partition is `--separate-setup`'s, below.
+
+### The Setup partition (4.1.0)
+
+`--separate-setup` (`ReportConfigurationOptions.SeparateSetup`) draws a test's setup calls inside a `Setup`
+partition, highlighted `#F6F6F6` ([[Phase Aware Tracking|Phase-Aware-Tracking]]). An in-process run draws it at
+its boundary, the marker `StartAction()` logs or the one the test's client logs before its first request after
+a request made in a `Given` step. An ingest synthesises that boundary for each test:
+
+1. **From the steps:** at the start of the test's first `When`/`Then` step that follows a `Given` step (the
+   tests file's top-level steps, phased as above, with `--phase-from-steps` or without it). A call at that
+   instant is on the action side.
+2. **Else from the calls' phases:** just before the test's first request phased `Action` that follows one
+   phased `Setup` (phases the capturer wrote, or `--phase-from-steps` set), for a harness with no steps.
+3. **Not at all** when the test's capture carries its own boundary (a `kind: marker`, `markerKind: Phase`
+   line, which is drawn where it is), or draws its own step bars (a store projected from an in-process run,
+   which drew whatever boundary it had); and not from the steps when no call of the test came before it: as
+   in-process, a partition only after something happened in setup. A first step that is a `When` draws none.
+
+Without the flag nothing is added, so every other ingest draws what it drew before 4.1.0 (a boundary also ends
+a run of identical calls that `--collapse` would fold). A library caller who set both `SeparateSetup` and
+`PhaseFromSteps` gets the partition from 4.1.0, where before it got none.
 
 ---
 
