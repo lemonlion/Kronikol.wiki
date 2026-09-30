@@ -180,7 +180,8 @@ The context menu's copy entries follow the displayed format: on a YAML-toggled n
 
 Some payloads are hard to read rather than hard to parse: a wide analytics SQL query, an XML body,
 tabular text. Two per-note controls exist for them, beside the `Y`/`J` format toggle in a note's hover
-cluster. The width control is always there. The monospace control is opt-in.
+cluster. The width control is always there. The monospace control is opt-in, obsolete from 3.36.0, and removed in
+4.0.0.
 
 Both are `BrowserJs`-only: they re-render the diagram in the browser, which no other rendering mode
 can do. For `Server`, `Local` and `NodeJs` the generation-time
@@ -200,6 +201,11 @@ that shows when the dropdown is open. Before 3.22.0 the two options read `Fit` a
 state.
 
 ### The monospace control (opt-in, 3.22.0+)
+
+Obsolete from 3.36.0: `ShowNoteFontControls`, `TestRunReportToggleDefaults.NoteFont` and the
+`NoteFontFamily` enum carry `[Obsolete]`, and 4.0.0 removes the control, so notes keep the diagram's
+own font. Code that sets them still works in 3.x, and the compiler warns (CS0618). The width control
+stays.
 
 ```csharp
 new ReportConfigurationOptions { ShowNoteFontControls = true };
