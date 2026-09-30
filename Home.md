@@ -2,9 +2,11 @@ Welcome to the **Kronikol** wiki. This wiki contains the full documentation for 
 
 For an overview of the project, see the [README](https://github.com/lemonlion/Kronikol#readme).
 
+Upgrading from 3.x? **[[Migrating to v4]]** lists what 4.0.0 changed and how to keep the 3.x behaviour.
+
 Kronikol was published as **TestTrackingDiagrams** until 3.0.0 (May 2026); it is the same project, renamed. The `TestTrackingDiagrams.*` NuGet packages are the old identity and are no longer updated - install `Kronikol.*`.
 
-🔍 **[Search this wiki](https://github.com/lemonlion/Kronikol/search?type=wikis)** — full-text search over all 97 pages. The collapsible “Pages” list in the sidebar matches page and heading names, not page content.
+🔍 **[Search this wiki](https://github.com/lemonlion/Kronikol/search?type=wikis)** — full-text search over all 98 pages. The collapsible “Pages” list in the sidebar matches page and heading names, not page content.
 
 ---
 

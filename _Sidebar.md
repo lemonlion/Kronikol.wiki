@@ -12,6 +12,7 @@
 * [[Project Templates]]
 * [[AI Integration Prompt]]
 * [[Framework Integration Guides]]
+* [[Migrating to v4]]
 
 **Common Tasks**
 * [[How-To Guides]]
@@ -105,7 +106,7 @@
 * [[PlantUML Browser Rendering]]
   * [How Rendering Runs](PlantUML-Browser-Rendering#how-rendering-runs-3045)
   * [Note JSON/YAML Toggle](PlantUML-Browser-Rendering#note-payload-json--yaml-toggle-3059)
-  * [Note Width and Monospace](PlantUML-Browser-Rendering#note-appearance-note-width-and-opt-in-monospace)
+  * [Note Width](PlantUML-Browser-Rendering#note-appearance-note-width)
 * [[Inline SVG Rendering]]
 * [[Internal Flow Tracking]]
 * [[Tags and Attributes]]

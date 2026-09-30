@@ -123,7 +123,7 @@ and never takes the report with it. `--no-json` means the HTML only.
 - **Internal-flow** popups and **whole-test-flow** fragments are unioned across runners.
 - **Times** use the earliest start and latest end across all runners.
 - **CI metadata** is taken from the first runner that captured it (runners in the same workflow share repository, branch and commit). Since 3.6.0, shards from **different** CI runs — two commits, two branches — are merged with a diagnostic naming every run seen, and shards from different suites with one saying the merged `stableId`s match neither the shards nor a baseline; both used to happen in silence.
-- **Shards written with compressed payloads** (3.35.0, `CompressTestRunReportPayloads`) declare `formatVersion` 2. The merge reads them beside plain shards, and writes the merged file compressed when any shard was, so a merge of plain shards stays readable by the tools that read them.
+- **Shards written with compressed payloads** (`CompressTestRunReportPayloads`, 3.35.0, on by default from 4.0.0) declare `formatVersion` 2. The merge reads them beside plain shards, and writes the merged file compressed when any shard was, so a merge of plain shards stays readable by the tools that read them.
 - **Every input is version-gated before a byte of it is used** (3.1.0). A shard declaring a `formatVersion` or a `mergeableFormatVersion` this build does not understand — or declaring one that is not a number — is refused with a message naming the version, rather than read anyway. The reader had no such gate before 3.1.0: an unrecognised shard was read regardless, and since the merged output is stamped as version 1, whatever shape it really had would be laundered past every reader downstream.
 
 ### `stableId` across the merge

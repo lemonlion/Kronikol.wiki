@@ -143,7 +143,7 @@ Beside the **Headers/Assertions/Steps/Databases** toggles — at report level an
 - **Scenario-level dropdown** — converts only that scenario's notes, including its not-yet-rendered diagrams. It deliberately does not move the report-level dropdown or affect other scenarios.
 - Ineligible notes (plain text, GraphQL, truncated JSON, …) are untouched by bulk commands; per-note `Y`/`J` buttons still work afterwards for fine control.
 
-Reports can also *start* in YAML: set `ReportConfigurationOptions.NotePayloadFormat = NotePayloadFormat.Yaml` (or `kronikol ingest --note-format yaml`). Every eligible JSON payload then renders as YAML from the first paint, the dropdowns start on **YAML**, and every toggle still works to go back. See [[Report Configuration]].
+Reports start in YAML from 4.0.0: every eligible JSON payload renders as YAML from the first paint, the dropdowns start on **YAML**, and every toggle still works to go back. To start in JSON, as 3.x did, set `ReportConfigurationOptions.NotePayloadFormat = NotePayloadFormat.Json` (or `kronikol ingest --note-format json`). See [[Report Configuration]].
 
 ### Eligibility
 
@@ -176,14 +176,13 @@ The context menu's copy entries follow the displayed format: on a YAML-toggled n
 
 ---
 
-## Note Appearance: Note Width, and Opt-In Monospace
+## Note Appearance: Note Width
 
 Some payloads are hard to read rather than hard to parse: a wide analytics SQL query, an XML body,
-tabular text. Two per-note controls exist for them, beside the `Y`/`J` format toggle in a note's hover
-cluster. The width control is always there. The monospace control is opt-in, obsolete from 3.36.0, and removed in
-4.0.0.
+tabular text. The width control is for them, beside the `Y`/`J` format toggle in a note's hover
+cluster. 4.0.0 removed the opt-in monospace control that sat beside it (see [[Migrating to v4]]).
 
-Both are `BrowserJs`-only: they re-render the diagram in the browser, which no other rendering mode
+It is `BrowserJs`-only: it re-renders the diagram in the browser, which no other rendering mode
 can do. For `Server`, `Local` and `NodeJs` the generation-time
 [`DiagramNoteWrapWidth`](Report-Configuration#report-configuration-options) is the equivalent knob.
 
@@ -199,43 +198,6 @@ scenario. It reads **Wrap** (the state a report starts in: notes wrap at the rep
 that shows when the dropdown is open. Before 3.22.0 the two options read `Fit` and `Full`.
 `ReportConfigurationOptions.TestRunReportToggleDefaults.NoteWidth` starts the whole report in either
 state.
-
-### The monospace control (opt-in, 3.22.0+)
-
-Obsolete from 3.36.0: `ShowNoteFontControls`, `TestRunReportToggleDefaults.NoteFont` and the
-`NoteFontFamily` enum carry `[Obsolete]`, and 4.0.0 removes the control, so notes keep the diagram's
-own font. Code that sets them still works in 3.x, and the compiler warns (CS0618). The width control
-stays.
-
-```csharp
-new ReportConfigurationOptions { ShowNoteFontControls = true };
-```
-
-| Glyph | Does |
-|---|---|
-| **`M`** / **`A`** | Draws this note's text in a monospace font, and back. Offered on notes with more than one line. |
-
-With the option set, a compact **Aa / Mono** dropdown also appears at report and scenario level. With
-it unset, which is the default, the report shows no monospace control at all. From 3.0.85 to 3.21.0
-the controls were always shown.
-
-`TestRunReportToggleDefaults.NoteFont = NoteFontFamily.Monospace` is independent of the option. It
-starts every note in monospace whether or not the controls are shown, so setting it alone gives a
-report that is monospace throughout with nothing to switch it back.
-
-### Why you might opt in to monospace
-
-PlantUML draws note text in a **proportional** font, and the payloads that most need reading are
-written in columns: analytics SQL pads its `AS` clauses, nested `CASE`/`WHEN` blocks are indented,
-tabular text is aligned. Measured on five note lines whose `AS` token sits in the same source column,
-the proportional font scattered them across **65.8 pixels**; monospace put every one of them at the
-same x. No amount of extra width improves that by a pixel.
-
-Kronikol names **`Courier New`** specifically rather than the generic `monospace`. The engine sizes
-the note box from its own metrics and the browser paints the text into it, and the two resolve font
-names independently — measured across seven candidates, `Courier New` is the only name both of them
-resolve. `monospace` sizes the box with a generic mono metric and the browser paints **sans** into
-it; a name neither resolves is not a no-op either, it sizes the box with a third metric again.
 
 ### What "full width" means
 
@@ -253,7 +215,7 @@ a resize costs far more than it returns, and using the control again recomputes 
 
 ### Mechanics, for anyone reading the source
 
-Both properties ride the same mechanism, and it is the only per-note width handle PlantUML has: a
+It rides the only per-note width handle PlantUML has: a
 `.className { … }` style block plus a stereotype on the note's header line
 (`note<<eventNote>><<kronNoteWide>> left`). Measured on the shipped engine **and** on real Java
 PlantUML, the element selectors — `note { … }`, `note<<x>> { … }`, `sequenceDiagram { note { … } }` —
@@ -261,7 +223,7 @@ all silently ignore `MaximumWidth`; only the class selector carries it.
 
 Nothing is emitted at generation time: the class and the style block exist only in the client-side
 re-render source, the way the YAML view's spliced lines do. The copied PlantUML source carries them,
-so a widened or monospaced note renders the same way if you paste it into plantuml.com.
+so a widened note renders the same way if you paste it into plantuml.com.
 
 `MaximumWidth` is a *maximum*, so one class per diagram set from the widest note's slack leaves
 narrower notes exactly where they were. It is also not a bound in the other direction: a note's floor
