@@ -314,6 +314,11 @@ Aggregations cross runner boundaries: `kronikol query values merged.json --path 
 `kronikol query interactions merged.json --group-by service,status` cover every runner's scenarios in
 one table — the cross-runner comparison a merged file exists to enable.
 
+From 4.3.0 the merge also keeps each call's `error`, `attributionSource` and `expiredFrom`, and each
+shard's `background` block (the calls of no scenario, the expired ones among them, and the
+`afterScenarioEnd` groups computed from them), which every merged report had lost: the reader read none of
+them, so the merged file wrote nulls for the three and had no background calls at all.
+
 > **Before 3.1.0 that last paragraph was not true, and the file did not say so.** The mergeable writer
 > passed no interactions at all, so a mergeable or merged file had zero `httpInteractions` and zero
 > `annotations`, and `services`, `interactions`, `http`, `body`, `values`, `flow`, `trace`, `annotations`

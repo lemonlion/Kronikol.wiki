@@ -23,7 +23,8 @@ One line per **request** *or* **response**. The shape is the `httpInteraction` o
 | `method` | | HTTP verb (`GET`, `POST`, …) or any custom label (`Query`, `generate [gemma]`). |
 | `content` | | Body text, already decoded and capped by the capturer. |
 | `headers` | | `[{ "key", "value" }]`. Redact secrets — or rely on `--redact` at ingest. |
-| `statusCode` | | Responses only: `"200"` or a custom label. |
+| `statusCode` | | Responses only: `"200"` or a custom label. A call that threw takes its error's type behind a bang, `"!TypeError"`, as the in-process tracker writes `!HttpRequestException`. |
+| `error` | | A call that threw instead of answering: the error's message chain (the outer message, then each inner one after `Caused by:`). Write it on the **response half**, beside the `!Type` status. It reaches `httpInteractions[].error`, `kronikol query http` and a line under `Failures.md`'s calls table (4.3.0+; ignored before). A response with an `error` and no `statusCode` reads as `!Error`, so the diagram, the digest and the history fingerprint treat it as a failure. Any JSON value is read, a string as it is and anything else as its JSON text, so an error object does not make the line malformed. One on a request half is kept there, with a diagnostic. |
 | `requestResponseId` | | Pairs a request with its response (one arrow). Any string; non-UUIDs are hashed to a stable GUID. |
 | `traceId` | | Groups the hops of one call chain. Defaults to `requestResponseId`. |
 | `timestamp` | | ISO-8601. Used for ordering (the diagram follows timestamp order at ingest) and loop durations. |
@@ -45,14 +46,17 @@ One line per **request** *or* **response**. The shape is the `httpInteraction` o
 > diagram use it, and then find it absent from the data file. See
 > [Generated-Reports](Generated-Reports#interaction-fields).
 >
+> From 4.3.0 the same holds for `error`, which the reader ignored until then (`plans/INGEST_FIDELITY_PLAN.md` S2).
+>
 > The other direction, the in-process store written out through `NdjsonInteractionWriter`
 > (`InteractionRecord.FromLog`), was not: it dropped `durationMs` until 3.27.4 (#94), so a measured
 > duration came back as the timestamp delta, and until 3.29.0 it wrote every diagram marker (a step
 > bar, an assertion note, a custom fragment, the Setup/Action boundary) as an empty request line, which
 > an ingest then listed among the interactions and drew as an arrow with no sender (#93). From 3.29.0
 > a marker is one `kind: "marker"` record per half, and an ingest of a projected store draws the
-> diagram the run drew, byte for byte (measured on the LightBDD example suite: 6 of 6). What the
-> writer still leaves behind is pinned, member by member, in `RequestResponseLogRoundTripTests`.
+> diagram the run drew, byte for byte (measured on the LightBDD example suite: 6 of 6). From 4.3.0 a failed
+> send's `error` is written too. What the writer still leaves behind is pinned, member by member, in
+> `RequestResponseLogRoundTripTests`.
 
 ### User actions (`kind: "ui"`)
 
