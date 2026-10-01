@@ -3,6 +3,8 @@ The `Kronikol.Extensions.ClickHouse` package adds **ClickHouse** operation track
 > **Works with all three clients.** ClickHouse on .NET is accessed through one of three ADO.NET providers — [`ClickHouse.Driver`](https://www.nuget.org/packages/ClickHouse.Driver) (the official ClickHouse client, `ClickHouse.Driver.ADO.ClickHouseConnection`), [`ClickHouse.Client`](https://www.nuget.org/packages/ClickHouse.Client) (`ClickHouse.Client.ADO.ClickHouseConnection`) or [`Octonica.ClickHouseClient`](https://www.nuget.org/packages/Octonica.ClickHouseClient) (`Octonica.ClickHouseClient.ClickHouseConnection`). All derive from `DbConnection`, so this extension supports any of them and takes **no hard dependency** on a specific client package.
 >
 > **Pair the matching driver package.** Three companion packages give the tracker compile-time access to what the `DbConnection` abstraction hides: **`Kronikol.Extensions.ClickHouse.Client`** (for ClickHouse.Client, HTTP), **`Kronikol.Extensions.ClickHouse.Driver`** (for ClickHouse.Driver — the *official* ClickHouse .NET client, HTTP, same lineage as ClickHouse.Client) and **`Kronikol.Extensions.ClickHouse.Octonica`** (for Octonica.ClickHouseClient, native TCP). Pairing matters most for the two HTTP drivers: their `ExecuteNonQuery` return value is parsed from the (empty) HTTP response body, so INSERTs report `0 rows affected` unless the pairing adapter reads the real count from the driver's `QueryStats` (populated from the `X-ClickHouse-Summary` response header).
+>
+> **ClickHouse.Driver has a second API, and it is tracked too (4.5.0+).** Besides its ADO.NET connection, the driver offers `IClickHouseClient` (`InsertBinaryAsync`, `ExecuteNonQueryAsync`, `QueryAsync<T>` and the rest), which its own docs recommend for new code. `Kronikol.Extensions.ClickHouse.Driver` tracks it as well: see [ClickHouseClient (ClickHouse.Driver)](#clickhouseclient-clickhousedriver), and [What is not tracked](#what-is-not-tracked) for the shapes no wrapper can reach.
 
 > **Why wrapping?** Neither ClickHouse client emits `DiagnosticSource` events. This extension wraps the connection with `TrackingClickHouseConnection`, which intercepts all command executions (and transactions, where supported).
 
@@ -84,7 +86,83 @@ await tracked.OpenAsync();
 
 The driver-agnostic `WithClickHouseTestTracking(DbConnection, options)` remains for wrapping without a pairing package; a custom `IClickHouseDriverAdapter` can also be supplied via `ClickHouseTrackingOptions.DriverAdapter` (an adapter already set on the options is never overwritten by the pairing helpers).
 
-> **Note:** `WithClickHouseTestTracking` returns a `TrackingClickHouseConnection` (a `DbConnection`), not the concrete client type. Client-specific APIs that require the concrete connection — e.g. `ClickHouseBulkCopy` — should be given the inner connection (`tracked.InnerConnection`); such bulk paths bypass tracking.
+> **Note:** `WithClickHouseTestTracking` returns a `TrackingClickHouseConnection` (a `DbConnection`), not the concrete client type. A client-specific API that needs the concrete connection, such as `ClickHouseBulkCopy`, takes the inner connection (`tracked.InnerConnection`) and is not tracked. `ClickHouseBulkCopy` is obsolete in ClickHouse.Driver; its replacement, `InsertBinaryAsync`, is tracked (see [What is not tracked](#what-is-not-tracked)).
+
+---
+
+## ClickHouseClient (ClickHouse.Driver)
+
+ClickHouse.Driver also has an API that is not a connection: `IClickHouseClient`, which the driver's docs recommend for new
+code, with `InsertBinaryAsync` as its bulk insert. Since 4.5.0, `Kronikol.Extensions.ClickHouse.Driver` tracks it with the
+labels, URIs, verbosity, phases and options a tracked connection uses. Supported: ClickHouse.Driver 1.4.0 to 1.5.0.
+
+**Through DI.** `AddClickHouseDriverTestTracking()` decorates every `IClickHouseClient` and `IClickHouseDataSource`
+registration, keyed ones included, as well as the `DbConnection` ones, all with one options object. A service that takes
+the data source the driver's `AddClickHouseDataSource` registers and calls `GetClient()` is tracked with no change to it:
+
+```csharp
+// In the test host, after the app's own registrations:
+services.AddClickHouseDriverTestTracking();
+
+// In the service:
+public class OrderSeeder(IClickHouseDataSource dataSource)
+{
+    public Task<long> Seed(IEnumerable<object[]> rows)
+        => dataSource.GetClient().InsertBinaryAsync("orders", ["id", "item"], rows);
+}
+```
+
+A data source decorated this way returns one tracked client, around its own. Its connections are not tracked (see below).
+
+**By hand.** Wrap a client the test owns:
+
+```csharp
+using ClickHouse.Driver;
+using Kronikol.Extensions.ClickHouse.Driver;
+
+using var client = new ClickHouseClient("Host=localhost;Port=8123").WithClickHouseDriverTestTracking();
+await client.InsertBinaryAsync("orders", ["id", "item"], [[1u, "tea"], [2u, "toast"]]);
+```
+
+Disposing a tracked client disposes the client it wraps, as disposing that client would. So do not dispose the client a
+data source's `GetClient()` returned: it is the data source's own, and every later caller would get it disposed.
+
+| Member | Drawn as | Request note | Response |
+|---|---|---|---|
+| `InsertBinaryAsync` (both overloads) | `INSERT INTO orders` | the rows sent, as a tracked reader shows rows | `2 rows affected`, the count it returned |
+| `ExecuteNonQueryAsync` | the statement, e.g. `DELETE FROM orders` | the SQL | status only: the client returns 0 for every write, so no count is shown |
+| `ExecuteScalarAsync` | the statement | the SQL | the value |
+| `ExecuteReaderAsync` | the statement | the SQL | status only: the rows the driver's reader returns cannot be captured |
+| `QueryAsync<T>` | the statement, when it is enumerated | the SQL | the rows read, as JSON of `T` |
+| `ExecuteRawResultAsync` | the statement | the SQL | status only: the body is yours to read |
+| `InsertRawStreamAsync`, `PostStreamAsync` | `INSERT INTO orders`, or the statement | the statement; the stream is never read | for an insert, the rows the server wrote (`written_rows`) |
+| `PingAsync`, the `Register*` members, `CreateConnection`, `Settings` | not recorded | | |
+
+A call that fails is drawn with a response of status `Error`, the exception's message as its note, and the exception
+reaches your code unchanged.
+
+**The rows of an insert.** An insert is one call however `BatchSize` and `MaxDegreeOfParallelism` split it, timed from
+before the driver checks the table's columns to after its last batch. Its rows follow the rules for the rows a reader
+returns: `ResponseDetail`, `MaxResponseRows` (the first 10, then `... (N more rows not shown)`) and `MaxValueDisplayLength`
+(a `byte[]` shows as `[bytes: N]`), and they are shown only while `LogResponseContent` is on. Kronikol never enumerates
+your rows itself: the driver pulls them once, as it would without Kronikol. The driver keeps each row and reads it when it
+sends, so the rows are formatted after the call, from what the driver sent: an iterator that reuses one array for every
+row is recorded as the driver wrote it, with the last values in every row.
+
+**A database per call.** The database a call names in `QueryOptions.Database` is the one its URI shows.
+
+---
+
+## What is not tracked
+
+| Shape | What to do |
+|---|---|
+| A concrete `ClickHouseClient` or `ClickHouseDataSource` in service code | Both are sealed, so no decorator can stand in for them. Depend on `IClickHouseClient` or `IClickHouseDataSource` instead, which the driver supports, and the decoration is automatic. Or register `new ClickHouseClient(connectionString).WithClickHouseDriverTestTracking()` as `IClickHouseClient` in the test host, which works when the service takes the interface |
+| Connections from `IClickHouseDataSource` or `IClickHouseClient.CreateConnection()` | The driver's connection hands out its own concrete commands, so no wrapper can stand in for one. Wrap the connection with `WithClickHouseDriverTestTracking()` and use the result as a `DbConnection`, or take `DbConnection` from DI, where it is decorated |
+| `ClickHouseBulkCopy` | Obsolete in ClickHouse.Driver: use `InsertBinaryAsync`, which is tracked |
+| The rows of a client `ExecuteReaderAsync` | Use `QueryAsync<T>` or a tracked connection to see rows; the call and its status are drawn |
+| Row counts of a client `ExecuteNonQueryAsync` | The client does not report them; a tracked connection does |
+| ClickHouse.Driver's TCP client | Not tracked: it is experimental in the driver |
 
 ---
 
@@ -120,7 +198,7 @@ All options inherit from `SqlTrackingOptionsBase`.
 
 | Level | Arrow label | URI |
 |---|---|---|
-| **Raw** | Full SQL text | `clickhouse://host/database` |
+| **Raw** | The keyword, e.g. `SELECT`, with the full SQL text and its parameters in the note | `clickhouse://host/database` |
 | **Detailed** | `SELECT FROM events` | `clickhouse://host/database/events` |
 | **Summarised** | `SELECT` | `clickhouse:///database/events` |
 
