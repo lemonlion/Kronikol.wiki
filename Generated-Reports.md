@@ -247,6 +247,8 @@ The top-level structure contains the test run time window and a list of features
 | `annotations` | Diagram markers carrying information found nowhere else in the file: which row of a [tabular input](Tabular-Attributes) was in flight (`kind: "Row"`), and fragments injected with `DefaultTrackingDiagramOverride.InsertPlantUml` (`kind: "Custom"`). `index` is the position in `httpInteractions` the marker preceded. Step and assertion markers are deliberately absent — those are already structured in `steps`. |
 | `backgroundSteps` | The scenario's background steps (3.0.48+), shaped exactly like `steps`. Kept as a sibling of `steps` rather than merged, preserving the `b{i}`/`{i}` split that `stepPath` addresses and interaction attribution use. Always present in JSON (an empty array when the scenario has none); the YAML and XML writers omit it when empty. Declared in both the JSON schema and the XSD. |
 | `endedAt` | When the scenario finished, millisecond UTC, as the framework recorded it (3.17.0); `null` when the adapter did not record one. A call that inherited this scenario's identity after this instant is background, not the scenario's. |
+| `attempt` | Which run of the scenario produced its result when the runner retries, 1-based: 2 is the first retry. Set by the Cucumber Messages lane and, from 4.2.0, by a tests NDJSON's `attempt` or its repeated `start` records ([Ingesting-External-Captures](Ingesting-External-Captures#retries-and-source-locations-420)); `null` where the runner reports nothing about attempts. |
+| `sourceFile`, `sourceLine` (scenario and feature) | Where the scenario is written: a project-relative path with forward slashes and the declaration's line. From the Gherkin document on the BDD lanes and, from 4.2.0, from a tests NDJSON `start` record's `sourceFile` and `sourceLine`; the feature's is the first one seen. `null` on the unit-test adapters. |
 
 #### Interaction fields
 
@@ -271,7 +273,7 @@ Everything the sequence diagram knows about a call travels with it in the data f
 | Field | Description |
 |---|---|
 | `failureMessage` | Why the step or assertion failed. Present on both the standard and mergeable files regardless of `TestRunReportFullStepDetail` — the smaller file exists to save payload bytes, not to withhold why a test failed. |
-| `sourceFile`, `sourceLine` | Where a tracked assertion lives, when the caller supplied it. See [Assertion-Tracking](Assertion-Tracking). |
+| `sourceFile`, `sourceLine` | Where a tracked assertion lives, when the caller supplied it (see [Assertion-Tracking](Assertion-Tracking)); from 4.2.0 also an ingested `step` or `assertion` record's call site, and a Gherkin step's line in its feature file. File name only. |
 | `parameters`, `textSegments` | The step's inputs: inline values, data tables with columns and rows, tree values. Present unless [`TestRunReportFullStepDetail`](Report-Configuration) is turned off. |
 | `docString`, `docStringMediaType`, `comments`, `bypassReason` | The rest of the step's Gherkin detail. |
 

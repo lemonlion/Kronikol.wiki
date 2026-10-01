@@ -47,17 +47,18 @@ underneath it.
 | `Pickle.astNodeIds` → outline + example row | `Scenario.OutlineId`, `ExampleValues`, `ExampleRawValues` |
 | `Pickle.tags` | `Scenario.Labels` / `Categories` / `IsHappyPath` / `Feature.Endpoint` |
 | Gherkin step `keyword` (`Given `, `And `, `But `…) | `ScenarioStep.Keyword` (as authored) |
-| `PickleStep.type` (`Context`/`Action`/`Outcome`) | the phase an `And` inherits — used for phase attribution |
+| `PickleStep.type` (`Context`/`Action`/`Outcome`) | the step's phase, in any Gherkin language (an `And` carries the type it continues) — used for phase attribution and `--separate-setup`'s boundary (4.1.0+; before, only an English keyword got a phase) |
 | `PickleStep.text` (placeholders expanded) | `ScenarioStep.Text` (+ `TextSegments` highlighting the substituted values) |
 | step `dataTable` | a tabular `StepParameter` named `table`, and (v3.0.78+) a table drawn inside the step's delimiter bar. The pickle step's `argument.dataTable` — an outline row's placeholders already substituted — is preferred over the authored Gherkin table; older streams without it fall back to the authored one. |
 | step `docString` | `ScenarioStep.DocString` / `DocStringMediaType`, and (v3.0.78+) lines inside the delimiter bar. `argument.docString` (substituted) preferred, authored fallback. |
 | `TestStepFinished.testStepResult.status` | `ScenarioStep.Status` — see the table below |
 | `…​.duration` | `ScenarioStep.Duration` |
-| `…​.exception.message` / `.stackTrace` | step `Comments` + `Scenario.ErrorMessage` / `ErrorStackTrace` |
+| `…​.exception.message` / `.stackTrace` | step `Comments` + `Scenario.ErrorMessage` / `ErrorStackTrace`, and a failed step's `FailureMessage`, which `Failures.md` prints under it (4.2.0+) |
+| Gherkin step `location` | `ScenarioStep.SourceFile` (the feature file's name) and `SourceLine` (4.2.0+; parsed and dropped before) |
 | `TestStepStarted.timestamp` | the `<<stepDelimiter>>` bar in the sequence diagram |
 | hook test steps | dropped, or sub-steps named by the hook with `--include-hooks` |
 | `Attachment` | `Scenario.Attachments` / `ScenarioStep.Attachments` |
-| `TestCaseStarted.attempt` | retries — last attempt wins, earlier ones leave a `retry N` label |
+| `TestCaseStarted.attempt` | retries — last attempt wins (`Scenario.Attempt`), earlier ones leave a `retry N` label. From 4.2.0 an earlier attempt's calls are left out of the scenario and counted in a diagnostic: the `kronikol-test-id` stays the same across a test's retries, so before 4.2.0 they joined the scenario the last attempt built. An earlier attempt that minted an id of its own is left out by that id, where before its reporter records and calls made a scenario of their own |
 | `TestRunStarted` / `TestRunFinished` | the run window in the report header |
 
 Statuses map as `PASSED → Passed`, `SKIPPED`/`PENDING → Skipped`, `FAILED`/`UNDEFINED`/`AMBIGUOUS → Failed`.
