@@ -25,6 +25,7 @@ Kronikol was published as **TestTrackingDiagrams** until 3.0.0 (May 2026); it is
 - [Playwright Adapter](Integration-Playwright) — browser-driven E2E: per-test identity headers on every request
 - [ProxyTap Extension](Integration-ProxyTap-Extension) — out-of-process capture for backends you cannot instrument
 - [Ingesting External Captures](Ingesting-External-Captures) — the NDJSON format and `kronikol ingest`
+- [Ingesting from Jest](Ingesting-From-Jest) — a Node service under Jest: its calls, steps, assertions, retries and its spans' internal flow, with no change to the service or the tests
 - [OTLP Extension](Integration-Otlp-Extension) — capture the OpenTelemetry spans your services already export
 - [Exporting to OpenTelemetry](Exporting-to-OpenTelemetry) — `kronikol export` pushes captured traffic to an OTLP collector as spans
 - [CTRF output](Generated-Reports#ctrf-reportjson-optional) — `GenerateCtrfReport` and `kronikol ctrf` put the run in Common Test Report Format, for CI tooling that already reads it

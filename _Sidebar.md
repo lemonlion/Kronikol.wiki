@@ -43,6 +43,7 @@
 * [[Integration Otlp Extension]]
 * [[Exporting to OpenTelemetry]]
 * [[Ingesting External Captures]]
+* [[Ingesting from Jest|Ingesting-From-Jest]]
 * [[Integration Cucumber Messages]]
 * [[Capture-Time Redaction]]
 

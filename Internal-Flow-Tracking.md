@@ -268,6 +268,35 @@ A LightBDD run writes the same Kronikol report as every other framework, so it c
 
 ---
 
+## Ingested runs (4.4.0)
+
+A run captured outside the test process and turned into a report by `kronikol ingest` has internal flow too when its
+services export their spans: `kronikol ingest --spans <file|dir|glob>` reads them as OTLP/JSON lines, and
+`IngestRequest.Spans` takes them in memory. Each call's popup, its flame chart and each scenario's whole flow are then
+drawn from those spans, by the rules above, and the report looks as an in-process one does.
+
+- **The join** is the call's: an ingested call names the trace and the span it was made under in its
+  `activityTraceId` and `activitySpanId`, and takes the spans of that trace that started in its time. The capturer
+  stamps them where it sees the call (OpenTelemetry JS's `trace.getActiveSpan()` in a Fastify hook or an MSW
+  listener).
+- **Every span is drawn**, unless `Manual` granularity names sources: the `AutoInstrumentation` list above is .NET's.
+  An OTLP span's instrumentation scope is its source, the swimlane (`@fastify/otel`,
+  `@opentelemetry/instrumentation-graphql`), else its service.
+- **The span store is not involved**: spans given to an ingest are drawn instead of it, and it is neither read nor
+  written, so an ingest in a process that recorded spans of its own neither shows them nor loses them. The
+  diagnostics count the spans supplied, the calls whose trace no span has, and the spans no call's popup holds.
+
+Internal flow reads seven things of a span: its trace id, span id and parent, its name, its source, its start and its
+duration. From 4.4.0 they are a `FlowSpan`, which an `Activity` becomes when the report is generated
+(`FlowSpan.From`) and an OTLP span when it is read (`OtlpSpan.ToFlowSpan()`); `InternalFlowSegment.FlowSpans` holds a
+segment's, and `Spans` still holds its activities, empty for ingested spans. An in-process report is the same, byte
+for byte, as before.
+
+[[Ingesting External Captures › Spans|Ingesting-External-Captures#spans-internal-flow-from-another-language-440]]
+has the file format and the rules; [[Ingesting from Jest|Ingesting-From-Jest]] a Node harness that writes the spans.
+
+---
+
 ## Architecture
 
 ```
@@ -305,7 +334,7 @@ Test Execution                                    Report Generation
 - **PlantUML only** — Internal Flow Tracking requires `DiagramFormat.PlantUml`.
 - **Inline SVG required** — The feature relies on injecting `[[link]]` anchors into PlantUML arrows and intercepting them in the rendered SVG. This requires inline SVG rendering (automatically enabled).
 - **Zero-config by default** — The `TestTrackingMessageHandler` auto-starts an `InternalFlowActivityListener` for well-known sources. `InternalFlowTracking` defaults to `true`. No extra packages, no extension methods needed for the standard case. Use `InternalFlowActivitySources` on `TestTrackingMessageHandlerOptions` for custom sources, or `AddActivityListenerForInternalFlowTracking()` for DI-based registration. The `Kronikol.Extensions.OpenTelemetry` package is only needed for manual OTel SDK exporter control via `AddTestTrackingExporter()`. The store deduplicates by reference, so both paths can be active without duplicates.
-- **Span correlation by timestamp** — Spans are correlated with HTTP boundaries using timestamps, not parent-child span relationships. This means spans are grouped into the segment whose HTTP boundary immediately precedes them.
+- **Span correlation by trace, tree and time** — A call takes the spans of the trace it recorded that started in its time, from 50 ms before its request to its response; where calls of several scenarios record one trace, only the spans under its own span; a call with no trace id takes what its scenario's traced calls could take ([How It Works](#how-it-works), step 3). Before 3.35.1 spans were matched by timestamp alone, which is what this line said until 4.4.0.
 
 ---
 

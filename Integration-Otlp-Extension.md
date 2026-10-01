@@ -169,6 +169,24 @@ Run a proxy/TCP tap *and* an OTLP tap over the same hop and each call is capture
 
 ---
 
+## Reading span files: internal flow for an ingest (4.4.0)
+
+The tap turns spans into *arrows*. A service's spans can also be drawn as what happened *inside* each arrow, its
+internal flow, when they are exported to a file: `kronikol ingest --spans <file|dir|glob>` reads OTLP/JSON lines
+with this package (see [[Ingesting External Captures › Spans|Ingesting-External-Captures#spans-internal-flow-from-another-language-440]]),
+and a library caller does the same:
+
+```csharp
+var malformed = new List<MalformedLine>();          // null instead: throw on the first bad line
+IReadOnlyList<OtlpSpan> spans = OtlpTraceReader.ReadJsonLines("spans.jsonl", malformed);
+var request = new IngestRequest { /* … */ Spans = spans.Select(s => s.ToFlowSpan()).ToList() };
+```
+
+`ReadJsonLines` reads one `TracesData` object (`{"resourceSpans":[…]}`) per line, as OpenTelemetry JS's
+`JsonTraceSerializer` and the Collector's file exporter write them, or one document over several lines; a line that
+is not one, or a span with no trace id or span id, is recorded in `malformed` and skipped. `ToFlowSpan()` keeps the
+span's ids, name, start and duration, with its instrumentation scope as its source (the swimlane), else its service.
+
 ## Out of process?
 
 `RequestResponseLogger` is a process-wide static store. A tap in the **same** process as report generation can log straight to it (the default sink). A tap in **another** process needs an `NdjsonInteractionWriter` sink and a replay with `kronikol ingest` — see [[Ingesting External Captures]]. Use both at once for a live report *and* a replayable artifact:

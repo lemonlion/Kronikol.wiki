@@ -31,7 +31,7 @@ One line per **request** *or* **response**. The shape is the `httpInteraction` o
 | `dependencyCategory` / `callerDependencyCategory` | | A `DependencyCategories` value (`BigQuery`, `AI`, `Redis`, …) for shape/colour. |
 | `phase` | | `Setup` / `Action` / `Unknown`. |
 | `metaType` | | `Default` or `Event` (fire-and-forget styling). |
-| `activityTraceId` / `activitySpanId` | | W3C ids for cross-linking to Tempo/Jaeger. |
+| `activityTraceId` / `activitySpanId` | | W3C ids: the trace and the span the call was made under. With [spans](#spans-internal-flow-from-another-language-440) (`--spans`, 4.4.0) they join the call to the spans its internal flow is drawn from; otherwise they cross-link to Tempo or Jaeger. Read lowercased, an empty one as none (4.4.0). |
 | `trackingIgnore` | | `true` to store but not draw. |
 | `capturedBy` | | Which capture path produced the record — `wire` (a proxy/TCP tap that decoded the protocol) or `span` (an OTLP receiver). Only used by `--merge-duplicates` (see below). |
 | `kind` | | `ui` for a **user action** (see below); `step` / `assertion` for diagram markers emitted by an interaction capturer (the tests NDJSON is the usual source of those); `marker` for one half of a **raw diagram marker** as the in-process store held it, what `NdjsonInteractionWriter` writes for a marker (3.29.0, see below). Absent = an ordinary request/response. |
@@ -266,6 +266,7 @@ kronikol ingest ./captures --tests ./captures/tests.ndjson -o ./Reports -t "E2E 
 | `--separate-setup` | off | Draw each test's setup calls inside a `Setup` partition, as an in-process run with `SeparateSetup` does: the calls before its first `When`/`Then` step that follows a `Given` step, else before its first call phased `Action` that follows one phased `Setup`. A capture's own boundary wins. Sets `ReportConfigurationOptions.SeparateSetup` (4.1.0+) — see [The Setup partition](#the-setup-partition-410). |
 | `--attachments-base <dir>` | cwd | Resolve relative `attachment` paths against this directory. |
 | `--source-root <dir>` | cwd | Write a tests record's absolute `sourceFile` relative to this directory; one outside it is kept and counted (4.2.0+) — see [Retries and source locations](#retries-and-source-locations-420). |
+| `--spans <file\|dir\|glob>` | — | The services' spans as OTLP/JSON lines (repeatable), drawn as each call's internal flow: a popup on every arrow, a flame chart, the whole-test flow. Turns internal flow on. A file named is read; a directory or a glob gives the files in it that hold spans, so one folder can hold the captures, the tests file and the spans (4.4.0+) — see [Spans](#spans-internal-flow-from-another-language-440). |
 | `--clean-attachments` | off | Empty the report's `attachments/` folder first, so it holds exactly this run's artefacts. |
 | `--cucumber-messages <file>` | — | A Cucumber Messages NDJSON (repeatable) — the Gherkin structure of a BDD run. Wins over `--tests` for the scenarios it owns; see [Cucumber Messages](#cucumber-messages). |
 | `--include-hooks` | off | Keep the Cucumber hook steps (`BeforeEach hook`, …) in the step list. |
@@ -291,7 +292,7 @@ records came from the wire and how many from spans. See [[Querying Reports]].
 ### Programmatic
 
 ```csharp
-var options = IngestPipeline.DefaultOptions();   // BrowserJs, no internal-flow, component diagram, collapse on
+var options = IngestPipeline.DefaultOptions();   // BrowserJs, no internal flow (Spans turns it on), component diagram, collapse on
 options.ReportsFolderPath = ".logs/kronikol";
 var result = IngestPipeline.Run(new IngestRequest
 {
@@ -333,6 +334,79 @@ Keep the messages file **outside** the directories you pass as inputs — they a
 Full mapping table, tag conventions and diagnostics: [[Integration Cucumber Messages]].
 
 ---
+
+## Spans: internal flow from another language (4.4.0)
+
+An in-process .NET run shows what happened *inside* each call it drew: the popup on an arrow holds the spans the
+service recorded while handling it, as an activity diagram and a flame chart, and each scenario's whole flow is a tab
+beside its sequence diagram ([[Internal Flow Tracking]]). From 4.4.0 an ingest draws the same from the spans the
+services under test exported, whatever language they are in. [[Ingesting from Jest|Ingesting-From-Jest]] is a worked
+harness for a Node service.
+
+```bash
+kronikol ingest ./captures --tests ./captures/tests.ndjson --spans ./captures/spans.jsonl -o ./Reports
+```
+
+**The file.** OTLP/JSON lines: one `TracesData` object (`{"resourceSpans":[…]}`) per line, as OpenTelemetry JS's
+`JsonTraceSerializer` (what its OTLP/HTTP JSON exporter sends) and the Collector's file exporter write them; a file
+holding one such document over several lines is read too. Ids in hex or base64, times in nanoseconds as strings or
+numbers, kinds as numbers or names: what [[Integration Otlp Extension]]'s reader accepts. Each span becomes the seven
+things internal flow draws: its trace id, span id and parent, its name, its instrumentation scope (the diagram's
+swimlane, else its service), its start and its duration. A line that is not a `TracesData` object, or holds a span
+with no trace id or span id, is skipped and counted as a [torn line](#torn-lines-a-killed-capturer-must-not-cost-you-the-report)
+is, and `--strict` fails on it.
+
+**The join.** A call takes the spans of the trace its `activityTraceId` names that started from 50 ms before its
+request to its response, as an in-process call does (`plans/SPAN_ATTRIBUTION_PLAN.md`): a capturer stamps each call
+with the trace and span it was made under (in OpenTelemetry JS, `trace.getActiveSpan().spanContext()` where the call
+is seen). When calls of two tests share a trace, each takes only the spans under its own `activitySpanId`, and a span
+both would take goes to neither, its popup saying so. A test's whole flow is every span of the traces only its calls
+carry.
+
+**The rules.**
+
+- Spans given, internal flow is on for the run, whatever `InternalFlowTracking` says: an ingest turns it off only
+  because a capture holds no spans.
+- They are drawn instead of this process's span store, which is neither read nor written.
+- All of them are drawn. The default granularity's list of instrumentation is .NET's, and would drop every span of
+  another language; `InternalFlowSpanGranularity.Manual` with `InternalFlowActivitySources` naming scopes narrows them
+  to those.
+- Ids are lowercased, and a span given twice (the same trace id and span id) is drawn once.
+- A span naming itself as its parent is drawn as a root.
+
+**The diagnostics** ([Diagnostics](#diagnostics)), each a line of the command's output and an entry of the report's:
+
+- `Spans supplied to the ingest: N span(s).`, where an in-process run counts its span store.
+- `N call(s) carry an activityTraceId no supplied span has`: the likely harness mistake, a call stamped with a trace
+  the span files do not hold.
+- `N supplied span(s) are in no call's internal flow`, in two parts with the first names: spans of a trace no call
+  carries (a service's start-up, a left-out retry's calls), and spans of a carried trace that started outside the
+  time of every call carrying it (clocks apart, or work after the response) or that calls of two tests would both
+  take.
+- Spans supplied more than once, and spans with no ids.
+
+**The inputs.** A span file inside an input directory is not read as interactions; an OTLP file among the inputs
+that `--spans` did not name is skipped with one line saying to pass it with `--spans`, instead of a malformed line
+per span.
+
+**Programmatically**, `IngestRequest.Spans` takes the spans as `FlowSpan`s; [[Integration Otlp Extension]] reads
+the file:
+
+```csharp
+using Kronikol.Extensions.Otlp;
+
+var malformed = new List<MalformedLine>();
+var result = IngestPipeline.Run(new IngestRequest
+{
+    InteractionFiles = Directory.GetFiles("captures", "*.ndjson"),
+    TestsFile = "captures/tests.ndjson",
+    Options = options,
+    Spans = OtlpTraceReader.ReadJsonLines("captures/spans.jsonl", malformed).Select(s => s.ToFlowSpan()).ToList(),
+});
+```
+
+Null `Spans`, the default, ingests as before 4.4.0: no internal flow unless the options turn it on, and the report
+4.3.0 wrote.
 
 ## Merging the wire and the span views
 
