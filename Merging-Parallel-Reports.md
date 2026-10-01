@@ -93,7 +93,7 @@ A run ends in a tail of outputs that are not the report, and a merge used to sto
 above — so the one shape of run that is always on CI had none of the things Kronikol builds for CI.
 `kronikol merge` now writes, beside the HTML and the data file:
 
-- **`Failures.md` and `Failures.jsonl`** — the [failure digest](Generated-Reports#failuresmd) for the
+- **`Failures.md` and `Failures.jsonl`** — the [failure digest](Generated-Reports#failuresmd-and-failuresjsonl) for the
   merged run, with each call attributed to the step that made it from the `stepPath` the shards carry.
 - **`CLAUDE.md` and `AGENTS.md`** — the agent instruction files, naming the merged report's own file
   names. A file already in the output directory keeps its own text; the block is spliced in.

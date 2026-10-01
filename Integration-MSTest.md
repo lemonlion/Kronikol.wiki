@@ -1,7 +1,5 @@
 # Integration: MSTest
 
-> **Local integration guide:** A copy of this guide is also available at [`docs/integration-mstest.md`](../docs/integration-mstest.md).
-
 ---
 
 ## Overview

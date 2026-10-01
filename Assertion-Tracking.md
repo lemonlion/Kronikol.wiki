@@ -12,7 +12,7 @@ This makes it immediately visible *what was verified* at each point in a test fl
 
 The recommended approach is the `Kronikol.AssertionTracking` package — an MSBuild task that automatically instruments your `.Should()` and `Assert.That()` assertions at compile time via IL weaving. **No changes to your test code required.**
 
-> **Requirements**: Works with **FluentAssertions**, **AwesomeAssertions**, and **TUnit** assertion libraries (i.e. assertions using the `.Should()` or `Assert.That()` API). If you use a different assertion library, see [Manual Tracking](#manual-tracking-trackthis) below.
+> **Requirements**: Works with **FluentAssertions**, **AwesomeAssertions**, and **TUnit** assertion libraries (i.e. assertions using the `.Should()` or `Assert.That()` API). If you use a different assertion library, see [Manual Tracking](#manual-tracking-trackthat) below.
 
 > **Compatibility**: The weaver operates as an MSBuild task that instruments compiled IL after compilation (`AfterTargets="CoreCompile"`). It works with **any .NET SDK version** (the task targets netstandard2.0). It does not participate in the Roslyn source generator pipeline, so it coexists cleanly with all source generators (ReqNRoll, Blazor Razor, `RegexGenerator`, etc.) and other MSBuild-based code generation tools.
 

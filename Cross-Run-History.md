@@ -797,7 +797,7 @@ dashboard, no rerun orchestration, no cross-repository aggregation.
 
 ## Options
 
-All on `ReportConfigurationOptions`; see [Report Configuration](Report-Configuration#cross-run-history).
+All on `ReportConfigurationOptions`; see [Report Configuration](Report-Configuration#reportconfigurationoptions).
 
 | Option | Default | Purpose |
 |---|---|---|

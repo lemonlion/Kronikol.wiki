@@ -184,7 +184,7 @@ cluster. 4.0.0 removed the opt-in monospace control that sat beside it (see [[Mi
 
 It is `BrowserJs`-only: it re-renders the diagram in the browser, which no other rendering mode
 can do. For `Server`, `Local` and `NodeJs` the generation-time
-[`DiagramNoteWrapWidth`](Report-Configuration#report-configuration-options) is the equivalent knob.
+[`DiagramNoteWrapWidth`](Report-Configuration#reportconfigurationoptions) is the equivalent knob.
 
 ### The width control (3.0.85+)
 

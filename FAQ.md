@@ -18,7 +18,7 @@ Test identity isn't propagating to the thread running the dependency call. This 
 
 **What's the difference between `MessageTracker` and `TestTrackingMessageHandler`?**
 
-`TestTrackingMessageHandler` is a `DelegatingHandler` for HTTP pipelines — it intercepts `HttpClient` calls. `MessageTracker` is for non-HTTP messaging (Service Bus, Kafka, EventHubs, etc.) and provides `TrackSendEvent()` / `TrackConsumeEvent()` / `TrackSendMessage()` methods. See [Event & Message Tracking](Event-Annotations#when-to-use-messagetracker-vs-testtrackingemessagehandler) for a detailed comparison.
+`TestTrackingMessageHandler` is a `DelegatingHandler` for HTTP pipelines — it intercepts `HttpClient` calls. `MessageTracker` is for non-HTTP messaging (Service Bus, Kafka, EventHubs, etc.) and provides `TrackSendEvent()` / `TrackConsumeEvent()` / `TrackSendMessage()` methods. See [Event & Message Tracking](Event-Annotations#when-to-use-messagetracker-vs-testtrackingmessagehandler) for a detailed comparison.
 
 ---
 
