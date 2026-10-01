@@ -235,6 +235,8 @@ Response arrows in diagrams now show actual data instead of being empty. The `Re
 
 Response content is shown at **all** verbosity levels when `LogResponseContent = true` (the default). Set `LogResponseContent = false` to restore previous empty-arrow behaviour.
 
+**A statement that fails is drawn with its error** (since 4.4.1): a response arrow with status `Error`, with the exception's message as its note, and the exception reaches your code unchanged. Before 4.4.1 a failed statement left a request with no response.
+
 ### Tuning Response Output
 
 ```csharp

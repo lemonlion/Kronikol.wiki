@@ -251,6 +251,8 @@ Response arrows in diagrams now show actual data instead of being empty. The `Re
 
 Response content is shown at **all** verbosity levels when `LogResponseContent = true` (the default). Set `LogResponseContent = false` to restore previous empty-arrow behaviour.
 
+**A command that fails is drawn with its error** (since 4.4.1): EF Core reports it to the interceptor's `CommandFailed`, which records a response arrow with status `Error`, with the exception's message as its note. Before 4.4.1 a failed command left a request with no response.
+
 ### Tuning Response Output
 
 ```csharp

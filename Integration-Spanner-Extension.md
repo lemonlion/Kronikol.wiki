@@ -79,6 +79,8 @@ All paths use `SpannerOperationClassifier` to classify operations and `SpannerTr
 
 Response content is shown at **all** verbosity levels when `LogResponseContent = true` (the default). Set `LogResponseContent = false` to restore previous empty-arrow behaviour.
 
+**A call that fails is drawn with its error** (since 4.4.1), through the ADO.NET wrapper and through the gRPC interceptor: a response arrow with status `Error`, with the exception's message as its note, and the exception reaches your code unchanged. Before 4.4.1 a failed statement through the wrapper left a request with no response, and the interceptor drew a failed call as an answer with no status and no content.
+
 ---
 
 ### Choosing a Setup Option

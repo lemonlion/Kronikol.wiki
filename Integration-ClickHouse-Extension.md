@@ -141,6 +141,8 @@ All options inherit from `SqlTrackingOptionsBase`.
 
 Set `LogResponseContent = false` to restore empty-arrow behaviour.
 
+**A statement that fails is drawn with its error** (since 4.4.1): a response arrow with status `Error`, with the exception's message as its note, and the exception reaches your code unchanged. A `COMMIT` or `ROLLBACK` that fails is drawn the same way. Before 4.4.1 a failed statement left a request with no response, and a failed commit or rollback drew nothing.
+
 **INSERT / non-query row counts.** `ExecuteNonQuery` responses are logged as `N rows affected`. With the HTTP drivers (`ClickHouse.Client`, and `ClickHouse.Driver` — the official client, same lineage), the driver's return value is parsed from the HTTP response *body* — which is empty for an INSERT — so it always reports `0`. Pairing the matching package (`.Client` since 3.0.74, `.Driver` since 3.0.75) fixes this: the adapter reads the real count from the driver's `QueryStats.WrittenRows` (populated from the `X-ClickHouse-Summary` response header) whenever it is positive, falling back to the driver's return value otherwise. The adapter runs after the command has executed and is fail-safe — an adapter failure degrades the label, never the query. Octonica's native-TCP driver already returns real counts from `ExecuteNonQuery`, so its pairing adapter passes them through. Note that ClickHouse mutations (`ALTER TABLE … UPDATE/DELETE`) are asynchronous server-side, so their reported count reflects what the driver returns at submit time, not the eventual mutation size.
 
 ---

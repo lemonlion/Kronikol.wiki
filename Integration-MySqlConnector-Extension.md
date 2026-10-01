@@ -95,6 +95,8 @@ Response arrows in diagrams now show actual data instead of being empty. The `Re
 
 Set `LogResponseContent = false` to restore previous empty-arrow behaviour.
 
+**A statement that fails is drawn with its error** (since 4.4.1): a response arrow with status `Error`, with the exception's message as its note, and the exception reaches your code unchanged. A `COMMIT` or `ROLLBACK` that fails is drawn the same way. Before 4.4.1 a failed statement left a request with no response, and a failed commit or rollback drew nothing.
+
 ---
 
 ## Wrapping Alternative (v2.37.0+)
