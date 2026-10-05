@@ -131,11 +131,11 @@
 * [[Tabular Attributes]]
 * [[Large Response and Diagram Handling]]
 * [[Querying Reports]]
-* [[Cross-Run History]]
   * [Aggregation (values)](Querying-Reports#aggregation)
   * [Using It from an AI Agent](Querying-Reports#using-it-from-an-ai-agent)
   * [Installing the skill (`init-agents`)](Querying-Reports#using-it-from-an-ai-agent)
   * [`kronikol ctrf` (CTRF export)](Querying-Reports#a-sibling-verb-kronikol-ctrf)
+* [[Cross-Run History]]
 * [[Diagnostics and Debugging]]
 * [[CI Summary Integration]]
 * [[CI Artifact Upload]]

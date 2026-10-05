@@ -58,10 +58,10 @@ kronikol merge ./artifacts -o TestRunReport.html -t "Nightly Build"
 | `<inputs...>` | One or more files, directories (searched recursively for `*.json`), or glob patterns. Schema files (`*.schema.json`) are ignored; so are the files a run writes beside its report that are not reports, `History.run.json`, `ctrf-report.json` and (3.27.0) `Run.json`, when a directory sweep finds them (since 3.25.3: before it the first one failed the whole merge with "Not a recognised Kronikol test-run report", so `kronikol merge <reports-dir>` was exit 1 for any history-enabled run; the merge says how many it skipped, and one named explicitly is still read and refused); and so is anything under a `runs` folder (3.27.0: the [runs kept before this one](Generated-Reports#earlier-runs-runjson-and-runs); swept in, a green report gained a kept run's failure - name one explicitly, `kronikol merge Reports/runs/<name>`, to have it read) or a `baseline` folder — that is last-green kept beside a run for [`kronikol query diff --baseline`](Querying-Reports#diff--bodies-and-runs), not a shard. |
 | `-o`, `--output` | Output HTML path. Default: `TestRunReport.html`. The merged data file takes the same name with a `.json` extension. |
 | `-t`, `--title` | Report title. Default: `Test Run Report`. |
-| `--no-json` | Write the HTML only (since 3.1.0): no data file, and none of the files that exist to help somebody read it. |
+| `--no-json` | Write the HTML only (since 3.1.0): no data file, and none of the files that exist to help somebody read it. The labs page is HTML, so it is still written when the merge has one (4.6.0). |
 | `--ci-summary` | Also write `CiSummary.md` and post it to the CI job summary — the GitHub Actions step summary, or an Azure DevOps upload (since 3.6.0). Off, a **failing** merge on CI still posts the short "Debug this run" section, exactly as a failing run does. |
 | `--publish-artifacts` | Hand the output directory to the CI artifact upload — the `reports-path` output on GitHub Actions, `artifact.upload` on Azure DevOps (since 3.6.0). |
-| `--history <ledger>` | Read the [cross-run history ledger](Cross-Run-History) and render the merged run against it (since 3.11.0): the History section, sparklines and verdict pills in the HTML (asking for history is what turns the section on, which a report is otherwise written without from 3.21.0), the history lines in `Failures.md`, the summary in the pointer. Never writes to the ledger — folding the shards' `History.run.json` fragments is `kronikol history record`'s job. A ledger that is not there is exit 2; one that cannot be read is exit 1. |
+| `--history <ledger>` | Read the [cross-run history ledger](Cross-Run-History) and show what it says about the merged run (since 3.11.0): the History section, sparklines and verdicts on the labs page beside the merged report (`<output>.labs.html`, 4.6.0), the history lines in `Failures.md`, the summary in the pointer. The merged report itself carries no history; before 4.6.0 it drew the History section, sparklines and verdict pills. Never writes to the ledger — folding the shards' `History.run.json` fragments is `kronikol history record`'s job. A ledger that is not there is exit 2; one that cannot be read is exit 1. |
 | `-h`, `--help` | Show usage. |
 
 ### The merged data file (3.1.0)
@@ -102,6 +102,9 @@ above — so the one shape of run that is always on CI had none of the things Kr
   `Kronikol` version that did the merge: from the output directory, `dotnet run --file query.cs -- failures .`,
   or with the data file's name when it is not `TestRunReport.json` (`-- failures Combined.json`). A `query.cs`
   Kronikol did not write is left alone. See [Querying Reports](Querying-Reports).
+- **The labs page**, `<output>.labs.html` (4.6.0), when the merge has something for it: what `--history`
+  read, and the merged run's diagnostics (the shards' own and what the merge recorded, such as a shard
+  counted once). The merged report carries neither. See [Generated Reports](Generated-Reports#testrunreportlabshtml).
 - **The run-end pointer** on stdout: where the files are, how big the data file is, what failed, and the
   `kronikol query failures` command that explains it. When the data file is not called
   `TestRunReport.json` — `-o Combined.html` gives `Combined.json` — the command names the **file**,
@@ -186,13 +189,19 @@ jobs:
           name: combined-report
           path: |
             TestRunReport.html
-            TestRunReport.json      # the merged data file - keep it, it is the baseline
+            # the merged data file - keep it, it is the baseline
+            TestRunReport.json
             TestRunReport.schema.json
-            Failures.md             # since 3.6.0 the digest, the instruction files and the schema are
-            Failures.jsonl          # written beside the merged report, exactly as a run writes them
+            # since 3.6.0 the digest, the instruction files and the schema are
+            # written beside the merged report, exactly as a run writes them
+            Failures.md
+            Failures.jsonl
             CLAUDE.md
             AGENTS.md
-            query.cs                # since 3.32.0: kronikol query with no tool installed
+            # since 3.32.0: kronikol query with no tool installed
+            query.cs
+            # since 4.6.0, when the merge has history or a diagnostic to show
+            TestRunReport.labs.html
           retention-days: 30        # longer than the shards: a baseline outlives the run that made it
 ```
 
@@ -269,14 +278,21 @@ MergeableReport combined = MergeableReportRenderer.MergeFiles(files);
 File.WriteAllText("TestRunReport.json", MergeableReportRenderer.Serialize(combined));
 ```
 
+Since 4.6.0 `Render` follows its options as a run does: history and diagnostics are drawn in the merged
+report only where `ShowScenarioHistory`, `ShowHistorySection` and `ShowReportDiagnosticsSection` ask, and
+the labs page is written beside it whenever there is history for it (its `history` argument, with
+`EmbedHistoryInReport` on) or a diagnostic, unless `GenerateLabsReport = false`. The report's Report
+diagnostics section lists the shards' diagnostics (`MergeableReport.Diagnostics`), which it dropped
+before 4.6.0.
+
 ---
 
 ## Limitations
 
-- A merge has no ledger of its own. Without `--history` the merged report says nothing about earlier
-  runs, and with it the verdicts are computed from the ledger as it stands when the merge runs — record
-  the shards' fragments first (`kronikol history record`) if the merged report should read against
-  runs that include the one it is merging.
+- A merge has no ledger of its own. Without `--history` the merge says nothing about earlier runs, and
+  with it the verdicts (on the labs page, in `Failures.md` and in the pointer) are computed from the
+  ledger as it stands when the merge runs. Record the shards' fragments first (`kronikol history record`)
+  if the merged run should read against runs that include the one it is merging.
 
 - The merge produces a combined **`TestRunReport.html`** — the same rich, interactive report a single combined run would generate — and, since 3.1.0, the merged **`TestRunReport.json`** beside it (`--no-json` to opt out). The only constraint is on the *input*: each runner's enriched intermediate data must be in the JSON format (`TestRunReportDataFormat = DataFormat.Json`, the default). `GenerateMergeableData` is ignored for the XML and YAML data formats, since those aren't read back by `kronikol merge`.
 

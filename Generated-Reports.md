@@ -7,9 +7,11 @@ After tests complete, the following files are written to the `Reports` folder in
 | `Specifications.html` | Feature specifications with embedded sequence diagrams | Yes | No | Yes |
 | `Specifications.yml` | Machine-readable scenario specifications | No | Yes (YAML) | Yes |
 | `TestRunReport.html` | Full test run report with diagrams, CI metadata, failure details | Yes | No | Yes |
+| `TestRunReport.labs.html` | The views a default report leaves out while their design is worked out: the cross-run History section, every scenario's sparkline and verdict, and the run's report diagnostics. Named after the report. See [TestRunReport.labs.html](#testrunreportlabshtml) | No | No | When the run read history or recorded a diagnostic (4.6.0), unless `GenerateLabsReport = false` |
 | `TestRunReport.json` | Machine-readable test run results with PlantUML diagrams and HTTP interactions | Yes (PlantUML source) | Yes (JSON) | Yes |
 | `TestRunReport.schema.json` | JSON Schema / XSD for the test run data file, for validation and IDE auto-complete | No | Yes | Yes |
 | `ComponentDiagram.html` | C4-style component diagram showing service relationships | Yes | No | When `GenerateComponentDiagram = true` |
+| `DiagnosticReport.html` | Setup troubleshooting: the configuration, log counts per service and per test, unpaired requests, orphaned test ids, scenarios with no logs and the activity sources seen. See [[Diagnostics and Debugging]] | No | No | When `DiagnosticMode = true` |
 | `CiSummary.md` | CI-friendly markdown summary with failure details | Inline PlantUML | Partially | When `WriteCiSummary = true` |
 | `Failures.md` | Every failure in context, small enough to read whole: the error, expected/actual, the steps around it, the calls it made, and the address to query next | No | Partially | Yes (3.1.0) — `# No failures` when nothing failed **in the newest run** (3.27.0: when the run it replaced had failures, the next line says so and where that run is kept) |
 | `Failures.jsonl` | The same failures, one JSON object per line, under a header line | No | Yes (JSONL) | Yes (3.1.0) — the header line alone when nothing failed |
@@ -18,7 +20,6 @@ After tests complete, the following files are written to the `Reports` folder in
 | `Specifications.md` | The specification as prose — every feature, rule, scenario and step, with no run data at all | No | Partially | When `GenerateSpecificationsMarkdown = true` (3.1.0) |
 | `ctrf-report.json` | The run in [Common Test Report Format](https://ctrf.io), for CI tooling that already speaks it | No | Yes (JSON) | When `GenerateCtrfReport = true` (3.1.0) |
 | `History.run.json` | The run's own line of cross-run history with the roster it needs — what `kronikol history record` folds into the ledger, and what `kronikol query history` reads as the run's line. See [Cross-Run History](Cross-Run-History) | No | Yes (JSON) | Yes (3.9.0) — unless `KRONIKOL_HISTORY=off` or `GenerateHistoryFragment = false` |
-
 | `Run.json` | What this run is and what it wrote: its run id, when it ended, the suite, how many scenarios and how many failed, and the files and attachments that reached disk. Written **last**, so a directory without one is a run that did not finish. See [Earlier runs](#earlier-runs-runjson-and-runs) | No | Yes (JSON) | Yes (3.27.0) |
 | `runs/<run>/` | The runs before this one, each whole. See [Earlier runs](#earlier-runs-runjson-and-runs) | - | - | When `KeepRuns` > 0: 3 off CI, 0 on CI by default (3.27.0) |
 
@@ -83,6 +84,35 @@ A full test run report including:
 - **Sequence diagrams** — Embedded for each scenario
 - **BDD steps** — Included when using ReqNRoll, BDDfy, LightBDD, or [[Step Tracking]]
 - **Failure details** — Error messages and stack traces for failed tests
+
+By default it carries no cross-run history (since 4.6.0) and no report diagnostics (since 3.21.0): both
+are on the labs page beside it ([TestRunReport.labs.html](#testrunreportlabshtml)). `ShowScenarioHistory`,
+`ShowHistorySection` and `ShowReportDiagnosticsSection` put each view back in the report
+([[Report Configuration]]).
+
+## TestRunReport.labs.html
+
+Since 4.6.0. The views a default `TestRunReport.html` leaves out while their design is worked out:
+[cross-run history](Cross-Run-History#in-the-html-460) and the run's
+[report diagnostics](Diagnostics-and-Debugging#structured-diagnostics-ingestresultdiagnostics). The page
+is named after the report, `{HtmlTestRunReportFileName}.labs.html` (`Checkout.labs.html` beside
+`Checkout.html`), and says under its title: "Labs: views still being designed. Their layout may change in
+any release." It holds:
+
+- a header: the report's title with a "Labs" badge, the suite, the run id, when the run ended, and,
+  when a report is written, a link back to it;
+- the **History** section, open, when the run read history;
+- **Every scenario**, collapsed, when the run read history: each scenario's sparkline, verdict (`stable`
+  when there is nothing to say) and evidence, in report order;
+- the **Report diagnostics** list, open, when the run recorded a diagnostic.
+
+It is written when the run read history (with `EmbedHistoryInReport` on) or recorded a diagnostic, and
+only then; `GenerateLabsReport = false` turns it off. It has no script. Its scenario names link into the
+report by `TestRunReport.html#sid-<stableId>`, which opens that scenario on load
+([Deep links](#deep-links-scenario--and-sid-)); with `GenerateTestRunReport = false` they are plain text.
+It is listed in `Run.json` and moves with its run under `runs/`
+([Earlier runs](#earlier-runs-runjson-and-runs)), and the run-end pointer lists it after the report.
+`kronikol ingest` writes it too, and `kronikol merge` writes `<output>.labs.html` beside the merged report.
 
 ## TestRunReport.json (Machine-Readable Test Run Data)
 
@@ -483,7 +513,7 @@ Both HTML reports include:
 - **CI metadata** — When running in CI (GitHub Actions or Azure DevOps), the report displays build number, branch, commit SHA, and a link to the pipeline run.
 - **Step numbering** — Configurable hierarchical step numbers (e.g. `1.`, `2.`, `2.1.`) via `SpecificationsShowStepNumbers` and `TestRunReportShowStepNumbers`.
 - **Custom branding** — Inject custom CSS, favicon, and logo HTML via `ReportConfigurationOptions`.
-- **Layout by window width**: at 768 px and below the header stacks into one column, and the filters and each scenario's diagram toolbar fold behind a button. From 769 to 1160 px the filtering box takes a row of its own under the summary and the CI box; wider, the three sit side by side, with the CI box at most 20 em wide and a long branch or repository name wrapped. Toolbars wrap whole buttons onto a new row rather than wrapping the labels inside them, in every report, with or without internal-flow tracking (3.29.2+). An export button wraps its label only when it is wider than the whole filtering box, which happens under WCAG text spacing just above 1160 px, where it used to run out of the box (3.29.4+). Whatever is wider than its scenario stays inside it at every width (3.29.3+): a table (a step's table, a combined table, the parameter table), a doc string, and a diagram rendered by a PlantUML server or a local jar, with its source, scroll sideways inside it, and a long token in text (a type name, an identifier, a URL) breaks where it must. Before 3.29.3 a scenario cut such content off at its edge with nothing to scroll to: a scenario skips painting whatever overflows it (`content-visibility: auto`, which keeps a large report fast). A long token breaks the same way everywhere else in the report (3.29.4+): a failure cluster's message, a test reported by its method's full name in the failure clusters and the History section, the History section's branch, a dependency chip named after a typed client; before, each scrolled the whole page sideways. The run summary's two tables scroll inside their boxes too, instead of scrolling the page: the features table when it is wider than the window above 768 px, and the Test Execution Summary under WCAG text spacing on a phone. The search help scrolls its table inside its panel when the panel is narrower than it (3.29.4+).
+- **Layout by window width**: at 768 px and below the header stacks into one column, and the filters and each scenario's diagram toolbar fold behind a button. From 769 to 1160 px the filtering box takes a row of its own under the summary and the CI box; wider, the three sit side by side, with the CI box at most 20 em wide and a long branch or repository name wrapped. Toolbars wrap whole buttons onto a new row rather than wrapping the labels inside them, in every report, with or without internal-flow tracking (3.29.2+). An export button wraps its label only when it is wider than the whole filtering box, which happens under WCAG text spacing just above 1160 px, where it used to run out of the box (3.29.4+). Whatever is wider than its scenario stays inside it at every width (3.29.3+): a table (a step's table, a combined table, the parameter table), a doc string, and a diagram rendered by a PlantUML server or a local jar, with its source, scroll sideways inside it, and a long token in text (a type name, an identifier, a URL) breaks where it must. Before 3.29.3 a scenario cut such content off at its edge with nothing to scroll to: a scenario skips painting whatever overflows it (`content-visibility: auto`, which keeps a large report fast). A long token breaks the same way everywhere else in the report (3.29.4+): a failure cluster's message, a test reported by its method's full name in the failure clusters and the History section (drawn with `ShowHistorySection`), the History section's branch, a dependency chip named after a typed client; before, each scrolled the whole page sideways. The run summary's two tables scroll inside their boxes too, instead of scrolling the page: the features table when it is wider than the window above 768 px, and the Test Execution Summary under WCAG text spacing on a phone. The search help scrolls its table inside its panel when the panel is narrower than it (3.29.4+).
 - **DocString rendering** — Steps with a `DocString` property render a `<pre>` code block below the step text: a grey block that scrolls a long line sideways (3.29.3+; before, stray text in the stylesheet made the browser drop the block's rule, so a doc string was unstyled and a long line was cut off at the scenario's edge). A `DocStringMediaType` (e.g. `json`, `xml`) is written on the code element as a `language-*` class, for a stylesheet or script of your own to pick up; the report does not highlight syntax itself.
 - **Rules grouping** — Scenarios with a `Rule` property are grouped under a collapsible rule heading. Background step detection is scoped per-rule when rules are present.
 - **Examples / Scenario Outline tables** — Scenarios sharing an `OutlineId` are rendered as examples tables with parameter columns and per-row status icons. When an outline has multiple named `Examples:` blocks, a separator band carrying the block name, its optional description and a per-block pass/fail count is drawn between the row groups (3.0.64+; see [Named Examples blocks](#named-examples-blocks) below).
@@ -495,7 +525,7 @@ Both HTML reports include:
 - **Database toggle** — When any diagram in the report contains a `database` or `collections` participant (from CosmosDB, EF Core, MongoDB, DynamoDB, Spanner, BigQuery, Redis, distributed caches, or any extension that renders as a database/collections shape), a **"Databases Shown" / "Databases Hidden"** toggle button appears in the toolbar. Clicking it hides all database and cache participants and their associated arrows, simplifying the diagram to show only service-to-service communication. The toggle works at both report level and scenario level. It applies only to scenario sequence diagrams — the embedded [component diagram](Component-Diagrams) is an architecture overview and is never affected by any of the filter toggles (3.0.82+; its database/collections dependency nodes always stay drawn). See [[Tracking Custom Dependencies]] for how participants are assigned the `database` or `collections` shape.
 - **Note JSON ⇄ YAML toggle** (browser-rendered reports, 3.0.59+) — Hovering a diagram note whose body is JSON shows a **`Y`** button that re-renders the payload as YAML, unfolding `\n` (and uniform `\r\n`) escapes in string values (SQL queries, stack traces) into literal block scalars with their original line breaks; **`J`** toggles back to the exact original JSON. Since 3.0.66 compact **JSON/YAML** dropdowns beside the filter toggles convert every eligible note at once — report-wide or per scenario — and reports start in YAML from 4.0.0; `ReportConfigurationOptions.NotePayloadFormat` (CLI: `kronikol ingest --note-format`) chooses the format a report starts in. See [[PlantUML Browser Rendering › Note Payload JSON ⇄ YAML Toggle (3.0.59+)|PlantUML-Browser-Rendering#note-payload-json--yaml-toggle-3059]].
 - **Note width control** (browser-rendered reports, 3.0.85+): hovering a note whose text wraps shows a **`↔`** button that widens it to fill the diagram, and **`→←`** takes it back. A compact **Wrap / Wide** dropdown beside the filter toggles does the same for every note, report-wide or per scenario; it read `Fit` / `Full` before 3.22.0. `Wide` changes only notes that wrap, so on a scenario of short payloads it appears to do nothing. 4.0.0 removed the opt-in monospace control that sat beside it. See [Note Appearance](PlantUML-Browser-Rendering#note-appearance-note-width).
-- **Export Filtered HTML / CSV** — Two toolbar buttons write out whatever the current filters leave visible. **Export Filtered CSV** gives one row per visible scenario (feature, scenario, status, duration). **Export Filtered HTML** writes a standalone `filtered-report.html`: the report's `<head>` (styles and every behaviour script), an `<h1>Filtered Report</h1>`, the visible `details.feature` elements, and the diagram sources those features need. It is deliberately just the features — no toolbar, timeline or [component diagram](Component-Diagrams) — so the exported file cannot be re-filtered. The [cross-run history](Cross-Run-History#in-the-html-report-3110) sparklines and verdict pills live in the scenario headers and are carried; the aggregate History section sits beside the timeline and is left behind with it (3.11.0).
+- **Export Filtered HTML / CSV** — Two toolbar buttons write out whatever the current filters leave visible. **Export Filtered CSV** gives one row per visible scenario (feature, scenario, status, duration). **Export Filtered HTML** writes a standalone `filtered-report.html`: the report's `<head>` (styles and every behaviour script), an `<h1>Filtered Report</h1>`, the visible `details.feature` elements, and the diagram sources those features need. It is deliberately just the features — no toolbar, timeline or [component diagram](Component-Diagrams) — so the exported file cannot be re-filtered. A default report carries no [cross-run history](Cross-Run-History#in-the-html-460) (4.6.0), so neither does its export. In a report drawn with `ShowScenarioHistory` the sparklines and verdict pills live in the scenario headers and are carried; the History section (`ShowHistorySection`) sits beside the timeline and is left behind with it (3.11.0).
   > **Diagrams in the export were blank before 3.0.83.** Under `BrowserJs` rendering a diagram element is an empty `<div class="plantuml-browser" id="puml-N">` and every source lives gzipped in a single `<script id="puml-data">` at the end of the **body**, keyed by that id. The export copied the head and the features and nothing else, so it shipped the whole render machinery with none of the data: source lookup returned null, the render queue silently dropped the element, and every diagram that had not already been drawn before the export stayed permanently blank — no error, no message, just an empty box. Measured on a real 488-diagram report: 12 of 460 diagrams drew (only the ones already rendered, serialised as inline SVG), 448 did not. The export now carries the body's data payloads, with `#puml-data` pruned to the ids the exported markup actually contains.
 - **Configurable toggle default start states** (3.0.80+) — Every toggle, radio group and stateful dropdown in both reports (Details radio, truncate lines, headers/assertions/steps/databases, note format, note width and font, feature/scenario expansion, diagram-type tab, timeline/component panels, dependency/category filter modes, and the disclosure sections) can be given a configured default start state via `ReportConfigurationOptions.TestRunReportToggleDefaults`, with `SpecificationsToggleDefaults` overriding per property for `Specifications.html` (inherit-unless-overridden). See [Report Configuration → Toggle Default Start States](Report-Configuration#toggle-default-start-states).
 
@@ -914,8 +944,34 @@ public static string GenerateHtmlReport(
     string? customLogoHtml = null,
     bool groupParameterizedTests = true,
     int maxParameterColumns = 10,
-    bool titleizeParameterNames = true);
+    bool titleizeParameterNames = true,
+    string? componentDiagramPlantUml = null,
+    Dictionary<string, Merge.WholeTestFlowFragment>? precomputedWholeTestContent = null,
+    bool showNoInteractionsMarker = false,
+    IReadOnlyList<DiagnosticEntry>? diagnostics = null,
+    BackgroundCalls? background = null,
+    int browserRenderWorkers = Constants.TrackingDefaults.BrowserRenderWorkers,
+    int browserRenderCacheMegabytes = Constants.TrackingDefaults.BrowserRenderCacheMegabytes,
+    int browserFragmentMaxHeight = Constants.TrackingDefaults.BrowserFragmentMaxHeight,
+    bool separateBackgroundSteps = false,
+    bool collapseRepeatedStepKeywords = true,
+    NotePayloadFormat notePayloadFormat = NotePayloadFormat.Yaml,
+    bool fullSearchIndex = true,
+    SearchIndex.SearchIndexBuildCache? searchIndexCache = null,
+    ResolvedToggleDefaults? toggleDefaults = null,
+    string? suite = null,
+    HistoryVerdicts? history = null,
+    bool showHistorySection = false,
+    bool showReportDiagnostics = false);
 ```
+
+It draws what it is handed. Verdicts in `history` draw each scenario's sparkline, verdict pill and
+`data-history-verdicts` attribute, as they did before 4.6.0, and the History section with
+`showHistorySection`; `diagnostics` draw the Report diagnostics section with `showReportDiagnostics`.
+Each brings the stylesheet rules it needs, and the verdicts bring the search code of the verdict
+operators. A run hands it history only when
+`ShowScenarioHistory` or `ShowHistorySection` asks, and writes the [labs page](#testrunreportlabshtml)
+itself: this method does not write it.
 
 ### `GenerateSpecificationsData`
 

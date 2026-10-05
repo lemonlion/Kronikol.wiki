@@ -73,6 +73,7 @@ and uploads them with it:
 | File | Condition |
 |---|---|
 | `TestRunReport.html` | Always generated |
+| `TestRunReport.labs.html` | When the run read history or recorded a diagnostic, unless `GenerateLabsReport = false` (4.6.0): the cross-run history and report diagnostics views a default `TestRunReport.html` leaves out |
 | `TestRunReport.json` | Always generated (`GenerateTestRunReportData`; `.xml`/`.yml` when `TestRunReportDataFormat` says so) |
 | `TestRunReport.schema.json` | Always generated (`GenerateTestRunReportSchema`) |
 | `Specifications.html` | Always generated |

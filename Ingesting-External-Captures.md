@@ -271,6 +271,7 @@ kronikol ingest ./captures --tests ./captures/tests.ndjson -o ./Reports -t "E2E 
 | `--cucumber-messages <file>` | — | A Cucumber Messages NDJSON (repeatable) — the Gherkin structure of a BDD run. Wins over `--tests` for the scenarios it owns; see [Cucumber Messages](#cucumber-messages). |
 | `--include-hooks` | off | Keep the Cucumber hook steps (`BeforeEach hook`, …) in the step list. |
 | `--diagnostic <kind>:<message>` | — | Carry a host diagnostic into the report (repeatable) — typically a tap's capture health, e.g. `"CaptureDegraded:tap-di-redis: decoding disabled on 1 connection(s)"`. The kind is a `DiagnosticKind` name (anything else, or no colon, counts as `Other`); the message is free text. See [Host diagnostics](#host-diagnostics). |
+| `--diagnostics-section` | off | Also draw the **"Report diagnostics"** section in `TestRunReport.html` (`ShowReportDiagnosticsSection`, 3.21.0). Either way every diagnostic is on the labs page beside the report (4.6.0) and in `TestRunReport.json`, and the command prints it. See [Host diagnostics](#host-diagnostics). |
 
 Exit codes: `0` ok, `1` runtime failure (nothing found, malformed line), `2` usage.
 
@@ -640,9 +641,10 @@ The ingest can only report what it sees in the files. The host that ran the capt
 a `TcpTap` whose decoder gave up on a connection (every arrow after that moment is missing, and the file
 looks healthy), an `OtlpTap` that dropped export payloads, a `ProxyTap` that answered `502`.
 `IngestRequest.HostDiagnostics` (`IReadOnlyList<DiagnosticEntry>`, default empty) carries that knowledge
-into the report **verbatim**: the entries come first in `IngestResult.Diagnostics`, appear in the collapsed
-**"Report diagnostics"** block of `TestRunReport.html` when `ShowReportDiagnosticsSection` (or
-`kronikol ingest --diagnostics-section`) asks for it, off by default from 3.21.0, and in the
+into the report **verbatim**: the entries come first in `IngestResult.Diagnostics`, are listed on the
+labs page beside the report (`TestRunReport.labs.html`, 4.6.0), appear in the collapsed
+**"Report diagnostics"** block of `TestRunReport.html` only when `ShowReportDiagnosticsSection` (or
+`kronikol ingest --diagnostics-section`) asks for it, off by default from 3.21.0, and are in the
 top-level `diagnostics` array of `TestRunReport.json` (`{ kind, message, scenarioId }`, described by
 `TestRunReport.schema.json`). Every tap exposes the same surface — `TcpTap.Diagnostics()`,
 `ProxyTap.Diagnostics()`, `OtlpTap.Diagnostics()` — one `CaptureDegraded` entry per non-zero problem counter,
@@ -653,8 +655,8 @@ HostDiagnostics = [.. redisTap.Diagnostics(), .. otlpTap.Diagnostics(), .. proxy
 ```
 
 On the command line the same thing is `--diagnostic "<kind>:<message>"` (repeatable). With an empty list
-nothing changes — no HTML block, an empty `diagnostics` array, the result exactly as before. Details and
-the rendering rules: [[Diagnostics-and-Debugging]] → *Host diagnostics*.
+nothing changes: no host entries on the labs page or in the report, an empty `diagnostics` array, the
+result exactly as before. Details and the rendering rules: [[Diagnostics-and-Debugging]] → *Host diagnostics*.
 
 ---
 
@@ -670,7 +672,8 @@ the rendering rules: [[Diagnostics-and-Debugging]] → *Host diagnostics*.
 
 An ingested run writes its reports through the same generator as a live one, so it reads and appends to
 the [cross-run history ledger](Cross-Run-History) the same way — resolved from the reports directory
-when the ingest is not run inside a repository — and its `Failures.md` carries the verdicts. Runs that
+when the ingest is not run inside a repository — and its `Failures.md` and the labs page beside its
+report (4.6.0) carry the verdicts. Runs that
 were never ingested can still enter the ledger: `kronikol history import` reads Kronikol reports, CTRF
 documents (`--from-ctrf`) and Allure results (`--from-allure`), with the stable id computed the way
 Kronikol computes its own.

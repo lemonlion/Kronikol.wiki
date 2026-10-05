@@ -122,8 +122,9 @@ $passed || $skipped
 
 ### History verdicts
 
-When the run read a [cross-run history ledger](Cross-Run-History) (3.11.0), each scenario also carries
-its verdicts, and they take the same `$` sigil:
+The verdict operators below apply in a report drawn with `ShowScenarioHistory = true` (4.6.0). In such a
+report, when the run read a [cross-run history ledger](Cross-Run-History) (3.11.0), each scenario also
+carries its verdicts, and they take the same `$` sigil:
 
 ```
 $flaky
@@ -139,8 +140,9 @@ The vocabulary is `stable`, `new`, `broke`, `failing`, `always-failing`, `fixed`
 verdict that applies, so `$flaky` finds one whose status is `Passed` and `$failed && $flaky` finds one
 that is both. **An execution-result name always means the status**: `$failed` is the scenarios that
 failed in this run and is never looked up as a verdict, so nothing that worked before 3.11.0 reads
-differently. A report generated with no ledger carries no verdicts, and a verdict query simply matches
-nothing.
+differently. A default report carries no verdicts (since 4.6.0 they are on the
+[labs page](Cross-Run-History#in-the-html-460) beside it), and neither does a report generated with no
+ledger: in either, a verdict query matches nothing, without an error.
 
 ## Combining Everything
 
@@ -162,8 +164,8 @@ You can freely mix text, tags, status, and operators:
 | `order && !!delete` | Scenarios with "order" but not "delete" |
 | `$failed` | Only failed scenarios |
 | `$failed && order` | Failed scenarios containing "order" |
-| `$flaky` | Scenarios the cross-run ledger calls flaky, whatever their status this run |
-| `$failed && !!$flaky` | Failing scenarios that are not flaky — the regressions worth reading first |
+| `$flaky` | Scenarios the cross-run ledger calls flaky, whatever their status this run (a report drawn with `ShowScenarioHistory`) |
+| `$failed && !!$flaky` | Failing scenarios that are not flaky — the regressions worth reading first (a report drawn with `ShowScenarioHistory`) |
 | `$passed && @smoke` | Passed scenarios tagged "smoke" |
 | `@api && @smoke` | Scenarios with both "api" and "smoke" tags |
 | `(a \|\| b) && c` | Scenarios matching ("a" or "b") and "c" |
