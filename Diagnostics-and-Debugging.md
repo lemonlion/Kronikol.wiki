@@ -37,6 +37,11 @@ The diagnostic report includes:
 | **Scenarios with No Logs** | Scenarios that ran but produced zero logged interactions |
 | **Activity Source Discovery** | All detected `ActivitySource` names from captured OTel spans, with span counts and tracked/well-known status |
 
+The page is written into the run's reports directory, beside its other files. Its assertion value resolution
+section fills only when `Track.DiagnosticMode` is on as well; `DiagnosticMode` does not turn it on. A pass that finds no
+scenarios while calls were logged (xUnit v3's discovery pass, or a run whose tests never enqueued their contexts)
+writes the page too, unless the previous run's `Run.json` lists its own copy, which it keeps (4.5.1).
+
 > **Tip:** Enable `DiagnosticMode` temporarily during development to identify why diagrams are missing content — unpaired logs, orphaned IDs, or missing activity sources are the most common root causes.
 
 ---
