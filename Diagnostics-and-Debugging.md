@@ -102,7 +102,7 @@ hand.
 | `RenderFailure` | A diagram could not be produced or rendered; that scenario shows a red placeholder note instead. |
 | `OutputFailure` | One report output (an HTML file, a data file, the component diagram) failed; the others were still written. |
 | `StepsNotStartingWithCapital` | Step or assertion labels that still do not read as sentences, with the first five examples. |
-| `UnattributedInteractions` | How many records window attribution claimed, and how many remain unattributed. |
+| `UnattributedInteractions` | How many records could not be attributed to a test. |
 | `DroppedUnattributed` | How many records `IngestRequest.DropUnattributed` discarded. |
 | `AttachmentFailure` | An artefact could not be copied or deleted. |
 | `DroppedOutsideRunWindow` | How many records lay before the run began or after it ended (`DropOutsideRunWindow`). |

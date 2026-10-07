@@ -262,7 +262,7 @@ kronikol ingest ./captures --tests ./captures/tests.ndjson -o ./Reports -t "E2E 
 | `--no-capitalise` | on | Leave step and assertion labels **and feature/rule/scenario titles** exactly as the producer wrote them — see [Capitalisation](#capitalisation-step-labels-read-as-sentences). |
 | `--run-window` | off | Keep only this run's traffic: drop interaction pairs whose request lies before the earliest tests record (a `testrun`/`started` marker, if the host writes one) or after the `testrun` end marker — see [The run window](#the-run-window-only-this-runs-traffic) |
 | `--run-start <iso>` / `--run-end <iso>` | — | Explicit run window bounds (UTC); each implies `--run-window` |
-| `--attribute-by-window [id]` | off | Attribute interactions that carry no `testId` to the test that was running at their timestamp; the optional value is the capturer's fallback marker (`session`) — see [Attribution without a test id](#attribution-without-a-test-id). |
+| `--attribute-by-window [id]` | off | Attribute interactions that carry no `testId` to the test that was running at their timestamp, and print how many it attributed; the optional value is the capturer's fallback marker (`session`) — see [Attribution without a test id](#attribution-without-a-test-id). |
 | `--phase-from-steps` | off | Give interactions the phase of the `Given`/`When`/`Then` step their call started in (a response takes its request's phase): each call's `phase` in the data files and for `kronikol query`, and a line saying how many records took one. It draws nothing; the Setup partition is `--separate-setup`'s (before 4.1.0 this row said otherwise, and it never drew one) — see [Phases from steps](#phases-from-steps). |
 | `--separate-setup` | off | Draw each test's setup calls inside a `Setup` partition, as an in-process run with `SeparateSetup` does: the calls before its first `When`/`Then` step that follows a `Given` step, else before its first call phased `Action` that follows one phased `Setup`. A capture's own boundary wins. Sets `ReportConfigurationOptions.SeparateSetup` (4.1.0+) — see [The Setup partition](#the-setup-partition-410). |
 | `--attachments-base <dir>` | cwd | Resolve relative `attachment` paths against this directory. |
@@ -420,6 +420,10 @@ Two records are the same call when caller, service, the **verb** of the label (f
 
 What this cannot bring back is a record with **no twin**. Redis has no OpenTelemetry span in most stacks, so a contested Redis wire record is still dropped.
 
+The merged call takes its twin's phase too when the wire record has none: `--phase-from-steps` runs before the
+merge, and a wire record no pass could place had no test to be phased by. Until 4.7.2 such a call kept no
+phase.
+
 ---
 
 ## Attribution without a test id
@@ -442,6 +446,14 @@ reader can predict it:
 - a test killed before its `end` record is bounded by the last timestamp seen for it.
 
 Deterministic, and exactly right for a suite running one worker at a time.
+
+`kronikol ingest` prints how many records the pass attributed, as a line after `Replayed …`, zero included:
+`--attribute-by-window: 4 interaction record(s) attributed to a test by time window.` What the window and
+claims passes attribute is not a diagnostic. Until 4.7.2 each was one, of kind `UnattributedInteractions`,
+and since the query header shows the first message of each kind, a run that also left records unattributed
+read as its success line "(×2)". What no pass could attribute is still recorded:
+`N interaction record(s) could not be attributed to a test.` Under `ExclusiveOnly` the records two windows held
+are recorded when there are any (until 4.7.2 the line was recorded at zero too).
 
 **Content claims for parallel workers** (`IngestRequest.AttributeByClaims`, programmatic). Run before the window pass. A test declares the data it will touch as `claims` on its `start` record (or on a later `claims` record): customer ids, cache-key fragments, anything a captured record's URI or body would literally contain. A record goes to the test whose window contains its timestamp and whose claim appears in it, when exactly one such test exists. It is exact under fully overlapping windows provided concurrent tests touch disjoint data, and it is usually paired with `WindowAttribution = WindowAttributionMode.ExclusiveOnly`, which leaves a record inside two test windows unattributed instead of giving it to whichever test started last.
 
@@ -635,7 +647,7 @@ literals it deliberately skips, and anything a producer slipped past it — is r
 | `RenderFailure` | A diagram could not be produced or rendered; that scenario shows the placeholder note. |
 | `OutputFailure` | One report output failed; the others were still written. |
 | `StepsNotStartingWithCapital` | Labels that still do not read as sentences, with examples. |
-| `UnattributedInteractions` | How many records window attribution claimed, and how many are still unattributed. |
+| `UnattributedInteractions` | How many records could not be attributed to a test. What a pass did attribute is not a diagnostic (`kronikol ingest` prints the window pass's count). |
 | `DroppedUnattributed` | How many records `DropUnattributed` discarded. |
 | `DroppedOutsideRunWindow` | How many records lay before the run began or after it ended (`--run-window`), with the window. |
 | `TitlesNotStartingWithCapital` | Feature/rule/scenario titles that still start with a lower-case letter, with examples. |

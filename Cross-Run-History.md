@@ -66,7 +66,10 @@ Where the ledger is, in order:
    in-process wants (Kronikol's own test projects set it in `test.runsettings`).
 3. The nearest `.kronikol` directory or `.git` entry above the test output directory, then above the
    reports directory. The closer marker wins, so a project that keeps its own `.kronikol` under a
-   repository-level `.git` uses its own.
+   repository-level `.git` uses its own. An ingest (`kronikol ingest`, `IngestPipeline.Run`) has no test output:
+   it looks above the directory it is run in, then above the reports directory. Until 4.7.2 it looked
+   above the tool's own folder first, so a tool built inside a checkout read and appended to that checkout's
+   ledger, whatever it was replaying.
 
 Nothing found still writes the run's `History.run.json` fragment and records a `HistoryUnavailable`
 diagnostic naming the fix: `git init`, or `kronikol history init`, or `HistoryFilePath`, or
