@@ -263,7 +263,7 @@ kronikol ingest ./captures --tests ./captures/tests.ndjson -o ./Reports -t "E2E 
 | `--run-window` | off | Keep only this run's traffic: drop interaction pairs whose request lies before the earliest tests record (a `testrun`/`started` marker, if the host writes one) or after the `testrun` end marker — see [The run window](#the-run-window-only-this-runs-traffic) |
 | `--run-start <iso>` / `--run-end <iso>` | — | Explicit run window bounds (UTC); each implies `--run-window` |
 | `--attribute-by-window [id]` | off | Attribute interactions that carry no `testId` to the test that was running at their timestamp; the optional value is the capturer's fallback marker (`session`) — see [Attribution without a test id](#attribution-without-a-test-id). |
-| `--phase-from-steps` | off | Give interactions the phase of the `Given`/`When`/`Then` step they happened during: each call's `phase` in the data files and for `kronikol query`. It draws nothing; the Setup partition is `--separate-setup`'s (before 4.1.0 this row said otherwise, and it never drew one) — see [Phases from steps](#phases-from-steps). |
+| `--phase-from-steps` | off | Give interactions the phase of the `Given`/`When`/`Then` step their call started in (a response takes its request's phase): each call's `phase` in the data files and for `kronikol query`, and a line saying how many records took one. It draws nothing; the Setup partition is `--separate-setup`'s (before 4.1.0 this row said otherwise, and it never drew one) — see [Phases from steps](#phases-from-steps). |
 | `--separate-setup` | off | Draw each test's setup calls inside a `Setup` partition, as an in-process run with `SeparateSetup` does: the calls before its first `When`/`Then` step that follows a `Given` step, else before its first call phased `Action` that follows one phased `Setup`. A capture's own boundary wins. Sets `ReportConfigurationOptions.SeparateSetup` (4.1.0+) — see [The Setup partition](#the-setup-partition-410). |
 | `--attachments-base <dir>` | cwd | Resolve relative `attachment` paths against this directory. |
 | `--source-root <dir>` | cwd | Write a tests record's absolute `sourceFile` relative to this directory; one outside it is kept and counted (4.2.0+) — see [Retries and source locations](#retries-and-source-locations-420). |
@@ -493,10 +493,15 @@ window that belongs to no test — set-up, a health probe — is untouched and s
 ### Phases from steps
 
 `--phase-from-steps` (`IngestRequest.PhaseFromSteps`) gives an interaction the phase of the top-level step
-whose window contains it: `Given`/`Context` → `Setup`, `When`/`Then` (`Action`/`Outcome`) → `Action`,
+its call started in: `Given`/`Context` → `Setup`, `When`/`Then` (`Action`/`Outcome`) → `Action`,
 `And`/`But`/`Conjunction` inherit the previous step's phase. A step's window is its `timestamp` plus its
-`durationMs`. Only records whose own `phase` is absent or `Unknown` are touched, so a capturer that knows
-better still wins. A step's `keywordType` wins over its keyword, which is how a step in any Gherkin language
+`durationMs`. A request and its response (the records sharing a `requestResponseId`) take one phase, judged
+on the pair's earliest record as `--run-window` judges it, so a response answered after its step ended takes
+its request's phase (until 4.7.1 it took none, or the next step's). A record with no `requestResponseId` is
+judged on its own `timestamp`. Only records whose own `phase` is absent or names no phase are touched (`Unknown`,
+or a value such as `Teardown`, which until 4.7.1 was kept and then read as `Unknown`), so a capturer that
+knows better still wins, half by half, and a phase it wrote on either half is the pair's (the request's, when
+both halves carry one). A step's `keywordType` wins over its keyword, which is how a step in any Gherkin language
 gets its phase; the Cucumber Messages lane passes each pickle step's type from 4.1.0, so `Angenommen` and
 `Wenn` are `Setup` and `Action` there too.
 
@@ -505,6 +510,11 @@ The phase is data: each call's `phase` in `TestRunReport.json`, the XML and YAML
 command's usage said it made `SeparateSetup` partition an ingested diagram; it never did, because the
 partition is drawn at the Setup/Action boundary (the marker `StartAction()` logs), which ingest made only from
 a hand-written `kind: marker`, `markerKind: Phase` line. The partition is `--separate-setup`'s, below.
+
+`kronikol ingest` prints how many records took a phase, as a line after `Replayed …`, zero included:
+`--phase-from-steps: 4 interaction record(s) took the phase of the step their call started in.` Zero is the
+value worth a look: steps written without `durationMs` are instants, so no call falls inside one. The count is
+not a diagnostic; until 4.7.1 it was one, of kind `Other`, so every `kronikol query` answer carried it.
 
 ### The Setup partition (4.1.0)
 
@@ -631,7 +641,16 @@ literals it deliberately skips, and anything a producer slipped past it — is r
 | `TitlesNotStartingWithCapital` | Feature/rule/scenario titles that still start with a lower-case letter, with examples. |
 | `AttachmentFailure` | An artefact could not be copied or deleted. |
 | `CaptureDegraded` | A capture component — a tap, a sink — lost or skipped data (a decoder that gave up on a connection, an oversize payload streamed past, export payloads dropped or refused, a failed forward); forwarding was never affected. Raised by the **host** through `HostDiagnostics` / `--diagnostic`, never by the ingest itself. |
-| `Other` | Anything without a dedicated kind yet — e.g. how many records took their phase from a step. |
+| `StepAttributionMismatch` | A step's delimiter did not line up with the step it should have opened, so the calls after it carry no `stepPath`. |
+| `ResultDefaulted` | Scenarios that started and never reported an end took `ResultWhenUnknown` (by default `Passed`) instead of a verdict, and how many. |
+| `BackgroundCalls` | Calls made under a scenario's identity after it ended, moved to no scenario and listed in the report's background section; one entry per scenario. |
+| `HistoryUnavailable` | Cross-run history was not read or not written: no ledger found, a newer format, a lock held past the retries, or a companion file that could not be read. The message says what to do. |
+| `HistoryPartialRun` | The run lacked more than `HistoryPartialThreshold` of the previous run's scenarios and was recorded as partial. |
+| `HistoryLedgerDamaged` | Lines of the history ledger could not be parsed and were skipped; `kronikol history verify` says which. |
+| `HistoryShapeTemplate` | A `HistoryShapeTemplates` rule did not compile, or timed out, and was skipped. |
+| `ReportRotationFailed` | The previous run's files could not be moved to `runs/<run>/`, or a run past `KeepRuns` could not be removed. The message names the file. |
+| `OptionNotApplied` | An option was set that the run's configuration ignores, such as a PlantUML theme under browser or Node rendering. The message names it. |
+| `Other` | Anything without a dedicated kind yet, e.g. that no run window could be derived, so `--run-window` dropped nothing. |
 
 Empty is the happy path. Report generation is diagnostics, never a reason for a run to fail: nothing here
 throws.
