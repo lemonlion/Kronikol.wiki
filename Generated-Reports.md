@@ -512,6 +512,19 @@ Both HTML reports include:
 - **Category filter** — When scenarios have categories, filter by category with AND/OR toggle (LightBDD, ReqNRoll).
 - **Pie chart** — A donut chart showing the pass/fail/skip/bypass breakdown with a pass rate percentage in the centre (TestRunReport only).
 - **Duration columns** — Feature summary table includes Duration, Avg, and Longest columns when scenario durations are available.
+- **Duration badge**: a scenario with a recorded duration shows it in its header, green under 2 s, amber under 5 s and red
+  above; a parameterized group's badge is the sum of its rows. From 4.9.0, a scenario that paid the run's
+  [first-call warm-up](Why-Is-My-First-Scenario-Slow) keeps its wall time as the badge's text and adds the warm-up as muted text, as in
+  `1.3s · 1.2s warm-up`. Hovering the badge names the calls (`1.27 s, 1.19 s of it first-call warm-up: POST /orders
+  661 ms (later calls 7.6 ms), GET /milk 82 ms (2.3 ms)`), and its colour is the one the time left earns, so a scenario
+  slow only because it went first is not coloured slow. A group sums its rows' warm-up as it sums their durations.
+- **Scenario Timeline**: a toolbar toggle draws every scenario's duration as a bar, longest first, coloured by result
+  (green passed, red failed, grey skipped, orange bypassed). From 4.9.0 the warm-up's share of a marked scenario's bar is
+  shaded from its start, with the badge's tooltip; the bars keep their order, which is elapsed time.
+- **Duration filter**: `Duration ≥` buttons for the run's P50, P90, P95 and P99, and a custom number of seconds, hide
+  every scenario below the threshold, and one with no recorded duration. From 4.9.0 the percentiles and the comparison
+  read each scenario's own time, its first-call warm-up left out, and a percentile is the nearest rank: the P50 of two
+  durations is the smaller, where it was the larger. Export Filtered CSV still writes wall time.
 - **CI metadata** — When running in CI (GitHub Actions or Azure DevOps), the report displays build number, branch, commit SHA, and a link to the pipeline run.
 - **Step numbering** — Configurable hierarchical step numbers (e.g. `1.`, `2.`, `2.1.`) via `SpecificationsShowStepNumbers` and `TestRunReportShowStepNumbers`.
 - **Custom branding** — Inject custom CSS, favicon, and logo HTML via `ReportConfigurationOptions`.
