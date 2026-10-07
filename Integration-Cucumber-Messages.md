@@ -61,8 +61,17 @@ underneath it.
 | `TestCaseStarted.attempt` | retries — last attempt wins (`Scenario.Attempt`), earlier ones leave a `retry N` label. From 4.2.0 an earlier attempt's calls are left out of the scenario and counted in a diagnostic: the `kronikol-test-id` stays the same across a test's retries, so before 4.2.0 they joined the scenario the last attempt built. An earlier attempt that minted an id of its own is left out by that id, where before its reporter records and calls made a scenario of their own |
 | `TestRunStarted` / `TestRunFinished` | the run window in the report header |
 
-Statuses map as `PASSED → Passed`, `SKIPPED`/`PENDING → Skipped`, `FAILED`/`UNDEFINED`/`AMBIGUOUS → Failed`.
-A scenario's result is its worst step result.
+Statuses map as `PASSED → Passed`, `SKIPPED`/`PENDING → Skipped`, `FAILED`/`UNDEFINED`/`AMBIGUOUS → Failed`,
+with one exception (4.6.2+): a step reported `SKIPPED` while a later Gherkin step of the same attempt finished `PASSED`
+or `FAILED` was skipped over, not skipped with the rest, and is `Bypassed`. Its message is the step's bypass reason,
+drawn under the step and written as `bypassReason`, not a comment. Hooks and steps that never ran (`UNDEFINED`,
+`AMBIGUOUS`, `PENDING`) do not count as a later step that ran; no Cucumber runner measured (playwright-bdd 9.2,
+cucumber-js 12.9) runs a step after skipping one for any other reason. A skipped **last** step stays `Skipped`:
+nothing in the messages tells it from a step that skipped the rest of the scenario. A tests file that says
+`bypassed` for the step covers it, since with `--tests` a `bypassed` step record carries its status and reason onto
+the Gherkin step with its text (see [[Ingesting External Captures|Ingesting-External-Captures]]).
+A scenario's result is its worst step result: `Failed`, then `Skipped`, then `Bypassed`, then `Passed` (4.6.2+; a
+bypassed step made the scenario `Skipped` before).
 
 ### Tag conventions
 
@@ -140,7 +149,10 @@ When both `--tests` and `--cucumber-messages` are given, **the messages win for 
 
 - for every scenario the messages own, the Gherkin model replaces whatever the tests file produced — feature,
   description, rule, background, keywords, tables, doc strings, example values and outcomes. The reporter's own
-  `step` events for those scenarios are dropped, so the diagram never grows a second set of delimiter bars;
+  `step` events for those scenarios are dropped, so the diagram never grows a second set of delimiter bars, all
+  but what a `bypassed` one says (4.6.2+): a level-0 `bypassed` step record carries its status and `bypassReason`
+  onto the Gherkin step with its text, the k-th record with a text onto the k-th step with it (from the test's
+  last attempt), unless that step failed; records that match no step are counted in one diagnostic;
 - the tests file still contributes what only it knows: `assertion` events (nested under the Gherkin step whose
   time window contains them — the ✓/✗ rows and the notes in the diagram), UI actions, attachments the reporter
   recorded, the identity, and a failure message when no Gherkin step failed (a runner-level timeout);
@@ -170,14 +182,18 @@ report.
 
 The reader never fails an ingest because of the messages file:
 
-- an envelope type this version does not consume (`source`, `stepDefinition`, `parameterType`, anything a
-  future schema adds) is counted and ignored;
+- an envelope type this version does not consume is counted and ignored. Those every producer writes and no
+  report shows (`source`, `stepDefinition`, `parameterType`, `undefinedParameterType`, `suggestion`, the
+  run-level hook envelopes) go unremarked; any other (a `parseError`, an `externalAttachment`, a type a future
+  schema adds) is named in a warning (4.6.2+; before, every unconsumed envelope was counted in one warning);
 - unknown properties inside an envelope it does consume are ignored;
 - a line that is not valid JSON is counted and skipped;
 - an empty file yields an empty model.
 
-The counts and the human-readable reasons come back as `CucumberSynthesisResult.Warnings` — malformed lines,
-unknown envelopes, scenarios with no `kronikol-test-id`, duplicate ids, attachments that could not be written.
+The counts and the human-readable reasons come back as `CucumberSynthesisResult.Warnings` (malformed lines,
+unread envelope types, scenarios with no `kronikol-test-id`, named in one warning, duplicate ids, attachments
+that could not be written) and, from 4.6.2, reach the run's diagnostics: `kronikol ingest` prints them, and
+`kronikol query summary` and the labs page list them. Before 4.6.2 nothing read them.
 
 Producers are not all equally careful with timestamps. playwright-bdd 9.2 stamps a step it never reached
 (`SKIPPED` after a failure) with the *test case's* start time, and stamps `testCaseFinished` before the last

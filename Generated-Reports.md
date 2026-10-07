@@ -538,7 +538,7 @@ Each scenario and step is assigned an `ExecutionResult` status. The report rende
 | `Passed` | ✓ | Green (`#1daf26`) | Ran and succeeded |
 | `Failed` | ✗ | Red (`#cc0000`) | Assertion or runtime failure |
 | `Skipped` | Ø | Grey (`#949494`) | Deliberately excluded (attribute, filter, inconclusive) |
-| `Bypassed` | ↷ | Blue (`#2e7bff`) | Step body ran, developer opted out; execution continues (LightBDD only) |
+| `Bypassed` | ↷ | Blue (`#2e7bff`) | Some or all of the step's logic was skipped over at runtime, and the steps after it ran: a LightBDD bypass, a tracked step's `SkipIf`, an ingested `bypassed` step, or an ingested Cucumber step reported `SKIPPED` that a later step ran after. Its reason is drawn under the step (4.6.2+) |
 | `SkippedAfterFailure` | ! | Yellow (`#fbc800`) | Cascading non-execution after a prior step failure |
 
 **Combined icons:** When a parent step has `Passed` status but contains descendant sub-steps with `Bypassed` or `Skipped` status, the parent's icon changes to reflect this:
@@ -565,7 +565,7 @@ These mappings determine the overall status icon shown next to each scenario in 
 | `Skipped` | Ø | Grey | Either the entire test did not run (e.g. a skip attribute or filter excluded it), or a step was skipped at runtime which also prevented all subsequent steps from executing | `ITestSkipped` | `Skipped`, `NotRun` | `Skipped`, `Inconclusive` | `Inconclusive`, `InProgress`, `NotRunnable`, `Unknown` | `Skipped`, `Cancelled` | `Inconclusive`, `NotImplemented`, `NotExecuted` | `UndefinedStep`, `StepDefinitionPending`, `Skipped` | `Ignored`, `NotRun` |
 | `Bypassed` | ↷ | Blue | Some or all of the logic in a step was intentionally skipped over at runtime without preventing execution of subsequent steps | — | — | — | — | — | — | — | `Bypassed` |
 
-> **Note:** `SkippedAfterFailure` does not apply at scenario level — it is a step-level status only. `Bypassed` is exclusive to LightBDD.
+> **Note:** `SkippedAfterFailure` does not apply at scenario level — it is a step-level status only. A scenario is `Bypassed` from the LightBDD adapter and from `kronikol ingest` (4.6.2+); the other adapters keep their framework's verdict for a scenario with a `SkipIf` step.
 
 #### Step-Level Mappings
 

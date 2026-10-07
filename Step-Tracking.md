@@ -449,7 +449,7 @@ public class PaymentTests : TestBase
 
 ### Report Rendering
 
-Bypassed steps appear with a distinct status in the HTML report step list, and the `BypassReason` is displayed alongside the step text. In sequence diagrams, the step delimiter still appears (so the step's position in the flow is visible), but no HTTP calls or other tracked interactions are shown for it.
+Bypassed steps appear with a distinct status in the HTML report step list, and the `BypassReason` is drawn under the step text (4.6.2+; the report carried it in its data and drew it nowhere before). The scenario keeps the verdict its test framework gives it, `Passed` when nothing failed: only the LightBDD adapter and `kronikol ingest` make a scenario with a bypassed step `Bypassed`. In sequence diagrams, the step delimiter still appears (so the step's position in the flow is visible), but no HTTP calls or other tracked interactions are shown for it.
 
 ### Examples
 

@@ -112,6 +112,7 @@ A companion NDJSON of `start` / `step` / `end` events supplies each scenario's o
 - **`assertion` events** draw the same green ✓ / red ✗ `hnote across <<assertionNote>>` that [[Assertion Tracking|Assertion-Tracking]] emits (a failed one shows `error` under the text) and appear as sub-steps of the enclosing step (`StepTrackingOptions.IncludeTrackedAssertionsInStepList`). The report's Show/Hide Steps and Show/Hide Assertions toggles apply exactly as for in-process tracking.
 - Markers are placed by timestamp in call-tree order: under the **user action** in flight at that moment (a `kind: "ui"` record whose interval contains the timestamp), otherwise at top level — never inside a backend call.
 - `status` accepts the Playwright / Jest / JUnit vocabularies: `passed`, `failed`, `timedOut`, `interrupted`, `skipped`, `pending`, `bypassed` (anything unknown is `Failed`).
+- A `bypassed` step, at any `level`, makes a scenario whose `end` says `passed` `Bypassed`, as the LightBDD adapter does (4.6.2+; the scenario stayed `Passed` before). Any other `end` stands: it is the verdict, and a scenario with no `end` keeps the defaulted one.
 - `feature` groups scenarios under one heading (a spec file, a class); without it they land in the default feature (`Ingested`, or `--feature`).
 - Tests seen only in the interaction file still become scenarios (verdict `Passed` by default — there is no outcome information without an `end` record).
 - **Make the tests file per-run** (truncate it at run start). Kronikol renders exactly what it is handed; a file accumulated across runs will render every old test too.
@@ -145,7 +146,7 @@ emits only `event`/`testId`/`text` still works exactly as before.
 | `docString` / `docStringMediaType` | A doc-string argument and its content type (`json`, `xml`), rendered as a code block under the step — and (v3.0.78+) as indented lines inside the step's delimiter bar in the diagram. |
 | `table` | `[["name","plan"],["ada","pro"]]` — first row is the header. Becomes the step's `table` parameter and a toggle in the step line — and (v3.0.78+) draws as a real table inside the step's delimiter bar in the diagram (see [[Step Tracking|Step-Tracking#tables-and-doc-strings-in-the-bar]]). A ragged row is padded; a header-only table is ignored in the step list. |
 | `stackTrace` | Added to the step's comments under `error`. |
-| `bypassReason` | Why the step was skipped, when `status` is `bypassed`. |
+| `bypassReason` | Why the step was skipped over, when `status` is `bypassed`. Drawn under the step in the report (4.6.2+). With `--cucumber-messages` for the same scenario, a level-0 `bypassed` record carries its status and reason onto the Gherkin step with its text, the k-th record with a text onto the k-th step with it (4.6.2+; it was dropped with the reporter's other step records before). A record that matches no step is counted in one diagnostic. |
 
 **`end`** gains `stackTrace` → `Scenario.ErrorStackTrace`.
 
