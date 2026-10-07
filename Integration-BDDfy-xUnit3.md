@@ -337,6 +337,11 @@ Without this, xUnit v3 tests won't execute because the out-of-process runner req
 ### 3. Async steps in BDDfy
 BDDfy supports async step methods that return `Task`. The fluent API accepts `Func<TScenario, Task>` lambdas. Your HTTP call steps can be async.
 
+Until [#122](https://github.com/lemonlion/Kronikol/issues/122) is fixed, BDDfy times an async step until its first
+`await`, so a scenario's recorded duration can be shorter than its own calls. Its first-call warm-up
+(`warmUpSeconds`, see [Why is my first scenario slow?](Why-Is-My-First-Scenario-Slow)) is capped at that duration, so the time
+left is never negative, but it can read as zero.
+
 ### 4. Feature names derived from class names
 BDDfy converts your class name to a readable title. `CakeFeature` becomes "Cake feature". Use the `[Story(Title = "...")]` attribute to customize.
 

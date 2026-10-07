@@ -112,6 +112,13 @@ tolerating what is known to flip, and `kronikol history quarantine` parks a scen
 file. What it does not do: re-run tests to see whether they flip (that is your runner's retry, which
 Kronikol records as attempts), or host a dashboard.
 
+
+**Why is my first scenario slow?**
+
+Often because it went first and paid the app's one-time warm-up (the JIT, a schema build, a first connection). From
+4.8.0 Kronikol marks those calls, leaves them out of `kronikol query summary`'s Slowest and says where the time went:
+[Why is my first scenario slow?](Why-Is-My-First-Scenario-Slow).
+
 ---
 
 ## See Also

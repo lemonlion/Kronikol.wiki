@@ -348,12 +348,12 @@ Row ceilings still apply, so `total` can exceed what one page returns whatever `
 
 | Verb | `items` | Also |
 |---|---|---|
-| `summary` | one row per feature (`feature`, `total`, `passed`, `failed`, and from 4.7.0 `skipped` and `bypassed`; `passed` counts the scenarios that passed, 4.6.2+, where it counted every one that did not fail) | `run` (file, size, times, counts, `ci`), `failed` (up to ten), `failedTotal`, `slowest`, `diagnostics` |
+| `summary` | one row per feature (`feature`, `total`, `passed`, `failed`, and from 4.7.0 `skipped` and `bypassed`; `passed` counts the scenarios that passed, 4.6.2+, where it counted every one that did not fail) | `run` (file, size, times, counts, `ci`), `failed` (up to ten), `failedTotal`, `slowest` (from 4.8.0 an item carries `warmUpSeconds` when it has one, and the list is ordered by `durationSeconds - warmUpSeconds`), `warmUp` (4.8.0, when the run marked any: `seconds`, `scenarios`, `calls`, and `largest` with its `address`, `warmUpSeconds` and `durationSeconds`), `diagnostics` |
 | `scenarios` | address, stableId, feature, scenario, result, failed, durationSeconds, interactions, errorMessage, attempt, labels, categories, exampleValues | — |
 | `failures` | the `Failures.jsonl` shape: address, stableId, feature, scenario, exampleValues, durationSeconds, errorMessage, deepLink, sourceFile, sourceLine, `thrownAt` (`{ method, file, line }` or null), `testName`, `rerun`, `failingSteps[]` (each with its `calls[]`), attachments | — |
 | `repro` | address, stableId, feature, scenario, result, `thrownAt`, `testName`, `rerun` (null when no frame names a test) | — |
 | `services` | service, calls, errors, bytes, medianMs, maxMs, totalMs, `statuses` as a map | — |
-| `interactions` | address, scenario, service, method, uri, summary, status, durationMs, stepPath, `request`/`response` body hash and length | — |
+| `interactions` | address, scenario, service, method, uri, summary, status, durationMs, stepPath, `request`/`response` body hash and length, and `warmUp` on a marked call (4.8.0) | — |
 | `interactions --group` | address, service, summary, count, bodyHash, bodyLength | — |
 | `interactions --group-by` | `key` as an object of the dimensions asked for, calls, errors, medianMs, maxMs, bodies | — |
 | `assertions` | address, scenario, path, text, passed, message, sourceFile, sourceLine | — |
@@ -397,6 +397,21 @@ A feature's line counts its scenarios by result: `passed`, then `skipped` (skipp
 and `bypassed` when there are any, then `FAILED`, as in `Orders  9 passed, 1 skipped, 1 bypassed, 1 FAILED`
 (4.6.2+; before, every scenario that did not fail was counted as passed).
 
+The Slowest list ranks each scenario by its own time. When the run marked a first-call warm-up (4.8.0, see
+[Why is my first scenario slow?](Why-Is-My-First-Scenario-Slow)) its heading says the warm-up is left out, and a line under it says
+where the warm-up went. On BreakfastProvider's xUnit lane of 2026-10-05:
+
+```
+Slowest, first-call warm-up left out:
+  s100  1.23s  Valid order should be created and an event published
+  s109  1.13s  Outbox message should transition to failed after exhausting retries
+  s101  0.94s  Creating an order should produce an audit log entry and events
+First-call warm-up: 2.65s in 7 scenarios; the most in s49, 1.19s of its 1.27s (flow s49)
+```
+
+By wall time the list opened with s49 at 1.27 s, three first calls and almost nothing else. A run with no mark
+prints `Slowest:` and ranks by wall time, as before.
+
 On CI a `run:` line appears above the counts, and it is what tells two downloaded artifacts apart:
 
 ```
@@ -419,7 +434,7 @@ variable, and a null is honest where a guess would not be.
 | `--feature X` | substring match on feature name |
 | `--label L` | matches scenario labels, categories and feature labels |
 | `--grep T` | substring match on scenario name |
-| `--slower-than 5` | seconds |
+| `--slower-than 5` | seconds of the scenario's own time: from 4.8.0 a marked first-call warm-up is left out |
 
 #### `services <report> [s3] [--sort duration\|bytes\|errors]`
 
@@ -538,6 +553,11 @@ An annotation whose call is filtered out stands above the next call shown, and o
 scenario's last call closes the view (before 3.30.3 it was never printed; `annotations` listed it).
 `--count` prints how many calls the view shows; before 3.30.3 it printed the whole flow.
 
+A call the run's first-call warm-up slowed down (4.8.0) gains one field after its duration, before its body pointer,
+so neither the start of the line nor its `inside s3/i4` ending moves:
+`661 ms  first POST /orders of the run: later calls 7.6 ms median (39)`, or for a call that waited for it,
+`406 ms  waited for s88/i1, the run's first POST /graphql: later calls 43 ms median (5)`.
+
 A call is indented two spaces under the call it ran inside: made while that call was waiting for its
 answer, by the service handling it or on its trace, which is how a message delivered on the trace of the
 call that published it sits inside that call (3.31.0). Indented means "ran during", not "caused by": work a
@@ -631,6 +651,9 @@ None of these prints a payload that was not named.
 One row per request: address, service, method and path, status, duration, and body pointers for the
 request and the response. Without an address it covers the whole run — rows print full `s3/i47`
 addresses either way.
+
+A call the run's first-call warm-up slowed down reads ` warm-up` after its duration (4.8.0), and its `--json` item
+carries `warmUp`.
 
 | Flag | Effect |
 |---|---|
@@ -896,7 +919,9 @@ in two `Examples:` blocks, or a retried scenario give several scenarios one id �
 id are matched in file order and the diff says so: `! N scenarios share a stableId (repeated rows or
 retries) — matched in order`. Each section is cut for the terminal, at 15 rows and `Gone` at 10, with
 `… N more (--json lists every row)` (4.6.1; `Gone` said nothing); `--json` is the uncut list, and
-`--count` prints how many rows it holds (4.6.1; it printed the whole diff). `--body s3/i47` diffs one
+`--count` prints how many rows it holds (4.6.1; it printed the whole diff). From 4.8.0, when
+both runs carry warm-up marks, Slower compares each scenario's own time, so a scenario that went first in one run
+and not in the other is not reported slower for it. `--body s3/i47` diffs one
 call across the two files, [below](#diff---body-one-call-across-two-runs-461).
 
 **Two pairs of runs cannot be matched, and since 3.6.0 the diff says so instead of guessing.** When only

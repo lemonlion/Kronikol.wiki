@@ -361,7 +361,7 @@ after one push, and the token reached no output line and no file.
 ### Pull requests
 
 Verdicts are computed within a branch stream, and a pull request's runs form their own stream — so
-read against its own earlier runs, a pull request's first push is a cold start, when the question it
+read against its own earlier runs, a pull request's first push is a cold start (here a stream with too short a ledger; the app's first-request cost is what the report calls [first-call warm-up](Why-Is-My-First-Scenario-Slow)), when the question it
 asks is what changed against the branch it targets. So on a pull request build the run reads against
 that branch without being told (3.13.0): `GITHUB_BASE_REF` on GitHub Actions and
 `SYSTEM_PULLREQUEST_TARGETBRANCH` on Azure DevOps name it, and both are set only on pull request

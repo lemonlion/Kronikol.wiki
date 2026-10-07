@@ -17,6 +17,7 @@
 **Common Tasks**
 * [[How-To Guides]]
 * [[FAQ]]
+  * [[Why is my first scenario slow?|Why-Is-My-First-Scenario-Slow]]
 * [[Filtering and Redacting Diagram Content]]
   * [Tokens & Wide Diagrams](Filtering-and-Redacting-Diagram-Content#my-diagrams-are-too-wide)
   * [Sensitive Data Redaction](Filtering-and-Redacting-Diagram-Content#i-want-to-hide-sensitive-data)

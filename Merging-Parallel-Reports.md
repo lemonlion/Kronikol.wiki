@@ -340,6 +340,11 @@ as unknown, where it read as a measured zero and had a `0ms` badge in the merged
 shards' runtime ids collide, the merge renames a call's `expiredFrom` with its `testId`, so an expired
 call follows its own shard's scenario.
 
+From 4.8.0 each shard's first-call warm-up marks (`warmUp`, `warmUpSeconds`) are carried into the merged file and
+never recomputed: every shard is a process that paid its own warm-up, and judging one shard's first call against
+another's later ones would mark what neither process saw. Shards written before 4.8.0 carry no marks, and the merged
+file has none for them.
+
 > **Before 3.1.0 that last paragraph was not true, and the file did not say so.** The mergeable writer
 > passed no interactions at all, so a mergeable or merged file had zero `httpInteractions` and zero
 > `annotations`, and `services`, `interactions`, `http`, `body`, `values`, `flow`, `trace`, `annotations`

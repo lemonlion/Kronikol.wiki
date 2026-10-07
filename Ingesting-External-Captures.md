@@ -692,6 +692,13 @@ result exactly as before. Details and the rendering rules: [[Diagnostics-and-Deb
 
 ---
 
+### First-call warm-up (4.8.0)
+
+An ingested run is marked by the same rule as a .NET run ([Why is my first scenario slow?](Why-Is-My-First-Scenario-Slow)): its data file
+carries `warmUp` and `warmUpSeconds`, and the CLI reads them. Several capture or messages files make one run, and no
+record says which process served a call, so the rule judges each kind of call's first across all the files: a second
+worker's own first call goes unmarked. That only marks less; it never marks a call that was not slowed.
+
 ## Design notes
 
 - **Correlation is `Scenario.Id == testId`, byte-for-byte.** `testName` is cosmetic.
