@@ -114,6 +114,43 @@ Without it the importer mints `<pickleId>#<attempt>` and records a warning that 
 
 ---
 
+## Bypassing a step: `kronikol-bypass`
+
+A step that skips over part of its own logic and lets the steps after it run is **bypassed**: the report draws
+it with the ↷ status and its reason under it, and its scenario reads `Bypassed` unless another step failed or
+skipped the rest. From 4.7.0 a step says so with one attachment, named **`kronikol-bypass`**, its body the
+reason:
+
+```ts
+// playwright-bdd: a step that cannot run where the tests run
+Then('mock Gemini served the summary', async ({ $testInfo }) => {
+  if (process.env.DEPLOYED) {
+    await $testInfo.attach('kronikol-bypass', {
+      body: 'mock Gemini is not in the deployed path',
+      contentType: 'text/plain',
+    });
+    return;
+  }
+  // ... the check itself
+});
+```
+
+- The step is `Bypassed` whatever status its runner gave it. playwright-bdd reports a step that returns early as
+  `PASSED`, so without the attachment the report would say it passed.
+- The name is matched ignoring case. The first body with text is the reason; an empty body bypasses with no
+  reason; a `BASE64` body is decoded.
+- The attachment is never written out as a file, as `kronikol-test-id` is not.
+- A step that failed stays failed, and the body joins its comments. One made in a hook, or on no step, bypasses
+  nothing, and a warning names the scenario.
+
+Without the attachment a bypass is read from the step's status where it can be: a step reported `SKIPPED` while
+a later step of the same attempt ran was skipped over (see the status mapping above). That rule cannot see a
+bypassed **last** step, which reads like one that skipped the rest of the scenario: the attachment can, and so can
+a tests file's `bypassed` step record. playwright-bdd's `$test.skip(condition, reason)` is not a bypass: it skips the
+rest of the test, and the messages carry no reason for it.
+
+---
+
 ## `kronikol ingest` options
 
 | Option | Default | |
@@ -173,8 +210,8 @@ generator, exactly like any other [[attachment|Generated-Reports]]; a `url` is r
 copied the same way. The display name gains an extension derived from the media type when it has none
 (`end-screenshot` → `end-screenshot.png`), because that extension is what makes the report render a screenshot
 inline instead of as a link. Plain-text bodies are not written out by default
-(`CucumberSynthesisOptions.WriteTextAttachments`); the `kronikol-test-id` attachment never appears in the
-report.
+(`CucumberSynthesisOptions.WriteTextAttachments`); the `kronikol-test-id` and `kronikol-bypass` attachments
+never appear in the report, whatever that option says.
 
 ---
 

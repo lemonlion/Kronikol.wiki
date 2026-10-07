@@ -348,7 +348,7 @@ Row ceilings still apply, so `total` can exceed what one page returns whatever `
 
 | Verb | `items` | Also |
 |---|---|---|
-| `summary` | one row per feature (`feature`, `total`, `passed`, `failed`; `passed` counts the scenarios that passed, 4.6.2+, where it counted every one that did not fail) | `run` (file, size, times, counts, `ci`), `failed` (up to ten), `failedTotal`, `slowest`, `diagnostics` |
+| `summary` | one row per feature (`feature`, `total`, `passed`, `failed`, and from 4.7.0 `skipped` and `bypassed`; `passed` counts the scenarios that passed, 4.6.2+, where it counted every one that did not fail) | `run` (file, size, times, counts, `ci`), `failed` (up to ten), `failedTotal`, `slowest`, `diagnostics` |
 | `scenarios` | address, stableId, feature, scenario, result, failed, durationSeconds, interactions, errorMessage, attempt, labels, categories, exampleValues | — |
 | `failures` | the `Failures.jsonl` shape: address, stableId, feature, scenario, exampleValues, durationSeconds, errorMessage, deepLink, sourceFile, sourceLine, `thrownAt` (`{ method, file, line }` or null), `testName`, `rerun`, `failingSteps[]` (each with its `calls[]`), attachments | — |
 | `repro` | address, stableId, feature, scenario, result, `thrownAt`, `testName`, `rerun` (null when no frame names a test) | — |
