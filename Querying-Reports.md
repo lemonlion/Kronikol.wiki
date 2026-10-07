@@ -711,6 +711,10 @@ body: 2.7 KB · b:4bdea521 (×28 in this report)
 | `--body` | all of it, subject to the budget |
 | `--out FILE` | write it out and print one line |
 
+`http` describes one call, and the flags may come before or after its address: since 4.6.1
+`http report.json --body s3/i47` prints the body, where `--body` took the address as `diff`'s value and
+the answer was `Which interaction?`, and a second address is refused, where it was dropped.
+
 The path grammar (shared by every command that takes a path):
 
 | Segment | Meaning |
@@ -826,9 +830,14 @@ the whole trace.
 
 Two scenarios side by side: example values, the first differing steps, the first differing calls, and how
 many bodies are byte-identical — plus the address of the first differing body, ready to paste into `diff`
-(`first differing body: diff s3/i12 s7/i12`). A passing neighbour is the best available oracle for a
+(`first differing body: diff s3/i12 s7/i14`). A passing neighbour is the best available oracle for a
 failing scenario. It takes no `--count`, since it selects nothing to count: the flag was accepted and
 ignored before 3.30.3, and is refused now.
+
+The first differing body is the first call whose body differs from **the same call** in the other
+scenario, paired by service, method and URI as [`diff --body`](#diff---body-one-call-across-two-runs-461)
+pairs one across runs. Before 4.6.1 it paired the two scenarios' calls by position, so where they ran in
+another order it could suggest diffing two different calls.
 
 #### `diff` — bodies and runs
 
@@ -836,10 +845,20 @@ ignored before 3.30.3, and is refused now.
 kronikol query diff report.json s3/i47 s7/i47       # two interactions' bodies, one report
 kronikol query diff report.json b:4bdea521 b:9f31c02a
 kronikol query diff old.json new.json               # two runs, matched on stableId
-kronikol query diff old.json new.json --body s3/i47 # the same call across two runs
+kronikol query diff old.json new.json --body s3/i47 # one call across two runs, paired by service, method and URI
 kronikol query diff report.json --baseline          # the same, against last-green
 kronikol query diff ./Reports --baseline-run last-failed   # the same, against the failing run a re-run replaced (3.28.0)
 ```
+
+`diff` decides its form from its first positional, and since 4.6.1 each form refuses, with exit 2 and
+before a line is printed, what it does not read. Before, they were dropped at exit 0.
+
+| Form | Reads | Refuses |
+|---|---|---|
+| `<report> A B`, two bodies in one report | `--count`, `--offset`, `--limit`, `--json` | `--baseline`, `--baseline-run`, `--body` in either form, a third address |
+| `<old> <new>`, the run diff | `--count`, `--json` | `--offset` and `--limit` (the text cuts its sections for the terminal, `--json` lists every row), a bare `--body`, a third positional; a call address there is refused with the `--body` form it meant: `diff old.json new.json s3/i47` names `diff old.json new.json --body s3/i47` |
+| `<old> <new> --body ADDR`, and `--baseline` or `--baseline-run` with `--body` | `--count`, `--offset`, `--limit`, `--json` | a third positional |
+| `<report> --baseline`, `<report> --baseline-run ID` | as the run diff | as the run diff, and a second report beside the flag, which names the old side itself |
 
 The body diff answers the most common debugging move — "this call succeeded in the passing scenario,
 what was different in mine?" — by printing only the paths that differ, never a payload:
@@ -868,9 +887,10 @@ The run diff (two files) reports what broke, was fixed, is new, got materially s
 matched on `stableId`. A `stableId` is not always unique — a `[Theory]` with repeated data, the same row
 in two `Examples:` blocks, or a retried scenario give several scenarios one id — so scenarios sharing an
 id are matched in file order and the diff says so: `! N scenarios share a stableId (repeated rows or
-retries) — matched in order`. `--body s3/i47` resolves the address in the *old* report, matches the
-scenario into the new run by `stableId` (ordinals shift between runs), and diffs that one call's bodies
-across the two files.
+retries) — matched in order`. Each section is cut for the terminal, at 15 rows and `Gone` at 10, with
+`… N more (--json lists every row)` (4.6.1; `Gone` said nothing); `--json` is the uncut list, and
+`--count` prints how many rows it holds (4.6.1; it printed the whole diff). `--body s3/i47` diffs one
+call across the two files, [below](#diff---body-one-call-across-two-runs-461).
 
 **Two pairs of runs cannot be matched, and since 3.6.0 the diff says so instead of guessing.** When only
 one side carries `stableId`s (the other was written before 3.0.47, or by hand), and when both carry them
@@ -896,6 +916,65 @@ loss is a side that cannot carry traffic — a mergeable file written before 3.1
 (`! old: a mergeable file written before 3.1.0 carries no interactions — tracked calls not compared`)
 and left out, after which the closing line claims nothing about calls.
 
+#### `diff --body`: one call across two runs (4.6.1)
+
+`diff old.json new.json --body s3/i47` resolves the address in the *old* report, matches the scenario
+into the new run by `stableId` as the run diff does, and pairs the **call by what it is**:
+
+1. The same service, the same method (ignoring case) and the same path and query. The host and port are
+   left out: a dependency in a container is reached on a port the runtime picks per run, and the service
+   name already says which dependency it is.
+2. When several calls share that, the n-th of the old scenario's for the n-th of the new one's, and a note
+   says so: `! Redis Set /app:x is made 3× in old.json s4 and 3× in new.json s9; this is the 2nd, matched
+   in order`. Calls made concurrently need not keep their order, so if the diff reads like two different
+   payloads, look at the others.
+3. When no call has that URI, the one whose URI differs only in what looks like an id, a timestamp or a
+   number, templated as the [history fingerprint](Cross-Run-History) templates it (`/orders/{id}`), among
+   the calls step 1 left unpaired on both sides: `! no call in new.json s9 has that URI; matched on its
+   shape /orders/{id} (the URIs differ in what looks like an id)`.
+4. A response is paired through the request it answers, so a request and its response always pair with
+   the two halves of one call, whichever order the responses came back in.
+
+The `+` label is the partner's own address, so a call that moved shows as moved, and a `call:` line
+names what was compared:
+
+```
+- old.json s106/i35  b:1a2b3c4d  369.5 KB
++ new.json s109/i41  b:7c8d9e0f  369.1 KB
+call: Redis Set /app:charts-agg-2026-10-01  (request)
+
+$.Items[3].Total: 412 → 415
+```
+
+`--json` names both calls (`left` and `right`: `report`, `address`, `half`, `service`, `method`,
+`uri`, `bodyHash`, `bodyLength`) and how they were paired (`pairing`: `on` is `uri` or `shape`,
+`position`, `old` and `new` the counts that shared the key, and `shape` on the second tier).
+
+**When nothing pairs, the diff exits 2** and prints nothing on stdout. The new scenario makes no call of
+that service and method to that URI or to one shaped like it, or makes it fewer times than the old one
+did, or the call it pairs with has no response recorded. The message lists the calls the new scenario
+does make to that service and how to see both bodies:
+
+```
+No call in new.json s109 matches old.json s106/i35, Redis Set /app:charts-agg-1: s109 makes no Redis Set call to that URI or to one shaped like it.
+s109's Redis Set calls: s109/i35 /app:competitor-charts-agg-1, s109/i37 /app:metrics-agg-1
+`kronikol query interactions new.json s109 --service Redis` lists them; `http <report> <address> --body --out FILE` saves either body
+```
+
+Before 4.6.1 the call was the interaction with the same ordinal. Where a service makes its calls
+concurrently their order changes from run to run, so that diffed two different calls and exited 0 (#115):
+measured on two runs of one commit, 13 of 1,518 addresses, among them two services' health checks
+reported `byte-identical` while one had changed.
+
+The rest of this form, since 4.6.1: the provenance notes of each side are printed (`! old: …`,
+`! new: …`; under `--count` on stderr); a scenario the new run holds fewer times than the old one (a
+retry that did not recur) is compared with its first holder there, with
+`! s4 is the 2nd of 2 scenarios with sid:… in old.json; new.json has 1, compared with its first`; a pair
+of reports the run diff refuses is refused with its reason; two reports without `stableId`s are matched
+by position, as the run diff matches them; and a side without a body is named by its file. `--body`'s
+value is a call address: a `b:` hash names bytes, not a call, and two bodies are compared in one report
+with `diff <report> b:… b:…`.
+
 #### `--baseline` — comparing against last-green (3.1.0)
 
 An agent knows where the current report is; it should not have to be told where last-green lives too.
@@ -918,7 +997,9 @@ header lines fall back to paths relative to the deepest directory they share, so
 same file twice.
 
 `--baseline` composes with `--body`: the address resolves in the baseline and matches forward into the
-current run.
+current run. Since 4.6.1 the two sides of the body are labelled by the paths that tell them apart
+(`- baseline/TestRunReport.json s3/i47`, `+ TestRunReport.json s4/i50`), as the run diff's header is; both
+read `TestRunReport.json` before.
 
 A `baseline` folder is invisible to everything that scans a directory for reports: `kronikol query
 <dir>` will not offer it as a candidate, and `kronikol merge <dir>` will not sweep it in as a shard.
@@ -1248,7 +1329,7 @@ straight back to `kronikol query`.
 |---|---|
 | 0 | answered |
 | 1 | the report could not be read, is not valid JSON, or changed while it was being read (3.25.3): a run finished and replaced the report between the scan and a payload read, and the tool says `… changed while it was being read; run the command again` instead of answering from the old offsets |
-| 2 | bad usage — unknown command, malformed address, out-of-range ordinal, ambiguous directory, a `--sort` the verb cannot apply, a `--json` the verb does not answer, a `--baseline` that resolved to nothing, or a `--baseline-run` naming a run that is not kept (3.28.0) |
+| 2 | bad usage — unknown command, malformed address, out-of-range ordinal, ambiguous directory, a `--sort` the verb cannot apply, a `--json` the verb does not answer, a `--baseline` that resolved to nothing, or a `--baseline-run` naming a run that is not kept (3.28.0); a pair of runs `diff` cannot match (3.6.0), a call `diff --body` cannot pair, and a flag or a positional the chosen form of `diff` does not read (4.6.1) |
 
 **`--json` does not change the codes**, and the prose on stderr is identical either way. What it changes
 is stdout: every non-zero exit also writes a failure envelope there, carrying
