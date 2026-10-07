@@ -424,7 +424,10 @@ variable, and a null is honest where a guess would not be.
 #### `services <report> [s3] [--sort duration\|bytes\|errors]`
 
 Per service: calls, errors, bytes, median and max duration, status mix. Scoped to one scenario when given
-an address.
+an address. Each call is timed once, from whichever of its two records carries its time; before 4.7.3
+the table read the response's alone, so a call recorded as one record (which the
+[NDJSON ingest feed](Ingesting-External-Captures) allows) took no time here. `--sort duration` orders by
+each service's total time, where `interactions --group-by … --sort duration` orders by the median.
 
 **The only command that answers a negative question.** A service that is not in the table was never
 called, and establishing that costs no payload at all:

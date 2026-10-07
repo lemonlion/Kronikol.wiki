@@ -162,11 +162,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
-      # Run this shard's subset of the tests (split however you like).
+      # Run this shard's subset of the tests (split however you like). Each shard
+      # runs on its own runner, so their report files cannot collide; the
+      # artifact name below tells them apart. Ensure your ReportConfigurationOptions
+      # sets GenerateMergeableData = true.
       - run: dotnet test --filter "Shard=${{ matrix.shard }}"
-        env:
-          # Ensure your ReportConfigurationOptions sets GenerateMergeableData = true.
-          KRONIKOL_SHARD: ${{ matrix.shard }}
       - if: ${{ !cancelled() }}       # a shard whose tests failed uploads too: its report matters most
         uses: actions/upload-artifact@v7
         with:
@@ -333,7 +333,12 @@ one table — the cross-runner comparison a merged file exists to enable.
 From 4.3.0 the merge also keeps each call's `error`, `attributionSource` and `expiredFrom`, and each
 shard's `background` block (the calls of no scenario, the expired ones among them, and the
 `afterScenarioEnd` groups computed from them), which every merged report had lost: the reader read none of
-them, so the merged file wrote nulls for the three and had no background calls at all.
+them, so the merged file wrote nulls for the three and had no background calls at all. From 4.7.3 the
+merged HTML report draws that block as the run's own report does, in a Background calls section it
+lacked. Two more merge fixes in 4.7.3: a scenario whose duration was unknown (written as 0) reads back
+as unknown, where it read as a measured zero and had a `0ms` badge in the merged report; and when two
+shards' runtime ids collide, the merge renames a call's `expiredFrom` with its `testId`, so an expired
+call follows its own shard's scenario.
 
 > **Before 3.1.0 that last paragraph was not true, and the file did not say so.** The mergeable writer
 > passed no interactions at all, so a mergeable or merged file had zero `httpInteractions` and zero
