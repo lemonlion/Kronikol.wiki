@@ -310,7 +310,7 @@ new GrpcTrackingOptions
 | `CallerName` | `string` | `"Caller"` | Calling service name in diagrams |
 | `Verbosity` | `GrpcTrackingVerbosity` | `Detailed` | Verbosity level (`Raw`, `Detailed`, `Summarised`) |
 | `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Required: provides test context |
-| `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Optional — returns the current BDD step type (Given/When/Then) |
+| `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Has no effect: nothing in the gRPC package reads it (only the HTTP handler's option of the same name does). Its removal is a v5 question |
 | `HttpContextAccessor` | `IHttpContextAccessor?` | `null` | Resolves test identity from HTTP context headers when running inside the SUT's request pipeline. **Auto-resolved from DI** by `AddTrackedGrpcClient` and `CreateTestTrackingGrpcClient` (v2.26.0+). |
 | `UseProtoServiceNameInDiagram` | `bool` | `false` | Use proto service name instead of `ServiceName` |
 | `SetupVerbosity` | `GrpcTrackingVerbosity?` | `null` | Verbosity override for the Setup phase. See [[Phase-Aware Tracking]] |
@@ -371,7 +371,7 @@ services.AddSingleton(sp =>
 
 </details>
 
-> **Important:** Without `HttpContextAccessor` (either auto-resolved or manual), gRPC calls made inside the SUT's request pipeline will not appear in per-test reports because `CurrentTestInfoFetcher` cannot resolve test identity on the SUT's worker thread. The calls will still be intercepted but logged with "Unknown" test identity.
+> **Important:** Without `HttpContextAccessor` (either auto-resolved or manual), gRPC calls made inside the SUT's request pipeline will not appear in per-test reports because `CurrentTestInfoFetcher` cannot resolve test identity on the SUT's worker thread. Such a call resolves no identity, so it is passed on unlogged, unless `RequestResponseLogger.CaptureBackground` is on, when it is logged as background (`Unknown`).
 
 ## DI Extension: `AddTrackedGrpcClient<TClient>()`
 
@@ -442,10 +442,10 @@ var handler = new GrpcResponseVersionHandler(factory.Server.CreateHandler());
 
 gRPC calls tracked by `GrpcTrackingInterceptor` automatically appear in Activity Diagrams and Flamecharts. The interceptor:
 
-1. Creates a `System.Diagnostics.Activity` span (via `ActivitySource("Kronikol.Grpc")`) around each gRPC call — for async unary calls, the span covers the full call duration from request to response
+1. Creates a `System.Diagnostics.Activity` span (via `ActivitySource("Kronikol.Grpc")`) around each gRPC call. For async unary calls, the span covers the full call duration from request to response, and the caller's own `Activity.Current` is given back when the call starts (4.12.1+; before, the next call the test made became the span's child)
 2. Populates `ActivityTraceId`, `ActivitySpanId`, and `Timestamp` on all logged request/response entries
 3. Lazily starts the `InternalFlowActivityListener` to capture spans into the span store
-4. Injects a `traceparent` metadata header into outgoing gRPC calls so server-side ASP.NET Core spans share the same TraceId — this connects the client-side gRPC span to the server-side processing span in Activity Diagrams
+4. Injects a `traceparent` metadata header into outgoing gRPC calls so server-side ASP.NET Core spans share the same TraceId, which connects the client-side gRPC span to the server-side processing span in Activity Diagrams. Its flags say sampled (`01`) when the span is recorded, so a host sampling with OpenTelemetry's default `ParentBased` sampler keeps its server span; under Kronikol's own listener alone they say `00`. A `traceparent` the caller set is kept. (4.12.1+: the interceptor sends metadata of its own, copying the caller's entries, so a `Metadata` reused for several calls, or `Metadata.Empty`, is left as it was. Before, a reused one gained a `traceparent` per call, which the called host received joined into one value it could not parse, and `Metadata.Empty` threw.)
 
 The `"Kronikol.Grpc"` and `"Grpc.Net.Client"` activity sources are included in `WellKnownAutoInstrumentationSources`, so gRPC spans are captured automatically under the default `AutoInstrumentation` granularity — no extra configuration required.
 

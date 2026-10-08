@@ -269,12 +269,14 @@ If your extension only runs on the test thread (e.g. in `[BeforeScenario]` / `[A
 
 ### How It Works Internally
 
-All extensions delegate to `TestInfoResolver.Resolve(httpContextAccessor, currentTestInfoFetcher)` which:
+All extensions delegate to `TestInfoResolver.Resolve(httpContextAccessor, currentTestInfoFetcher)` (or `ResolveWithSource`, which also says which step answered), which tries, in order:
 
-1. Checks if `httpContextAccessor?.HttpContext?.Request` has `test-tracking-current-test-name` and `test-tracking-current-test-id` headers
-2. If both headers are present and non-empty, returns them
-3. Otherwise, invokes the `CurrentTestInfoFetcher` delegate (with exception handling)
-4. If the delegate also fails or is null, returns `null` (operation is not logged)
+1. The request the host is serving: when `httpContextAccessor?.HttpContext?.Request` carries both `test-tracking-current-test-name` and `test-tracking-current-test-id`, their values, decoded ([[HTTP Tracking Setup › Header values|HTTP-Tracking-Setup#header-values]]).
+2. In a flow detached from the test (`TestIdentityScope.Detach()`; `AddTestTrackingContextPropagation()` detaches a host's hosted services), only an explicit `TestIdentityScope` or the scenario whose document the flow is working on; otherwise the call is background.
+3. The `CurrentTestInfoFetcher` delegate, with its exceptions caught, unless it answers the unknown id.
+4. `TestIdentityScope.Current`: the scope the middleware `AddTestTrackingContextPropagation()` installs begins for each request that carries the headers, or one the test began.
+5. `TestIdentityScope.GlobalFallback`.
+6. Nothing: `null`, so the operation is not logged, unless `RequestResponseLogger.CaptureBackground` is on, when it is logged as background (`Unknown`).
 
 ### Extensions Supporting Dual-Resolution
 
@@ -434,6 +436,21 @@ services.AddSingleton<IHttpMessageHandlerBuilderFilter>(sp =>
 4. (v2.26.3+) Auto-resolves `IHttpContextAccessor` from DI
 
 These headers are how the SUT's internal tracking (CosmosDB, Redis, Service Bus, etc.) correlates operations back to the originating test.
+
+### Header values
+
+A test name, test id or caller name that is plain printable ASCII, and neither begins nor ends with a space, is sent as it is. Any other value is sent in the RFC 8187 form that `Content-Disposition: filename*=` uses: `UTF-8''` followed by the value's UTF-8 bytes, percent-encoded, so `Café order` travels as `UTF-8''Caf%C3%A9%20order`. That covers a name with an accent, an emoji or a line feed, an xUnit v3 theory whose long string argument xUnit shortened with `···`, and an MSTest id naming a method with a non-ASCII letter.
+
+Every Kronikol reader decodes the form: the middleware `AddTestTrackingContextPropagation()` installs, the dual resolution described above, `MessageTracker`, ProxyTap, and `TestTrackingServerBridge.GetCurrentTestInfo(accessor)`, which is the way to read the identity in your own code. The handler, ProxyTap and Playwright's `ToHeaders()` write it. Until 4.12.1 such a value failed the request over a real socket ("Request headers must contain only ASCII characters"), a line feed failed it in memory too, and ProxyTap and Playwright sent `?` for each such character.
+
+When you write the headers yourself, encode the same way:
+
+```csharp
+static string HeaderValue(string value) =>
+    value.All(c => c is >= ' ' and <= '~') && !value.StartsWith("UTF-8''") && value.Trim(' ') == value
+        ? value
+        : "UTF-8''" + Uri.EscapeDataString(value);
+```
 
 `FixedNameForReceivingService` sets the **target** service name in diagrams. It should match the `CallerName` used in outbound tracking options:
 

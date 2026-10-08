@@ -286,7 +286,7 @@ This happens automatically — no extra code needed. The warning is informationa
 When `DiagnosticMode=true`, the HTML diagnostic report includes a dedicated **Tracking Components** section with:
 
 - A **grouped table** of all registered components — instances with the same `ComponentName` are aggregated into a single row showing total invocations, instance count, and active count. Multiple instances (common with `ICollectionFixture` patterns) are shown with an expandable `<details>` element for per-instance breakdown.
-- An **HttpContextAccessor** column showing whether each component has an accessor configured (`✓ configured`), is missing one (`⚠ null`), or is inactive (`—`).
+- An **HttpContextAccessor** column counting the instances of each component that hold an `IHttpContextAccessor`, as the Active column counts invoked ones: `✓ 2 of 2` when every instance has one; `⚠ 0 of 2` when none has one and the component was invoked, since it cannot read the identity of the request a host is serving; a plain `1 of 2` when some have one, since a test-side client without one is normal; and `—` when none has one and none was invoked. The instance list of a group shows each instance's accessor. The column says only that an accessor is held: a test-side client given a host's accessor counts, though no request is current where it runs. Until 4.12.1 the cell read one arbitrary instance and showed `✓ configured` or `⚠ null`.
 - **Smart "never invoked" warnings** that distinguish between:
   - **Fully inactive types** (0 invocations across ALL instances) — likely a real misconfiguration
   - **Partially inactive types** (some instances active, others not) — typically expected when using collection fixtures with uneven test distribution
@@ -522,12 +522,14 @@ var request = new HttpRequestMessage(HttpMethod.Post, "/api/functions/MyTrigger"
 };
 
 var (testName, testId) = CurrentTestInfo.Fetcher();
-request.Headers.Add("test-tracking-current-test-name", testName);
-request.Headers.Add("test-tracking-current-test-id", testId);
+request.Headers.Add("test-tracking-current-test-name", HeaderValue(testName));
+request.Headers.Add("test-tracking-current-test-id", HeaderValue(testId));
 request.Headers.Add("test-tracking-trace-id", Guid.NewGuid().ToString());
 
 await functionClient.SendAsync(request);
 ```
+
+`HeaderValue` sends a name that is not plain ASCII in the `UTF-8''` form Kronikol's readers decode: see [[HTTP Tracking Setup › Header values|HTTP-Tracking-Setup#header-values]].
 
 Or use `TestIdentityScope.Begin()` — see [[Background Thread Correlation]].
 

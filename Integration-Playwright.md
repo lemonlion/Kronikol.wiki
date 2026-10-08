@@ -63,7 +63,7 @@ If your test framework already runs under a Kronikol adapter (xUnit/NUnit/MSTest
 |---|---|
 | `TestTrackingIdentity.Create(testName, testId?, callerName = "Browser", traceId?)` | Mint an identity. `TestId` defaults to `TraceId.ToString("N")` (32-hex = the W3C trace id). |
 | `TestTrackingIdentity.FromCurrentScope()` | Build from the ambient `TestIdentityScope`. |
-| `identity.ToHeaders()` | The four `TestTrackingHttpHeaders` (+ `traceparent` unless `IncludeTraceparent = false`). Values are ISO-8859-1-safe and ≤ 512 chars. |
+| `identity.ToHeaders()` | The four `TestTrackingHttpHeaders` (+ `traceparent` unless `IncludeTraceparent = false`). A value that is not plain printable ASCII is sent in the RFC 8187 `UTF-8''` form, which Kronikol's readers decode, so the name and id arrive exactly ([[HTTP Tracking Setup › Header values|HTTP-Tracking-Setup#header-values]]). Until 4.12.1 each such character was sent as `?` and a value was cut at 512 characters. |
 | `browser.NewTrackedContextAsync(identity, options?)` | New context with the headers merged into `ExtraHTTPHeaders`. **The per-test entry point.** |
 | `context.UseTestTrackingAsync(identity, additionalHeaders?)` / `page.UseTestTrackingAsync(...)` | Stamp an existing context/page (`SetExtraHTTPHeadersAsync` replaces the set — pass other headers you need via `additionalHeaders`). |
 | `identity.BeginScope()` | Open the matching in-process `TestIdentityScope` (dispose to close). |
