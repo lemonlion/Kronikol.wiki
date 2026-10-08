@@ -22,6 +22,7 @@ Same pattern as xUnit v3 but adapted for xUnit v2, which lacks `TestContext.Curr
 
 **Key components:**
 - `ReportingTestFramework` — Custom `XunitTestFramework` that generates reports after all tests complete and pairs each test's result with its own scenario through its message sink
+- `WithKronikolReporting()`: wraps another xUnit v2 framework's executor (Xunit.Extensions.AssemblyFixture, Xunit.DependencyInjection and others) so its runs write the same reports (4.12.0+)
 - `DiagrammedTestRun` — Base class for collection fixture; tracks timing and configures `ReportLifecycle.Options`
 - `DiagrammedComponentTest` — Base class for test classes; applies `[TestTracking]` (a `BeforeAfterTestAttribute` that sets `AsyncLocal` identity)
 - `XUnit2ReportGenerator.CreateStandardReportsWithDiagrams()` — Generates all three report files

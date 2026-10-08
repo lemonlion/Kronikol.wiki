@@ -75,6 +75,8 @@ global using Xunit;
 
 The framework also captures each test's result. It makes a test's scenario when xUnit starts the test and pairs the result with it by the test itself, not by name, so every row of a `[Theory]` and every `[Fact(DisplayName = ...)]` gets its own verdict, duration and calls, and a `DisplayName` fact is named after its display name. A test `[TestTracking]` applies to that is skipped, or that fails before its first line runs (in its constructor, `InitializeAsync`, a fixture or a constructor argument nothing provides), is reported too, with the error. From 4.11.1; before, results were matched by method name, which swapped a theory's rows and reported a failing `DisplayName` fact as passed (#123), and those early failures and skips were left out.
 
+If your test assembly already names another test framework, keep it and see [[Already using another test framework|Integration-xUnit2#already-using-another-test-framework]].
+
 ---
 
 ## Step 4: Create the Test Run Collection Fixture
@@ -360,6 +362,102 @@ TrackingDiagramOverride.StartAction();
 
 ---
 
+## Already using another test framework
+
+An assembly has one `[assembly: TestFramework]`. If yours already names another framework, such as
+Xunit.Extensions.AssemblyFixture's, Xunit.DependencyInjection's or Meziantou.Xunit.ParallelTestFramework's, keep it and
+wrap the executor it creates with `WithKronikolReporting()` (4.12.0+). The run writes the reports `ReportingTestFramework`
+writes, each test with its own result, with the options in `ReportLifecycle.Options`.
+
+### A framework you can subclass
+
+Xunit.Extensions.AssemblyFixture, in place of its own `[assembly: TestFramework(...)]` line:
+
+```csharp
+using System.Reflection;
+using Kronikol.xUnit2;
+using Xunit;
+using Xunit.Abstractions;
+using Xunit.Extensions.AssemblyFixture;
+
+[assembly: TestFramework("MyTests.ReportingAssemblyFixtureFramework", "MyTests")]
+
+namespace MyTests;
+
+public sealed class ReportingAssemblyFixtureFramework(IMessageSink messageSink) : AssemblyFixtureFramework(messageSink)
+{
+    protected override ITestFrameworkExecutor CreateExecutor(AssemblyName assemblyName) =>
+        base.CreateExecutor(assemblyName).WithKronikolReporting();
+}
+```
+
+The attribute's second argument is the assembly that holds the class: your test project's assembly name.
+
+### A sealed framework
+
+Xunit.DependencyInjection's framework class is sealed, so a framework of your own holds it and wraps the executor it
+hands out. Derive it from `LongLivedMarshalByRefObject`: xunit.analyzers fails the build with xUnit3000 for a test
+framework, executor or message sink that does not.
+
+```csharp
+[assembly: TestFramework("MyTests.KronikolDependencyInjectionFramework", "MyTests")]
+
+public sealed class KronikolDependencyInjectionFramework(IMessageSink messageSink) : LongLivedMarshalByRefObject, ITestFramework
+{
+    private readonly DependencyInjectionTestFramework _inner = new(messageSink);
+
+    public ISourceInformationProvider SourceInformationProvider
+    {
+        set => _inner.SourceInformationProvider = value;
+    }
+
+    public ITestFrameworkDiscoverer GetDiscoverer(IAssemblyInfo assembly) => _inner.GetDiscoverer(assembly);
+
+    public ITestFrameworkExecutor GetExecutor(AssemblyName assemblyName) =>
+        _inner.GetExecutor(assemblyName).WithKronikolReporting();
+
+    public void Dispose() => _inner.Dispose();
+}
+```
+
+### A package that writes the attribute for you
+
+Some packages generate their `[assembly: TestFramework]` when the project builds. Switch theirs off in the project file
+and register your own framework as above:
+
+| Package | Project property |
+|---|---|
+| Xunit.DependencyInjection | `<EnableXunitDependencyInjectionDefaultTestFrameworkAttribute>false</EnableXunitDependencyInjectionDefaultTestFrameworkAttribute>` |
+| Meziantou.Xunit.ParallelTestFramework | `<IncludeMeziantouXunitParallelTestFramework>false</IncludeMeziantouXunitParallelTestFramework>` |
+
+Xunit.DependencyInjection finds its startup class as `<assembly name>.Startup` unless
+`<XunitStartupFullName>` names another.
+
+### What the wrapper turns on
+
+- **Synchronous message reporting**, for the run, on a copy of the runner's options. xUnit then tells Kronikol that a
+  test has started on the test's own flow, before its constructor, which is how Kronikol hands the test its scenario and
+  pairs each result with its own test. Over 2,000 trivial facts it cost nothing measurable: xUnit's own time was 0.841 s
+  with it and 0.827 s without.
+- **One ordered queue to the runner.** With synchronous reporting and collections in parallel, every test thread would
+  call the runner's sink at once, which the runners are not written for. The wrapper passes each message on from one
+  thread, in order, as xUnit's own message bus does.
+- **Reports written as the run ends.** They are written when the test assembly finishes, before the runner hears that it
+  has, since the runner lets the test host exit once it has. A framework's executor usually returns from `RunTests`
+  before its tests have run, so nothing waits on that.
+
+A framework whose assembly runner keeps xUnit's asynchronous message bus whatever the options say still gets its results,
+paired by test method in the order the tests started, and the report's diagnostics say so: a theory's rows that ran in
+parallel could show each other's results.
+
+### ReqNRoll and LightBDD
+
+Reqnroll.xUnit and LightBDD register a test framework of their own. Their suites use [[Kronikol.ReqNRoll.xUnit2|Integration-ReqNRoll-xUnit2]]
+and [[Kronikol.LightBDD.xUnit2|Integration-LightBDD-xUnit2]], which write their reports from the library's own end-of-run hook
+and need none of this.
+
+---
+
 ## Alternative: Collection Fixture Approach
 
 If you prefer not to use the custom test framework, you can generate reports in `TestRun.Dispose()` instead. Note that with this approach:
@@ -385,7 +483,7 @@ public class TestRun : DiagrammedTestRun, IDisposable
 }
 ```
 
-For this approach, do **not** add the `[assembly: TestFramework(...)]` attribute.
+For this approach, do **not** add the `[assembly: TestFramework(...)]` attribute. A suite whose attribute names another framework gets each test's own result by wrapping that framework's executor instead: see [[Already using another test framework|Integration-xUnit2#already-using-another-test-framework]].
 
 ---
 
