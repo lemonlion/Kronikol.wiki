@@ -307,7 +307,8 @@ options.CurrentTestInfoFetcher = CurrentTestInfo.Fetcher;
 
 - MSTest's `TestContext` is not statically accessible like NUnit's `TestContext.CurrentContext` or xUnit v3's `TestContext.Current`. Kronikol.MSTest uses an `AsyncLocal<TestContext>` internally to make the test context available to the HTTP tracking pipeline.
 - The `[TestInitialize]` and `[TestCleanup]` methods are provided by `DiagrammedComponentTest`. If your base fixture needs its own initialize/cleanup logic, call the base methods.
-- For data-driven tests (`[DataRow]`), each data row is a scenario of its own, with its own calls: its scenario id is `{class}.{display name}`, where a test without data keeps `{class}.{method}`. Before 4.13.3, every row had the method's id, so the report kept the first row and drew the other rows' calls as background calls.
+- For data-driven tests (`[DataRow]`), each data row is a scenario of its own, with its own calls. A row MSTest names after its method has the id `{class}.{display name}` (`Orders.Place (1)`), a row with a display name of its own `{class}.{method} ({display name})` (`Orders.Place (small)`, since 4.14.2; 4.13.3 left the method out, so rows of two methods with the same display name shared an id), and a test without data keeps `{class}.{method}`. Before 4.13.3, every row had the method's id, so the report kept the first row and drew the other rows' calls as background calls.
+- A class may overload a test method: before 4.14.2, `DiagrammedComponentTest`'s clean-up failed every overload.
 
 ---
 
