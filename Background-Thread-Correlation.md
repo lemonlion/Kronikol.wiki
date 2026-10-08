@@ -188,6 +188,7 @@ This registers `TestTrackingContextMiddleware` (via `IStartupFilter`) which read
 | Scenario | Resolves At | Why |
 |----------|-------------|-----|
 | HTTP request inside `WebApplicationFactory` | Priority 1 | `TestTrackingMessageHandler` propagates test identity as HTTP headers |
+| gRPC call into a host | Priority 1 | `GrpcTrackingInterceptor` puts the same headers into the call's metadata (4.13.0+), which the host's middleware reads |
 | Test method body (direct call) | Priority 2 | Framework `TestContext` is available on the test thread |
 | `Task.Run` / background thread wrapped in `TestIdentityScope.Begin` | Priority 3 | `AsyncLocal` propagates to async continuations |
 | Kafka/ServiceBus/EventHubs/PubSub consumer processing a tracked message | Priority 4 | Message headers carry test identity from producer to consumer |

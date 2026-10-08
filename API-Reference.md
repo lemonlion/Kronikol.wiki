@@ -227,8 +227,8 @@ See [[Integration MediatR Extension]] for setup and configuration.
 
 | Class / Record | Description |
 |---|---|
-| `GrpcTrackingInterceptor` | `Grpc.Core.Interceptors.Interceptor` subclass that records all 5 gRPC call types. Implements `ITrackingComponent`. Constructor: `(GrpcTrackingOptions, IHttpContextAccessor?)`. |
-| `GrpcTrackingOptions` | Record: `ServiceName`, `CallerName`, `Verbosity`, `CurrentTestInfoFetcher?`, `CurrentStepTypeFetcher?`, `UseProtoServiceNameInDiagram`, `HttpContextAccessor?`, phase-aware properties. |
+| `GrpcTrackingInterceptor` | `Grpc.Core.Interceptors.Interceptor` subclass that records all 5 gRPC call types and puts the test identity into each call's metadata. Implements `ITrackingComponent`, with `HasHttpContextAccessor` (4.13.0+). Constructor: `(GrpcTrackingOptions, IHttpContextAccessor?)`. |
+| `GrpcTrackingOptions` | Record: `ServiceName`, `CallerName`, `Verbosity`, `CurrentTestInfoFetcher?`, `CurrentStepTypeFetcher?`, `UseProtoServiceNameInDiagram`, `HttpContextAccessor?`, `PropagateTestIdentity` (default `true`, 4.13.0+), phase-aware properties. |
 | `GrpcTrackingChannel` | Static factory; `Create(handler, baseAddress, options)` and `CreateWithChannel(...)`. Builds `CallInvoker` with tracking. |
 | `GrpcTrackingHttpHandlerExtensions` | Extension method; `AsGrpcTrackingCallInvoker(handler, baseAddress, options)`. |
 | `GrpcChannelExtensions` | Extension method; `WithTestTracking(channel, options)` wraps a `GrpcChannel` with tracking. |

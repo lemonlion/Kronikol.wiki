@@ -9,6 +9,12 @@ Both hosts share the same databases, messaging infrastructure, and caches. This 
 
 ---
 
+## Hosts That Call Each Other
+
+When one host calls another over gRPC, each call carries the test identity (4.13.0+): `GrpcTrackingInterceptor` sends the four `test-tracking-*` headers, and a host that registers `AddTestTrackingContextPropagation()` attributes what it does while serving the call to that scenario. A host passes the identity on with its own gRPC calls, so a chain of any length stays in one scenario, and the Kronikol trace id travels with it, so `kronikol query flow` nests each host's calls under the call into it. An HTTP hop from inside a host carries the identity only when its `TestTrackingMessageHandler` lists the headers in `HeadersToForward`, or has no `IHttpContextAccessor`. See [[gRPC › A host called over gRPC|Integration-Grpc-Extension#a-host-called-over-grpc]].
+
+---
+
 ## Shared Messaging Across Hosts
 
 When using in-memory messaging (e.g. `AddInMemoryMessaging()`), both hosts must share the **same** `InMemoryMessaging` and `IServiceBusMessageSender` instances. Otherwise, messages published by the API host are invisible to the Function host's trigger framework.

@@ -91,7 +91,7 @@ var client = new Greeter.GreeterClient(invoker);
 
 > **Key point:** Your production code (controllers, services, etc.) stays unchanged. The only difference is _how_ the gRPC client is constructed — tests wrap the channel with the tracking interceptor via DI replacement.
 
-> **SUT → downstream gRPC:** When your SUT calls a downstream gRPC service during request processing, the client runs on the SUT's worker thread where `CurrentTestInfoFetcher` cannot access the test framework context. **v2.26.0+:** `AddTrackedGrpcClient<TClient>()` and `CreateTestTrackingGrpcClient` auto-resolve `IHttpContextAccessor` from DI, so test identity flows through HTTP context headers automatically. See [Dual-Resolution Test Identity](#dual-resolution-test-identity-httpcontextaccessor) and [DI Extension](#di-extension-addtrackedgrpcclienttclient) below.
+> **SUT → downstream gRPC:** When your SUT calls a downstream gRPC service during request processing, the client runs on the SUT's worker thread where `CurrentTestInfoFetcher` cannot access the test framework context. **v2.26.0+:** `AddTrackedGrpcClient<TClient>()` and `CreateTestTrackingGrpcClient` auto-resolve `IHttpContextAccessor` from DI, so test identity flows through HTTP context headers automatically, and (4.13.0+) carries on to the downstream service in the call's metadata, so a downstream service that registers `AddTestTrackingContextPropagation()` attributes its own calls too ([[A host called over gRPC|Integration-Grpc-Extension#a-host-called-over-grpc]]). See [Dual-Resolution Test Identity](#dual-resolution-test-identity-httpcontextaccessor) and [DI Extension](#di-extension-addtrackedgrpcclienttclient) below.
 
 ## Tracking Incoming gRPC Calls (Test → SUT)
 
@@ -198,6 +198,20 @@ var invoker = factory.Server.CreateHandler()
 > **Important:** Do not also wrap the underlying HTTP handler with `TestTrackingMessageHandler` or `CreateTestTrackingClient()` for gRPC calls — this would produce duplicate diagram entries (one from the HTTP layer, one from the gRPC interceptor). Use `GrpcTrackingChannel.Create()` **instead of**, not in addition to, HTTP tracking for the gRPC test client.
 
 > **Tip:** If your test project makes _both_ HTTP and gRPC calls to the SUT, use `CreateTestTrackingClient()` for the HTTP client and `GrpcTrackingChannel.Create()` for the gRPC client. They log to the same `RequestResponseLogger` and will appear together in the same diagram.
+
+## A host called over gRPC
+
+**4.13.0+:** every call the interceptor makes carries the test's identity in its metadata, in the four headers `TestTrackingMessageHandler` sends: `test-tracking-current-test-name`, `test-tracking-current-test-id`, `test-tracking-trace-id` and `test-tracking-caller-name`. A host that registers `AddTestTrackingContextPropagation()` begins a `TestIdentityScope` from them for each call it serves, as it does for an HTTP request, so the database, HTTP and messaging calls it makes while serving a gRPC call land in the scenario that made it. That holds for a service the test calls over gRPC (`CreateTestTrackingGrpcClient`, `GrpcTrackingChannel`) and for one a host calls (`AddTrackedGrpcClient`).
+
+- **Every hop.** A host that received the identity, over HTTP or gRPC, passes it on with its own gRPC calls, so a chain of three or more hosts stays in one scenario.
+- **Only a scenario's identity.** When nothing names a scenario (the background, or a flow detached from the test), no identity header is sent, and the called host resolves its own.
+- **Whatever the phase.** A call not tracked in the current phase (`TrackDuringSetup = false` or `TrackDuringAction = false`) still carries the identity.
+- **The caller's own headers win.** A header the call's metadata already holds is left as it is, so an interceptor that adds them itself keeps working.
+- **One trace id across the hop.** `test-tracking-trace-id` is the Kronikol trace id of the request the host is serving, when it has one, and the call is logged with it, so `kronikol query flow` nests the called host's calls under the gRPC call even when the two sides name the service differently.
+- **Encoding.** A name or id that is not plain ASCII is sent in the `UTF-8''` form ([[HTTP Tracking Setup › Header values|HTTP-Tracking-Setup#header-values]]).
+- **Diagrams.** The logged request headers are the caller's own, so no note gains a line.
+
+Set `PropagateTestIdentity = false` on `GrpcTrackingOptions` to send none of the four. Until 4.13.0 the interceptor sent only a `traceparent`, so a host called over gRPC recorded its own calls under no scenario (#134).
 
 ## How It Works
 
@@ -317,6 +331,7 @@ new GrpcTrackingOptions
 | `ActionVerbosity` | `GrpcTrackingVerbosity?` | `null` | Verbosity override for the Action phase. See [[Phase-Aware Tracking]] |
 | `TrackDuringSetup` | `bool` | `true` | When `false`, tracking is suppressed during Setup. See [[Phase-Aware Tracking]] |
 | `TrackDuringAction` | `bool` | `true` | When `false`, tracking is suppressed during Action. See [[Phase-Aware Tracking]] |
+| `PropagateTestIdentity` | `bool` | `true` | Puts the test identity into each call's metadata, on every hop, so a host that calls `AddTestTrackingContextPropagation()` attributes its own calls to the scenario (4.13.0+). See [[A host called over gRPC|Integration-Grpc-Extension#a-host-called-over-grpc]] |
 
 ### UseProtoServiceNameInDiagram
 
@@ -416,6 +431,7 @@ The client is registered as a **singleton**, consistent with typical gRPC client
 - `ComponentName`: `"GrpcTrackingInterceptor ({ServiceName})"`
 - `WasInvoked`: `true` after first call
 - `InvocationCount`: Total calls processed (all call types)
+- `HasHttpContextAccessor`: `true` when the interceptor holds an `IHttpContextAccessor`, from its constructor or its options (4.13.0+), which the diagnostic page's HttpContextAccessor column counts
 
 ## URI Scheme
 
