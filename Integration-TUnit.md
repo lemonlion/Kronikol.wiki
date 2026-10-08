@@ -163,6 +163,7 @@ public abstract class BaseFixture : DiagrammedComponentTest, IDisposable
 **Key points:**
 - `DiagrammedComponentTest` provides an `[After(Test)]` hook that automatically enqueues the `TestContext` for report collection after each test.
 - Only a failed scenario carries an error message and a stack trace: a test skipped with `Skip.Test` carries none (it carried its reason before 4.13.3). A test whose `[Before(Test)]` hook threw has no duration, where it had a negative one.
+- A test skipped by attribute, and a test whose class's constructor threw, never reach `[After(Test)]`; since 4.14.4 the report has them too, from `AssemblyHookContext.AllTests` in the `[After(Assembly)]` hook where `TUnitReportGenerator` writes the report. Only tests of classes that derive from `DiagrammedComponentTest` and that the run gave a result are added, so a test a filter left out stays out.
 - `TUnitTestTrackingMessageHandlerOptions` uses TUnit's `TestContext.Current` to resolve the current test's identity.
 - TUnit creates a new instance per test by default (no additional configuration needed).
 

@@ -174,6 +174,7 @@ public abstract class BaseFixture : DiagrammedComponentTest, IDisposable
 **Key points:**
 - `DiagrammedComponentTest` provides a `[TearDown]` method that enqueues `TestContext.CurrentContext` for report collection after each test.
 - Only a failed scenario carries an error message and a stack trace. The reason given to `Assert.Pass`, `Assert.Ignore` or `Assert.Inconclusive` is not drawn as an error (it was before 4.13.3). A test that calls `Assert.Warn` is reported as passed and keeps the warning's text, the only place the report has for it.
+- A test ignored by attribute, and the tests of a fixture whose constructor or `[OneTimeSetUp]` threw, never reach `[TearDown]`; since 4.14.4 the report has them too, from the run's result tree, which NUnit holds in the set-up fixture's `[OneTimeTearDown]` where `NUnitReportGenerator` writes the report. Only tests of fixtures that derive from `DiagrammedComponentTest` are added.
 - `NUnitTestTrackingMessageHandlerOptions` uses NUnit's `TestContext.CurrentContext` to resolve the current test's identity. Outside a test (a `[SetUpFixture]`, a fixture's constructor, `[OneTimeSetUp]` or `[OneTimeTearDown]`, or a thread the test's execution context did not reach) that context names the fixture or an ad hoc test of NUnit's, not a test, so the fetcher throws there (since 4.13.1) and such calls go to a `TestIdentityScope`, the global fallback or the background.
 
 ---
