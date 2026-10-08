@@ -197,7 +197,7 @@ The `SpecificationsDataFormat` controls the format of the machine-readable speci
 | `HistoryMinRuns` | `int` | `5` | Pass-or-fail verdicts a scenario needs before it can be called flaky or slower. Since 3.9.0. |
 | `HistoryDurations` | `bool` | `true` | Record per-scenario durations (the slower verdict and the duration trend). Since 3.9.0. |
 | `HistoryShapes` | `bool` | `true` | Record the interaction fingerprints — the set of calls each scenario made, ids and timestamps templated away — and the call counts, which the behaviour-changed verdict compares. Since 3.9.0. |
-| `HistoryErrorKeys` | `bool` | `true` | Keep the first line of each failure message (at most 200 characters) in the ledger as the failure's cluster key; `false` keeps only a hash of it, so failures still cluster and no message text reaches the ledger. Since 3.9.0. |
+| `HistoryErrorKeys` | `bool` | `true` | Keep the first line of each failure message (with a Shouldly message's check from its second line; at most 200 characters) in the ledger as the failure's cluster key; `false` keeps only a hash of it, so failures still cluster and no message text reaches the ledger. Since 3.9.0. |
 | `HistoryFlakyRate` | `double` | `0.1` | The flip rate at or above which a scenario that has failed, recovered and failed again is flaky. Flip rate, not fail rate. Since 3.9.0. |
 | `HistorySlowerBy` | `double` | `1.5` | The factor over the window's 95th-percentile duration that makes a scenario slower, when this run and the previous one both exceed it. Since 3.9.0. |
 | `HistorySlowerMinMs` | `int` | `100` | The least a scenario must be over the bar, in milliseconds, before it is slower: a scenario measured in single digits clears the factor on runner jitter alone. Since 3.16.0. |

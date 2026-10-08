@@ -848,7 +848,7 @@ All on `ReportConfigurationOptions`; see [Report Configuration](Report-Configura
 | `HistoryMinRuns` | `5` | verdicts needed before flaky and slower are judged |
 | `HistoryDurations` | `true` | record durations (the slower verdict and the duration trend) |
 | `HistoryShapes` | `true` | record the interaction fingerprints and call counts |
-| `HistoryErrorKeys` | `true` | keep the first line of each failure message (≤ 200 chars) as the cluster key; `false` keeps a hash only, so no message text reaches the ledger |
+| `HistoryErrorKeys` | `true` | keep the first line of each failure message (with a Shouldly message's check from its second line; ≤ 200 chars) as the cluster key; `false` keeps a hash only, so no message text reaches the ledger |
 | `HistoryFlakyRate` | `0.1` | the flip rate at or above which a scenario is flaky |
 | `HistorySlowerBy` | `1.5` | the factor over the p95 that makes a run slower; durations are read against the run's speed (3.16.0) |
 | `HistorySlowerMinMs` | `100` | the least a scenario must be over the bar, in milliseconds, before it is slower (3.16.0) |

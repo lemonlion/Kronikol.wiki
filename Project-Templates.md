@@ -6,7 +6,6 @@ Kronikol ships a `dotnet new` template pack containing 12 pre-configured project
 
 - HTTP dependency tracking configured
 - Report generation with diagrams
-- [Assertion tracking](Assertion-Tracking) pre-configured (via `AssertionTracking`)
 - A sample test/scenario demonstrating the complete workflow
 
 ---
@@ -128,7 +127,7 @@ repository that predates the templates, run `kronikol init-agents .` — see
 To opt in to assertion tracking, add the package reference to your `.csproj`:
 
 ```xml
-<PackageReference Include="Kronikol.AssertionTracking" Version="2.*" />
+<PackageReference Include="Kronikol.AssertionTracking" Version="4.*" />
 ```
 
 Then create an `AssertionTracking.cs` file with:
@@ -139,7 +138,7 @@ using Kronikol.Tracking;
 [assembly: TrackAssertions]
 ```
 
-This means every `.Should()` assertion in the project is automatically instrumented at compile time — assertions appear as inline notes in your sequence diagrams with no manual effort. See [[Assertion Tracking]] for details.
+This means every FluentAssertions, AwesomeAssertions or TUnit assertion in the project is automatically instrumented at compile time — assertions appear as inline notes in your sequence diagrams with no manual effort. See [[Assertion Tracking]] for details.
 
 ---
 

@@ -75,7 +75,8 @@ Assert.DoesNotContain("my-secret-token", json);
 
 The [cross-run history ledger](Cross-Run-History) is derived from the same captured data, so it is
 listed here beside the other derived files. It never holds a request or response body. It holds scenario
-names, feature names, source locations, the first line of each failure message — or a hash of it when
+names, feature names, source locations, the first line of each failure message (and a Shouldly message's
+check, from its second line) — or a hash of it when
 `HistoryErrorKeys = false` — URI *shapes* with ids, timestamps and bare numbers templated away
 (`/orders/{id}`), call counts, durations, and the branch name and commit sha of each run. Redaction
 applied at capture time reaches it the same way it reaches everything else: what was never captured

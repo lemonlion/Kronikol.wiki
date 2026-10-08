@@ -21,7 +21,7 @@ The recommended approach is the `Kronikol.AssertionTracking` package — an MSBu
 1. Install the package:
 
 ```xml
-<PackageReference Include="Kronikol.AssertionTracking" Version="2.31.0" />
+<PackageReference Include="Kronikol.AssertionTracking" Version="4.*" />
 ```
 
 2. Add the assembly-level opt-in attribute anywhere in your test project (commonly in a `GlobalUsings.cs` or `AssertionTracking.cs` file):
@@ -221,6 +221,17 @@ The weaver fully supports assertions in async methods, including:
 - **Synchronous assertions in async methods**: `response.StatusCode.Should().Be(HttpStatusCode.OK);` — instrumented normally.
 - **Awaited assertions**: `await act.Should().ThrowAsync<InvalidOperationException>();` — the weaver detects the `GetAwaiter()`/`GetResult()` pattern and wraps the entire await expression including the merge point where the failure manifests.
 
+### Assertion Scopes
+
+Inside a FluentAssertions or AwesomeAssertions `AssertionScope`, or TUnit's `Assert.Multiple()`, a failing assertion does not throw: the scope
+keeps the failure and throws everything it kept when it closes. Each assertion in a scope is still drawn with
+its own outcome. One that added a failure to the scope is drawn ✗ with the scope's message for it, and the
+others ✓. The same goes for the inspectors FluentAssertions runs in a scope of its own, such as the conditions of
+`SatisfyRespectively`. Before 4.12.3 every assertion in a scope was drawn ✓, failed or not.
+
+A failure that code the weaver did not instrument adds to a scope, such as an assertion in a helper from another
+assembly, is drawn on the next instrumented assertion in that scope.
+
 ### Disabling the Weaver
 
 To disable IL weaving entirely (e.g. for debugging), set the MSBuild property in your `.csproj`:
@@ -233,7 +244,21 @@ To disable IL weaving entirely (e.g. for debugging), set the MSBuild property in
 
 ### Integration with Project Templates
 
-All [project templates](Project-Templates) ship with assertion tracking pre-configured — the `[assembly: TrackAssertions]` attribute and package reference are included by default.
+The [project templates](Project-Templates) do not set up assertion tracking: they stopped adding it in 2.37.1.
+Add the package and the attribute as the [Quick Start](#quick-start) shows.
+
+### When Nothing Is Drawn
+
+- **Read the build log.** Built with `-v:n`, the weave prints `Kronikol.AssertionTracking: Instrumented N
+  assertion(s) in M method(s)`. At `-v:d` a weave that instrumented nothing says why, as in `Completed in 45ms
+  (no assertions found - No assertion library referenced)`.
+- **Symbols.** The weaver finds each statement through the build's symbols: a portable PDB beside the assembly,
+  or one embedded in it (`<DebugType>embedded</DebugType>`, read since 4.12.3). A build with
+  `<DebugType>none</DebugType>` has no statements to find and is left as it is.
+- **The library.** Only the libraries listed under Requirements are instrumented. For any other, use
+  [`Track.That()`](#manual-tracking-trackthat).
+- **A test identity.** A note is drawn only for an assertion that runs inside a test Kronikol can name: see
+  [Prerequisites](#prerequisites).
 
 ### Limitations
 
@@ -386,6 +411,10 @@ The formatter handles common FluentAssertions/AwesomeAssertions patterns:
 | `result.Should().NotBeNull()` | Result should not be null |
 
 **Rules applied:**
+- The expression is the statement's own source text, so an assertion in a lambda reads by its body: a
+  `SatisfyRespectively` condition written `first => first.Should().Be(1)` is labelled `First should be 1`
+- Only the null-forgiving `!` is removed (`order!.Name` reads `Order name`); a `!` in a literal (`"Hi!"`), in
+  `!=` or in a negation stays, and so does the rest of a literal's text
 - Splits on `.Should().` — left side becomes the subject, right side becomes the predicate
 - PascalCase is split into space-separated words (`HaveCount` → `have count`)
 - Enum prefixes are stripped for simple arguments (`HttpStatusCode.OK` → `OK`)
