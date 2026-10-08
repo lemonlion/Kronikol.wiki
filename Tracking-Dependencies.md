@@ -10,7 +10,7 @@ Kronikol works by intercepting HTTP traffic at the `HttpClient` level using a `D
 2. Logs the full request (method, URL, headers, body)
 3. Passes the request through to the actual destination
 4. Logs the full response (status code, headers, body)
-5. Forwards tracking headers downstream so multi-hop calls are correlated
+5. Forwards tracking headers downstream so multi-hop calls are correlated: every request it sends carries the test identity, including a request a host makes while it serves one (4.14.3+; before, a handler holding an accessor, which every handler the DI filter builds does, sent none on a hop unless `HeadersToForward` named the headers)
 
 This captured data is then used to generate PlantUML sequence diagrams showing exactly what happened during each test.
 

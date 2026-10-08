@@ -78,7 +78,7 @@ Browser ──(test-tracking-current-test-name / -current-test-id / -caller-name
    your web app ──► graphql ──► myDotnetService ──► …
 ```
 
-- A Kronikol-instrumented hop reads name+id (`TestTrackingContextMiddleware`) and its outbound handlers re-stamp all four.
+- A Kronikol-instrumented hop reads name+id (`TestTrackingContextMiddleware`) and its outbound handlers re-stamp all four (`TestTrackingMessageHandler` on every hop since 4.14.3, the gRPC interceptor since 4.13.0).
 - A `ProxyTap` does the same from outside: it reads the headers, falls back to the `traceparent` trace id when a hop dropped them, and re-injects the four headers downstream.
 - Because `TestId` defaults to the W3C trace id, every hop — instrumented or tapped — lands in the same scenario, and the same id finds the distributed trace in Tempo/Jaeger.
 
