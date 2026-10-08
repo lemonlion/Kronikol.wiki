@@ -429,8 +429,16 @@ See [[HTTP Tracking Setup › Dual-Resolution Test Identity (v2.23.0+)|HTTP-Trac
 **Cause (v2.27.9 and earlier):** `CurrentTestInfo.Fetcher` directly accessed `TestContext.Current.Test` without a null check. Additionally, `MessageTracker.GetTestInfo()` invoked the delegate without exception handling (unlike all other extensions, which route through `TestInfoResolver.Resolve()`).
 
 **Fix:** Upgrade to **v2.27.10+**. Both issues are resolved:
-1. All 8 framework `CurrentTestInfo.Fetcher` implementations now return `("Unknown", "unknown")` when the test context is unavailable
+1. All 8 framework `CurrentTestInfo.Fetcher` implementations stopped dereferencing a missing test context. v2.27.10 made them return `("Unknown", "unknown")`; since v2.28.22 they throw `InvalidOperationException`, which every tracker catches before it tries the next level (xUnit v2's and NUnit's since 4.13.1: see the next entry)
 2. `MessageTracker.GetTestInfo()` wraps the delegate call in a try-catch, matching all other extensions
+
+### Calls made outside a test are missing, and a scope or fallback does not bring them back (xUnit v2 and NUnit, fixed in 4.13.1)
+
+**Symptom:** Calls made outside a test appear in no diagram, and wrapping them in `TestIdentityScope.Begin(...)` or setting `TestIdentityScope.GlobalFallback` changes nothing. On xUnit v2 that is a test class's constructor, `InitializeAsync`, `DisposeAsync` and `Dispose`, a fixture, and a thread the test did not start; on NUnit a `[SetUpFixture]`, a fixture's constructor, `[OneTimeSetUp]` and `[OneTimeTearDown]`, and a thread the test did not start. At `normal` console verbosity the run prints `Warning: N orphaned test ID(s) in logs do not match any feature scenario.`; at `dotnet test`'s default verbosity it prints nothing.
+
+**Cause (before 4.13.1):** those adapters' fetchers answered outside a test with an id no scenario owns instead of throwing: xUnit v2 a new random id on every call, NUnit the fixture's id or an ad hoc one. The resolver took it for the test, so it never reached the scope, the global fallback or the background, and the report dropped the call. The id also travelled on: in the `test-tracking-current-test-id` header to the service, on Kafka messages, and as the owner of a document the call wrote.
+
+**Fix:** upgrade to 4.13.1. Such calls now go to a `TestIdentityScope` or the global fallback when one names a test, and are otherwise background calls: dropped, or listed under Background calls with `RequestResponseLogger.CaptureBackground` on. A `GlobalFallback` left set by an earlier test catches them too, so clear it in teardown. Calls a `DeferredLogFlushHandler` holds now wait for the first call made inside a test, as on the other frameworks. Calls made inside a test are unaffected.
 
 ---
 

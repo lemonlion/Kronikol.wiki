@@ -459,7 +459,7 @@ An [[ingested run|Ingesting-External-Captures]] emits `{"event":"assertion","tex
 ## Prerequisites
 
 `Track.That()` and the IL weaver both resolve the current test identity using the following priority order:
-1. `Track.TestIdResolver` (static delegate — set automatically by framework integrations: LightBDD, BDDfy, ReqNRoll)
+1. `Track.TestIdResolver` (static delegate, set automatically by every framework integration; outside a test it answers no test)
 2. `TestIdentityScope.Current` (AsyncLocal — set via `TestIdentityScope.Begin()`)
 3. `TestIdentityScope.GlobalFallback` (static — useful in single-threaded test runners)
 
@@ -467,7 +467,7 @@ If none of these resolve a test ID, the assertion executes normally but **no dia
 
 ### Framework Integration (Automatic)
 
-When using one of the framework adapter packages (`Kronikol.LightBDD.*`, `Kronikol.BDDfy.*`, `Kronikol.ReqNRoll.*`), `Track.TestIdResolver` is set up automatically during configuration — no manual wiring needed.
+When using one of the framework adapter packages (`Kronikol.xUnit2`, `Kronikol.xUnit3`, `Kronikol.NUnit4`, `Kronikol.MSTest`, `Kronikol.TUnit`, `Kronikol.LightBDD.*`, `Kronikol.BDDfy.*`, `Kronikol.ReqNRoll.*`), `Track.TestIdResolver` is set up automatically, so no manual wiring is needed. Outside a test it answers no test, and `Track.That()` goes on to the scope and the global fallback; on xUnit v2 and NUnit it answered with an id no scenario owns until 4.13.1, so such a note was lost.
 
 ### Custom Resolver
 

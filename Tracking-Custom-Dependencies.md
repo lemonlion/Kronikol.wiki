@@ -34,11 +34,8 @@ Use `RequestResponseLogger.Log()` when your dependency is faked at the SDK level
 ```csharp
 using System.Net;
 using Kronikol.Tracking;
-// Use the appropriate import for your test framework:
-// using Kronikol.xUnit2;  // XUnit2TestTrackingContext.GetCurrentTestInfo()
-// using TUnit.Core;                   // TestContext.Current
-// For xUnit 3: TestContext.Current.Test (built-in)
-// For ReqNRoll.TUnit: ReqNRollTestContext.CurrentTestInfo
+// Your test framework's package; each has a CurrentTestInfo.Fetcher:
+using Kronikol.xUnit2;  // or Kronikol.xUnit3, Kronikol.NUnit4, Kronikol.MSTest, Kronikol.TUnit, Kronikol.ReqNRoll, ...
 
 internal static class BlobTracker
 {
@@ -64,12 +61,10 @@ internal static class BlobTracker
     {
         try
         {
-            var testInfo = XUnit2TestTrackingContext.GetCurrentTestInfo();
-            // For TUnit, use instead:
-            //   var testInfo = (TestContext.Current!.Metadata.DisplayName, TestContext.Current.Id);
-            // For ReqNRoll + TUnit:
-            //   var testInfo = ReqNRollTestContext.CurrentTestInfo
-            //       ?? throw new InvalidOperationException("No scenario executing.");
+            // The test running here, else the one a TestIdentityScope or the global fallback names.
+            // Null outside a test with neither (fixture set-up, a background thread): skip the call.
+            if (TestInfoResolver.Resolve(null, CurrentTestInfo.Fetcher) is not { } testInfo)
+                return;
 
             var requestResponseId = Guid.NewGuid();
             var traceId = Guid.NewGuid();
@@ -237,19 +232,19 @@ Kronikol.Tracking.OneOf<HttpMethod, string> method = "Blob Upload";
 
 ## Test Context Availability
 
-The framework-specific test context (e.g. `XUnit2TestTrackingContext.GetCurrentTestInfo()`) provides the test name and ID needed by `RequestResponseLog`. Behaviour varies by framework:
+Take the test name and ID that `RequestResponseLog` needs from `TestInfoResolver.Resolve(null, CurrentTestInfo.Fetcher)`, as the example above does: it asks your framework's context first, then a `TestIdentityScope` and the global fallback, and is `null` when none names a test. The framework contexts underneath behave differently:
 
-- **xUnit 2**: `XUnit2TestTrackingContext.GetCurrentTestInfo()` returns a fallback `("Unknown Test", <new GUID>)` when no test is active (e.g. during fixture setup/teardown).
+- **xUnit 2**: `XUnit2TestTrackingContext.GetCurrentTestInfo()` returns a fallback `("Unknown Test", <new GUID>)` when no test is active: in fixtures, and in a test class's constructor, `InitializeAsync`, `DisposeAsync` and `Dispose`, which xUnit v2 runs outside the test. The id is new on every call and no scenario owns it, so a call logged under it appears in no report; `CurrentTestInfo.Fetcher` throws there instead (since 4.13.1).
 - **xUnit 3**: `TestContext.Current.Test` may be `null` outside a test context.
 - **TUnit**: `TestContext.Current` is available during test execution. Use `TestContext.Current!.Metadata.DisplayName` for the test name and `TestContext.Current.Id` for the test ID.
 - **ReqNRoll + TUnit**: Use `ReqNRollTestContext.CurrentTestInfo` which returns `(string Name, string Id)?` — `null` outside a scenario context.
 - **LightBDD + TUnit**: Use `ScenarioExecutionContext.CurrentScenario.Info` for the test name and `RuntimeId`.
 
-> **v2.28.22+:** All `CurrentTestInfo.Fetcher` implementations now **throw** `InvalidOperationException` when the test context is unavailable, rather than returning `UnknownIdentity`. This allows the resolution chain (`TestInfoResolver.Resolve()`, `MessageTracker.GetTestInfo()`, `LogPair()`) to correctly fall through to `TestIdentityScope.Current` and `GlobalFallback`. The exceptions are caught by the existing try/catch pattern in all resolvers — tracking is silently skipped (or the next fallback is tried), never crashing.
+> **v2.28.22+:** All `CurrentTestInfo.Fetcher` implementations now **throw** `InvalidOperationException` when the test context is unavailable, rather than returning `UnknownIdentity`. This allows the resolution chain (`TestInfoResolver.Resolve()`, `MessageTracker.GetTestInfo()`, `LogPair()`) to correctly fall through to `TestIdentityScope.Current` and `GlobalFallback`. The exceptions are caught by the existing try/catch pattern in all resolvers — tracking is silently skipped (or the next fallback is tried), never crashing. xUnit v2's and NUnit's only throw since 4.13.1: before, outside a test, xUnit v2's answered with a new random id and NUnit's with the fixture's id (or an ad hoc one on a thread the test did not reach), which no scenario owns.
 
-> ⚠️ **Direct callers beware:** If your code calls `CurrentTestInfo.Fetcher()` directly (not as a delegate passed to `CurrentTestInfoFetcher` on an options class), you must ensure it runs on the test thread where the test context is available, or wrap the call in a try-catch. Calling it from `InitializeAsync()` / `DisposeAsync()` on the test class is safe. Calling it from a background thread, hosted service, or fixture constructor will throw `InvalidOperationException`.
+> ⚠️ **Direct callers beware:** If your code calls `CurrentTestInfo.Fetcher()` directly (not as a delegate passed to `CurrentTestInfoFetcher` on an options class), you must ensure it runs on the test thread where the test context is available, or wrap the call in a try-catch. Calling it from `InitializeAsync()` / `DisposeAsync()` on the test class is safe on xUnit v3, which runs them inside the test. xUnit v2 runs them, and the test class's constructor and `Dispose`, outside the test, as NUnit runs a fixture's constructor and its one-time set-up and tear-down. Calling it from a background thread, hosted service, or fixture constructor will throw `InvalidOperationException`.
 
-This is the same pattern used by `CosmosTrackingMessageHandler`, which checks `CurrentTestInfoFetcher?.Invoke()` and skips tracking entirely if the result is `null`.
+This is the pattern the built-in trackers follow: they resolve through `TestInfoResolver` and skip the call when nothing names a test.
 
 ---
 
@@ -318,7 +313,7 @@ RequestResponseLog(
 
 | Parameter | Notes |
 |---|---|
-| `TestName` / `TestId` | Obtained from your framework's test context (e.g. `XUnit2TestTrackingContext.GetCurrentTestInfo()`, or `TestContext.Current` for TUnit/xUnit 3). |
+| `TestName` / `TestId` | From `TestInfoResolver.Resolve(null, CurrentTestInfo.Fetcher)`, with your framework package's `CurrentTestInfo`. Skip the call when it returns `null`. |
 | `Method` | Pass `HttpMethod.Get` etc. for HTTP, or a `string` like `"Blob Upload"` for non-HTTP. |
 | `Content` | Request/response body. Pass `null` to omit. Truncate large payloads before passing. |
 | `Uri` | The target URI. The path portion appears in the diagram arrow label. |

@@ -70,7 +70,7 @@ services.TrackMessagesForDiagrams(new MessageTrackerOptions
 | `CallerName` | `"Caller"` | The participant name for the service sending messages. |
 | `CallerDependencyCategory` | `null` | The dependency category for the `CallerName` participant. Controls the PlantUML shape of the caller independently of `DependencyCategory`. For example, set to `"MessageQueue"` to render a broker caller as a `queue`. See [DependencyCategory Reference](#dependencycategory-reference) below. |
 | `Verbosity` | `Detailed` | Controls how much detail is logged. See [Verbosity](#verbosity) below. |
-| `CurrentTestInfoFetcher` | `null` | Delegate returning the current test name and ID. **Required** — when `null`, tracking calls are silently skipped. When the delegate throws (e.g. outside test context), the exception is caught and the call is silently skipped. All framework `CurrentTestInfo.Fetcher` implementations are null-safe (v2.27.10+). |
+| `CurrentTestInfoFetcher` | `null` | Delegate returning the current test name and ID. **Required** — when `null`, tracking calls are silently skipped. When the delegate throws (as every framework's `CurrentTestInfo.Fetcher` does outside a test: since v2.28.22, and on xUnit v2 and NUnit since 4.13.1), the exception is caught and the tracker tries a `TestIdentityScope` and the global fallback; when neither names a test, the call is silently skipped (or kept as a background call with `RequestResponseLogger.CaptureBackground` on). |
 | `CurrentStepTypeFetcher` | `null` | Optional BDD step type fetcher for framework integration. |
 | `SerializerOptions` | `null` | `JsonSerializerOptions` for serialising payloads. Uses default options when `null`. |
 | `UseHttpContextCorrelation` | `false` | When `true`, reads test info from `IHttpContextAccessor` request headers first (same dual-layer correlation as the legacy constructor), falling back to `CurrentTestInfoFetcher` when `HttpContext` is null. See [Migrating from Legacy Registration](#migrating-from-legacy-registration) below. |
@@ -580,7 +580,7 @@ private void TrackMessage(ServiceBusMessage message)
 
 ### Wrap Tracking Calls in try/catch
 
-Tracking failures should never break test execution. For example, `XUnit2TestTrackingContext.GetCurrentTestInfo()` returns a fallback `("Unknown Test", ...)` when no test is active, but your own code around the tracker (e.g. accessing test-specific state) might throw during fixture setup or teardown.
+Tracking failures should never break test execution. For example, the trackers catch the exception every `CurrentTestInfo.Fetcher` throws when no test is active, but your own code around the tracker (e.g. accessing test-specific state) might throw during fixture setup or teardown.
 
 ```csharp
 try

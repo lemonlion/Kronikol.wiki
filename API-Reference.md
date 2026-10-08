@@ -115,10 +115,10 @@ Each integration package provides the same set of framework-specific types:
 | Type | Purpose |
 |---|---|
 | `[Framework]TestTrackingMessageHandlerOptions` | Extends `TestTrackingMessageHandlerOptions` with auto-populated `CurrentTestInfoFetcher`. |
-| `CurrentTestInfo` | Static class with a `Fetcher` property (`Func<(string Name, string Id)>`) — the standard way to set `CurrentTestInfoFetcher` on any tracking options class. One per framework package. |
+| `CurrentTestInfo` | Static class with a `Fetcher` property (`Func<(string Name, string Id)>`) — the standard way to set `CurrentTestInfoFetcher` on any tracking options class. One per framework package. Outside a test it throws `InvalidOperationException`, which the trackers read as no test. |
 | `ServiceCollectionExtensions.TrackDependenciesForDiagrams()` | Registers tracking services in DI. |
 | `WebApplicationFactoryExtensions.CreateTestTrackingClient()` | Creates an `HttpClient` with the tracking handler attached. Also supports `params DelegatingHandler[] additionalHandlers` overload for chaining extra handlers (e.g. `DeferredLogFlushHandler`). |
-| `TrackingDiagramOverride` | Framework-specific wrapper that auto-resolves the test ID from the current test context. |
+| `TrackingDiagramOverride` | Framework-specific wrapper that auto-resolves the test ID from the current test context. Outside a test it uses the test a `TestIdentityScope` or the global fallback names, and does nothing when neither names one (ReqNRoll's and LightBDD's throw outside a scenario). |
 
 > **Deprecation note (v2.0.131+):** The per-framework `WebApplicationFactoryExtensions` and `ServiceCollectionExtensions` classes are deprecated. Use the core `Kronikol.WebApplicationFactoryExtensions` and `Kronikol.ServiceCollectionExtensions` instead — they accept the base `TestTrackingMessageHandlerOptions` type, so any framework-specific options class works without a framework-specific extension method.
 | `[Framework]ReportGenerator` | Generates reports using framework-specific test metadata (xUnit `ITestContext`, NUnit `TestContext`, TUnit `TestContext`, BDDfy scenarios, ReqNRoll scenarios). |

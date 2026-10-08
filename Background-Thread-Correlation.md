@@ -8,7 +8,7 @@ Background processing — change feed processors, message handlers, hosted servi
 
 ## The Problem
 
-`CurrentTestInfo.Fetcher` (xUnit3, and equivalents in other frameworks) uses `TestContext.Current.Test` to determine the active test. This only works on the **test runner thread** — any background thread, task continuation, or callback will see `TestContext.Current.Test` as `null`, and the fetcher will return `("Unknown", "unknown")`.
+`CurrentTestInfo.Fetcher` (xUnit3, and equivalents in other frameworks) uses `TestContext.Current.Test` to determine the active test. This only works on the **test runner thread** — any background thread, task continuation, or callback will see `TestContext.Current.Test` as `null`, and the fetcher will throw `InvalidOperationException`, which the resolver takes as "no test here". Every framework's fetcher does so outside a test; xUnit v2's and NUnit's since 4.13.1.
 
 Common scenarios where this occurs:
 
@@ -181,7 +181,7 @@ This registers `TestTrackingContextMiddleware` (via `IStartupFilter`) which read
 | 5 | `TestIdentityScope.GlobalFallback` | Pre-existing background threads (Change Feed Processor, Hangfire, hosted services) |
 | 6 | Returns `null` | Operation is silently not logged, unless `RequestResponseLogger.CaptureBackground` is on (3.17.0), when it is kept under the unknown identity with its `attributionSource` and listed in the report's `background` block |
 
-> **v2.28.22+:** Priority 2 (`CurrentTestInfoFetcher`) now **throws** `InvalidOperationException` when invoked outside a test context. The resolver catches this and falls through to priorities 3–6. See [[Tracking Custom Dependencies › Test Context Availability|Tracking-Custom-Dependencies#test-context-availability]] for details.
+> **v2.28.22+:** Priority 2 (`CurrentTestInfoFetcher`) now **throws** `InvalidOperationException` when invoked outside a test context. The resolver catches this and falls through to priorities 3–6. See [[Tracking Custom Dependencies › Test Context Availability|Tracking-Custom-Dependencies#test-context-availability]] for details. xUnit v2's and NUnit's fetchers did not throw until 4.13.1: outside a test they answered with an id no scenario owns (xUnit v2 a new random id on every call, NUnit the fixture's id or, on a thread the test did not reach, an ad hoc one), so priorities 3–6 were never reached and the call appeared in no report.
 
 ### Scenario Resolution Reference
 

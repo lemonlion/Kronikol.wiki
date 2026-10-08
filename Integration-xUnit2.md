@@ -354,6 +354,7 @@ TrackingDiagramOverride.StartAction();
 | Aspect | xUnit v3 | xUnit v2 |
 |--------|----------|----------|
 | Test identity | `TestContext.Current` (built-in) | `AsyncLocal<T>` via `[TestTracking]` attribute |
+| What the test's identity covers | The test class's constructor, `InitializeAsync`, the test method, `DisposeAsync` and `Dispose` | The test method only, from `[TestTracking]`'s `Before` to its `After` |
 | Report generation trigger | `DiagrammedTestRun.Dispose()` | `ReportingTestFramework` (custom `XunitTestFramework`) |
 | Result capture | `TestContext.Current.TestState.Result` | The framework's message sink, which pairs each result with its test's scenario by the test object |
 | Trait attributes | `ITraitAttribute.GetTraits()` | `ITraitAttribute` + `ITraitDiscoverer` |
@@ -540,6 +541,9 @@ See [[Tracking Dependencies › Faking Dependencies: Getting Proper HTTP Trackin
 
 ### AsyncLocal not flowing correctly
 - `AsyncLocal` flows through `await` calls and through `WebApplicationFactory`'s `TestServer`. If you spawn new threads manually, the value may not propagate — use `async`/`await` instead.
+
+### Calls made in a test class's constructor or `Dispose` are not in the diagram
+xUnit v2 runs a test class's constructor and `IAsyncLifetime.InitializeAsync` before `[TestTracking]`'s `Before`, and `DisposeAsync` and `Dispose` after its `After`, so calls made there belong to no test, as calls from a fixture do. They go to a `TestIdentityScope` or `TestIdentityScope.GlobalFallback` when one names a test, and are otherwise not drawn (with `RequestResponseLogger.CaptureBackground` on, they are listed as background calls). To draw them in the test's diagram, make them from the test method. Before 4.13.1 each such call was logged under a new random id that no scenario owned: it vanished from the report, and a scope or fallback set for it had no effect.
 
 ### All test results show as "Passed"
 - This happens when not using the `ReportingTestFramework`: xUnit v2 shows a test's result only to the test framework. From 4.11.1 such results are marked as defaults rather than verdicts: the report's diagnostics and `Failures.md` say so, and `Specifications.html` is blank.

@@ -173,7 +173,7 @@ public abstract class BaseFixture : DiagrammedComponentTest, IDisposable
 
 **Key points:**
 - `DiagrammedComponentTest` provides a `[TearDown]` method that enqueues `TestContext.CurrentContext` for report collection after each test.
-- `NUnitTestTrackingMessageHandlerOptions` uses NUnit's `TestContext.CurrentContext` to resolve the current test's identity.
+- `NUnitTestTrackingMessageHandlerOptions` uses NUnit's `TestContext.CurrentContext` to resolve the current test's identity. Outside a test (a `[SetUpFixture]`, a fixture's constructor, `[OneTimeSetUp]` or `[OneTimeTearDown]`, or a thread the test's execution context did not reach) that context names the fixture or an ad hoc test of NUnit's, not a test, so the fetcher throws there (since 4.13.1) and such calls go to a `TestIdentityScope`, the global fallback or the background.
 
 ---
 
