@@ -12,7 +12,7 @@ This makes it immediately visible *what was verified* at each point in a test fl
 
 The recommended approach is the `Kronikol.AssertionTracking` package — an MSBuild task that automatically instruments your `.Should()` and `Assert.That()` assertions at compile time via IL weaving. **No changes to your test code required.**
 
-> **Requirements**: Works with **FluentAssertions**, **AwesomeAssertions**, and **TUnit** assertion libraries (i.e. assertions using the `.Should()` or `Assert.That()` API). If you use a different assertion library, see [Manual Tracking](#manual-tracking-trackthat) below.
+> **Requirements**: Works with **FluentAssertions**, **AwesomeAssertions**, **Shouldly** and **TUnit** assertion libraries: assertions written with `.Should()`, Shouldly's `ShouldBe()` and the rest of its assertions (from 4.14.1, Shouldly 4.x, with facts on 5.0's preview), and `Assert.That()`. If you use a different assertion library, see [Manual Tracking](#manual-tracking-trackthat) below.
 
 > **Compatibility**: The weaver operates as an MSBuild task that instruments compiled IL after compilation (`AfterTargets="CoreCompile"`). It works with **any .NET SDK version** (the task targets netstandard2.0). It does not participate in the Roslyn source generator pipeline, so it coexists cleanly with all source generators (ReqNRoll, Blazor Razor, `RegexGenerator`, etc.) and other MSBuild-based code generation tools.
 
@@ -213,6 +213,29 @@ This works for:
 
 The weaver detects compiler-generated display class fields (`<>c__DisplayClass`), expression tree field references (`ldtoken` + `Expression.Field()`), and lambda body field access for captured variable resolution.
 
+### Shouldly
+
+**Added in 4.14.1**
+
+A Shouldly assertion is a method on a type Shouldly marks `[ShouldlyMethods]`, which is how Shouldly tells its
+assertions from the rest of its API: `ShouldBe`, `ShouldNotBeNull`, `ShouldContain`, `ShouldHaveFlag`,
+`Should.Throw` and the rest, `await Should.ThrowAsync(...)` included. A method that only starts with `Should` is
+not one.
+
+- **Labels** read as sentences, by rule: the words after `Should`, split on case. `result.ShouldBe(expected)`
+  reads `Result should be '5'`, `name.ShouldNotBeNull()` reads `Name should not be null`,
+  `order.ShouldBeOfType<Order>()` reads `Order should be of type Order`, and `Should.Throw<T>(() => ...)` reads
+  `Should throw T`. A custom message is not shown in the label (it is Shouldly's to show, in its failure), and
+  neither is an action Shouldly runs.
+- **Values** are the call's arguments after the subject, as FluentAssertions' are its assertion method's.
+- **`ShouldSatisfyAllConditions`** draws a row per condition and one for the call, as FluentAssertions'
+  `SatisfyRespectively` does.
+- **A suite's own `[ShouldlyMethods]` helper**, Shouldly's way to write a custom assertion, is one row:
+  `order.ShouldBeValid()` is drawn as a note of its own, and the checks inside it are not.
+- **Shouldly's message stays Shouldly's.** Shouldly reads the failing line's code for its message. In a Release
+  build the compiler can keep a value on the stack from the line above, and an unwoven Release build then quotes
+  that line; the weave starts each statement on its own line, so the message names the subject.
+
 ### Async and Awaited Assertions
 
 **Added in v2.30.32**
@@ -250,7 +273,12 @@ Add the package and the attribute as the [Quick Start](#quick-start) shows.
 ### When Nothing Is Drawn
 
 - **Read the build log.** Built with `-v:n`, the weave prints `Kronikol.AssertionTracking: Instrumented N
-  assertion(s) in M method(s)`. At `-v:d` a weave that instrumented nothing says why, as in `Completed in 45ms
+  assertion(s) in M method(s)`. From 4.14.1, a build that declares `[assembly: TrackAssertions]` and
+  instruments nothing warns `KRONIKOL001` and says why: no library the weaver reads is referenced, the build writes
+  no symbols, or no statement calls an assertion. `<NoWarn>KRONIKOL001</NoWarn>` silences it, and
+  `dotnet build -warnaserror` makes it an error. A statement the weave cannot account for is left as the
+  compiler wrote it, and the build lists it with the reason at normal verbosity.
+  At `-v:d` the weave's own line says it too, as in `Completed in 45ms
   (no assertions found - No assertion library referenced)`.
 - **Symbols.** The weaver finds each statement through the build's symbols: a portable PDB beside the assembly,
   or one embedded in it (`<DebugType>embedded</DebugType>`, read since 4.12.3). A build with
@@ -262,7 +290,8 @@ Add the package and the attribute as the [Quick Start](#quick-start) shows.
 
 ### Limitations
 
-- **Non-supported assertion libraries**: Only `.Should()` on FluentAssertions/AwesomeAssertions types and `Assert.That()` on TUnit types are detected. For other assertion libraries, use `Track.That()` manually.
+- **Non-supported assertion libraries**: Only `.Should()` on FluentAssertions/AwesomeAssertions types, Shouldly's `[ShouldlyMethods]` and `Assert.That()` on TUnit types are detected. For other assertion libraries, use `Track.That()` manually.
+- **Statements left as written**: from 4.14.1 the weave follows the evaluation stack through each method, so a Release build that keeps a value on the stack across statements is instrumented (on earlier versions `int result = 3; int expected = 5; result.Should().Be(expected);` threw `InvalidProgramException` in Release). A statement it still cannot account for, such as one a branch enters part-way, is left unwoven and listed in the build log.
 - **IntelliSense**: Since the weaver runs post-compilation, IntelliSense and IDE analysis see your unmodified code — this is a feature (no noise), but means assertion tracking won't show in design-time analysis.
 
 ---
@@ -409,6 +438,11 @@ The formatter handles common FluentAssertions/AwesomeAssertions patterns:
 | `response.Should().BeOfType<OrderResponse>()` | Response should be of type OrderResponse |
 | `list.Should().ContainSingle(x => x.IsAdmin)` | List should contain single x => x.IsAdmin |
 | `result.Should().NotBeNull()` | Result should not be null |
+| `result.ShouldBe(5)` | Result should be 5 |
+| `name.ShouldNotBeNull()` | Name should not be null |
+| `order.ShouldBeOfType<Order>()` | Order should be of type Order |
+| `Should.Throw<InvalidOperationException>(() => Run())` | Should throw InvalidOperationException |
+| `Assert.That(result).IsEqualTo(5)` | Result is equal to 5 |
 
 **Rules applied:**
 - The expression is the statement's own source text, so an assertion in a lambda reads by its body: a
@@ -421,6 +455,8 @@ The formatter handles common FluentAssertions/AwesomeAssertions patterns:
 - Generic type arguments are preserved (`BeOfType<string>()` → `be of type string`)
 - `.And.` chains take only the first assertion
 - Lambdas in arguments are preserved as-is
+- Shouldly (4.14.1): the words after `Should` are the predicate; an `Async` suffix is not read, a type argument is named without its brackets, and an action written `() => ...` and a custom message are not shown
+- TUnit (4.14.1): the subject is what `Assert.That(...)` holds, and the first assertion after it is the predicate (`IsEqualTo` reads `is equal to`); it was drawn as the raw code
 
 ---
 

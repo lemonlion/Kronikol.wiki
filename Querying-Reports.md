@@ -526,6 +526,11 @@ scenario's `stableId` and example values.
 
 Every tracked assertion, flat: expression with resolved values, result, failure message, source location.
 
+From 4.14.1 the data file marks each tracked assertion with `"assertion": true` (`<Assertion>true</Assertion>`
+in the XML, `Assertion: true` in the YAML), written only on one, and the verb lists the marked steps. A report
+from an earlier version is read as before: every step without a keyword, which also took in the keyword-less
+steps a framework records (a `[Step]`, an ingested step).
+
 Assertions reach the data file only when `IncludeTrackedAssertionsInStepList` is on. With it off they
 exist only in the diagram, where `note` finds them.
 
