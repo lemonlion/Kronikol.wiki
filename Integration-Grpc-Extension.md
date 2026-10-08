@@ -221,11 +221,11 @@ Set `PropagateTestIdentity = false` on `GrpcTrackingOptions` to send none of the
 |-----------|----------|----------|
 | Async Unary | `AsyncUnaryCall` | Full request + response |
 | Blocking Unary | `BlockingUnaryCall` | Full request + response |
-| Server Streaming | `AsyncServerStreamingCall` | Request + call initiation |
-| Client Streaming | `AsyncClientStreamingCall` | Call initiation + response |
-| Duplex Streaming | `AsyncDuplexStreamingCall` | Call initiation + response |
+| Server Streaming | `AsyncServerStreamingCall` | Request + outcome when the stream ends |
+| Client Streaming | `AsyncClientStreamingCall` | Request + response when it arrives |
+| Duplex Streaming | `AsyncDuplexStreamingCall` | Request + outcome when the stream ends |
 
-Streaming calls are tracked at the initiation level (not per-message) to keep diagrams clean.
+A streaming call's response is recorded when the call ends (4.13.2+): `OK` when its response stream is read to its end (or, for a client stream, when its response arrives, with that response); the gRPC status, mapped as for a unary call, with `"{code}: {message}"`, when it fails; and `Cancelled` when the call is disposed before its stream ends and before its status is known. Its span lasts until then. The messages of a stream are not recorded, to keep diagrams clean, and a call neither read to its end nor disposed has no response recorded. Until 4.13.2 every streaming call was recorded as `OK`, with no content, as soon as it started, so a stream that failed read as a success.
 
 ## Supported Operations
 
