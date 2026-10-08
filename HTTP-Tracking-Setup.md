@@ -201,7 +201,7 @@ This is fully **backward-compatible**. The `httpContextAccessor` parameter defau
 
 ### How to Use It
 
-**v2.26.3+:** All extension options classes now have an `HttpContextAccessor` property. Convenience methods, DI extensions, and `CreateTestTrackingClient()` **auto-resolve** `IHttpContextAccessor` from DI when available — no manual wiring needed for the standard setup paths:
+Every extension options class has an `HttpContextAccessor` property: most since v2.26.3, MongoDB's since 4.10.0, and Kafka's, Bigtable's, Spanner's, MediatR's and EF Core's (`SqlTrackingInterceptorOptions`) since 4.11.0. Convenience methods, DI extensions, and `CreateTestTrackingClient()` **auto-resolve** `IHttpContextAccessor` from DI when available — no manual wiring needed for the standard setup paths:
 
 ```csharp
 builder.ConfigureTestServices(services =>
@@ -243,7 +243,7 @@ builder.ConfigureTestServices(services =>
 });
 ```
 
-> The constructor `httpContextAccessor` parameter still works and takes precedence over the options property.
+> The constructor `httpContextAccessor` parameter still works and takes precedence over the options property. `KafkaTrackingOptions.HttpContextAccessor` is 4.11.0+; before it, pass the accessor to the constructor: `new KafkaTracker(options, accessor)`.
 
 ### Auto-Resolution (v2.26.3+)
 
@@ -278,13 +278,13 @@ All extensions delegate to `TestInfoResolver.Resolve(httpContextAccessor, curren
 
 ### Extensions Supporting Dual-Resolution
 
-All 22 tracking extensions support the optional `IHttpContextAccessor` parameter as of v2.23.0. **v2.26.3+:** All options classes now expose an `HttpContextAccessor` property, and convenience methods / DI extensions auto-resolve it from DI:
+All 22 tracking extensions support the optional `IHttpContextAccessor` parameter as of v2.23.0. **v2.26.3+:** options classes expose an `HttpContextAccessor` property (MongoDB's from 4.10.0; Kafka's, Bigtable's, Spanner's, MediatR's and EF Core's (`SqlTrackingInterceptorOptions`) from 4.11.0), and convenience methods / DI extensions auto-resolve it from DI:
 
 | Category | Extensions | Auto-resolved since |
 |---|---|---|
 | **Core** | `CreateTestTrackingClient()` | v2.26.2 |
-| **Messaging** | Kafka, ServiceBus, EventHubs, EventBridge, SQS, SNS, MassTransit, PubSub, StorageQueues | v2.26.2 (ServiceBus DI extension); others via options property |
-| **Databases** | CosmosDB, MongoDB, DynamoDB, Redis, EF Core (Dapper), BigQuery, Elasticsearch | v2.26.2 via options property; MongoDB/BigQuery/Bigtable/Spanner/EF Core/PubSub/Kafka already auto-resolved |
+| **Messaging** | Kafka, ServiceBus, EventHubs, EventBridge, SQS, SNS, MassTransit, PubSub, StorageQueues | v2.26.2 (ServiceBus DI extension); others via options property (Kafka's from 4.11.0) |
+| **Databases** | CosmosDB, MongoDB, DynamoDB, Redis, EF Core (Dapper), BigQuery, Elasticsearch | v2.26.2 via options property (MongoDB's from 4.10.0; Bigtable's, Spanner's and EF Core's from 4.11.0). The BigQuery, Bigtable, Spanner, EF Core, PubSub, Kafka and MongoDB DI registrations use the container's accessor when the options carry none; the subscriber `AddMongoDbTestTracking` registers records nothing until a client subscribes it ([[MongoDB|Integration-MongoDB-Extension]]) |
 | **Storage** | BlobStorage, S3, CloudStorage | v2.26.2 via options property |
 | **RPC** | gRPC | v2.26.1 (`AddTrackedGrpcClient` / `CreateTestTrackingGrpcClient`) |
 | **Proxy-based** | DispatchProxy, MediatR | MediatR auto-resolved since v2.23.0; DispatchProxy v2.26.2 via `ReplaceWithTrackingProxy` overload |

@@ -20,8 +20,16 @@ The subscriber correlates start→success/failure pairs using `RequestId` via a 
 
 ## Install
 
+For MongoDB.Driver 3.x:
+
 ```bash
 dotnet add package Kronikol.Extensions.MongoDB
+```
+
+For MongoDB.Driver 2.x, `Kronikol.Extensions.MongoDB.V2` has the same namespace and API, built against the 2.x driver:
+
+```bash
+dotnet add package Kronikol.Extensions.MongoDB.V2
 ```
 
 ---
@@ -148,7 +156,8 @@ builder.ConfigureTestServices(services =>
             ServiceName = "MongoDB",
             CallerName = "My API",
             Verbosity = MongoDbTrackingVerbosity.Detailed,
-            CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
+            CurrentTestInfoFetcher = CurrentTestInfo.Fetcher,
+            HttpContextAccessor = sp.GetService<IHttpContextAccessor>()
         };
 
         var settings = MongoClientSettings.FromConnectionString("mongodb://localhost:27017");
@@ -159,9 +168,11 @@ builder.ConfigureTestServices(services =>
 });
 ```
 
+The host runs its commands in its own request pipeline, where TestServer does not carry the test's async context, so `CurrentTestInfo.Fetcher` cannot name the scenario there. `HttpContextAccessor` (4.10.0+) lets each command take the scenario from the test-tracking headers of the request it serves. Pass the host's own (`sp.GetService<IHttpContextAccessor>()`): ASP.NET Core fills an accessor only in a host that registers one (`AddHttpContextAccessor()`, which `TrackDependenciesForDiagrams` calls). On earlier versions, build a `MongoDbTrackingSubscriber` with the accessor and subscribe it yourself, as Option B does: `new MongoDbTrackingSubscriber(trackingOptions, sp.GetService<IHttpContextAccessor>())`.
+
 ### Option D: DI Extension Method (v2.26.0+)
 
-The simplest approach — registers a `MongoDbTrackingSubscriber` singleton with `IHttpContextAccessor` auto-resolved from DI:
+`AddMongoDbTestTracking` registers a `MongoDbTrackingSubscriber` singleton, with the options' `HttpContextAccessor` (4.10.0+) or else the container's. It records nothing until a client subscribes it, so the client's registration must do that:
 
 ```csharp
 builder.ConfigureTestServices(services =>
@@ -171,8 +182,19 @@ builder.ConfigureTestServices(services =>
         options.ServiceName = "MongoDB";
         options.Verbosity = MongoDbTrackingVerbosity.Detailed;
     });
+
+    services.AddSingleton<IMongoClient>(sp =>
+    {
+        var subscriber = sp.GetRequiredService<MongoDbTrackingSubscriber>();
+        var settings = MongoClientSettings.FromConnectionString("mongodb://localhost:27017");
+        var existing = settings.ClusterConfigurator;
+        settings.ClusterConfigurator = cb => { existing?.Invoke(cb); subscriber.Subscribe(cb); };
+        return new MongoClient(settings);
+    });
 });
 ```
+
+Option C does the same in one place.
 
 ---
 
@@ -185,8 +207,9 @@ builder.ConfigureTestServices(services =>
 | `ServiceName` | `string` | `"MongoDB"` | The participant name shown in the diagram for the MongoDB service |
 | `CallerName` | `string` | `"Caller"` | The participant name shown for the service making MongoDB calls |
 | `Verbosity` | `MongoDbTrackingVerbosity` | `Detailed` | Controls how much detail appears in the diagram (`Raw`, `Detailed`, `Summarised`) |
-| `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Returns the current test's name and ID. **Required** — if `null`, commands are monitored but not logged |
-| `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Optional — returns the current BDD step type (Given/When/Then) |
+| `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Returns the current test's name and ID. The request headers come first when `HttpContextAccessor` sees a request; a command that nothing names a scenario for is not recorded |
+| `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Not read by the MongoDB subscriber: the Setup and Action options act on the phase the framework adapter sets |
+| `HttpContextAccessor` | `IHttpContextAccessor?` | `null` | 4.10.0+. Resolves the scenario from the test-tracking request headers when a command runs inside a host's request pipeline. Pass the host's own (`sp.GetService<IHttpContextAccessor>()`): ASP.NET Core fills an accessor only in a host that registers one (`AddHttpContextAccessor()`, which `TrackDependenciesForDiagrams` calls). An accessor passed to the `MongoDbTrackingSubscriber` constructor takes precedence, and `AddMongoDbTestTracking` uses the container's when this is null |
 | `ExcludedOperations` | `HashSet<MongoDbOperation>` | `[]` | Operations to suppress from tracking entirely (e.g. suppress `ListDatabases` or `ServerStatus` noise) |
 | `LogFilterText` | `bool` | `true` | When `true`, includes the filter document text in **Detailed** mode request content |
 | `AutoCorrelateWrites` | `bool` | `true` | When `true`, tracked write operations (Insert, Update, FindAndModify) auto-populate `TestCorrelationStore` for parallel-safe background thread correlation (e.g. Change Stream attribution). See [Change Stream Correlation](#change-stream-correlation) |
@@ -200,7 +223,7 @@ builder.ConfigureTestServices(services =>
 | `TrackDuringSetup` | `bool` | `true` | When `false`, tracking is suppressed during Setup. See [[Phase-Aware Tracking]] |
 | `TrackDuringAction` | `bool` | `true` | When `false`, tracking is suppressed during Action. See [[Phase-Aware Tracking]] |
 
-> **v2.23.0+ Dual-Resolution:** `MongoDbTrackingSubscriber` accepts an optional `IHttpContextAccessor? httpContextAccessor` constructor parameter for resolving test identity from HTTP request headers when running inside the SUT's request pipeline. See [[HTTP Tracking Setup › Dual-Resolution Test Identity (v2.23.0+)|HTTP-Tracking-Setup#dual-resolution-test-identity-v2230]] for details.
+> **Dual-Resolution:** the subscriber resolves test identity from the HTTP request headers when a command runs inside the SUT's request pipeline, through an `IHttpContextAccessor`: the one passed to the `MongoDbTrackingSubscriber` constructor (v2.23.0+), else `MongoDbTrackingOptions.HttpContextAccessor` (4.10.0+). `AddMongoDbTestTracking` passes the options' accessor, else the container's. See [[HTTP Tracking Setup › Dual-Resolution Test Identity (v2.23.0+)|HTTP-Tracking-Setup#dual-resolution-test-identity-v2230]] for details.
 
 ### Default Ignored Commands
 

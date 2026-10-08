@@ -72,8 +72,9 @@ services.TrackMediatorForDiagrams(new MediatorTrackingOptions
 | `SerializerOptions` | `TrackingSerializerOptions?` | `null` | Controls serialisation of command/query objects and results |
 | `TrackDuringSetup` | `bool` | `true` | When `false`, tracking is suppressed during Setup. See [[Phase-Aware Tracking]] |
 | `TrackDuringAction` | `bool` | `true` | When `false`, tracking is suppressed during Action. See [[Phase-Aware Tracking]] |
+| `HttpContextAccessor` | `IHttpContextAccessor?` | `null` | 4.11.0+. Resolves the scenario from the test-tracking request headers when a request or notification is sent inside a host's request pipeline. Pass the host's own (`sp.GetService<IHttpContextAccessor>()`): ASP.NET Core fills an accessor only in a host that registers one (`AddHttpContextAccessor()`, which `TrackDependenciesForDiagrams` calls). `TrackMediatorForDiagrams` uses the container's when this is null |
 
-> **v2.23.0+ Auto-Resolution:** `TrackMediatorForDiagrams` automatically resolves `IHttpContextAccessor` from DI (if available) and passes it to the underlying `TrackingProxy<IMediator>`. This enables dual-resolution of test identity — HTTP headers are tried first, then `CurrentTestInfoFetcher`. No explicit parameter needed. See [[HTTP Tracking Setup › Dual-Resolution Test Identity (v2.23.0+)|HTTP-Tracking-Setup#dual-resolution-test-identity-v2230]] for details.
+> **v2.23.0+ Auto-Resolution:** `TrackMediatorForDiagrams` passes `MediatorTrackingOptions.HttpContextAccessor` (4.11.0+), or else the `IHttpContextAccessor` it resolves from DI (if available), to the underlying `TrackingProxy<IMediator>`. This enables dual-resolution of test identity — HTTP headers are tried first, then `CurrentTestInfoFetcher`. No explicit parameter needed. See [[HTTP Tracking Setup › Dual-Resolution Test Identity (v2.23.0+)|HTTP-Tracking-Setup#dual-resolution-test-identity-v2230]] for details.
 
 ---
 

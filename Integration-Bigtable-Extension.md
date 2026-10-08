@@ -111,12 +111,13 @@ Then inject `BigtableTracker` where needed.
 | `CallerName` | `string` | `"Caller"` | Calling service name in diagrams |
 | `Verbosity` | `BigtableTrackingVerbosity` | `Detailed` | Verbosity level (`Raw`, `Detailed`, `Summarised`) |
 | `ExcludedOperations` | `HashSet<BigtableOperation>` | `[]` | Operations to suppress entirely (e.g. `[BigtableOperation.SampleRowKeys]`) |
-| `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Required: provides test context for log correlation |
+| `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Provides test context for log correlation. The request headers come first when `HttpContextAccessor` sees a request |
 | `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Optional — returns the current BDD step type |
 | `SetupVerbosity` | `BigtableTrackingVerbosity?` | `null` | Verbosity override for the Setup phase. See [[Phase-Aware Tracking]] |
 | `ActionVerbosity` | `BigtableTrackingVerbosity?` | `null` | Verbosity override for the Action phase. See [[Phase-Aware Tracking]] |
 | `TrackDuringSetup` | `bool` | `true` | When `false`, tracking is suppressed during Setup |
 | `TrackDuringAction` | `bool` | `true` | When `false`, tracking is suppressed during Action |
+| `HttpContextAccessor` | `IHttpContextAccessor?` | `null` | 4.11.0+. Resolves the scenario from the test-tracking request headers when a call is tracked inside a host's request pipeline. Pass the host's own (`sp.GetService<IHttpContextAccessor>()`): ASP.NET Core fills an accessor only in a host that registers one (`AddHttpContextAccessor()`, which `TrackDependenciesForDiagrams` calls). An accessor passed to the `BigtableTracker` constructor takes precedence, and `AddBigtableTestTracking` uses the container's when this is null |
 
 ---
 

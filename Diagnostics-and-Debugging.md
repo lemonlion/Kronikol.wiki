@@ -402,7 +402,7 @@ See [[Integration Spanner Extension › DI Setup (WebApplicationFactory)|Integra
 
 **Cause:** Same as gRPC above — the tracker runs inside the SUT's request pipeline (on a worker thread), and `CurrentTestInfoFetcher` cannot resolve the test framework's execution context from that thread.
 
-**Fix (v2.26.3+):** All extension options classes now have an `HttpContextAccessor` property, and DI extensions / convenience methods auto-resolve it from DI. If you use `AddServiceBusTestTracking()`, `AddTrackedGrpcClient<T>()`, `CreateTestTrackingClient()`, or similar DI conveniences, this is handled automatically.
+**Fix:** every extension options class has an `HttpContextAccessor` property (most since v2.26.3, MongoDB's since 4.10.0, and Kafka's, Bigtable's, Spanner's, MediatR's and EF Core's (`SqlTrackingInterceptorOptions`) since 4.11.0), and DI extensions / convenience methods auto-resolve it from DI. If you use `AddServiceBusTestTracking()`, `AddTrackedGrpcClient<T>()`, `CreateTestTrackingClient()`, or similar DI conveniences, this is handled automatically.
 
 If you construct trackers manually, set `HttpContextAccessor` on the options object:
 

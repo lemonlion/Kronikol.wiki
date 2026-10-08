@@ -203,7 +203,7 @@ var optionsBuilder = new DbContextOptionsBuilder<MyDbContext>()
 | `ServiceName` | `string` | `"Database"` | The participant name shown in the diagram for the database service |
 | `CallerName` | `string` | `"Caller"` | The participant name shown for the service making database calls |
 | `Verbosity` | `SqlTrackingVerbosity` | `Detailed` | Controls how much detail appears in the diagram (`Raw`, `Detailed`, `Summarised`) |
-| `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Returns the current test's name and ID. **Required** — if `null`, commands are executed but not logged |
+| `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Returns the current test's name and ID. The request headers come first when `HttpContextAccessor` sees a request |
 | `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Optional — returns the current BDD step type (Given/When/Then) |
 | `SetupVerbosity` | `SqlTrackingVerbosity?` | `null` | Verbosity override for the Setup phase. See [[Phase-Aware Tracking]] |
 | `ActionVerbosity` | `SqlTrackingVerbosity?` | `null` | Verbosity override for the Action phase. See [[Phase-Aware Tracking]] |
@@ -213,6 +213,7 @@ var optionsBuilder = new DbContextOptionsBuilder<MyDbContext>()
 | `MaxResponseRows` | `int` | `10` | Maximum rows to capture in response content |
 | `MaxValueDisplayLength` | `int` | `500` | Truncate individual cell values beyond this length |
 | `ResponseDetail` | `SqlResponseDetail` | *(follows verbosity)* | Level of detail for response content: `RowCountOnly`, `RowCountAndColumns`, or `FullRows`; unset = `FullRows` at Raw/Detailed, `RowCountAndColumns` at Summarised |
+| `HttpContextAccessor` | `IHttpContextAccessor?` | `null` | 4.11.0+. Resolves the scenario from the test-tracking request headers when a command runs inside a host's request pipeline. Pass the host's own (`sp.GetService<IHttpContextAccessor>()`): ASP.NET Core fills an accessor only in a host that registers one (`AddHttpContextAccessor()`, which `TrackDependenciesForDiagrams` calls). An accessor passed to the `SqlTrackingInterceptor` constructor takes precedence, `AddSqlTestTracking` uses the container's when this is null, and `WithTestInfoFrom` copies the HTTP options' when this is null. `WithSqlTestTracking(options)` reads it too |
 
 > **v2.23.0+ Dual-Resolution:** `SqlTrackingInterceptor` accepts an optional `IHttpContextAccessor? httpContextAccessor` constructor parameter for resolving test identity from HTTP request headers when running inside the SUT's request pipeline. See [[HTTP Tracking Setup › Dual-Resolution Test Identity (v2.23.0+)|HTTP-Tracking-Setup#dual-resolution-test-identity-v2230]] for details.
 
@@ -278,7 +279,7 @@ public static DbContextOptionsBuilder WithSqlTestTracking(
     SqlTrackingInterceptorOptions options)
 ```
 
-Adds a `SqlTrackingInterceptor` to the `DbContextOptionsBuilder`. This is equivalent to calling `builder.AddInterceptors(new SqlTrackingInterceptor(options))`.
+Adds a `SqlTrackingInterceptor` to the `DbContextOptionsBuilder`. This is equivalent to calling `builder.AddInterceptors(new SqlTrackingInterceptor(options))`. In a host, set `options.HttpContextAccessor` (4.11.0+) to the host's accessor, so that a command run while the host serves a request lands in the scenario the request names.
 
 ### `DbContextOptionsBuilder.WithSqlTestTracking(serviceProvider)`
 
@@ -384,6 +385,8 @@ This copies three properties from the HTTP options:
 - `CurrentTestInfoFetcher` — the test name/ID delegate
 - `CurrentStepTypeFetcher` — the BDD step type delegate (Given/When/Then)
 - `CallerName` — the calling service display name
+
+From 4.11.0 it also copies `HttpContextAccessor` when the SQL options carry none.
 
 `ServiceName` and `Verbosity` are **not** copied — these are SQL-specific settings that should differ from HTTP tracking.
 
@@ -579,7 +582,7 @@ In `WebApplicationFactory`-based component tests, most database operations happe
 
 This means SQL tracking works out of the box for `WebApplicationFactory` tests — no custom fetcher wrapper needed.
 
-**Manual fix (for non-DI usage or pre-v2.5.0):** If you're constructing the interceptor manually without DI, pass an `IHttpContextAccessor` to the constructor:
+**Manual fix (for non-DI usage or pre-v2.5.0):** If you're constructing the interceptor manually without DI, set `options.HttpContextAccessor` (4.11.0+), or pass an `IHttpContextAccessor` to the constructor:
 
 ```csharp
 var accessor = new HttpContextAccessor();

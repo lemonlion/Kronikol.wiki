@@ -262,7 +262,7 @@ services.AddSingleton<ISpannerConnectionFactory>(sp =>
 });
 ```
 
-For **non-WebApplicationFactory** scenarios (e.g. direct test usage), the simpler form without `IHttpContextAccessor` works:
+For **non-WebApplicationFactory** scenarios (e.g. direct test usage), the simpler form without `IHttpContextAccessor` works. From 4.11.0 it also reads `SpannerTrackingOptions.HttpContextAccessor`, as does `connection.WithTestTracking(options)`:
 
 ```csharp
 var builder = new SpannerConnectionStringBuilder
@@ -316,7 +316,7 @@ options.ExcludedOperations = new HashSet<SpannerOperation>
 | `ServiceName` | `string` | `"Spanner"` | Display name in diagrams for the Spanner service |
 | `CallerName` | `string` | `"Caller"` | Calling service name in diagrams |
 | `Verbosity` | `SpannerTrackingVerbosity` | `Detailed` | Verbosity level (`Raw`, `Detailed`, `Summarised`) |
-| `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Required: provides test context for log correlation |
+| `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Provides test context for log correlation. The request headers come first when `HttpContextAccessor` sees a request |
 | `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Optional — returns the current BDD step type |
 | `LogSqlText` | `bool` | `true` | Include SQL text in logged content (Detailed mode) |
 | `LogParameters` | `bool` | `false` | ~~Include command parameters in logged content (Raw mode)~~ **Obsolete** — Raw verbosity now always includes parameters. This property is no longer used |
