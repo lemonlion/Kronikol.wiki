@@ -173,7 +173,7 @@ public abstract class BaseFixture : DiagrammedComponentTest
 ```
 
 **Key points:**
-- `DiagrammedComponentTest` is the library's base class. It applies `[Collection("Diagrammed Test Collection")]` automatically and enqueues the `TestContext` on `Dispose()` for report collection.
+- `DiagrammedComponentTest` is the library's base class. It applies `[Collection("Diagrammed Test Collection")]` automatically and enqueues the `TestContext` for report collection on `Dispose()`. xUnit v3 disposes a class that implements `IAsyncLifetime` (or `IAsyncDisposable`) only through `DisposeAsync`, so for such a class it enqueues the context after the test instead; before 4.13.3, such a class's tests were missing from the report.
 - `XUnitTestTrackingMessageHandlerOptions` uses xUnit's built-in `TestContext.Current` to resolve the current test's identity.
 
 ---
