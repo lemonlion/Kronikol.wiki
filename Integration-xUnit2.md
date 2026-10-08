@@ -46,7 +46,7 @@ Your `<ItemGroup>` should look like this:
 
 ```xml
 <ItemGroup>
-    <PackageReference Include="Kronikol.xUnit2" Version="2.31.0" />
+    <PackageReference Include="Kronikol.xUnit2" Version="4.11.1" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="8.0.12" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
     <PackageReference Include="xunit" Version="2.9.3" />
@@ -73,7 +73,7 @@ global using Xunit;
     "Kronikol.xUnit2")]
 ```
 
-This also captures test results (pass/fail/skip) automatically via a message sink wrapper.
+The framework also captures each test's result. It makes a test's scenario when xUnit starts the test and pairs the result with it by the test itself, not by name, so every row of a `[Theory]` and every `[Fact(DisplayName = ...)]` gets its own verdict, duration and calls, and a `DisplayName` fact is named after its display name. A test `[TestTracking]` applies to that is skipped, or that fails before its first line runs (in its constructor, `InitializeAsync`, a fixture or a constructor argument nothing provides), is reported too, with the error. From 4.11.1; before, results were matched by method name, which swapped a theory's rows and reported a failing `DisplayName` fact as passed (#123), and those early failures and skips were left out.
 
 ---
 
@@ -340,7 +340,7 @@ TrackingDiagramOverride.StartAction();
               ▼
 ┌─────────────────────────────────┐
 │    ReportingTestFramework       │  ← Custom xUnit framework (via assembly attr)
-│  → ReportingTestFrameworkExecutor│     Captures results via message sink
+│  → ReportingTestFrameworkExecutor│     Pairs each result with its test's scenario
 │  → ReportLifecycle.GenerateReports│    Generates HTML/YAML/PlantUML reports
 └─────────────────────────────────┘
 ```
@@ -353,9 +353,9 @@ TrackingDiagramOverride.StartAction();
 |--------|----------|----------|
 | Test identity | `TestContext.Current` (built-in) | `AsyncLocal<T>` via `[TestTracking]` attribute |
 | Report generation trigger | `DiagrammedTestRun.Dispose()` | `ReportingTestFramework` (custom `XunitTestFramework`) |
-| Result capture | `TestContext.Current.TestState.Result` | `TestResultCapturingSink` (wraps `IMessageSink`) |
+| Result capture | `TestContext.Current.TestState.Result` | The framework's message sink, which pairs each result with its test's scenario by the test object |
 | Trait attributes | `ITraitAttribute.GetTraits()` | `ITraitAttribute` + `ITraitDiscoverer` |
-| TestContext collection | `ConcurrentQueue<ITestContext>` in `DiagrammedComponentTest.Dispose()` | `ConcurrentDictionary<string, ScenarioInfo>` in `[TestTracking].Before()` |
+| TestContext collection | `ConcurrentQueue<ITestContext>` in `DiagrammedComponentTest.Dispose()` | A scenario per tracked test, made when xUnit starts it; `[TestTracking]`'s `Before` ties the test's calls to it |
 | Package reference | `xunit.v3` | `xunit` (v2) |
 
 ---
@@ -363,7 +363,8 @@ TrackingDiagramOverride.StartAction();
 ## Alternative: Collection Fixture Approach
 
 If you prefer not to use the custom test framework, you can generate reports in `TestRun.Dispose()` instead. Note that with this approach:
-- Test results will not be captured automatically (all will show as "Passed")
+- No test's result reaches the report: xUnit v2 shows results only to the test framework. Every scenario is reported as Passed and marked as a default rather than a verdict, with a `ResultDefaulted` diagnostic that `Failures.md` quotes, and `Specifications.html` is written blank (from 4.11.1; before, each read as a plain pass)
+- Tests that are skipped or fail before their first line runs are not in the report, and a theory's rows are all named after the method
 - Report generation may be truncated if the testhost exits too quickly
 
 ```csharp
@@ -431,21 +432,22 @@ See [[Tracking Dependencies › Faking Dependencies: Getting Proper HTTP Trackin
 
 ### Reports folder is empty
 - Ensure you have `[assembly: TestFramework("Kronikol.xUnit2.ReportingTestFramework", "Kronikol.xUnit2")]` in your project.
-- Ensure `ReportLifecycle.Options` is set (e.g. in `TestRun` constructor).
+- `ReportLifecycle.Options` is optional: when it is not set, the reports go to `Reports` beside the test assembly.
+- Look for `kronikol-error.log` beside the test assembly: a failure while writing the reports is written there, and never fails the run.
 - Alternatively, if using the collection fixture approach, ensure `TestRun.Dispose()` calls `XUnit2ReportGenerator.CreateStandardReportsWithDiagrams`.
 
 ### Tests are not showing in the report
 - Make sure each test class inherits from `DiagrammedComponentTest` (which applies `[TestTracking]`), or manually apply `[TestTracking]` to your test classes or assembly.
-- The `[TestTracking]` attribute collects scenario metadata in `Before()`. Without it, no scenarios are tracked.
+- Only tests `[TestTracking]` applies to are reported: on the method, on the class or a base class, on the collection definition or on the assembly, as xUnit applies it.
 
 ### AsyncLocal not flowing correctly
 - `AsyncLocal` flows through `await` calls and through `WebApplicationFactory`'s `TestServer`. If you spawn new threads manually, the value may not propagate — use `async`/`await` instead.
 
 ### All test results show as "Passed"
-- This happens when not using the `ReportingTestFramework`. The custom framework wraps the execution message sink to capture `ITestFailed` and `ITestSkipped` messages. Without it, results default to "Passed".
+- This happens when not using the `ReportingTestFramework`: xUnit v2 shows a test's result only to the test framework. From 4.11.1 such results are marked as defaults rather than verdicts: the report's diagnostics and `Failures.md` say so, and `Specifications.html` is blank.
 
 ### Empty specifications HTML / YAML
-If any test has failed, the specifications files will be blank by design. The `TestRunReport.html` will still be generated.
+If any test has failed, or any result is a default rather than a verdict (from 4.11.1), the specifications files will be blank by design. The `TestRunReport.html` will still be generated.
 
 ---
 

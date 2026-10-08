@@ -580,7 +580,7 @@ These mappings determine the overall status icon shown next to each scenario in 
 | `Skipped` | Ø | Grey | Either the entire test did not run (e.g. a skip attribute or filter excluded it), or a step was skipped at runtime which also prevented all subsequent steps from executing | `ITestSkipped` | `Skipped`, `NotRun` | `Skipped`, `Inconclusive` | `Inconclusive`, `InProgress`, `NotRunnable`, `Unknown` | `Skipped`, `Cancelled` | `Inconclusive`, `NotImplemented`, `NotExecuted` | `UndefinedStep`, `StepDefinitionPending`, `Skipped` | `Ignored`, `NotRun` |
 | `Bypassed` | ↷ | Blue | Some or all of the logic in a step was intentionally skipped over at runtime without preventing execution of subsequent steps | — | — | — | — | — | — | — | `Bypassed` |
 
-> **Note:** `SkippedAfterFailure` does not apply at scenario level — it is a step-level status only. A scenario is `Bypassed` from the LightBDD adapter and from `kronikol ingest` (4.6.2+); the other adapters keep their framework's verdict for a scenario with a `SkipIf` step.
+> **Note:** `SkippedAfterFailure` does not apply at scenario level — it is a step-level status only. A scenario is `Bypassed` from the LightBDD adapter and from `kronikol ingest` (4.6.2+); the other adapters keep their framework's verdict for a scenario with a `SkipIf` step. In xUnit v2 a tracked test that is skipped, or that fails before its first line runs, is in the report from 4.11.1; before, neither was.
 
 #### Step-Level Mappings
 
@@ -750,7 +750,7 @@ Each integration framework adds its own enhancements to the reports. The section
 
 ### xUnit
 
-The xUnit integration uses the core report generator directly. Features are derived from test class names and scenarios from test display names. Reports are generated when the test run fixture is disposed.
+The xUnit integration uses the core report generator directly. Features are derived from test class names and scenarios from test display names. xUnit v3 writes the reports when the test run fixture is disposed; xUnit v2's `ReportingTestFramework` writes them when the test assembly finishes, before the runner hears that it has.
 
 No additional report content is added beyond the core features.
 

@@ -21,7 +21,7 @@ The simplest integration path. Uses xUnit v3 collection fixtures to manage the t
 Same pattern as xUnit v3 but adapted for xUnit v2, which lacks `TestContext.Current`. Uses `AsyncLocal<T>` and a custom `XunitTestFramework` for test identity tracking and report generation.
 
 **Key components:**
-- `ReportingTestFramework` — Custom `XunitTestFramework` that generates reports after all tests complete and captures test results via a message sink wrapper
+- `ReportingTestFramework` — Custom `XunitTestFramework` that generates reports after all tests complete and pairs each test's result with its own scenario through its message sink
 - `DiagrammedTestRun` — Base class for collection fixture; tracks timing and configures `ReportLifecycle.Options`
 - `DiagrammedComponentTest` — Base class for test classes; applies `[TestTracking]` (a `BeforeAfterTestAttribute` that sets `AsyncLocal` identity)
 - `XUnit2ReportGenerator.CreateStandardReportsWithDiagrams()` — Generates all three report files
