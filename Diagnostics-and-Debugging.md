@@ -54,7 +54,7 @@ writes the page too, unless the previous run's `Run.json` lists its own copy, wh
 - **`Warning: Logs were recorded but no test contexts were provided`** Calls were captured but no scenario reached the generator, so the reports will be empty. Check that every test hands its context over (the line names the call for xUnit v3).
 - **`Warning: N unpaired request(s) detected`** A request with no response sharing its `RequestResponseId`. Diagram markers and user actions are single records by design and are not counted.
 - **`Info: N interaction(s) carried a scenario's identity after that scenario had ended`** Background calls, listed in the report's Background calls section instead of under the scenario.
-- **`Warning: N orphaned test ID(s) in logs do not match any feature scenario.`** Calls attributed to a test id that no scenario has.
+- **`Warning: N orphaned test ID(s) in logs do not match any feature scenario.`** Calls attributed to a test id that no scenario has. No scenario and no background section shows them. From 4.12.2 the run also records them as an `UnattributedInteractions` diagnostic, so the data files, the labs page and `kronikol query` say so too. A test that is not tracked, or a test-info fetcher that answers with an id the adapter does not report, logs calls like these.
 - **`Warning: InternalFlowSpanStore has 0 spans`** (or `InternalFlowSpanStore: N span(s).` when there are some) No OpenTelemetry spans were captured for the activity diagrams: check that the activity listener is running. Printed only when `InternalFlowTracking` is on. From 3.27.4 a run with it off says nothing about the store, and `kronikol ingest` turns it off, so an ingest prints neither line.
 - **`Warning: N tracking component(s) were registered but never invoked`** See [TrackingComponentRegistry](#trackingcomponentregistry).
 - **`Info: N assertion argument(s) could not be resolved to runtime values`** Enable `DiagnosticMode` and read `DiagnosticReport.html`.
@@ -102,7 +102,7 @@ hand.
 | `RenderFailure` | A diagram could not be produced or rendered; that scenario shows a red placeholder note instead. |
 | `OutputFailure` | One report output (an HTML file, a data file, the component diagram) failed; the others were still written. |
 | `StepsNotStartingWithCapital` | Step or assertion labels that still do not read as sentences, with the first five examples. |
-| `UnattributedInteractions` | How many records could not be attributed to a test. |
+| `UnattributedInteractions` | How many records could not be attributed to a test. From 4.12.2 an in-process run records it too, for calls under a test id that no scenario has: the message counts the calls and the ids and names the id with the most calls. |
 | `DroppedUnattributed` | How many records `IngestRequest.DropUnattributed` discarded. |
 | `AttachmentFailure` | An artefact could not be copied or deleted. |
 | `DroppedOutsideRunWindow` | How many records lay before the run began or after it ended (`DropOutsideRunWindow`). |
