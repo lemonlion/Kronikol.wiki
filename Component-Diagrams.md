@@ -209,7 +209,7 @@ stats from `ComponentFlowSegmentBuilder.ComputeRelationshipStats` and handing th
 `ReportGenerator.GenerateHtmlReport` as `componentDiagramPlantUml`. The link rests in the ink of the label's own
 stats line and turns blue when hovered; before 3.31.2 the first edge's rested in the colour of the component name
 drawn before it, white on the default palette. The method list inside the link is cut at 350
-characters (3.30.4): in a `BrowserJs` report a longer link can overflow the stack of the browser worker the diagram
+characters (3.30.4), and since 4.14.5 by whole entries, ending `…, +N more`, with the whole label held to the edge's 375: in a `BrowserJs` report a longer link can overflow the stack of the browser worker the diagram
 renders in and lose the diagram, and before 3.30.4 an edge with enough methods was cut inside its link by the
 statement limit, losing its stats line.
 
@@ -339,7 +339,7 @@ The `ComponentRelationship` record passed to the formatter contains:
 | `CallCount` | `int` | Total number of calls across all tests |
 | `TestCount` | `int` | Number of distinct tests that exercised this relationship |
 
-> **Label length cap (3.0.48+):** component-diagram edge labels are defensively capped at the sequence-diagram message limit (2,000 characters of whole statement; the component parser's own limits are unmeasured), so very long formatter output is truncated with a trailing `…`. See [[Large Response and Diagram Handling › Statement-Length Limits (3.0.48+)|Large-Response-and-Diagram-Handling#statement-length-limits-3048]].
+> **Label length cap (4.14.5):** an edge's label is capped at 375 characters as written. The engine's JavaScript build walks the whole label on its stack, and in the browser worker `BrowserJs` renders in, with V8's optimizing compilers off, a label failed from 550 characters, replacing the whole diagram with the engine's stack-overflow picture (before 4.14.5 the edge borrowed the sequence diagram's 2,000-character message limit, which was never measured for this statement). A longer method list keeps its first entries, in order, ends `…, +N more`, and keeps its call and test counts; a `RelationshipLabelFormatter`'s label is cut at its end with a trailing `…`. A service name is cut at 200 characters, and two names that share their first 200 keep a component each. See [[Large Response and Diagram Handling › Statement-Length Limits (3.0.48+)|Large-Response-and-Diagram-Handling#statement-length-limits-3048]].
 
 > **Label line wrapping (3.0.83+):** an edge label longer than 100 characters is broken onto several display lines with `\n` escapes, between comma-separated operations wherever it can be. The emitted statement is still one physical line — only the drawn label is multi-line.
 >
