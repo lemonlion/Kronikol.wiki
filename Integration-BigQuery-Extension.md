@@ -177,7 +177,7 @@ var handler = new BigQueryTrackingMessageHandler(trackingOptions, new HttpClient
 | `CallerName` | `string` | `"Caller"` | The participant name shown for the service making BigQuery calls |
 | `Verbosity` | `BigQueryTrackingVerbosity` | `Detailed` | Controls how much detail appears in the diagram (`Raw`, `Detailed`, `Summarised`) |
 | `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Returns the current test's name and ID. **Required** — if `null`, requests are forwarded but not logged |
-| `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Optional — returns the current BDD step type (Given/When/Then) |
+| `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Has no effect: nothing in the BigQuery package reads it (only the HTTP handler's option of the same name does). Its removal is a v5 question |
 | `HttpContextAccessor` | `IHttpContextAccessor?` | `null` | Optional — enables dual-resolution of test identity from HTTP headers |
 | `ExcludedHeaders` | `HashSet<string>` | See below | Headers to exclude from diagrams in Raw/Detailed mode |
 | `SetupVerbosity` | `BigQueryTrackingVerbosity?` | `null` | Verbosity override for the Setup phase. See [[Phase-Aware Tracking]] |
@@ -258,13 +258,12 @@ Then inject `BigQueryTracker` where needed in your test setup or custom middlewa
 
 ## Bridging Test Info From HTTP Tracking
 
-If you already use `TestTrackingMessageHandlerOptions` for HTTP tracking and want to share the same test info fetchers with BigQuery tracking:
+If you already use `TestTrackingMessageHandlerOptions` for HTTP tracking and want to share the same test info fetcher with BigQuery tracking:
 
 ```csharp
 var httpOptions = new TestTrackingMessageHandlerOptions
 {
     CurrentTestInfoFetcher = () => (testName, testId),
-    CurrentStepTypeFetcher = () => currentStepType,
     CallerName = "My API"
 };
 
@@ -273,7 +272,6 @@ var bqOptions = new BigQueryTrackingMessageHandlerOptions
     ServiceName = "BigQuery",
     CallerName = httpOptions.CallerName,
     CurrentTestInfoFetcher = httpOptions.CurrentTestInfoFetcher,
-    CurrentStepTypeFetcher = httpOptions.CurrentStepTypeFetcher,
     Verbosity = BigQueryTrackingVerbosity.Detailed
 };
 ```

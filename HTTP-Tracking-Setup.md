@@ -43,9 +43,9 @@ This registers:
 | `ClientNamesToServiceNames` | `Dictionary<string, string>` | `{}` | Maps `IHttpClientFactory` client names to human-readable service names. Useful when HTTP mocking makes port-based mapping unreliable. Pass the client name via the `clientName` constructor parameter: `new TestTrackingMessageHandler(options, clientName: builder.Name)`. Resolution order: `FixedNameForReceivingService` > `ClientNamesToServiceNames` > `PortsToServiceNames` > `localhost:port`. |
 | `FixedNameForReceivingService` | `string?` | `null` | If set, all requests handled by this handler are labelled with this fixed name (useful for the test-to-SUT client). |
 | `CallerName` | `string` | `"Caller"` | The name shown in the diagram for the service making the call. |
-| `HeadersToForward` | `IEnumerable<string>` | `[]` | Additional HTTP headers to forward from incoming requests to outgoing requests (propagated through the call chain). The four test identity headers need not be listed: the handler puts them on every request it sends (4.14.3+). |
+| `HeadersToForward` | `IEnumerable<string>` | `[]` | Additional HTTP headers to forward from incoming requests to outgoing requests (propagated through the call chain). A header the outgoing request already carries is left as it is (4.16.1): a value the caller set wins, and a retry that sends the same message again no longer carries it twice. The four test identity headers need not be listed: the handler puts them on every request it tracks, whatever the phase (4.14.3+). It does not track a request sent synchronously (`Send`), one to a host in `ExcludedHosts` or one for which no identity resolves, and such a request carries none of them. On a hop the request carries the Kronikol trace id of the request being served only when the handler holds an `IHttpContextAccessor`. |
 | `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Delegate that returns the current test's name and unique ID. Each framework-specific options class sets this automatically. |
-| `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Delegate that returns the current BDD step type (e.g. `"GIVEN"`, `"WHEN"`). Used for automatic setup separation. Set automatically by BDDfy and ReqNRoll options classes. |
+| `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Delegate that returns the current BDD step type (e.g. `"GIVEN"`, `"WHEN"`). Used for automatic setup separation. Set automatically by the BDDfy, LightBDD and ReqNRoll options classes. |
 | `InternalFlowActivitySources` | `string[]?` | `null` | Additional `ActivitySource` names to capture for [[Internal Flow Tracking]]. The handler auto-starts a listener for well-known sources (ASP.NET Core, HttpClient, EF Core, etc.). Add your custom source names here to include them in internal flow diagrams. See [[Internal Flow Tracking › Span Granularity|Internal-Flow-Tracking#span-granularity]] for the full list of well-known sources and granularity modes. |
 | `TrackDuringSetup` | `bool` | `true` | When `false`, HTTP requests made during the Setup phase are not tracked. See [[Phase-Aware Tracking]]. |
 | `TrackDuringAction` | `bool` | `true` | When `false`, HTTP requests made during the Action phase are not tracked. See [[Phase-Aware Tracking]]. |
@@ -186,7 +186,7 @@ For more complex handler chaining scenarios (named clients, typed clients, exist
 
 When your SUT processes a request inside `WebApplicationFactory`, the code runs on the server's thread pool — **not** on the test thread. This means `AsyncLocal<T>`-based test context (used by xUnit, NUnit, LightBDD, ReqNRoll, etc.) is **not available** inside the SUT's request pipeline.
 
-This affects all tracking extensions that run inside the pipeline. For example, if your API produces a Kafka message, writes to Cosmos DB, or logs to Redis as part of handling a request, the extension's `CurrentTestInfoFetcher` delegate will throw an exception (caught internally by `TestInfoResolver`, so tests still pass — but the operation is logged with no test identity and won't appear in diagrams).
+This affects all tracking extensions that run inside the pipeline. For example, if your API produces a Kafka message, writes to Cosmos DB, or logs to Redis as part of handling a request, the extension's `CurrentTestInfoFetcher` delegate will throw an exception (caught internally by `TestInfoResolver`, so tests still pass — but unless a `TestIdentityScope` or the global fallback names the test, the operation is not logged at all, or with `RequestResponseLogger.CaptureBackground` on is kept as a background call under the unknown identity, and won't appear in diagrams).
 
 The standard HTTP tracking (`TestTrackingMessageHandler`) never had this problem because it propagates test identity via **HTTP headers** (`test-tracking-current-test-name`, `test-tracking-current-test-id`) on the incoming request. But non-HTTP extensions (Kafka, Cosmos DB, Redis, EF Core, Service Bus, etc.) had no way to read those headers — until now.
 
@@ -261,9 +261,11 @@ You need dual-resolution (via auto-resolve or manual `HttpContextAccessor`) if *
 
 1. Your extension tracker runs **inside the SUT's request pipeline** (not on the test thread)
 2. The SUT is hosted via `WebApplicationFactory` (in-process)
-3. You're using `CreateTestTrackingClient()` or manually adding `TestTrackingMessageHandler` on the test-to-SUT client (which propagates the headers)
+3. You're using `CreateTestTrackingClient()` or manually adding `TestTrackingMessageHandler` on the test-to-SUT client, or (4.13.0+) a gRPC test client from `CreateTestTrackingGrpcClient` or `GrpcTrackingChannel` (each propagates the headers)
 
 If your extension only runs on the test thread (e.g. in `[BeforeScenario]` / `[AfterScenario]` hooks, or in step definitions that call the SDK directly without going through the SUT), the delegate alone is sufficient.
+
+A host that registers `AddTestTrackingContextPropagation()` resolves the scenario without an accessor: its middleware begins a `TestIdentityScope` from the headers of each request it serves, so a tracker in the pipeline whose fetcher cannot see the test resolves through that scope (attribution `Scope`, where the accessor gives `RequestHeader`), and a `TestTrackingMessageHandler` without an accessor passes that identity on. The accessor adds what the scope cannot: the request's Kronikol trace id, which the HTTP handler, the gRPC interceptor and `MessageTracker` reuse so `kronikol query flow` can nest their calls under the request by trace id, and the headers `HeadersToForward` copies.
 
 > **Note:** If you register trackers manually via `services.AddSingleton(sp => new XxxTracker(options, sp.GetService<IHttpContextAccessor>()))`, the explicit constructor parameter takes precedence over the options property.
 
@@ -432,16 +434,16 @@ services.AddSingleton<IHttpMessageHandlerBuilderFilter>(sp =>
 
 1. Creates an `HttpClient` targeting the in-memory test server
 2. Inserts a `TestTrackingMessageHandler` as the outermost handler
-3. Auto-injects `test-tracking-current-test-name`, `test-tracking-current-test-id`, and `test-tracking-trace-id` headers into every request
+3. Auto-injects `test-tracking-current-test-name`, `test-tracking-current-test-id`, `test-tracking-trace-id` and `test-tracking-caller-name` headers into every request it tracks, each only when the request lacks it. The call is logged with the `test-tracking-trace-id` the request carries, such as one you set or a first attempt's when a retry sends the message again (4.16.1; before, it was logged with another)
 4. (v2.26.3+) Auto-resolves `IHttpContextAccessor` from DI
 
 These headers are how the SUT's internal tracking (CosmosDB, Redis, Service Bus, etc.) correlates operations back to the originating test.
 
 ### Header values
 
-A test name, test id or caller name that is plain printable ASCII, and neither begins nor ends with a space, is sent as it is. Any other value is sent in the RFC 8187 form that `Content-Disposition: filename*=` uses: `UTF-8''` followed by the value's UTF-8 bytes, percent-encoded, so `Café order` travels as `UTF-8''Caf%C3%A9%20order`. That covers a name with an accent, an emoji or a line feed, an xUnit v3 theory whose long string argument xUnit shortened with `···`, and an MSTest id naming a method with a non-ASCII letter.
+A test name, test id or caller name that is plain printable ASCII, neither begins nor ends with a space and does not begin with `UTF-8''` is sent as it is. Any other value is sent in the RFC 8187 form that `Content-Disposition: filename*=` uses: `UTF-8''` followed by the value's UTF-8 bytes, percent-encoded, so `Café order` travels as `UTF-8''Caf%C3%A9%20order`. That covers a name with an accent, an emoji or a line feed, an xUnit v3 theory whose long string argument xUnit shortened with `···`, and an MSTest id naming a method with a non-ASCII letter.
 
-Every Kronikol reader decodes the form: the middleware `AddTestTrackingContextPropagation()` installs, the dual resolution described above, `MessageTracker`, ProxyTap, and `TestTrackingServerBridge.GetCurrentTestInfo(accessor)`, which is the way to read the identity in your own code. The handler, ProxyTap and Playwright's `ToHeaders()` write it. Until 4.12.1 such a value failed the request over a real socket ("Request headers must contain only ASCII characters"), a line feed failed it in memory too, and ProxyTap and Playwright sent `?` for each such character.
+Every Kronikol reader decodes the form: the middleware `AddTestTrackingContextPropagation()` installs, the dual resolution described above, `MessageTracker`, ProxyTap, and `TestTrackingServerBridge.GetCurrentTestInfo(accessor)`, which is the way to read the identity in your own code. The handler, the gRPC interceptor (4.13.0+), ProxyTap and Playwright's `ToHeaders()` write it. Until 4.12.1 such a value failed the request over a real socket ("Request headers must contain only ASCII characters"), a line feed failed it in memory too, and ProxyTap and Playwright sent `?` for each such character.
 
 When you write the headers yourself, encode the same way:
 

@@ -112,7 +112,7 @@ Then inject `BigtableTracker` where needed.
 | `Verbosity` | `BigtableTrackingVerbosity` | `Detailed` | Verbosity level (`Raw`, `Detailed`, `Summarised`) |
 | `ExcludedOperations` | `HashSet<BigtableOperation>` | `[]` | Operations to suppress entirely (e.g. `[BigtableOperation.SampleRowKeys]`) |
 | `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Provides test context for log correlation. The request headers come first when `HttpContextAccessor` sees a request |
-| `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Optional — returns the current BDD step type |
+| `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Has no effect: nothing in the Bigtable package reads it (only the HTTP handler's option of the same name does). Its removal is a v5 question |
 | `SetupVerbosity` | `BigtableTrackingVerbosity?` | `null` | Verbosity override for the Setup phase. See [[Phase-Aware Tracking]] |
 | `ActionVerbosity` | `BigtableTrackingVerbosity?` | `null` | Verbosity override for the Action phase. See [[Phase-Aware Tracking]] |
 | `TrackDuringSetup` | `bool` | `true` | When `false`, tracking is suppressed during Setup |

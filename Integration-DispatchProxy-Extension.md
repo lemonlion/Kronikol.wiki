@@ -74,7 +74,7 @@ services.ReplaceWithTracked<TService>(
 |---|---|---|---|
 | `ServiceName` | `string` | **(required)** | Target participant name in diagrams |
 | `CallerName` | `string` | `"Caller"` | Calling participant name in diagrams |
-| `ActivitySourceName` | `string?` | `null` | When set, creates an OTel `Activity` for each call (appears in internal flow popups) |
+| `ActivitySourceName` | `string?` | `null` | When set, creates an OTel `Activity` for each call (appears in internal flow popups). After an awaited async method, the caller's `Activity.Current` is what it was before the call (4.16.1; before, the proxy's span stayed current in the caller's flow and parented the caller's next call) |
 | `UriScheme` | `string` | `"mock"` | URI scheme for logged entries (e.g. `mock://payment-gateway/IPaymentGateway/ChargeAsync`) |
 | `SerializerOptions` | `TrackingSerializerOptions?` | `null` | Controls how arguments/return values are serialised (max depth, indentation, type filtering) |
 | `LogMode` | `TrackingLogMode` | `Immediate` | `Immediate` logs via `RequestResponseLogger.LogPair()`. `Deferred` queues via `PendingRequestResponseLogs` for cross-thread scenarios. |

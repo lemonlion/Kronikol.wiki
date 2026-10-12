@@ -207,7 +207,7 @@ var invoker = factory.Server.CreateHandler()
 - **Only a scenario's identity.** When nothing names a scenario (the background, or a flow detached from the test), no identity header is sent, and the called host resolves its own.
 - **Whatever the phase.** A call not tracked in the current phase (`TrackDuringSetup = false` or `TrackDuringAction = false`) still carries the identity.
 - **The caller's own headers win.** A header the call's metadata already holds is left as it is, so an interceptor that adds them itself keeps working.
-- **One trace id across the hop.** `test-tracking-trace-id` is the Kronikol trace id of the request the host is serving, when it has one, and the call is logged with it, so `kronikol query flow` nests the called host's calls under the gRPC call even when the two sides name the service differently.
+- **One trace id across the hop.** `test-tracking-trace-id` is the one the caller put in the call's metadata, else the Kronikol trace id of the request the host is serving, which the interceptor reads through its `IHttpContextAccessor`, else a new one, and the call is logged with it (a caller's own since 4.16.1: before, the call sent it but was logged with another). In the called host, the HTTP handler and the gRPC interceptor reuse it when they hold the host's accessor, as `MessageTracker` with `UseHttpContextCorrelation` and ProxyTap do, so `kronikol query flow` nests their calls under the gRPC call even when the two sides name the service differently. A database or cloud tracker makes a trace id of its own, so its calls nest under the gRPC call only when the names match: the gRPC call's service name is that tracker's `CallerName`.
 - **Encoding.** A name or id that is not plain ASCII is sent in the `UTF-8''` form ([[HTTP Tracking Setup › Header values|HTTP-Tracking-Setup#header-values]]).
 - **Diagrams.** The logged request headers are the caller's own, so no note gains a line.
 
@@ -227,6 +227,8 @@ Set `PropagateTestIdentity = false` on `GrpcTrackingOptions` to send none of the
 
 A streaming call's response is recorded when the call ends (4.13.2+): `OK` when its response stream is read to its end (or, for a client stream, when its response arrives, with that response); the gRPC status, mapped as for a unary call, with `"{code}: {message}"`, when it fails; and `Cancelled` when the call is disposed before its stream ends and before its status is known. Its span lasts until then. The messages of a stream are not recorded, to keep diagrams clean, and a call neither read to its end nor disposed has no response recorded. Until 4.13.2 every streaming call was recorded as `OK`, with no content, as soon as it started, so a stream that failed read as a success.
 
+A call that fails with something other than an `RpcException` is recorded too, with `"{code}: {message}"`: an `OperationCanceledException` as `Cancelled` (408), and anything else as `Unknown` (500). A channel with `ThrowOperationCanceledOnCancellation` throws an `OperationCanceledException` where it would throw an `RpcException` with `Cancelled`. A stream that failed was recorded this way from 4.13.2; since 4.16.1 a unary call is too, and so is a call of any kind whose continuation throws as it starts, as one on a disposed channel does. Before, such a call left its request without a response. Since 4.16.1, too, a streaming call that its caller disposes leaves the caller's `Activity.Current` as it was (before, it became the span that was current when the call started), and its outcome is recorded even when reading its status or its own dispose throws.
+
 ## Supported Operations
 
 | Method Type | Enum Value |
@@ -240,8 +242,9 @@ A streaming call's response is recorded when the call ends (4.13.2+): `OK` when 
 ## Message Serialization
 
 Request and response messages are serialized for diagram content:
-- **Protobuf `IMessage`**: Uses `Google.Protobuf.JsonFormatter.Default.Format()` for JSON output
+- **Protobuf `IMessage`**: JSON from `Google.Protobuf.JsonFormatter.ToDiagnosticString()` (4.16.1), the text `JsonFormatter.Default.Format()` writes except that a `google.protobuf.Any` is written as its `"@type"` and its bytes, base64, as `"@value"`. `JsonFormatter.Default`, whose type registry is empty, throws on an `Any`, so until 4.16.1 a call carrying one failed with `InvalidOperationException` ("Type registry has no descriptor for type name ...")
 - **Other types**: Falls back to `.ToString()`
+- **A message that cannot be written at all**: a short note in its place, `({type} could not be written: {error})`, and the call goes on (4.16.1)
 - **Summarised verbosity**: Content omitted entirely
 
 ## gRPC Status Code Mapping
@@ -358,7 +361,7 @@ services.AddTrackedGrpcClient<NotificationGrpc.NotificationGrpcClient>(
     });
 ```
 
-The interceptor first checks HTTP request headers (`test-tracking-current-test-name` / `test-tracking-current-test-id`) propagated by `TestTrackingMessageHandler`, then falls back to `CurrentTestInfoFetcher`.
+The interceptor first checks the identity headers (`test-tracking-current-test-name` / `test-tracking-current-test-id`) of the request being served, written by `TestTrackingMessageHandler` or an upstream `GrpcTrackingInterceptor` and read through the accessor; then `CurrentTestInfoFetcher`; then `TestIdentityScope.Current`, which in a host that registers `AddTestTrackingContextPropagation()` is the scope its middleware begins for each request carrying the headers; then `TestIdentityScope.GlobalFallback`. A flow detached from the test skips the fetcher and the global fallback ([[HTTP Tracking Setup › How It Works Internally|HTTP-Tracking-Setup#how-it-works-internally]]).
 
 <details>
 <summary>Manual wiring (v2.25.2 — still supported but no longer necessary)</summary>
@@ -386,7 +389,7 @@ services.AddSingleton(sp =>
 
 </details>
 
-> **Important:** Without `HttpContextAccessor` (either auto-resolved or manual), gRPC calls made inside the SUT's request pipeline will not appear in per-test reports because `CurrentTestInfoFetcher` cannot resolve test identity on the SUT's worker thread. Such a call resolves no identity, so it is passed on unlogged, unless `RequestResponseLogger.CaptureBackground` is on, when it is logged as background (`Unknown`).
+> **Important:** Without `HttpContextAccessor` (either auto-resolved or manual), a gRPC call made inside the SUT's request pipeline cannot read the identity headers of the request being served, and `CurrentTestInfoFetcher` cannot resolve test identity on the SUT's worker thread. In a host that registers `AddTestTrackingContextPropagation()` the call still lands in the scenario, through the scope the middleware began for that request (attribution `Scope`), and passes the identity on (4.13.0+). What it loses is the request's Kronikol trace id, which the interceptor reads only through the accessor: the call gets a trace id of its own, so `kronikol query flow` nests it under the request the host is serving only when the names match (the interceptor's `CallerName` is the service name that request was logged with). In a host without the middleware, such a call resolves no identity unless a `TestIdentityScope` or the global fallback names a test, and is then passed on unlogged, unless `RequestResponseLogger.CaptureBackground` is on, when it is logged as background (`Unknown`).
 
 ## DI Extension: `AddTrackedGrpcClient<TClient>()`
 

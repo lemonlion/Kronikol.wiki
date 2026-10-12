@@ -75,7 +75,7 @@ This usually means a decoupled processing pattern — the consumer thread has `A
 **How does test identity propagation work?**
 
 Four-level resolution chain, checked in order:
-1. HTTP request headers (`test-tracking-current-test-name` / `test-tracking-current-test-id`) — propagated by `TestTrackingMessageHandler`
+1. HTTP request headers (`test-tracking-current-test-name` / `test-tracking-current-test-id`) — propagated by `TestTrackingMessageHandler`, and (4.13.0+) by `GrpcTrackingInterceptor` in a gRPC call's metadata
 2. `CurrentTestInfoFetcher` delegate — set on options, framework-specific
 3. `TestIdentityScope.Current` — `AsyncLocal` ambient scope (for background threads)
 4. `TestIdentityScope.GlobalFallback` — static fallback (for pre-existing threads)

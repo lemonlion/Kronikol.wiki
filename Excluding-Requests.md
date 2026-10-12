@@ -12,7 +12,7 @@ Any request carrying this header will still be sent normally but will be filtere
 
 ## How It Works
 
-When `TestTrackingMessageHandler` sees the `test-tracking-ignore` header, it sets `TrackingIgnore = true` on the `RequestResponseLog` entry. The diagram generator then filters out any logs with `TrackingIgnore = true`.
+When `TestTrackingMessageHandler` sees the `test-tracking-ignore` header, it sets `TrackingIgnore = true` on the `RequestResponseLog` entry. The diagram generator then filters out any logs with `TrackingIgnore = true`. The handler matches the header's name in any casing (4.16.1); before, it matched only `test-tracking-ignore` in lower case, so a request carrying `Test-Tracking-Ignore` was drawn.
 
 The header is defined as a constant: `TestTrackingHttpHeaders.Ignore` (`"test-tracking-ignore"`).
 

@@ -66,7 +66,7 @@ services.TrackMediatorForDiagrams(new MediatorTrackingOptions
 |---|---|---|---|
 | `ServiceName` | `string` | `"Application"` | Target participant name in diagrams |
 | `CallerName` | `string` | `"Caller"` | Calling participant name in diagrams |
-| `ActivitySourceName` | `string?` | `null` | When set, creates OTel `Activity` spans for each mediator call |
+| `ActivitySourceName` | `string?` | `null` | When set, creates OTel `Activity` spans for each mediator call. After an awaited call, the caller's `Activity.Current` is what it was before it (4.16.1; before, the call's span stayed current in the caller's flow and parented the caller's next call) |
 | `LogMode` | `TrackingLogMode` | `Immediate` | `Immediate` for test-thread calls; `Deferred` for SUT-thread calls |
 | `CurrentTestInfoFetcher` | `Func<(string, string)>?` | `null` | Provides current test name and ID. Required for `Immediate` mode. |
 | `SerializerOptions` | `TrackingSerializerOptions?` | `null` | Controls serialisation of command/query objects and results |

@@ -206,7 +206,7 @@ finally
 }
 ```
 
-`Complete()` is null-safe — it does nothing if the activity is `null`. If the activity hasn't been stopped, it calls `Stop()` before adding it to the store.
+`Complete()` is null-safe — it does nothing if the activity is `null`. If the activity hasn't been stopped, it calls `Stop()` before adding it to the store. Since 4.16.1, completing a span that is not the current one leaves `Activity.Current` as it was; `Stop()` alone makes the span's parent current in whatever flow calls it.
 
 ---
 
@@ -343,9 +343,9 @@ public interface ITrackingComponent
 
 ### gRPC dependency not appearing in per-test reports
 
-**Symptom:** `GrpcTrackingInterceptor` is registered and `WasInvoked` is `true`, but gRPC calls don't appear in per-test diagrams. The diagnostic report may show logs with "Unknown" test identity.
+**Symptom:** `GrpcTrackingInterceptor` is registered and `WasInvoked` is `true`, but gRPC calls don't appear in per-test diagrams. They are logged at all only when `RequestResponseLogger.CaptureBackground` is on, as background calls under the "Unknown" test identity.
 
-**Cause:** The gRPC client runs inside the SUT's request pipeline (on a worker thread), and `CurrentTestInfoFetcher` cannot resolve the test framework's execution context from that thread. Without `HttpContextAccessor`, the interceptor falls back to the delegate, which throws → caught internally → logged as "Unknown" → filtered out of per-test reports.
+**Cause:** The gRPC client runs inside the SUT's request pipeline (on a worker thread), and `CurrentTestInfoFetcher` cannot resolve the test framework's execution context from that thread. Without `HttpContextAccessor`, the interceptor cannot read the identity headers of the request being served; the delegate throws, the exception is caught, and the resolver tries a `TestIdentityScope` and the global fallback. When neither names a test, the call is not logged, unless `RequestResponseLogger.CaptureBackground` is on, when it is kept under the background identity (attribution `None`, or `Detached` in a detached flow) and appears in no scenario. A host that registers `AddTestTrackingContextPropagation()` begins a scope from the headers of each request it serves, so there the call lands in the scenario without an accessor and lacks only the request's Kronikol trace id.
 
 **Fix (v2.26.1+):** Use `AddTrackedGrpcClient<TClient>()` which **auto-resolves** `IHttpContextAccessor` from DI:
 
@@ -403,7 +403,7 @@ See [[Integration Spanner Extension › DI Setup (WebApplicationFactory)|Integra
 
 ### Other dependencies not appearing in per-test reports
 
-**Symptom:** An extension tracker is registered and `WasInvoked` is `true`, but calls don't appear in per-test diagrams. The diagnostic report may show logs with "Unknown" test identity.
+**Symptom:** An extension tracker is registered and `WasInvoked` is `true`, but calls don't appear in per-test diagrams. They are logged at all only when `RequestResponseLogger.CaptureBackground` is on, as background calls under the "Unknown" test identity.
 
 **Cause:** Same as gRPC above — the tracker runs inside the SUT's request pipeline (on a worker thread), and `CurrentTestInfoFetcher` cannot resolve the test framework's execution context from that thread.
 
@@ -490,9 +490,9 @@ If using `DiagnosticMode = true`, the diagnostic report is still generated even 
 
 ### HTTP client calls tracked as "Unknown" despite API tracking working
 
-**Symptom:** Inbound API calls show correctly in diagrams, but outgoing HTTP calls (via typed clients) show as "Unknown" or don't appear.
+**Symptom:** Inbound API calls show correctly in diagrams, but outgoing HTTP calls (via typed clients) don't appear, or, with `RequestResponseLogger.CaptureBackground` on, show as "Unknown" background calls.
 
-**Root cause:** `IHttpContextAccessor` not passed to `TestTrackingMessageHandler` when constructing it inside an `IHttpMessageHandlerBuilderFilter`.
+**Root cause:** `IHttpContextAccessor` not passed to `TestTrackingMessageHandler` when constructing it inside an `IHttpMessageHandlerBuilderFilter`, in a host that does not register `AddTestTrackingContextPropagation()`. On the host's thread such a handler resolves no identity unless a `TestIdentityScope` or the global fallback names a test, so it sends the request untracked (or, with `CaptureBackground` on, logs it under the background identity). A host that registers `AddTestTrackingContextPropagation()` resolves through the scope its middleware begins for each request (attribution `Scope`), so there the calls land in the scenario without an accessor; they lack the request's Kronikol trace id, and `HeadersToForward`, which reads through the accessor, copies nothing.
 
 **Common mistake:**
 ```csharp

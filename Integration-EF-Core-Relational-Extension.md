@@ -204,7 +204,7 @@ var optionsBuilder = new DbContextOptionsBuilder<MyDbContext>()
 | `CallerName` | `string` | `"Caller"` | The participant name shown for the service making database calls |
 | `Verbosity` | `SqlTrackingVerbosity` | `Detailed` | Controls how much detail appears in the diagram (`Raw`, `Detailed`, `Summarised`) |
 | `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Returns the current test's name and ID. The request headers come first when `HttpContextAccessor` sees a request |
-| `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Optional — returns the current BDD step type (Given/When/Then) |
+| `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Has no effect: nothing reads it (only the HTTP handler's option of the same name does; `WithTestInfoFrom` copies that one here, and nothing reads the copy). Its removal is a v5 question |
 | `SetupVerbosity` | `SqlTrackingVerbosity?` | `null` | Verbosity override for the Setup phase. See [[Phase-Aware Tracking]] |
 | `ActionVerbosity` | `SqlTrackingVerbosity?` | `null` | Verbosity override for the Action phase. See [[Phase-Aware Tracking]] |
 | `TrackDuringSetup` | `bool` | `true` | When `false`, tracking is suppressed during Setup. See [[Phase-Aware Tracking]] |
@@ -383,7 +383,7 @@ var sqlOptions = new SqlTrackingInterceptorOptions
 
 This copies three properties from the HTTP options:
 - `CurrentTestInfoFetcher` — the test name/ID delegate
-- `CurrentStepTypeFetcher` — the BDD step type delegate (Given/When/Then)
+- `CurrentStepTypeFetcher` — the BDD step type delegate, which has no effect on SQL tracking: nothing reads the copy
 - `CallerName` — the calling service display name
 
 From 4.11.0 it also copies `HttpContextAccessor` when the SQL options carry none.
@@ -589,26 +589,12 @@ var accessor = new HttpContextAccessor();
 var interceptor = new SqlTrackingInterceptor(options, accessor);
 ```
 
-Or wrap the fetcher to read from `HttpContext` headers first:
+Or wrap the fetcher to read from `HttpContext` headers first. `TestInfoResolver.CreateHttpFallbackFetcher` decodes the values Kronikol sends in the `UTF-8''` form ([[HTTP Tracking Setup › Header values|HTTP-Tracking-Setup#header-values]]), which a fetcher reading the headers raw would record as written:
 
 ```csharp
 var httpContextAccessor = new HttpContextAccessor();
-var originalFetcher = sqlTrackingOptions.CurrentTestInfoFetcher;
-sqlTrackingOptions.CurrentTestInfoFetcher = () =>
-{
-    var httpContext = httpContextAccessor.HttpContext;
-    if (httpContext is not null &&
-        httpContext.Request.Headers.TryGetValue(
-            TestTrackingHttpHeaders.CurrentTestNameHeader, out var testName) &&
-        httpContext.Request.Headers.TryGetValue(
-            TestTrackingHttpHeaders.CurrentTestIdHeader, out var testId) &&
-        testName.Count > 0 && testId.Count > 0)
-    {
-        return (testName.First()!, testId.First()!);
-    }
-    try { return originalFetcher!.Invoke(); }
-    catch { return (string.Empty, string.Empty); }
-};
+sqlTrackingOptions.CurrentTestInfoFetcher = TestInfoResolver.CreateHttpFallbackFetcher(
+    httpContextAccessor, sqlTrackingOptions.CurrentTestInfoFetcher!);
 ```
 
 > **Note:** The interceptor now wraps `CurrentTestInfoFetcher?.Invoke()` in a try-catch internally (since v2.5.0). An exception from a diagnostic fetcher delegate will never propagate into the EF Core command pipeline. If the fetcher throws and no `HttpContext` headers are available, the SQL command is simply not logged (no entry in the report for that operation).

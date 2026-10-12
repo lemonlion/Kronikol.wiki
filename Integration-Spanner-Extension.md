@@ -60,26 +60,28 @@ All paths use `SpannerOperationClassifier` to classify operations and `SpannerTr
 
 - **Label**: Short keyword (e.g. `SELECT`, `INSERT`, `Commit`)
 - **Request content**: Omitted
-- **Response content**: Row counts, column names, row previews (when `LogResponseContent = true`)
+- **Response content**: Row counts, column names, row previews (when `LogResponseContent = true`); none through the server observer
 - **URI**: `spanner:///TableName` or `spanner:///unknown`
 
 #### `SpannerTrackingVerbosity.Detailed`
 
 - **Label**: Operation with table name (e.g. `SELECT FROM Users`, `INSERT INTO Orders`)
-- **Request content**: SQL text (if `LogSqlText = true`)
-- **Response content**: Row counts, column names, row previews (when `LogResponseContent = true`)
+- **Request content**: SQL text (if `LogSqlText = true`), through the ADO.NET wrapper, the gRPC interceptor and the server observer (`SpannerTracker.CreateServerObservers`) alike. Before 4.16.1 the interceptor and the observer sent the SQL text whatever `LogSqlText` said. Both show a read as `Read table: {table}` and a commit as its mutations (`INSERT Orders; UPDATE Users`)
+- **Response content**: Row counts, column names, row previews (when `LogResponseContent = true`); none through the server observer
 - **URI**: `spanner:///TableName`
 
 #### `SpannerTrackingVerbosity.Raw`
 
-- **Label**: Full SQL text
-- **Request content**: SQL text + parameters (if `LogParameters = true`)
-- **Response content**: Row counts, column names, row previews (when `LogResponseContent = true`)
-- **URI**: `spanner:///databaseId/TableName`
+- **Label**: a statement's SQL keyword (`Select`, `Insert`, `Update`, `Delete`, `Create`, `Alter` or `Drop`; `Spanner` when it begins with any other word). Through the gRPC interceptor and the server observer, a call other than `ExecuteSql` and `ExecuteStreamingSql` is labelled with its operation instead (`Read`, `StreamingRead`, `BatchDml`, `BeginTransaction` and so on), and a commit with the kind of its first mutation (`Insert`, `InsertOrUpdate`, …), or `Commit` when it has none
+- **Request content**: a statement's SQL text, whatever `LogSqlText` says (`LogParameters` is obsolete and not read). Through the ADO.NET wrapper the statement's parameters follow on a new line (`-- Parameters: name=value, …`); through the gRPC interceptor and the server observer there are none, a batch shows its statements, a read `Read table: {table}` and a commit its mutations (`INSERT Orders; UPDATE Users`)
+- **Response content** (when `LogResponseContent = true`): through the ADO.NET wrapper, and for the gRPC interceptor's streaming reads (`ExecuteStreamingSql`, `StreamingRead`), row counts, column names and row previews as `ResponseDetail` sets them; for the interceptor's other calls, the response message as JSON; through the server observer, none. Since 4.16.1 a `google.protobuf.Any` in that JSON, such as a failed batch statement's `google.rpc.Status` details, is written as its `"@type"` and `"@value"`; before, writing one threw, which failed the application's call whenever `Verbosity`, `SetupVerbosity` or `ActionVerbosity` was `Raw`
+- **URI**: `spanner:///databaseId/TableName` through the gRPC interceptor, which takes the database id from the request; `spanner:///unknown/TableName` through the ADO.NET wrapper and the server observer, which have no database id
 
 Response content is shown at **all** verbosity levels when `LogResponseContent = true` (the default). Set `LogResponseContent = false` to restore previous empty-arrow behaviour.
 
-**A call that fails is drawn with its error** (since 4.4.1), through the ADO.NET wrapper and through the gRPC interceptor: a response arrow with status `Error`, with the exception's message as its note, and the exception reaches your code unchanged. Before 4.4.1 a failed statement through the wrapper left a request with no response, and the interceptor drew a failed call as an answer with no status and no content.
+Since 4.16.1 a phase whose `SetupVerbosity` or `ActionVerbosity` differs from `Verbosity` gets that verbosity's own request content through the ADO.NET wrapper, the gRPC interceptor and the server observer alike (before, the interceptor and the observer gave such a phase none when `Verbosity` was `Summarised`, and the ADO.NET wrapper gave a `Detailed` phase the Raw content, parameters included, when `Verbosity` was `Raw`).
+
+**A call that fails is drawn with its error** (since 4.4.1), through the ADO.NET wrapper and through the gRPC interceptor: a response arrow with status `Error`, with the exception's message as its note, and the exception reaches your code unchanged. Before 4.4.1 a failed statement through the wrapper left a request with no response, and the interceptor drew a failed call as an answer with no status and no content. Since 4.16.1 the server observer draws a call whose gRPC status is not `OK` the same way, a response with status `Error`, with the status's name (`NotFound`, for example) as its note, whether or not it paired the response with its request; before, it drew such a call as an answer with no status and no content.
 
 ---
 
@@ -317,7 +319,7 @@ options.ExcludedOperations = new HashSet<SpannerOperation>
 | `CallerName` | `string` | `"Caller"` | Calling service name in diagrams |
 | `Verbosity` | `SpannerTrackingVerbosity` | `Detailed` | Verbosity level (`Raw`, `Detailed`, `Summarised`) |
 | `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Provides test context for log correlation. The request headers come first when `HttpContextAccessor` sees a request |
-| `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Optional — returns the current BDD step type |
+| `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Has no effect: nothing in the Spanner package reads it (only the HTTP handler's option of the same name does). Its removal is a v5 question |
 | `LogSqlText` | `bool` | `true` | Include SQL text in logged content (Detailed mode) |
 | `LogParameters` | `bool` | `false` | ~~Include command parameters in logged content (Raw mode)~~ **Obsolete** — Raw verbosity now always includes parameters. This property is no longer used |
 | `ExcludedOperations` | `HashSet<SpannerOperation>` | `[]` | Operations to skip (e.g. `CreateSession`, `DeleteSession`) |

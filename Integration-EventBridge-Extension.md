@@ -85,7 +85,7 @@ public class MyWebAppFactory : WebApplicationFactory<Program>
 | `CallerName` | `string` | `"Caller"` | Name shown for the calling service |
 | `Verbosity` | `EventBridgeTrackingVerbosity` | `Detailed` | Level of detail in logged entries |
 | `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Required — provides current test context |
-| `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Optional step type for BDD frameworks |
+| `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Has no effect: nothing in the EventBridge package reads it (only the HTTP handler's option of the same name does). Its removal is a v5 question |
 | `HttpContextAccessor` | `IHttpContextAccessor?` | `null` | Optional — enables dual-resolution of test identity from HTTP headers. Auto-resolved by DI extensions (v2.26.3+). See [[HTTP Tracking Setup › Dual-Resolution Test Identity (v2.23.0+)|HTTP-Tracking-Setup#dual-resolution-test-identity-v2230]] |
 | `ExcludedOperations` | `HashSet<EventBridgeOperation>` | Tag + ListEventBuses ops | Operations to skip logging |
 | `ExcludedHeaders` | `HashSet<string>` | AWS auth/SDK headers | Headers to omit from logs |

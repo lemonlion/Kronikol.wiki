@@ -234,11 +234,13 @@ var request = new HttpRequestMessage(HttpMethod.Post, "/api/functions/MyTrigger"
 };
 
 var (testName, testId) = CurrentTestInfo.Fetcher();
-request.Headers.Add("test-tracking-current-test-name", testName);
-request.Headers.Add("test-tracking-current-test-id", testId);
+request.Headers.Add("test-tracking-current-test-name", HeaderValue(testName));
+request.Headers.Add("test-tracking-current-test-id", HeaderValue(testId));
 request.Headers.Add("test-tracking-trace-id", Guid.NewGuid().ToString());
 
 await functionClient.SendAsync(request);
 ```
+
+`HeaderValue` sends a name that is not plain ASCII in the `UTF-8''` form Kronikol's readers decode; its definition is in [[HTTP Tracking Setup › Header values|HTTP-Tracking-Setup#header-values]].
 
 Alternatively, use `TestIdentityScope.Begin()` — see [[Background Thread Correlation]].
