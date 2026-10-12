@@ -353,7 +353,7 @@ services.AddTrackedGrpcClient<MyGrpcClient>(
     {
         opts.ServiceName = "My gRPC Service";
         opts.CallerName = "My API";
-        opts.CurrentTestInfoFetcher = () => GetCurrentTestInfo();
+        opts.CurrentTestInfoFetcher = CurrentTestInfo.Fetcher;
         // HttpContextAccessor auto-resolved from DI — no manual wiring needed
     });
 ```
@@ -367,7 +367,7 @@ services.AddSingleton(sp =>
     {
         ServiceName = "My gRPC Service",
         CallerName = "My API",
-        CurrentTestInfoFetcher = () => GetCurrentTestInfo(),
+        CurrentTestInfoFetcher = CurrentTestInfo.Fetcher,
         HttpContextAccessor = sp.GetRequiredService<IHttpContextAccessor>()
     };
     // ...

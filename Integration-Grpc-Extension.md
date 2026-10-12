@@ -353,7 +353,7 @@ services.AddTrackedGrpcClient<NotificationGrpc.NotificationGrpcClient>(
     {
         opts.ServiceName = "Notification Service (gRPC)";
         opts.CallerName = "MyApi";
-        opts.CurrentTestInfoFetcher = () => GetCurrentTestInfo();
+        opts.CurrentTestInfoFetcher = CurrentTestInfo.Fetcher;
         // HttpContextAccessor auto-resolved — no need to set it manually
     });
 ```
@@ -373,7 +373,7 @@ services.AddSingleton(sp =>
         ServiceName = "Notification Service (gRPC)",
         CallerName = "MyApi",
         Verbosity = GrpcTrackingVerbosity.Detailed,
-        CurrentTestInfoFetcher = () => GetCurrentTestInfo(),
+        CurrentTestInfoFetcher = CurrentTestInfo.Fetcher,
         HttpContextAccessor = sp.GetRequiredService<IHttpContextAccessor>()
     };
 
@@ -410,7 +410,7 @@ services.AddTrackedGrpcClient<Greeter.GreeterClient>(
         opts.ServiceName = "Greeter Service";
         opts.CallerName = "My API";
         opts.Verbosity = GrpcTrackingVerbosity.Detailed;
-        opts.CurrentTestInfoFetcher = () => GetCurrentTestInfo();
+        opts.CurrentTestInfoFetcher = CurrentTestInfo.Fetcher;
     });
 ```
 

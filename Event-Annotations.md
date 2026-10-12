@@ -40,7 +40,7 @@ builder.ConfigureTestServices(services =>
 });
 ```
 
-> **Null-safety:** `TestContext.Current.Test` can be `null` during app startup or DI container warm-up. Always use a null-safe delegate. See [[HTTP Tracking Setup — Startup HTTP Calls|HTTP-Tracking-Setup#clientnamestoservicenames--matching-semantics]] for details.
+> **Outside a test:** `TestContext.Current.Test` can be `null` during app startup or DI container warm-up. A delegate may throw there, as every framework's `CurrentTestInfo.Fetcher` does: the tracker catches it, tries a `TestIdentityScope` and the global fallback, and skips the call when neither names a test (or keeps it as a background call with `RequestResponseLogger.CaptureBackground` on). See [[HTTP Tracking Setup — Startup HTTP Calls|HTTP-Tracking-Setup#clientnamestoservicenames--matching-semantics]] for details.
 
 **xUnit 2:**
 ```csharp
