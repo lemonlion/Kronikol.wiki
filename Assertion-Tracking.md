@@ -126,6 +126,11 @@ public class InfrastructureTests
 }
 ```
 
+The attribute covers the code the compiler moves out of a method or class: lambdas (a lambda in a lambda too), local
+functions, async and iterator methods, and the types nested in a suppressed class. A method that the suppressed code
+calls is not covered. *Changed in 4.14.8:* before it, a lambda or a local function in a suppressed method and an async
+method in a suppressed class were still instrumented, and `Track.That` in a suppressed method drew two notes.
+
 #### Pragma Comment Suppression
 
 Use `// pragma:TrackAssertions:disable` and `// pragma:TrackAssertions:enable` comments for finer-grained control — either inline (single statement) or as a range (multiple statements).
@@ -186,7 +191,28 @@ The weaver detects variable loads (both regular locals and async state machine f
 
 Scalar types that qualify for inline display: primitives (`int`, `bool`, `double`, etc.), `string`, `enum`, `decimal`, `Guid`, `DateTime`, `DateTimeOffset`, `TimeSpan`, `DateOnly`, `TimeOnly`. Strings are quoted in inline format; other scalars are unquoted. Null items within collections display as `null`.
 
-**Dotted property chain walking** (up to 3 levels): When the expression references a property path like `config.MaxRetries`, the weaver captures the root object (`config`) and resolves the property chain via reflection at runtime.
+**Access chains**: When an argument reads a member of a captured variable, like `config.MaxRetries`, the weaver
+captures the root object (`config`) and reads the chain via reflection at runtime, member by member, however long it
+is. A quoted value is always the value of exactly the code it replaces:
+
+- Members are read up to the first method call or index. A member that a call follows is a method's name and is never
+  read as a property, so `expected.Lines.Count(l => l == "x")` is not shown as the list's `Count`.
+- A value read before a call is shown before it when it is a single value (a number, an enum, a string, a bool, a
+  `Guid`, a date or a time): `expected.Colour.ToString()` reads `'Blue'.ToString()`, and `id.Trim()` reads
+  `'A1'.Trim()`. A list or an object in that place is not the value compared, so `expected.Lines.First()` and
+  `expected.Lines[0]` are shown as written.
+- `?.` over a null gives the whole rest of the chain the value null, as in C#: `expected.Inner?.Value` reads `'null'`
+  when `Inner` is null.
+- A chain that cannot be read is shown as written, never as `'null'`: a member that is not there, a getter that
+  throws, or a null before a plain `.` (where the code itself would have thrown).
+- A value that does not print (its `ToString()` is its type name) leaves its code as written, and a variable's value
+  never stands in for a longer chain: `expected.Plain` stays `expected.Plain` rather than showing the whole `expected`.
+- Code with no value (a static member, or a chain whose root was not captured) is shown as written.
+
+*Changed in 4.14.8* (#163): chains were read only up to three members, a method's name was read as a member, so
+`expected.Colour.ToString()` read `'null'()` whatever the value, a failure to read showed `'null'`, and a path with no
+value showed its last member's name in quotes (`_eggsSteps.EggsResponse.Eggs` read `'Eggs'`). Reports written before
+4.14.8 keep their labels.
 
 When all assertion arguments are constants (e.g. `.Be(42)`), no variable capture is emitted — the zero-overhead `Track.AssertionPassed` path is used instead.
 
@@ -322,6 +348,11 @@ This produces three green assertion notes in the sequence diagram:
 - ✓ Order item should be Widget
 - ✓ Order qty should be 3
 
+A variable the lambda captures is shown by its value, read by the same rules as an automatically tracked assertion's
+(see [Variable Value Resolution](#variable-value-resolution)), and a member that cannot be read costs only its own
+value. An operand of an arithmetic operator (`expected.Count + 1`) is left as code. *Changed in 4.14.8:* a getter that
+threw lost every value in the assertion, and a null before a plain `.` read `'null'`.
+
 ### API
 
 All methods live in the `Kronikol.Tracking` namespace on the static `Track` class.
@@ -436,13 +467,15 @@ The formatter handles common FluentAssertions/AwesomeAssertions patterns:
 | `order.Status.Should().Be(OrderStatus.Shipped)` | Order status should be Shipped |
 | `items.Should().HaveCount(5)` | Items should have count 5 |
 | `response.Should().BeOfType<OrderResponse>()` | Response should be of type OrderResponse |
-| `list.Should().ContainSingle(x => x.IsAdmin)` | List should contain single x => x.IsAdmin |
+| `list.Should().ContainSingle(x => x.IsAdmin)` | List should contain single [ x => x.IsAdmin ] |
 | `result.Should().NotBeNull()` | Result should not be null |
 | `result.ShouldBe(5)` | Result should be 5 |
 | `name.ShouldNotBeNull()` | Name should not be null |
 | `order.ShouldBeOfType<Order>()` | Order should be of type Order |
 | `Should.Throw<InvalidOperationException>(() => Run())` | Should throw InvalidOperationException |
 | `Assert.That(result).IsEqualTo(5)` | Result is equal to 5 |
+| `actual.Colour.ToString().ShouldBe(expected.Colour.ToString())` | Actual colour should be 'Blue'.ToString() |
+| `actual.Lines[0].ShouldBe(expected.Lines[0])` | Actual lines[0] should be expected.Lines[0] |
 
 **Rules applied:**
 - The expression is the statement's own source text, so an assertion in a lambda reads by its body: a
@@ -457,6 +490,11 @@ The formatter handles common FluentAssertions/AwesomeAssertions patterns:
 - Lambdas in arguments are preserved as-is
 - Shouldly (4.14.1): the words after `Should` are the predicate; an `Async` suffix is not read, a type argument is named without its brackets, and an action written `() => ...` and a custom message are not shown
 - TUnit (4.14.1): the subject is what `Assert.That(...)` holds, and the first assertion after it is the predicate (`IsEqualTo` reads `is equal to`); it was drawn as the raw code
+- A `.ToString()` in the subject is left out in every library (4.14.8; before, only FluentAssertions' labels left it
+  out, and from the whole sentence, so a value holding the words `to string()` lost them)
+- A string or character literal in the subject is kept as written (4.14.8; `"Colour".ShouldBe(…)` read `" colour" should be`)
+- The arguments keep their code, with a value in quotes only in place of exactly the code it was read for (see
+  [Variable Value Resolution](#variable-value-resolution)); code with no value is shown as written
 
 ---
 

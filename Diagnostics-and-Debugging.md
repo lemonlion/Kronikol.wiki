@@ -57,7 +57,7 @@ writes the page too, unless the previous run's `Run.json` lists its own copy, wh
 - **`Warning: N orphaned test ID(s) in logs do not match any feature scenario.`** Calls attributed to a test id that no scenario has. No scenario and no background section shows them. From 4.12.2 the run also records them as an `UnattributedInteractions` diagnostic, so the data files, the labs page and `kronikol query` say so too. A test that is not tracked, or a test-info fetcher that answers with an id the adapter does not report, logs calls like these.
 - **`Warning: InternalFlowSpanStore has 0 spans`** (or `InternalFlowSpanStore: N span(s).` when there are some) No OpenTelemetry spans were captured for the activity diagrams: check that the activity listener is running. Printed only when `InternalFlowTracking` is on. From 3.27.4 a run with it off says nothing about the store, and `kronikol ingest` turns it off, so an ingest prints neither line.
 - **`Warning: N tracking component(s) were registered but never invoked`** See [TrackingComponentRegistry](#trackingcomponentregistry).
-- **`Info: N assertion argument(s) could not be resolved to runtime values`** Enable `DiagnosticMode` and read `DiagnosticReport.html`.
+- **`Info: N assertion argument(s) could not be resolved to runtime values`** Enable `DiagnosticMode` and read `DiagnosticReport.html`. Each entry is a `Track.That` argument shown as written: a member that is not there, a getter that threw, a null before a plain `.`, an operand of an arithmetic operator, a value that does not print, or a list or object read before a method call.
 
 When `ActivitySourceDiscovery` is enabled on `ReportConfigurationOptions`, the diagnostics additionally list all discovered activity sources with their span counts:
 
