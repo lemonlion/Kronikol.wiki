@@ -283,7 +283,7 @@ report only where `ShowScenarioHistory`, `ShowHistorySection` and `ShowReportDia
 the labs page is written beside it whenever there is history for it (its `history` argument, with
 `EmbedHistoryInReport` on) or a diagnostic, unless `GenerateLabsReport = false`. The report's Report
 diagnostics section lists the shards' diagnostics (`MergeableReport.Diagnostics`), which it dropped
-before 4.6.0.
+before 4.6.0. Since 4.14.10 its component diagram takes `DependencyColors` from the options when `ComponentDiagramOptions` names none, as a run's does; it drew the default palette before.
 
 ---
 
