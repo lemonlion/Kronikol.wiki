@@ -193,7 +193,8 @@ Scalar types that qualify for inline display: primitives (`int`, `bool`, `double
 
 **Access chains**: When an argument reads a member of a captured variable, like `config.MaxRetries`, the weaver
 captures the root object (`config`) and reads the chain via reflection at runtime, member by member, however long it
-is. A quoted value is always the value of exactly the code it replaces:
+is. From 4.16.0 these rules read the assertion's subject, `Track.That`'s values, and only the arguments the weaver does
+not store (see **Argument values** below). A quoted value is always the value of exactly the code it replaces:
 
 - Members are read up to the first method call or index. A member that a call follows is a method's name and is never
   read as a property, so `expected.Lines.Count(l => l == "x")` is not shown as the list's `Count`.
@@ -213,6 +214,25 @@ is. A quoted value is always the value of exactly the code it replaces:
 `expected.Colour.ToString()` read `'null'()` whatever the value, a failure to read showed `'null'`, and a path with no
 value showed its last member's name in quotes (`_eggsSteps.EggsResponse.Eggs` read `'Eggs'`). Reports written before
 4.14.8 keep their labels.
+
+**Argument values** (*added in 4.16.0*): for a Shouldly or FluentAssertions assertion that is not awaited, the weaver
+also stores each argument of the assertion call as the call receives it, and the label shows that value in place of
+the whole argument, however it was computed:
+
+| Statement | Label |
+|---|---|
+| `actual.Colour.ToString().ShouldBe(expected.Colour.ToString())` | Actual colour should be 'Blue' |
+| `actual.Lines.First().ShouldBe(expected.Lines.First())` | First value of actual lines should be 'x' |
+| `actual.Id.ShouldBe(flag ? expected.Id : "none")` | Actual id should be 'A1' (the branch taken) |
+| `actual.Lines.Count.ShouldBe(expected.Lines.Count + 0)` | Actual lines count should be '2' |
+| `actual.Colour.ToString().ShouldBe(Defaults.Expected.Colour.ToString())` | Actual colour should be 'Blue' (a static member) |
+
+Nothing is read after the statement for these, so a getter with a side effect or an object changed later does not
+reach the label. Not stored: a constant (`"A1"`, `2`, `Colour.Blue`), code with nothing to evaluate (`new[] { 1, 2 }`,
+a lambda), a variable passed alone (shown by its value as above), Shouldly's custom message and FluentAssertions'
+`because`. An argument passed by name, an awaited assertion (TUnit's, and FluentAssertions' `…Async` ones) and
+`Track.That` are read by the access-chain rules above, and so is an argument the statement threw before evaluating.
+Reports written before 4.16.0 keep their labels.
 
 When all assertion arguments are constants (e.g. `.Be(42)`), no variable capture is emitted — the zero-overhead `Track.AssertionPassed` path is used instead.
 
@@ -253,7 +273,9 @@ not one.
   `order.ShouldBeOfType<Order>()` reads `Order should be of type Order`, and `Should.Throw<T>(() => ...)` reads
   `Should throw T`. A custom message is not shown in the label (it is Shouldly's to show, in its failure), and
   neither is an action Shouldly runs.
-- **Values** are the call's arguments after the subject, as FluentAssertions' are its assertion method's.
+- **Values** are the call's arguments after the subject, as FluentAssertions' are its assertion method's: from 4.16.0
+  each one as the call received it (see [Variable Value Resolution](#variable-value-resolution)), an argument after
+  the custom message included.
 - **`ShouldSatisfyAllConditions`** draws a row per condition and one for the call, as FluentAssertions'
   `SatisfyRespectively` does.
 - **A suite's own `[ShouldlyMethods]` helper**, Shouldly's way to write a custom assertion, is one row:
@@ -474,8 +496,8 @@ The formatter handles common FluentAssertions/AwesomeAssertions patterns:
 | `order.ShouldBeOfType<Order>()` | Order should be of type Order |
 | `Should.Throw<InvalidOperationException>(() => Run())` | Should throw InvalidOperationException |
 | `Assert.That(result).IsEqualTo(5)` | Result is equal to 5 |
-| `actual.Colour.ToString().ShouldBe(expected.Colour.ToString())` | Actual colour should be 'Blue'.ToString() |
-| `actual.Lines[0].ShouldBe(expected.Lines[0])` | Actual lines[0] should be expected.Lines[0] |
+| `actual.Colour.ToString().ShouldBe(expected.Colour.ToString())` | Actual colour should be 'Blue' |
+| `actual.Lines[0].ShouldBe(expected.Lines[0])` | Actual lines[0] should be 'x' |
 
 **Rules applied:**
 - The expression is the statement's own source text, so an assertion in a lambda reads by its body: a
