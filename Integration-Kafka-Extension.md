@@ -208,6 +208,7 @@ Give the wrapper the same options as the tracker: the wrapper reads its own for 
 | `TrackDuringAction` | `bool` | `true` | When `false`, tracking is suppressed during Action. See [[Phase-Aware Tracking]] |
 | `PropagateTestIdentity` | `bool` | `true` | When `true`, producers inject `kronikol-test-name` / `kronikol-test-id` headers and consumers extract them to establish `TestIdentityScope`. See [[Background Thread Correlation › Solution 1b: Automatic Message Header Propagation (v2.34.0+)|Background-Thread-Correlation#solution-1b-automatic-message-header-propagation-v2340]] |
 | `PropagateTraceContext` | `bool` | `true` | 4.17.0+. A produced message that carries no `traceparent` is given one naming `Activity.Current` (new ids, not sampled, when no span is current), so a consumer that parents on the message joins the producer's trace. Only where Kronikol's wrapper is the last before Confluent's own producer. See [[Trace Ids and traceparent|Integration-Kafka-Extension#trace-ids-and-traceparent]] |
+| `TraceMessageProcessing` | `bool` | `false` | 4.18.0+. The wrappers trace message processing with no change to the consuming code: `Consume` returns with the message's `Kronikol.Kafka` span current and the consume open until the consumer's next call, and a produce runs under a `{topic} publish` span. Best effort; see [[Tracing Message Processing Without Code Changes|Integration-Kafka-Extension#tracing-message-processing-without-code-changes]] |
 | `AutoCorrelateOnConsume` | `bool` | `true` | When `true`, consumed messages auto-populate `TestCorrelationStore` for parallel-safe background thread correlation |
 | `ConsumeKeyExtractor` | `Func<string, string, string>?` | `null` | Optional custom key extractor for consume correlation |
 | `HttpContextAccessor` | `IHttpContextAccessor?` | `null` | 4.11.0+. Resolves the scenario from the test-tracking request headers when a message is produced or consumed inside a host's request pipeline. Pass the host's own (`sp.GetService<IHttpContextAccessor>()`): ASP.NET Core fills an accessor only in a host that registers one (`AddHttpContextAccessor()`, which `TrackDependenciesForDiagrams` calls). An accessor passed to the `KafkaTracker` constructor or to `KafkaTrackingInterceptor` takes precedence, and the `Add*TestTracking` registrations use the container's when this is null. With `PropagateTestIdentity`, a message produced inside a scenario carries that scenario, the one its produce is recorded under, whichever thread the delivery report arrives on (4.16.2+); one produced outside any scenario carries none |
@@ -617,6 +618,26 @@ using (tracker.TrackConsume(result))
 `LogProduce` and `LogConsume` (content as the body), `LogSubscribe`, `LogUnsubscribe`, `LogCommit`, `LogFlush` and `LogTransaction` each log one instant under the scenario current at the call, with the trace ids of `Activity.Current`.
 
 Interception and `KafkaTrackingInterceptor` are process-wide: one tracker and one set of options per key and value type, so in a process with several hosts every intercepted client of a pair is drawn with that pair's `CallerName`, whichever host built it. A decorator built per host, with a tracker of its own, draws each host under its own name.
+
+## Tracing Message Processing Without Code Changes
+
+`TrackConsume`'s scope ([[Decorating Your Own Kafka Client|Integration-Kafka-Extension#decorating-your-own-kafka-client]]) needs a line in the consuming code. Where that code cannot change, `KafkaTrackingOptions.TraceMessageProcessing` (4.18.0+, default `false`) has the wrappers do the same, best effort:
+
+```csharp
+var options = new KafkaTrackingOptions { TraceMessageProcessing = true, /* ... */ };
+```
+
+- **Consume** returns with the message's scope open: its `Kronikol.Kafka` span, `{topic} process`, is current, so the spans the handler starts are its children, and the consume is not answered yet.
+- **The scope ends** at the consumer's next `Consume` (at its start, before it waits), `Commit`, `StoreOffset`, `Close` or `Dispose`. The consume is answered then, so its duration runs to that call, and the span current when that call began stays current; when that was the scope's own span, the span current before the scope takes its place. A span that has ended is never left current.
+- **A produce** through the wrapper runs under a `{topic} publish` producer span. Where Kronikol adds the `traceparent` (its wrapper the last before Confluent's producer), the header names that span, so a consumer parents on a span that exists. The span ends when the produce call returns.
+
+Where it falls short, and the scope does not:
+
+- `await Task.Run(() => consumer.Consume(ct))` leaves nothing current for the code that awaits it: the span is current only inside the task. The consume is still answered at the next call, but the handler's spans are not the span's children.
+- A `Commit` or `StoreOffset` from another thread, such as a commit timer, ends the window there, before the handler may have finished.
+- A consumer that hands each message to a worker ends the window at its next poll, before the worker's later spans; `kronikol query trace` and the whole-test flow still have them.
+
+The spans are sampled by Kronikol's listener, not recorded, so an app whose own tracing samples by parent drops the handler's child spans from its exports unless it listens to `Kronikol.Kafka` too.
 
 ---
 

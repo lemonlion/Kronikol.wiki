@@ -130,7 +130,7 @@ The `AutoInstrumentation` filter recognises these `ActivitySource` names:
 - `OpenTelemetry.Instrumentation.EntityFrameworkCore`
 - `Kronikol.Grpc`
 - `Grpc.Net.Client`
-- `Kronikol.Kafka` (4.17.0+: the span `KafkaTracker.TrackConsume` handles a message under)
+- `Kronikol.Kafka` (4.17.0+: the span `KafkaTracker.TrackConsume` handles a message under; from 4.18.0 also the wrappers' spans under `TraceMessageProcessing`)
 
 ### Manual Source Filtering
 
