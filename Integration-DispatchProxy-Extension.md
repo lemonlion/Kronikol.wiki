@@ -157,9 +157,13 @@ public class PaymentTests : IClassFixture<WebApplicationFactory<Program>>
 The `TrackingProxy<T>` uses `System.Reflection.DispatchProxy` under the hood:
 
 - **Sync methods** — Invoked directly; arguments serialised as request content, return value as response content
-- **`Task<TResult>` methods** — Awaited; result serialised as response content
-- **`Task` (void) methods** — Awaited; no response content
+- **`Task<TResult>` and `ValueTask<TResult>` methods** — Awaited; result serialised as response content
+- **`Task` and `ValueTask` (void) methods** — Awaited; no response content
 - **Exceptions** — Logged with `500 InternalServerError` status; original exception re-thrown (unwrapped from `TargetInvocationException`)
+
+A method that returns a `ValueTask` is awaited from 4.16.3. Before, it was recorded when it returned, so a call that
+failed later read as a success, and a `ValueTask<TResult>` was written by reading its result, which held the caller's
+thread until the call ended.
 
 ### URI Format
 
@@ -179,6 +183,7 @@ Arguments and return values are serialised using `TrackingSafeSerializer`, which
 - `CancellationToken` filtering (excluded by default)
 - Mock proxy detection (Castle.Proxies namespace → `<mock proxy>`)
 - Task unwrapping (completed tasks → their result; pending → `<pending Task>`)
+- A `ValueTask` written as `<ValueTask>` and never read (from 4.16.3), since reading one can block or consume it
 - Configurable max depth (default 10)
 - Fallback to `ToString()` if JSON serialisation fails
 

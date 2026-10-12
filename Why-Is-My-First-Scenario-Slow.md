@@ -18,6 +18,10 @@ once is not judged either.
 - `kronikol query summary` ranks Slowest by each scenario's own time and says where the warm-up went; `flow` and
   `interactions` mark the calls; `scenarios --slower-than` and the run diff's Slower read the time left
   ([Querying Reports](Querying-Reports)).
+- The HTML report (4.9.0) keeps a marked scenario's wall time as its duration badge and adds the warm-up as muted text,
+  `2.0s · 1.5s warm-up`, with the calls named when you hover over it; the Scenario Timeline shades the warm-up's share of
+  the scenario's bar, and the P50 to P99 filter ranks each scenario by its own time
+  ([Generated Reports](Generated-Reports#report-features)).
 - `HistoryShapeTemplates` ([Report Configuration](Report-Configuration)) fold your own ids in the kinds of call
   too: without them an id the built-in templates do not know splits a kind, which only marks less.
 

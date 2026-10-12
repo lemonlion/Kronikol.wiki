@@ -434,7 +434,7 @@ variable, and a null is honest where a guess would not be.
 | `--feature X` | substring match on feature name |
 | `--label L` | matches scenario labels, categories and feature labels |
 | `--grep T` | substring match on scenario name |
-| `--slower-than 5` | seconds of the scenario's own time: from 4.8.0 a marked first-call warm-up is left out |
+| `--slower-than 5` | seconds of the scenario's own time: from 4.8.0 a marked first-call warm-up is left out. From 4.16.3 a note counts the scenarios that took as long only with their warm-up, a marked scenario's row ends `  0.6s warm-up` (its time is wall time), and its `--json` item carries `warmUpSeconds` |
 
 #### `services <report> [s3] [--sort duration\|bytes\|errors]`
 
@@ -658,7 +658,8 @@ request and the response. Without an address it covers the whole run — rows pr
 addresses either way.
 
 A call the run's first-call warm-up slowed down reads ` warm-up` after its duration (4.8.0), and its `--json` item
-carries `warmUp`.
+carries `warmUp`. On a call that waited, its `first` is the address of the call it waited for, as `flow` prints it (from
+4.16.3; before, the call's `requestResponseId`, which no verb takes).
 
 | Flag | Effect |
 |---|---|
@@ -927,7 +928,9 @@ retries) — matched in order`. Each section is cut for the terminal, at 15 rows
 `… N more (--json lists every row)` (4.6.1; `Gone` said nothing); `--json` is the uncut list, and
 `--count` prints how many rows it holds (4.6.1; it printed the whole diff). From 4.8.0, when
 both runs carry warm-up marks, Slower compares each scenario's own time, so a scenario that went first in one run
-and not in the other is not reported slower for it. `--body s3/i47` diffs one
+and not in the other is not reported slower for it. From 4.16.3 a run written by 4.8.0 or later that paid no warm-up
+counts as paying none, where it was read by wall time beside a marked run; a run written before 4.8.0 is still read by
+wall time on both sides. `--body s3/i47` diffs one
 call across the two files, [below](#diff---body-one-call-across-two-runs-461).
 
 **Two pairs of runs cannot be matched, and since 3.6.0 the diff says so instead of guessing.** When only
