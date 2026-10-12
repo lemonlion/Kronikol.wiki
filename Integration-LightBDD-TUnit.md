@@ -56,7 +56,7 @@ Your `<ItemGroup>` should look like this:
 
 ```xml
 <ItemGroup>
-    <PackageReference Include="Kronikol.LightBDD.TUnit" Version="3.0.61" />
+    <PackageReference Include="Kronikol.LightBDD.TUnit" Version="4.14.11" />
     <PackageReference Include="LightBDD.TUnit" Version="3.12.1" />
 </ItemGroup>
 ```
@@ -268,7 +268,7 @@ Since TUnit uses Microsoft.Testing.Platform, you can run tests with:
 dotnet run
 ```
 
-Or:
+Or, on the .NET 10 SDK, `dotnet test` in the SDK's Microsoft.Testing.Platform mode, which a `global.json` turns on with `"test": { "runner": "Microsoft.Testing.Platform" }` (in its default VSTest mode `dotnet test` refuses a Microsoft.Testing.Platform project):
 
 ```bash
 dotnet test

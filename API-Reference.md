@@ -119,9 +119,15 @@ Each integration package provides the same set of framework-specific types:
 | `ServiceCollectionExtensions.TrackDependenciesForDiagrams()` | Registers tracking services in DI. |
 | `WebApplicationFactoryExtensions.CreateTestTrackingClient()` | Creates an `HttpClient` with the tracking handler attached. Also supports `params DelegatingHandler[] additionalHandlers` overload for chaining extra handlers (e.g. `DeferredLogFlushHandler`). |
 | `TrackingDiagramOverride` | Framework-specific wrapper that auto-resolves the test ID from the current test context. Outside a test its markers go to the test a `TestIdentityScope` or the global fallback names, and are dropped when neither names one; `StartSetup()` and `StartAction()` set the phase there either way, since the phase belongs to the flow (since 4.14.7; xUnit v3's sets none outside a test, and ReqNRoll's and LightBDD's throw outside a scenario). |
+| `[Framework]ReportGenerator` | Generates reports using framework-specific test metadata (xUnit `ITestContext`, NUnit `TestContext`, TUnit `TestContext`, BDDfy scenarios, ReqNRoll scenarios). |
 
 > **Deprecation note (v2.0.131+):** The per-framework `WebApplicationFactoryExtensions` and `ServiceCollectionExtensions` classes are deprecated. Use the core `Kronikol.WebApplicationFactoryExtensions` and `Kronikol.ServiceCollectionExtensions` instead — they accept the base `TestTrackingMessageHandlerOptions` type, so any framework-specific options class works without a framework-specific extension method.
-| `[Framework]ReportGenerator` | Generates reports using framework-specific test metadata (xUnit `ITestContext`, NUnit `TestContext`, TUnit `TestContext`, BDDfy scenarios, ReqNRoll scenarios). |
+
+**xUnit v2-specific:**
+
+| Type | Purpose |
+|---|---|
+| `TestFrameworkExecutorExtensions` | Extension method; `WithKronikolReporting(this ITestFrameworkExecutor executor)` (since 4.12.0) wraps another xUnit v2 framework's executor, for a suite whose `[assembly: TestFramework]` names that framework, so the run writes Kronikol's reports as `ReportingTestFramework` does: each test with its own result, with the options in `ReportLifecycle.Options`. Wrapping an executor that already writes them (Kronikol's own, or one already wrapped) returns it unchanged. See [[Integration xUnit2 › Already using another test framework|Integration-xUnit2#already-using-another-test-framework]]. |
 
 **BDDfy-specific:**
 

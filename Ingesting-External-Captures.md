@@ -277,12 +277,17 @@ kronikol ingest ./captures --tests ./captures/tests.ndjson -o ./Reports -t "E2E 
 
 Exit codes: `0` ok, `1` runtime failure (nothing found, malformed line), `2` usage.
 
-When any scenario failed, `Specifications.html` and `Specifications.yml` are written **blank**, the same
+When any scenario failed, or has a default in place of a verdict (a test that started and never ended,
+since 4.11.1), `Specifications.html` and `Specifications.yml` are written **blank**, the same
 rule an in-process run follows ([[Generated Reports|Generated-Reports#specificationshtml]]: the
 specification is only published from a green run, so a broken build cannot publish half-truths as
 documentation). From 3.27.4 the command prints one line saying so, with the count
 (`Specifications.html and Specifications.yml are blank: 1 of 1 scenario(s) failed, …`); before that the
-two empty files were the only clue. `TestRunReport.html` and the data files are written in full either way.
+two empty files were the only clue. Since 4.14.11 the line names why, failures or scenarios with no verdict
+(`… 2 of 5 scenario(s) have no verdict, only a default, …`), where it named failures only and printed nothing
+for files blanked by a default; and the scenario `--fold-unknown` adds, which is not a test, neither blanks
+them nor counts as a scenario with no verdict. `TestRunReport.html` and the data files are written in full
+either way.
 
 ### Verifying an ingest
 

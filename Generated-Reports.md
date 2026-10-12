@@ -42,7 +42,7 @@ A scenario's background steps are emitted as a `BackgroundSteps` collection alon
 
 An HTML specification file with embedded sequence diagrams for each test scenario. Features and scenarios are grouped hierarchically.
 
-> **Behaviour:** If any test in the run has failed, this file is written as blank. This prevents publishing stale or misleading specifications when the test suite is not fully passing.
+> **Behaviour:** If any test in the run has failed, or any scenario's result is a default rather than a verdict (since 4.11.1: a test that started and never ended, or a test on [[xUnit v2's collection-fixture path|Integration-xUnit2#alternative-collection-fixture-approach]], which sees no results), this file is written as blank. This prevents publishing stale or misleading specifications when the test suite is not fully passing.
 
 ## Specifications.md
 

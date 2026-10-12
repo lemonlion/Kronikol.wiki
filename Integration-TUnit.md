@@ -47,8 +47,8 @@ Your `<ItemGroup>` should look like this:
 </PropertyGroup>
 
 <ItemGroup>
-    <PackageReference Include="Kronikol.TUnit" Version="2.31.0" />
-    <PackageReference Include="TUnit" Version="1.33.0" />
+    <PackageReference Include="Kronikol.TUnit" Version="4.14.11" />
+    <PackageReference Include="TUnit" Version="1.53.0" />
     <PackageReference Include="coverlet.collector" Version="8.0.1">
         <PrivateAssets>all</PrivateAssets>
         <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
@@ -163,7 +163,7 @@ public abstract class BaseFixture : DiagrammedComponentTest, IDisposable
 **Key points:**
 - `DiagrammedComponentTest` provides an `[After(Test)]` hook that automatically enqueues the `TestContext` for report collection after each test.
 - Only a failed scenario carries an error message and a stack trace: a test skipped with `Skip.Test` carries none (it carried its reason before 4.13.3). A test whose `[Before(Test)]` hook threw has no duration, where it had a negative one.
-- A test skipped by attribute, and a test whose class's constructor threw, never reach `[After(Test)]`; since 4.14.4 the report has them too, from `AssemblyHookContext.AllTests` in the `[After(Assembly)]` hook where `TUnitReportGenerator` writes the report. Only tests of classes that derive from `DiagrammedComponentTest` and that the run gave a result are added, so a test a filter left out stays out.
+- A test skipped by attribute, and a test whose class's constructor threw, never reach `[After(Test)]`; since 4.14.4 the report has them too, from `AssemblyHookContext.AllTests` in the `[After(Assembly)]` hook where `TUnitReportGenerator` writes the report. Only tests of classes that derive from `DiagrammedComponentTest` and that the run gave a result are added, so a test a filter left out stays out. They are added only when the report is written with the run's whole `DiagrammedTestRun.TestContexts`, as Step 3 and the templates do: since 4.14.11 a report written for part of the run holds only the tests passed to it.
 - `TUnitTestTrackingMessageHandlerOptions` uses TUnit's `TestContext.Current` to resolve the current test's identity.
 - TUnit creates a new instance per test by default (no additional configuration needed).
 
@@ -256,7 +256,7 @@ public partial class Cake_Feature : BaseFixture
 dotnet run
 ```
 
-> **Note:** Since TUnit uses Microsoft.Testing.Platform, you run tests with `dotnet run` instead of `dotnet test`. However, `dotnet test` also works if you have the TUnit meta package installed.
+> **Note:** Since TUnit uses Microsoft.Testing.Platform, you run tests with `dotnet run` instead of `dotnet test`. On the .NET 10 SDK, `dotnet test` in its default (VSTest) mode refuses a Microsoft.Testing.Platform project, with or without `TestingPlatformDotnetTestSupport`; it runs one only in the SDK's Microsoft.Testing.Platform mode, which a `global.json` turns on with `"test": { "runner": "Microsoft.Testing.Platform" }`.
 
 After the tests complete, check the `bin/Debug/net10.0/Reports/` folder:
 
@@ -381,12 +381,12 @@ If you're migrating from xUnit v3, the key changes are:
 | **Test attribute** | `[Fact]` / `[Theory]` | `[Test]` |
 | **Lifecycle** | Collection fixture (`ICollectionFixture<T>`) | `[Before(Assembly)]` / `[After(Assembly)]` hooks |
 | **Constructor safety** | Guaranteed (fixture init blocks constructors) | **Not** guaranteed — must self-initialize |
-| **Base class** | `DiagrammedComponentTest` (enqueues `TestContext` via `IDisposable.Dispose`) | `DiagrammedComponentTest` (enqueues `TestContext` via `[After(Test)]` hook) |
+| **Base class** | `DiagrammedComponentTest` (enqueues `TestContext` via `IDisposable.Dispose`, or after the test for a class that implements `IAsyncLifetime`) | `DiagrammedComponentTest` (enqueues `TestContext` via `[After(Test)]` hook) |
 | **Options type** | `XUnitTestTrackingMessageHandlerOptions` | `TUnitTestTrackingMessageHandlerOptions` |
 | **Report generator** | `XUnitReportGenerator` | `TUnitReportGenerator` |
 | **Test SDK** | `Microsoft.NET.Test.Sdk` + `xunit.v3` | Not needed (TUnit handles this) |
 | **Output type** | `<OutputType>Exe</OutputType>` | `<OutputType>Exe</OutputType>` (handled by TUnit metapackage) |
-| **Execution** | `dotnet test` | `dotnet run` or `dotnet test` |
+| **Execution** | `dotnet test` | `dotnet run` (`dotnet test` only in the .NET 10 SDK's Microsoft.Testing.Platform mode) |
 | **Namespace** | `Kronikol.xUnit3` | `Kronikol.TUnit` |
 
 ---

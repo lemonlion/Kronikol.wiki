@@ -66,6 +66,10 @@ All templates accept these parameters:
 | `--downstreamPort` | `15050` | Port for the downstream service |
 | `--Framework` | `net10.0` | Target framework (`net8.0`, `net9.0`, or `net10.0`) |
 
+Since 4.14.11 a project created with `--Framework net8.0` or `net9.0` restores and runs: each takes the
+`Microsoft.AspNetCore.Mvc.Testing` version for its own framework. Before, every template referenced the .NET 10
+version, which is for `net10.0` only, so those two failed to restore.
+
 ---
 
 ## What's Included
@@ -80,7 +84,7 @@ Each generated project contains:
 | `Infrastructure/BaseFixture.cs` | `WebApplicationFactory` setup with dependency tracking (xUnit/NUnit/MSTest/TUnit) |
 | `Infrastructure/TestRun.cs` | Report generation on test run completion |
 | `Scenarios/SampleFeature.cs` | Working example test demonstrating assertions + HTTP calls |
-| `Program.cs` | A marker `Program` class for `WebApplicationFactory<Program>`, with no `Main`; the placeholder API itself is hosted by `PlaceholderApiFactory` in the fixture (the hooks, for ReqNRoll), on a generic host with the test's output directory as its content root |
+| `Program.cs` | A marker `Program` class for `WebApplicationFactory<Program>`, with no `Main`; the placeholder API itself is hosted by `PlaceholderApiFactory` in the fixture (the hooks, for ReqNRoll; `Infrastructure/BDDfyTestSetup.cs`, for BDDfy), on a generic host with the test's output directory as its content root |
 | `.claude/skills/kronikol-test-debugging/` | The agent skill: how to debug this project's runs through `kronikol query` instead of opening the report (3.1.0) |
 | `CLAUDE.md`, `AGENTS.md` | Byte-identical instruction files pointing an agent at the reports directory and the skill — two names because Claude Code reads one and Codex, Cursor and Copilot read the other (3.1.0) |
 
@@ -103,10 +107,13 @@ For ReqNRoll templates, the structure uses Gherkin features:
    ```
 
 2. **Delete `Program.cs` and `PlaceholderApiFactory`**, and point the factory at your API's own `Program`:
-   `new WebApplicationFactory<YourApi.Program>()`. The placeholder hosts a stand-in API with no entry point and no
-   solution, so the sample test passes as soon as the project is created, in a solution or not (since 4.14.4;
-   before, a test project's entry point, which is its test framework's, kept the placeholder from starting, and
-   outside a solution `WebApplicationFactory` found no content root).
+   `new WebApplicationFactory<Program>()`. An API written with top-level statements declares `Program` in the global
+   namespace, and before .NET 10 needs `public partial class Program;` for the test project to see it. The placeholder
+   hosts a stand-in API with no entry point and no solution, so the sample test passes as soon as the project is
+   created, in a solution or not (since 4.14.4; before, a test project's entry point, which is its test framework's,
+   kept the placeholder from starting, and outside a solution `WebApplicationFactory` found no content root). Since
+   4.14.11 `PlaceholderApiFactory` refuses to start once `Program` is your API's, so a test cannot pass against the
+   placeholder by mistake.
 
 3. **Configure downstream services** in `appsettings.componenttests.json`.
 

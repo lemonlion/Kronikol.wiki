@@ -44,12 +44,12 @@ Your `<ItemGroup>` should look like this:
 
 ```xml
 <ItemGroup>
-    <PackageReference Include="Kronikol.NUnit4" Version="2.31.0" />
-    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="8.0.12" />
-    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
-    <PackageReference Include="NUnit" Version="4.3.2" />
-    <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />
-    <PackageReference Include="NUnit.Analyzers" Version="4.6.0">
+    <PackageReference Include="Kronikol.NUnit4" Version="4.14.11" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.7" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.3.0" />
+    <PackageReference Include="NUnit" Version="4.6.0" />
+    <PackageReference Include="NUnit3TestAdapter" Version="6.2.0" />
+    <PackageReference Include="NUnit.Analyzers" Version="4.12.0">
         <PrivateAssets>all</PrivateAssets>
         <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
@@ -174,7 +174,7 @@ public abstract class BaseFixture : DiagrammedComponentTest, IDisposable
 **Key points:**
 - `DiagrammedComponentTest` provides a `[TearDown]` method that enqueues `TestContext.CurrentContext` for report collection after each test.
 - Only a failed scenario carries an error message and a stack trace. The reason given to `Assert.Pass`, `Assert.Ignore` or `Assert.Inconclusive` is not drawn as an error (it was before 4.13.3). A test that calls `Assert.Warn` is reported as passed and keeps the warning's text, the only place the report has for it.
-- A test ignored by attribute, and the tests of a fixture whose constructor or `[OneTimeSetUp]` threw, never reach `[TearDown]`; since 4.14.4 the report has them too, from the run's result tree, which NUnit holds in the set-up fixture's `[OneTimeTearDown]` where `NUnitReportGenerator` writes the report. Only tests of fixtures that derive from `DiagrammedComponentTest` are added.
+- A test ignored by attribute, and the tests of a fixture whose constructor or `[OneTimeSetUp]` threw, never reach `[TearDown]`; since 4.14.4 the report has them too, from the run's result tree, which NUnit holds in the set-up fixture's `[OneTimeTearDown]` where `NUnitReportGenerator` writes the report. Only tests of fixtures that derive from `DiagrammedComponentTest` are added, and only when the report is written with the run's whole `DiagrammedTestRun.TestContexts`, as Step 4 and the templates do: since 4.14.11 a report written for part of the run holds only the tests passed to it. An `[Explicit]` test the run does not select stays out of the report (since 4.14.11; from 4.14.4 it was reported as skipped).
 - `NUnitTestTrackingMessageHandlerOptions` uses NUnit's `TestContext.CurrentContext` to resolve the current test's identity. Outside a test (a `[SetUpFixture]`, a fixture's constructor, `[OneTimeSetUp]` or `[OneTimeTearDown]`, or a thread the test's execution context did not reach) that context names the fixture or an ad hoc test of NUnit's, not a test, so the fetcher throws there (since 4.13.1) and such calls go to a `TestIdentityScope`, the global fallback or the background.
 
 ---

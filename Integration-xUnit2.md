@@ -46,9 +46,9 @@ Your `<ItemGroup>` should look like this:
 
 ```xml
 <ItemGroup>
-    <PackageReference Include="Kronikol.xUnit2" Version="4.11.1" />
-    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="8.0.12" />
-    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+    <PackageReference Include="Kronikol.xUnit2" Version="4.14.11" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.7" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.3.0" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2">
         <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
@@ -74,6 +74,8 @@ global using Xunit;
 ```
 
 The framework also captures each test's result. It makes a test's scenario when xUnit starts the test and pairs the result with it by the test itself, not by name, so every row of a `[Theory]` and every `[Fact(DisplayName = ...)]` gets its own verdict, duration and calls, and a `DisplayName` fact is named after its display name. A test `[TestTracking]` applies to that is skipped, or that fails before its first line runs (in its constructor, `InitializeAsync`, a fixture or a constructor argument nothing provides), is reported too, with the error. From 4.11.1; before, results were matched by method name, which swapped a theory's rows and reported a failing `DisplayName` fact as passed (#123), and those early failures and skips were left out.
+
+Since 4.14.11 a suite that sets xUnit's `methodDisplayOptions` (such as `replaceUnderscoreWithSpace`) gets scenarios named after the test method again; from 4.11.1 until then, such a suite's scenario names kept the namespace and class. A `DisplayName` is used whole, its own dots and parentheses included, and a theory row's arguments follow the name in brackets (`Returns 404 (not found) [id: 1]`).
 
 If your test assembly already names another test framework, keep it and see [[Already using another test framework|Integration-xUnit2#already-using-another-test-framework]].
 
@@ -343,7 +345,7 @@ TrackingDiagramOverride.StartAction();
 ┌─────────────────────────────────┐
 │    ReportingTestFramework       │  ← Custom xUnit framework (via assembly attr)
 │  → ReportingTestFrameworkExecutor│     Pairs each result with its test's scenario
-│  → ReportLifecycle.GenerateReports│    Generates HTML/YAML/PlantUML reports
+│  → writes the reports           │      HTML/YAML/PlantUML, when the test assembly finishes
 └─────────────────────────────────┘
 ```
 
@@ -358,7 +360,7 @@ TrackingDiagramOverride.StartAction();
 | Report generation trigger | `DiagrammedTestRun.Dispose()` | `ReportingTestFramework` (custom `XunitTestFramework`) |
 | Result capture | `TestContext.Current.TestState.Result` | The framework's message sink, which pairs each result with its test's scenario by the test object |
 | Trait attributes | `ITraitAttribute.GetTraits()` | `ITraitAttribute` + `ITraitDiscoverer` |
-| TestContext collection | `ConcurrentQueue<ITestContext>` in `DiagrammedComponentTest.Dispose()` | A scenario per tracked test, made when xUnit starts it; `[TestTracking]`'s `Before` ties the test's calls to it |
+| TestContext collection | `ConcurrentQueue<ITestContext>` in `DiagrammedComponentTest.Dispose()`; for a class that implements `IAsyncLifetime`, which xUnit v3 disposes only through `DisposeAsync`, the base class captures such a test after it runs (since 4.13.3) | A scenario per tracked test, made when xUnit starts it; `[TestTracking]`'s `Before` ties the test's calls to it |
 | Package reference | `xunit.v3` | `xunit` (v2) |
 
 ---
@@ -530,7 +532,7 @@ See [[Tracking Dependencies › Faking Dependencies: Getting Proper HTTP Trackin
 ## Troubleshooting
 
 ### Reports folder is empty
-- Ensure you have `[assembly: TestFramework("Kronikol.xUnit2.ReportingTestFramework", "Kronikol.xUnit2")]` in your project.
+- Ensure you have `[assembly: TestFramework("Kronikol.xUnit2.ReportingTestFramework", "Kronikol.xUnit2")]` in your project. A suite whose `TestFramework` attribute already names another framework uses `WithKronikolReporting()` on that framework's executor instead: see [[Already using another test framework|Integration-xUnit2#already-using-another-test-framework]].
 - `ReportLifecycle.Options` is optional: when it is not set, the reports go to `Reports` beside the test assembly.
 - Look for `kronikol-error.log` beside the test assembly: a failure while writing the reports is written there, and never fails the run.
 - Alternatively, if using the collection fixture approach, ensure `TestRun.Dispose()` calls `XUnit2ReportGenerator.CreateStandardReportsWithDiagrams`.
@@ -546,7 +548,7 @@ See [[Tracking Dependencies › Faking Dependencies: Getting Proper HTTP Trackin
 xUnit v2 runs a test class's constructor and `IAsyncLifetime.InitializeAsync` before `[TestTracking]`'s `Before`, and `DisposeAsync` and `Dispose` after its `After`, so calls made there belong to no test, as calls from a fixture do. They go to a `TestIdentityScope` or `TestIdentityScope.GlobalFallback` when one names a test, and are otherwise not drawn (with `RequestResponseLogger.CaptureBackground` on, they are listed as background calls). To draw them in the test's diagram, make them from the test method. Before 4.13.1 each such call was logged under a new random id that no scenario owned: it vanished from the report, and a scope or fallback set for it had no effect.
 
 ### All test results show as "Passed"
-- This happens when not using the `ReportingTestFramework`: xUnit v2 shows a test's result only to the test framework. From 4.11.1 such results are marked as defaults rather than verdicts: the report's diagnostics and `Failures.md` say so, and `Specifications.html` is blank.
+- This happens when not using the `ReportingTestFramework`, or, in a suite whose `TestFramework` attribute names another framework, `WithKronikolReporting()` on that framework's executor (see [[Already using another test framework|Integration-xUnit2#already-using-another-test-framework]]): xUnit v2 shows a test's result only to the test framework. From 4.11.1 such results are marked as defaults rather than verdicts: the report's diagnostics and `Failures.md` say so, and `Specifications.html` is blank.
 
 ### Empty specifications HTML / YAML
 If any test has failed, or any result is a default rather than a verdict (from 4.11.1), the specifications files will be blank by design. The `TestRunReport.html` will still be generated.
@@ -582,6 +584,8 @@ If your tests already inherit from a base class and you can't change that inheri
 ```
 
 This is functionally equivalent to inheriting from `DiagrammedComponentTest` — it sets the `AsyncLocal` test identity before each test and collects scenario metadata.
+
+If the assembly already has an `[assembly: TestFramework]`, leave out the `TestFramework` attribute above (C# allows one, and a second fails the build with CS0579) and see [[Already using another test framework|Integration-xUnit2#already-using-another-test-framework]] instead.
 
 ### 3. Chain the Tracking Handler with Existing Handlers
 

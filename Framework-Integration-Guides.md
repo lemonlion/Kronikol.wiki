@@ -192,7 +192,7 @@ Identical to the xUnit v3 variant, but uses TUnit as the test runner via the `Re
 **Key differences from xUnit v3:**
 - References `Kronikol.ReqNRoll.TUnit` instead of `xUnit3`
 - Uses `Reqnroll.TUnit` instead of `Reqnroll.xunit.v3`
-- Requires `<OutputType>Exe</OutputType>` and `<TestingPlatformDotnetTestSupport>true</TestingPlatformDotnetTestSupport>` in the csproj
+- Requires `<OutputType>Exe</OutputType>` in the csproj. On the .NET 10 SDK the tests run with `dotnet run`, or with `dotnet test` once a `global.json` sets `"test": { "runner": "Microsoft.Testing.Platform" }`; `TestingPlatformDotnetTestSupport` is not required
 - Must set `<RootNamespace>` to avoid namespace collision with `TUnit.Core` (see guide for details)
 - `reqnroll.json` references `Kronikol.ReqNRoll.TUnit`
 

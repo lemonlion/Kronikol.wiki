@@ -46,11 +46,11 @@ Your `<ItemGroup>` should look like this:
 
 ```xml
 <ItemGroup>
-    <PackageReference Include="Kronikol.xUnit3" Version="2.31.0" />
-    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="8.0.12" />
-    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
-    <PackageReference Include="xunit.v3" Version="1.0.1" />
-    <PackageReference Include="xunit.runner.visualstudio" Version="3.0.1">
+    <PackageReference Include="Kronikol.xUnit3" Version="4.14.11" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.7" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.3.0" />
+    <PackageReference Include="xunit.v3" Version="3.2.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5">
         <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
         <PrivateAssets>all</PrivateAssets>
     </PackageReference>
@@ -257,6 +257,7 @@ public partial class Cake_Feature : BaseFixture
 - `[HappyPath]` — Marks a scenario as a happy path (filterable in the HTML report).
 - Class names are converted to feature names: underscores become spaces (e.g. `Cake_Feature` → "Cake Feature").
 - Method names are converted to scenario names in the same way.
+- Since 4.14.11 a suite that sets xUnit's `methodDisplayOptions` (such as `replaceUnderscoreWithSpace`) gets scenarios named after the test method again; from 4.11.1 until then, such a suite's scenario names kept the namespace and class. A `DisplayName` is used whole, its own dots and parentheses included, and a theory row's arguments follow the name in brackets (`Returns 404 (not found) [id: 1]`).
 
 ---
 
@@ -427,7 +428,7 @@ With an assembly fixture, you still need test classes to enqueue their `TestCont
 
 ## Alternative: Manual `TestContexts.Enqueue` (No Base Class)
 
-`DiagrammedComponentTest` does exactly one thing: call `DiagrammedTestRun.TestContexts.Enqueue(TestContext.Current)` on `Dispose()`. If your test classes already inherit from a shared fixture (e.g. a domain-specific base class or `IClassFixture<T>`) and you can't change the inheritance hierarchy, add the enqueue call directly to your existing fixture's teardown:
+`DiagrammedComponentTest` does exactly one thing: call `DiagrammedTestRun.TestContexts.Enqueue(TestContext.Current)` on `Dispose()`. For a class that implements `IAsyncLifetime`, which xUnit v3 disposes only through `DisposeAsync`, the base class captures such a test after it runs instead (since 4.13.3), and since 4.14.11 calls made in the class's `DisposeAsync` stay with the test. If your test classes already inherit from a shared fixture (e.g. a domain-specific base class or `IClassFixture<T>`) and you can't change the inheritance hierarchy, add the enqueue call directly to your existing fixture's teardown:
 
 ```csharp
 public class MyExistingBaseFixture : IDisposable
@@ -463,6 +464,12 @@ public class MyExistingBaseFixture : IAsyncLifetime
 
 ---
 
+## Known gaps
+
+A test skipped by attribute (`[Fact(Skip = "...")]`), and a test whose constructor, `InitializeAsync` or class fixture fails, are not in the report: xUnit v3 gives a test class no hook that sees them. A run whose only failures are of that kind has a report with no failures in it, while the runner fails. NUnit 4 and TUnit report such tests since 4.14.4 (see [[Integration NUnit]] and [[Integration TUnit]]).
+
+---
+
 ## Troubleshooting
 
 ### Reports folder is empty
@@ -471,7 +478,8 @@ public class MyExistingBaseFixture : IAsyncLifetime
 - Ensure you have the `DiagrammedTestCollection` collection definition class.
 
 ### Tests are not showing in the report
-- Make sure each test class inherits from `DiagrammedComponentTest` (directly or via `BaseFixture`). The base class calls `DiagrammedTestRun.TestContexts.Enqueue(TestContext.Current)` on `Dispose()`.
+- Make sure each test class inherits from `DiagrammedComponentTest` (directly or via `BaseFixture`). The base class calls `DiagrammedTestRun.TestContexts.Enqueue(TestContext.Current)` on `Dispose()`; for a class that implements `IAsyncLifetime`, the base class captures such a test after it runs (since 4.13.3; since 4.14.11 calls made in `DisposeAsync` stay with the test).
+- A test skipped by attribute, or whose class failed to start, is not in the report: see [[Known gaps|Integration-xUnit3#known-gaps]].
 
 ### Most diagrams are missing / only a few scenarios appear in the report
 If your SUT makes HTTP calls during startup (hosted services, health probes, warm-up requests), `XUnitTestTrackingMessageHandlerOptions` sets `CurrentTestInfoFetcher` to read from `TestContext.Current.Test`, which is `null` outside of test execution. As of **v2.27.10**, `CurrentTestInfo.Fetcher` handles this (since v2.28.22 it throws `InvalidOperationException`, which the handler catches; it then tries a `TestIdentityScope` and the global fallback, and sends the call untracked when neither names a test). If you are on an older version, the fetcher threw a `NullReferenceException` that was caught internally — tests still passed, but the tracking handler stopped working for the affected request pipeline.

@@ -29,7 +29,7 @@ Create a new TUnit test project:
 dotnet new tunit -n MyApi.Tests.Component.ReqNRollTUnit
 ```
 
-**Important:** TUnit uses the Microsoft Testing Platform and requires `<OutputType>Exe</OutputType>`. For .NET 10+, also set `<TestingPlatformDotnetTestSupport>true</TestingPlatformDotnetTestSupport>`:
+**Important:** TUnit uses the Microsoft Testing Platform and requires `<OutputType>Exe</OutputType>`. On the .NET 10 SDK the tests run with `dotnet run`, or with `dotnet test` once a `global.json` sets `"test": { "runner": "Microsoft.Testing.Platform" }`. `TestingPlatformDotnetTestSupport`, set below as the template sets it, is not required and does not change that:
 
 ```xml
 <PropertyGroup>
@@ -56,7 +56,7 @@ Add the following packages to your test project:
 dotnet add package Kronikol.ReqNRoll.TUnit
 dotnet add package Reqnroll --version 3.3.4
 dotnet add package Reqnroll.TUnit --version 3.3.4
-dotnet add package TUnit --version 1.33.0
+dotnet add package TUnit --version 1.53.0
 dotnet add package Microsoft.AspNetCore.Mvc.Testing
 ```
 
@@ -64,11 +64,11 @@ Your `<ItemGroup>` should look like this:
 
 ```xml
 <ItemGroup>
-    <PackageReference Include="Kronikol.ReqNRoll.TUnit" Version="2.31.0" />
-    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.5" />
+    <PackageReference Include="Kronikol.ReqNRoll.TUnit" Version="4.14.11" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.7" />
     <PackageReference Include="Reqnroll" Version="3.3.4" />
     <PackageReference Include="Reqnroll.TUnit" Version="3.3.4" />
-    <PackageReference Include="TUnit" Version="1.33.0" />
+    <PackageReference Include="TUnit" Version="1.53.0" />
 </ItemGroup>
 ```
 
@@ -287,7 +287,7 @@ TUnit uses the Microsoft Testing Platform, so tests can be run with:
 dotnet run --project MyApi.Tests.Component.ReqNRollTUnit
 ```
 
-Or using `dotnet test` (with `TestingPlatformDotnetTestSupport` enabled):
+Or using `dotnet test`, which on the .NET 10 SDK runs a Microsoft.Testing.Platform project only in the SDK's Microsoft.Testing.Platform mode, turned on by a `global.json` with `"test": { "runner": "Microsoft.Testing.Platform" }` (in its default VSTest mode it refuses the project, with or without `TestingPlatformDotnetTestSupport`):
 
 ```bash
 dotnet test
@@ -353,7 +353,7 @@ Pass these when calling `TrackDependenciesForDiagrams` and `CreateTestTrackingCl
 | Aspect | xUnit3 | TUnit |
 |--------|--------|-------|
 | **Test runner** | xUnit v3 (out-of-process) | TUnit (Microsoft Testing Platform) |
-| **Execution** | `dotnet test` | `dotnet run` or `dotnet test` (with `TestingPlatformDotnetTestSupport`) |
+| **Execution** | `dotnet test` | `dotnet run` (`dotnet test` only in the .NET 10 SDK's Microsoft.Testing.Platform mode) |
 | **NuGet package** | `Reqnroll.xunit.v3` | `Reqnroll.TUnit` |
 | **Adapter package** | `Kronikol.ReqNRoll.xUnit3` | `Kronikol.ReqNRoll.TUnit` |
 | **Binding assembly** | `Kronikol.ReqNRoll.xUnit3` | `Kronikol.ReqNRoll.TUnit` |
