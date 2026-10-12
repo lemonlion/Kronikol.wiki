@@ -534,6 +534,8 @@ If the installed Confluent.Kafka has no such constructor, `Enable…()` throws `
 
 or set `DOTNET_TC_QuickJit=0` (or `DOTNET_TieredCompilation=0`) in the test environment; each held 20,000 of 20,000 builds. The environment variable wins over the project setting, and is read as a hexadecimal number, so `DOTNET_TC_QuickJit=false` turns quick JIT *on*. From 4.16.2, `Enable…()` checks these settings as the runtime reads them and, where the patch can be lost, writes one line to standard error and adds a `CaptureDegraded` entry to the report's diagnostics. The cost is a slower start of each test process: measured on Kronikol's own Kafka tests (126 facts), 1.66 s became 2.28 to 2.54 s.
 
+**Enable before the clients are built.** Call `Enable…()` before the code that builds the clients first runs: in a fixture's constructor, or before the host starts. A method is compiled at its first call, and with quick JIT off it is compiled with optimizations, which can inline `Build()` into it; a method compiled before the patch keeps the inlined original, and its builds are untracked. A test method that enables interception and then builds a client in its own body was compiled before its `Enable…()` ran. A Debug build of the test project compiles nothing with optimizations, so it can pass where the same tests built in Release fail (the interceptor's remarks say so from 4.16.4).
+
 **Compatibility:**
 
 - `.BuildTracked()` and `.Tracked()` continue to work as before — they are redundant when the Harmony patch is active but cause no harm

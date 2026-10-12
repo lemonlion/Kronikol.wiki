@@ -28,7 +28,7 @@ This lets you see not just *what* your API called, but *what happened inside* th
 
 Internal flow tracking is **enabled by default** — no extra configuration is needed for the standard case.
 
-**Span capture** is auto-started by the `TestTrackingMessageHandler` constructor. All well-known auto-instrumentation sources (ASP.NET Core, HttpClient, EF Core, Redis, Cosmos, etc.) are captured automatically.
+**Span capture** is auto-started on first use: by `TestTrackingMessageHandler` on its first request, and by `GrpcTrackingInterceptor` on its first tracked call. All well-known auto-instrumentation sources (ASP.NET Core, HttpClient, EF Core, Redis, Cosmos, etc.) are captured automatically.
 
 To also capture your SUT's custom `ActivitySource`s, add their names to the handler options:
 
