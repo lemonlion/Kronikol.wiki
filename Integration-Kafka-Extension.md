@@ -54,7 +54,7 @@ The default is **Detailed**.
 | Operation | Trigger | Default |
 |---|---|---|
 | `ProduceAsync` | `IProducer.ProduceAsync` | Tracked |
-| `Produce` | `IProducer.Produce` (with delivery handler) | Tracked |
+| `Produce` | `IProducer.Produce`, with or without a delivery handler: logged when the delivery report arrives, or at the call, without a partition or offset, when the producer's delivery reports are off (4.16.2+) | Tracked |
 | `Consume` | `IConsumer.Consume` (non-null, non-EOF result) | Tracked |
 | `Subscribe` | `IConsumer.Subscribe` | Opt-in (`TrackSubscribe`) |
 | `Unsubscribe` | `IConsumer.Unsubscribe` | Opt-in (`TrackUnsubscribe`) |
@@ -161,24 +161,24 @@ If you need more control (e.g. shared trackers, custom wiring), you can register
 
 ```csharp
 // In your test's ConfigureTestServices:
-services.AddSingleton(sp =>
+var kafkaOptions = new KafkaTrackingOptions
 {
-    var options = new KafkaTrackingOptions
-    {
-        ServiceName = "Kafka",
-        CallerName = "My API",
-        CurrentTestInfoFetcher = () => /* ... */
-    };
-    return new KafkaTracker(options, sp.GetService<IHttpContextAccessor>());
-});
+    ServiceName = "Kafka",
+    CallerName = "My API",
+    CurrentTestInfoFetcher = () => /* ... */
+};
+
+services.AddSingleton(sp => new KafkaTracker(kafkaOptions, sp.GetService<IHttpContextAccessor>()));
 
 services.AddSingleton<IProducer<string, string>>(sp =>
 {
     var tracker = sp.GetRequiredService<KafkaTracker>();
     var inner = new ProducerBuilder<string, string>(config).Build();
-    return new TrackingKafkaProducer<string, string>(inner, tracker, new KafkaTrackingOptions());
+    return new TrackingKafkaProducer<string, string>(inner, tracker, kafkaOptions);
 });
 ```
+
+Give the wrapper the same options as the tracker: the wrapper reads its own for the message content, the identity headers and correlation, so a fresh `KafkaTrackingOptions` there ignores what the tracker was configured with.
 
 ---
 
@@ -209,7 +209,7 @@ services.AddSingleton<IProducer<string, string>>(sp =>
 | `PropagateTestIdentity` | `bool` | `true` | When `true`, producers inject `kronikol-test-name` / `kronikol-test-id` headers and consumers extract them to establish `TestIdentityScope`. See [[Background Thread Correlation › Solution 1b: Automatic Message Header Propagation (v2.34.0+)|Background-Thread-Correlation#solution-1b-automatic-message-header-propagation-v2340]] |
 | `AutoCorrelateOnConsume` | `bool` | `true` | When `true`, consumed messages auto-populate `TestCorrelationStore` for parallel-safe background thread correlation |
 | `ConsumeKeyExtractor` | `Func<string, string, string>?` | `null` | Optional custom key extractor for consume correlation |
-| `HttpContextAccessor` | `IHttpContextAccessor?` | `null` | 4.11.0+. Resolves the scenario from the test-tracking request headers when a message is produced or consumed inside a host's request pipeline. Pass the host's own (`sp.GetService<IHttpContextAccessor>()`): ASP.NET Core fills an accessor only in a host that registers one (`AddHttpContextAccessor()`, which `TrackDependenciesForDiagrams` calls). An accessor passed to the `KafkaTracker` constructor or to `KafkaTrackingInterceptor` takes precedence, and the `Add*TestTracking` registrations use the container's when this is null. With `PropagateTestIdentity`, a produced message carries the scenario its produce is recorded under |
+| `HttpContextAccessor` | `IHttpContextAccessor?` | `null` | 4.11.0+. Resolves the scenario from the test-tracking request headers when a message is produced or consumed inside a host's request pipeline. Pass the host's own (`sp.GetService<IHttpContextAccessor>()`): ASP.NET Core fills an accessor only in a host that registers one (`AddHttpContextAccessor()`, which `TrackDependenciesForDiagrams` calls). An accessor passed to the `KafkaTracker` constructor or to `KafkaTrackingInterceptor` takes precedence, and the `Add*TestTracking` registrations use the container's when this is null. With `PropagateTestIdentity`, a message produced inside a scenario carries that scenario, the one its produce is recorded under, whichever thread the delivery report arrives on (4.16.2+); one produced outside any scenario carries none |
 
 > **v2.23.0+ Dual-Resolution:** `KafkaTracker` accepts an optional `IHttpContextAccessor? httpContextAccessor` constructor parameter. When provided, the tracker resolves test identity from HTTP request headers first (propagated by `TestTrackingMessageHandler` through the SUT pipeline), then falls back to `CurrentTestInfoFetcher`. This is essential when Kafka produce/consume operations are triggered inside the SUT's request pipeline via `WebApplicationFactory`, where the test framework's `AsyncLocal<T>` context is not available. See [[HTTP Tracking Setup › Dual-Resolution Test Identity (v2.23.0+)|HTTP-Tracking-Setup#dual-resolution-test-identity-v2230]] for full details and examples.
 
@@ -443,13 +443,13 @@ The equivalent producer factory method is `AddKafkaProducerFactoryTestTracking<T
 | **Option D** (DI Decoration) | None | `IConsumer`/`IProducer` must be in DI | Standard DI-registered consumers |
 | **Option E** (Static Interceptor) | `.Build()` → `.BuildTracked()` | Not required | `BackgroundService` consumers, test-side consumers |
 | **Option F** (Factory) | Inject `IKafkaConsumerFactory` | Factory in DI | Clean architecture, multiple consumer creation sites |
-| **Option G** (Build Interception) | **None** | Not required | Zero-change tracking of internally-built consumers/producers |
+| **Option G** (Build Interception) | **None** (the test project sets `<TieredCompilationQuickJit>false</TieredCompilationQuickJit>`) | Not required | Zero-change tracking of internally-built consumers/producers |
 
 ### Option G: Automatic Build() Interception (Zero Production Changes)
 
 > **v2.27.16+** Requires the addon package `Kronikol.Extensions.Kafka.BuildInterception`.
 
-This approach intercepts `ConsumerBuilder<TKey,TValue>.Build()` and `ProducerBuilder<TKey,TValue>.Build()` at runtime using [Harmony](https://github.com/pardeike/Harmony). When enabled, any call to `.Build()` — anywhere in the process — automatically returns a `TrackingKafkaConsumer` / `TrackingKafkaProducer` wrapping the real instance. **No production code changes, no DI changes, no `.BuildTracked()` needed.**
+This approach intercepts `ConsumerBuilder<TKey,TValue>.Build()` and `ProducerBuilder<TKey,TValue>.Build()` at runtime using [Harmony](https://github.com/pardeike/Harmony). When enabled, any call to `.Build()` for an enabled `<TKey,TValue>` pair, anywhere in the process, returns a `TrackingKafkaConsumer` / `TrackingKafkaProducer` wrapping the real instance; every other pair gets the client Confluent's own `Build()` makes. **No production code changes, no DI changes, no `.BuildTracked()` needed.**
 
 This is ideal when your SUT builds consumers inside `BackgroundService.ExecuteAsync()` and you cannot modify the production code:
 
@@ -505,27 +505,39 @@ KafkaBuildInterceptor.EnableProducerTracking<string, string>(options => { /* ...
 **Disable / cleanup:**
 
 ```csharp
-// Disable a specific type pair (patch remains but becomes a no-op):
+// Stop tracking one type pair: its builders return Confluent's own client again
 KafkaBuildInterceptor.DisableConsumerTracking<string, string>();
 KafkaBuildInterceptor.DisableProducerTracking<string, string>();
 
-// Full cleanup — clears all tracking state and removes all Harmony patches:
+// Stop tracking every pair:
 KafkaBuildInterceptor.Reset();
 ```
 
-> **Important:** Always call `KafkaBuildInterceptor.Reset()` in test teardown (e.g. `Dispose()`) to clean up Harmony patches between tests.
+From 4.16.2, the patches stay for the life of the process: `Reset()` and `Disable…()` clear tracking only, and a builder of a pair that is not enabled builds exactly what Confluent's `Build()` builds. Call `Reset()` in teardown when a later test must see untracked clients. (Before 4.16.2, `Reset()` removed the patches, which could not restore the code other pairs share; see *How it works internally*.)
 
 **How it works internally:**
 
-1. `EnableConsumerTracking<TKey,TValue>()` registers tracking state in the base `KafkaTrackingInterceptor` (same as Option E)
-2. It then applies a Harmony postfix patch on `ConsumerBuilder<TKey,TValue>.Build()` specifically for that generic type combination
-3. The postfix calls `KafkaTrackingInterceptor.WrapConsumer()` on the build result — the same wrapping logic used by `.BuildTracked()`
+1. `EnableConsumerTracking<TKey,TValue>()` registers tracking state in the base `KafkaTrackingInterceptor` (same as Option E), one tracker per pair
+2. It makes sure `ConsumerBuilder<,>.Build()` is patched for the pair's *code shape*. The runtime compiles one body of `Build()` for every pair whose arguments are reference types (`<string,string>`, `<Null,string>`, `<string,byte[]>`) and one for every pair with the same value-type arguments (`<int,string>`, `<int,byte[]>`), so a patch on one pair's `Build()` runs for all of them. Kronikol installs one patch per shape, under a lock, before `Enable…` returns
+3. The patch builds the builder's own client through Confluent's constructor, so each pair gets a client of its own type and a builder Confluent refuses throws exactly what `Build()` throws, then calls `KafkaTrackingInterceptor.WrapConsumer()` on it, the same wrapping `.BuildTracked()` uses, which wraps only an enabled pair's client
 4. `WrapConsumer()` checks for double-wrapping, so using `KafkaBuildInterceptor` together with `.BuildTracked()` is harmless
+
+If the installed Confluent.Kafka has no such constructor, `Enable…()` throws `NotSupportedException` naming the version and the alternatives (`.Tracked()`, `.BuildTracked()`, the `Add…TestTracking` registrations) instead of patching.
+
+**Tiered compilation.** The runtime can recompile a patched `Build()` after its first few dozen calls (about 40 in a test run with pauses between tests), and every client built after that is untracked. Add this to the test project:
+
+```xml
+<PropertyGroup>
+  <TieredCompilationQuickJit>false</TieredCompilationQuickJit>
+</PropertyGroup>
+```
+
+or set `DOTNET_TC_QuickJit=0` (or `DOTNET_TieredCompilation=0`) in the test environment; each held 20,000 of 20,000 builds. The environment variable wins over the project setting, and is read as a hexadecimal number, so `DOTNET_TC_QuickJit=false` turns quick JIT *on*. From 4.16.2, `Enable…()` checks these settings as the runtime reads them and, where the patch can be lost, writes one line to standard error and adds a `CaptureDegraded` entry to the report's diagnostics. The cost is a slower start of each test process: measured on Kronikol's own Kafka tests (126 facts), 1.66 s became 2.28 to 2.54 s.
 
 **Compatibility:**
 
 - `.BuildTracked()` and `.Tracked()` continue to work as before — they are redundant when the Harmony patch is active but cause no harm
-- Different `<TKey, TValue>` combinations are independent — patching `<string, string>` does not affect `<Guid, string>`
+- Different `<TKey, TValue>` combinations are independent from 4.16.2: enabling `<string, string>` gives every other pair its own untracked client. (Before 4.16.2, enabling one pair made the other pairs of its code shape return a client of the enabled pair, which threw `EntryPointNotFoundException` on first use.)
 - `DisableConsumerTracking`/`DisableProducerTracking` are independent — disabling consumer tracking does not affect producer tracking
 
 ---
@@ -554,7 +566,7 @@ When your application consumes Kafka messages on background threads (e.g. inside
 
 ### How It Works
 
-1. **Producer side:** `TrackingKafkaProducer` injects two headers into every outgoing message:
+1. **Producer side:** `TrackingKafkaProducer` adds two headers to each message produced inside a scenario (from 4.16.2, a message produced outside any scenario gets none, and a header the message already has is kept as it is):
    - `kronikol-test-name` — the human-readable test name
    - `kronikol-test-id` — the unique test identifier
 
@@ -592,7 +604,7 @@ var options = new KafkaTrackingOptions
 
 ### Header Format
 
-Headers are stored as UTF-8 byte arrays in Confluent.Kafka's `Headers` collection:
+Headers are stored as UTF-8 byte arrays in Confluent.Kafka's `Headers` collection. From 4.16.2 they are added to a copy of your `Message` that is handed to Confluent, never to the `Message` you passed, so a message you produce twice does not collect a pair per produce:
 
 | Header Key | Value |
 |---|---|

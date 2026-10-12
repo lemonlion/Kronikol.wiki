@@ -29,7 +29,7 @@ One request/response pair becomes **one span**: the request supplies the start t
 | `kind` | `CLIENT`, or `PRODUCER` when the pair is an event (`MetaType: Event`) |
 | `url.full` | `Uri` |
 | `http.request.method` | `Method`, when it is an HTTP verb |
-| `http.response.status_code` | the numeric `StatusCode`; span status `ERROR` when ≥ 400 (the client-span semconv rule), when the status is the string form of a failure (`Error`, `Failed`, `Timeout`…), or when it is a call that threw, the exception's type behind a bang (`!HttpRequestException`), whose status message is then the call's `error` (4.3.0+; before, such a span was exported `UNSET` with no message) |
+| `http.response.status_code` | the numeric `StatusCode`; span status `ERROR` when ≥ 400 (the client-span semconv rule), when the status is the string form of a failure (`Error`, `Failed`, `Timeout`…), or when it is a call that threw, the exception's type behind a bang (`!HttpRequestException`; for Kafka, 4.16.2+, Confluent's error code, `!Local_MsgTimedOut`), whose status message is then the call's `error` (4.3.0+; before, such a span was exported `UNSET` with no message) |
 | `db.system.name` | the reverse of the receiver's category mapping (the full list is below the table); omitted for non-database calls |
 | `peer.service` | `ServiceName` |
 | `kronikol.test.id` / `kronikol.test.name` | `TestId` / `TestName` |

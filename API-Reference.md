@@ -253,12 +253,14 @@ See [[Integration Grpc Extension]] for setup and configuration.
 | Class / Record | Description |
 |---|---|
 | `KafkaTracker` | Central logging helper for Kafka operations. Implements `ITrackingComponent`. Constructor: `(KafkaTrackingOptions, IHttpContextAccessor?)`. |
-| `KafkaTrackingOptions` | Record: `ServiceName`, `CallerName`, `Verbosity`, `CurrentTestInfoFetcher?`, `CurrentStepTypeFetcher?`, `TrackProduce`, `TrackConsume`, `TrackSubscribe`, `TrackCommit`, `LogMessageKey`, `LogMessageValue`, phase-aware properties. |
+| `KafkaTrackingOptions` | Class: `ServiceName`, `CallerName`, `Verbosity`, `CurrentTestInfoFetcher?`, `CurrentStepTypeFetcher?` (no effect), `TrackProduce`, `TrackConsume`, `TrackSubscribe`, `TrackUnsubscribe`, `TrackCommit`, `TrackFlush`, `TrackTransactions`, `LogMessageKey`, `LogMessageValue`, `PropagateTestIdentity`, `AutoCorrelateOnConsume`, `ConsumeKeyExtractor?`, `HttpContextAccessor?` (4.11.0+), and the phase-aware `SetupVerbosity`, `ActionVerbosity`, `TrackDuringSetup`, `TrackDuringAction`. |
 | `TrackingKafkaProducer<TKey,TValue>` | Decorator implementing `IProducer<TKey,TValue>`. Wraps produce calls and delegates to `KafkaTracker`. |
 | `TrackingKafkaConsumer<TKey,TValue>` | Decorator implementing `IConsumer<TKey,TValue>`. Wraps consume/subscribe calls and delegates to `KafkaTracker`. |
-| `KafkaServiceCollectionExtensions` | Static class; `AddKafkaProducerTestTracking<TKey,TValue>(options?)` decorates all `IProducer<TKey,TValue>` registrations with tracking wrappers. `AddKafkaConsumerTestTracking<TKey,TValue>(options?)` decorates `IConsumer<TKey,TValue>`. Both auto-resolve `IHttpContextAccessor` from DI. |
+| `KafkaServiceCollectionExtensions` | Static class; `AddKafkaProducerTestTracking<TKey,TValue>(options?)` decorates all `IProducer<TKey,TValue>` registrations with tracking wrappers. `AddKafkaConsumerTestTracking<TKey,TValue>(options?)` decorates `IConsumer<TKey,TValue>`. `AddKafkaConsumerFactoryTestTracking<TKey,TValue>(options?)` and `AddKafkaProducerFactoryTestTracking<TKey,TValue>(options?)` register the default factory if none exists and decorate it. Each uses the container's `IHttpContextAccessor` when the options carry none. |
 | `KafkaOperationInfo` | Record: `Operation`, `Topic?`, `Partition?`, `Offset?`. |
-| `KafkaOperation` | Enum: `Produce`, `ProduceAsync`, `Consume`, `Subscribe`, `Unsubscribe`, `Commit`, `Flush`, `Other`. |
+| `KafkaOperation` | Enum: `Produce`, `ProduceAsync`, `Consume`, `Subscribe`, `Unsubscribe`, `Commit`, `Flush`, `InitTransactions`, `BeginTransaction`, `CommitTransaction`, `AbortTransaction`, `SendOffsetsToTransaction`, `Other`. |
+| `KafkaTrackingInterceptor` | Static class: `EnableConsumerTracking`/`EnableProducerTracking<TKey,TValue>(options, accessor?)`, `Disable…`, `Reset()`; the state `.BuildTracked()` and `.Tracked()` read. |
+| `KafkaBuildInterceptor` | Static class in `Kronikol.Extensions.Kafka.BuildInterception`: the same `Enable…`/`Disable…`/`Reset()`, plus `EnableTracking<TKey,TValue>`, with `Build()` itself intercepted. The patches stay for the process. |
 | `KafkaTrackingVerbosity` | Enum: `Raw`, `Detailed`, `Summarised`. |
 
 See [[Integration Kafka Extension]] for setup and configuration.

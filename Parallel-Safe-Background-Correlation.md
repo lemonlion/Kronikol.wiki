@@ -165,9 +165,9 @@ The processing thread only has the payload. The consumer auto-correlates, and th
 
 ```csharp
 // Kafka options — auto-correlate on consume (enabled by default)
-services.AddKafkaTracking(new KafkaTrackingOptions
+services.AddKafkaConsumerTestTracking<string, string>(options =>
 {
-    AutoCorrelateOnConsume = true,  // Stores messageKey → testIdentity
+    options.AutoCorrelateOnConsume = true;  // Stores messageKey → testIdentity
 });
 
 // Processing side — wrap with key selector

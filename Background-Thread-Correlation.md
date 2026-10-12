@@ -55,8 +55,9 @@ calls changed with the timing of a loop. 3.17.0 closes this from four sides, all
    its scenario (`SetFromMessage`, `Begin`) still wins inside a detached flow. Call it after the
    hosted services are registered; `ConfigureTestServices` runs after the application's own registrations.
 4. **Message identities end with the message.** `TestIdentityScope.ClearMessageIdentity()` clears an
-   identity `SetFromMessage` established and leaves one `Begin` established alone. The Kafka, Service
-   Bus and Event Hubs wrappers call it before they establish the next message's identity, the
+   identity `SetFromMessage` established and leaves one `Begin` established alone. The Kafka consumer calls it
+   at every poll, whatever the poll returns (4.16.2+: before, an empty poll or a partition end kept the
+   last message's identity), the Service Bus and Event Hubs wrappers before they establish the next message's identity, the
    MassTransit observer after the consumer ran, and the Pub/Sub subscriber scopes the identity to the
    handler it owns, so a message that carries no identity is nobody's rather than the previous
    message's.

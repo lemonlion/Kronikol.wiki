@@ -98,12 +98,12 @@ builder.ConfigureTestServices(services =>
 ### Example: Kafka
 
 ```csharp
-services.AddKafkaTracking(new KafkaTrackingOptions
+services.AddKafkaConsumerTestTracking<string, string>(options =>
 {
-    PropagateTestIdentity = true,
-    CallerName = "My Service",
-    ServiceName = "Kafka",
-    CurrentTestInfoFetcher = CurrentTestInfo.Fetcher,
+    options.PropagateTestIdentity = true;
+    options.CallerName = "My Service";
+    options.ServiceName = "Kafka";
+    options.CurrentTestInfoFetcher = CurrentTestInfo.Fetcher;
 });
 ```
 

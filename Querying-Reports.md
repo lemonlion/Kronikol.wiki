@@ -841,8 +841,9 @@ or `--tolerance 1%` (relative) widens the match; the default is exact with a tin
 
 #### `trace <report> <id | prefix | s3/i47>`
 
-Follows a W3C trace id — the `activityTraceId` every interaction carries since 3.0.47, the same id in
-your OTel traces and application logs — across the whole run. Takes the full id, an unambiguous prefix
+Follows a W3C trace id (the `activityTraceId` recorded since 3.0.47 on HTTP and gRPC calls, messages through
+`MessageTracker`, OTLP imports, ProxyTap and TcpTap captures, and a tracking proxy logging deferred with an
+`ActivitySourceName`; the same id as in your OTel traces and application logs) across the whole run. Takes the full id, an unambiguous prefix
 of at least 8 hex characters, or an interaction address (that call's trace):
 
 ```

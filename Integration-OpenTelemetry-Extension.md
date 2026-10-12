@@ -4,7 +4,8 @@ The `Kronikol` core library automatically captures `System.Diagnostics.Activity`
 
 > **Not to be confused with [[Integration Otlp Extension]].** This page is about spans *from the test process*, used to enrich the internal-flow popups behind an arrow. `Kronikol.Extensions.Otlp` goes the other way: it receives OTLP exports *from other processes* over `POST /v1/traces` and turns their database and HTTP **client** spans into diagram arrows of their own — the capture path for hops you cannot instrument or proxy. The same package also runs the outbound direction (3.0.60+): `OtlpExporter` / `OtlpExportSink` / `kronikol export` push Kronikol's captures *out* as OTel spans, see [[Exporting to OpenTelemetry]].
 
-The W3C trace ids that flow through either path end up on every interaction in `TestRunReport.json`
+The W3C trace ids that flow through either path end up on the interactions that record one in `TestRunReport.json`
+(HTTP and gRPC calls, messages through `MessageTracker`, OTLP imports, ProxyTap and TcpTap captures, and a tracking proxy logging deferred with an `ActivitySourceName`)
 (`activityTraceId`/`activitySpanId`) and are followable with `kronikol query trace <report> <trace-id>` —
 see [Querying-Reports](Querying-Reports).
 
