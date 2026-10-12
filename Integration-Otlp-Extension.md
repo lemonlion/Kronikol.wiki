@@ -28,8 +28,8 @@ services ──OTLP──►  tap :4319
 For every export the tap:
 
 1. **Authenticates** it against `ExpectedHeaders` (a per-start shared secret). Anything missing or different is answered `401` and counted — never forwarded, never mapped.
-2. **Forwards or acknowledges, first.** With `ForwardBaseUri` set the request goes upstream verbatim — same method, path, headers and body, still gzipped — and the upstream status and body are relayed to the caller. Without it the tap answers `200` locally with an empty `ExportTraceServiceResponse` (which is zero bytes in protobuf, `{}` in JSON).
-3. **Queues the payload** on a bounded channel and returns. Decoding and mapping happen on a background worker, so a slow or blocked sink can never slow the exporter down; when the queue is full the newest payload is dropped and counted.
+2. **Queues the payload** on a bounded channel. Queuing never waits: when the queue is full the newest payload is dropped and counted. From 4.18.1 it queues before it answers, so an export the tap has answered is mapped even when the tap is disposed straight after, since disposing drains the queue (before, a tap disposed between the answer and the queuing lost it, and logged a payload dropped at shutdown as a full queue).
+3. **Forwards or acknowledges.** With `ForwardBaseUri` set the request goes upstream verbatim — same method, path, headers and body, still gzipped — and the upstream status and body are relayed to the caller. Without it the tap answers `200` locally with an empty `ExportTraceServiceResponse` (which is zero bytes in protobuf, `{}` in JSON). Decoding and mapping happen on a background worker, so a slow or blocked sink can never slow the exporter down.
 4. **Maps each span** it recognises to one Kronikol arrow: request at `startTimeUnixNano`, response at `endTimeUnixNano` (so call-tree ordering and durations work), `TestId` = the trace id, `ActivityTraceId`/`ActivitySpanId` set for cross-linking to Tempo/Jaeger, and `capturedBy: span` stamped on both records.
 
 Spans that are not calls — internal spans, server spans (by default), families excluded by `CaptureKinds` — are counted as ignored and dropped.
