@@ -843,7 +843,7 @@ or `--tolerance 1%` (relative) widens the match; the default is exact with a tin
 #### `trace <report> <id | prefix | s3/i47>`
 
 Follows a W3C trace id (the `activityTraceId` recorded since 3.0.47 on HTTP and gRPC calls, messages through
-`MessageTracker`, OTLP imports, ProxyTap and TcpTap captures, and a tracking proxy logging deferred with an
+`MessageTracker`, Kafka produces and consumes (4.17.0+), OTLP imports, ProxyTap and TcpTap captures, and a tracking proxy logging deferred with an
 `ActivitySourceName`; the same id as in your OTel traces and application logs) across the whole run. Takes the full id, an unambiguous prefix
 of at least 8 hex characters, or an interaction address (that call's trace):
 
@@ -857,7 +857,7 @@ trace 4bf92f35… — 7 calls across 2 scenarios
 
 Rows are chronological with offsets from the first call (file order, flagged, when a timestamp is
 missing). The cross-scenario warning is the command's second job: a trace id that leaks across scenarios
-is the classic flaky-test smell, and nothing else in the tool can see it. Parent span ids are not
+is the classic flaky-test smell, and nothing else in the tool can see it. A Kafka consume carries ids only under the test its message names, so it never spreads a trace; Kafka produces made under one long-lived span (a hosted service's loop started inside an `Activity`), or messages every test gives the same `traceparent`, put every scenario's produces on one trace, and there the warning means that span or header is shared. Parent span ids are not
 captured, so this is the chronology of the trace, not its tree. An ambiguous prefix exits 2 listing the
 candidates; an unenriched report is told to re-run on a current Kronikol. `--count` prints how many
 calls carry the trace, with the span-id and cross-scenario lines on stderr; before 3.30.3 it printed

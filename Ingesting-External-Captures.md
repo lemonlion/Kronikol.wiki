@@ -31,7 +31,7 @@ One line per **request** *or* **response**. The shape is the `httpInteraction` o
 | `dependencyCategory` / `callerDependencyCategory` | | A `DependencyCategories` value (`BigQuery`, `AI`, `Redis`, …) for shape/colour. |
 | `phase` | | `Setup` / `Action` / `Unknown`. |
 | `metaType` | | `Default` or `Event` (fire-and-forget styling). |
-| `activityTraceId` / `activitySpanId` | | W3C ids: the trace and the span the call was made under. With [spans](#spans-internal-flow-from-another-language-440) (`--spans`, 4.4.0) they join the call to the spans its internal flow is drawn from; otherwise they cross-link to Tempo or Jaeger. Read lowercased, an empty one as none (4.4.0). |
+| `activityTraceId` / `activitySpanId` | | W3C ids: the trace and the span the call was made under. With [spans](#spans-internal-flow-from-another-language-440) (`--spans`, 4.4.0) they join the call to the spans its internal flow is drawn from; otherwise they cross-link to Tempo or Jaeger. Read lowercased, an empty one as none (4.4.0). For a consumed message, send the producer's ids from its `traceparent`, as Kronikol's own Kafka consumes record them from 4.17.0. |
 | `trackingIgnore` | | `true` to store but not draw. |
 | `capturedBy` | | Which capture path produced the record — `wire` (a proxy/TCP tap that decoded the protocol) or `span` (an OTLP receiver). Only used by `--merge-duplicates` (see below). |
 | `kind` | | `ui` for a **user action** (see below); `step` / `assertion` for diagram markers emitted by an interaction capturer (the tests NDJSON is the usual source of those); `marker` for one half of a **raw diagram marker** as the in-process store held it, what `NdjsonInteractionWriter` writes for a marker (3.29.0, see below). Absent = an ordinary request/response. |

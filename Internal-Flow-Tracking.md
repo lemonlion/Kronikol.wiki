@@ -12,7 +12,7 @@ This lets you see not just *what* your API called, but *what happened inside* th
 
 1. **OpenTelemetry spans are captured** during test execution using the `Kronikol.Extensions.OpenTelemetry` package. A custom exporter stores all `Activity` spans in memory.
 
-2. **HTTP boundaries are timestamped** — `TestTrackingMessageHandler` and `MessageTracker` record `Activity.Current?.TraceId`, `Activity.Current?.SpanId`, and `DateTimeOffset.UtcNow` on every request and response log entry.
+2. **HTTP boundaries are timestamped** — `TestTrackingMessageHandler` and `MessageTracker` record `Activity.Current?.TraceId`, `Activity.Current?.SpanId`, and `DateTimeOffset.UtcNow` on every request and response log entry. From 4.17.0 Kafka entries record ids too: a produce those of its message's `traceparent` or of `Activity.Current`, a consume those of the message's `traceparent`, so a consume's span id is the producer's ([[Trace Ids and traceparent|Integration-Kafka-Extension#trace-ids-and-traceparent]]).
 
 3. **Segments are built** at report generation time. `InternalFlowSegmentBuilder` correlates the captured spans with the calls' records, one segment per arrow in the sequence diagram. A call's segment holds the spans of its trace that started between its request (less 50 ms, for a span that starts before the request is logged) and its response. A call that records no trace id, as no database tracker does, takes what its scenario's traced calls could take, or, when they record none, the spans of traces no call records. Where the calls of several scenarios record one trace (an ambient `Activity` around them), a call takes its own span and the spans descending from it. A span that calls of two scenarios would both take goes to neither, and the popup says how many spans it left out and why (from 3.35.1, #87: before, a call that recorded no trace id took every span of the run that started in its time, so with tests running at the same time one request's popup showed the others' work as its own).
 
@@ -28,7 +28,7 @@ This lets you see not just *what* your API called, but *what happened inside* th
 
 Internal flow tracking is **enabled by default** — no extra configuration is needed for the standard case.
 
-**Span capture** is auto-started on first use: by `TestTrackingMessageHandler` on its first request, and by `GrpcTrackingInterceptor` on its first tracked call. All well-known auto-instrumentation sources (ASP.NET Core, HttpClient, EF Core, Redis, Cosmos, etc.) are captured automatically.
+**Span capture** is auto-started on first use: by `TestTrackingMessageHandler` on its first request, by `GrpcTrackingInterceptor` on its first tracked call, and from 4.17.0 by a Kafka tracker on its first call. All well-known auto-instrumentation sources (ASP.NET Core, HttpClient, EF Core, Redis, Cosmos, etc.) are captured automatically.
 
 To also capture your SUT's custom `ActivitySource`s, add their names to the handler options:
 
@@ -130,6 +130,7 @@ The `AutoInstrumentation` filter recognises these `ActivitySource` names:
 - `OpenTelemetry.Instrumentation.EntityFrameworkCore`
 - `Kronikol.Grpc`
 - `Grpc.Net.Client`
+- `Kronikol.Kafka` (4.17.0+: the span `KafkaTracker.TrackConsume` handles a message under)
 
 ### Manual Source Filtering
 
@@ -333,7 +334,7 @@ Test Execution                                    Report Generation
 
 - **PlantUML only** — Internal Flow Tracking requires `DiagramFormat.PlantUml`.
 - **Inline SVG required** — The feature relies on injecting `[[link]]` anchors into PlantUML arrows and intercepting them in the rendered SVG. This requires inline SVG rendering (automatically enabled).
-- **Zero-config by default** — The `TestTrackingMessageHandler` auto-starts an `InternalFlowActivityListener` for well-known sources. `InternalFlowTracking` defaults to `true`. No extra packages, no extension methods needed for the standard case. Use `InternalFlowActivitySources` on `TestTrackingMessageHandlerOptions` for custom sources, or `AddActivityListenerForInternalFlowTracking()` for DI-based registration. The `Kronikol.Extensions.OpenTelemetry` package is only needed for manual OTel SDK exporter control via `AddTestTrackingExporter()`. The store deduplicates by reference, so both paths can be active without duplicates.
+- **Zero-config by default** — The `TestTrackingMessageHandler` auto-starts an `InternalFlowActivityListener` for well-known sources, as a Kafka tracker does from 4.17.0. `InternalFlowTracking` defaults to `true`. No extra packages, no extension methods needed for the standard case. Use `InternalFlowActivitySources` on `TestTrackingMessageHandlerOptions` for custom sources, or `AddActivityListenerForInternalFlowTracking()` for DI-based registration. The `Kronikol.Extensions.OpenTelemetry` package is only needed for manual OTel SDK exporter control via `AddTestTrackingExporter()`. The store deduplicates by reference, so both paths can be active without duplicates.
 - **Span correlation by trace, tree and time** — A call takes the spans of the trace it recorded that started in its time, from 50 ms before its request to its response; where calls of several scenarios record one trace, only the spans under its own span; a call with no trace id takes what its scenario's traced calls could take ([How It Works](#how-it-works), step 3). Before 3.35.1 spans were matched by timestamp alone, which is what this line said until 4.4.0.
 
 ---

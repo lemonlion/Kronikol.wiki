@@ -17,7 +17,7 @@ Set a maximum character limit on all captured content. Anything longer is trimme
 RequestResponseLogger.MaxContentLength = 2000;
 ```
 
-Content exceeding 2,000 characters is trimmed to: `…truncated (N chars total)`. This applies globally to all extensions (HTTP, Cosmos, Redis, Kafka, etc.) since truncation happens in the core `Log()` method.
+Content exceeding 2,000 characters is trimmed to: `…truncated (N chars total)`. This applies globally to all extensions (HTTP, Cosmos, Redis, Kafka, etc.) since truncation happens in the core `Log()` method. A cut body is no longer JSON, so it gets no YAML view and `kronikol query values` reads nothing from it; that includes a Kafka message's value, the body of its note from 4.17.0.
 
 ### Split Long Words
 

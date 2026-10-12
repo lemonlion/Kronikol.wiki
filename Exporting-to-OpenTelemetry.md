@@ -63,7 +63,7 @@ Every database `DependencyCategories` value has a `db.system.name`, and each rou
 
 ### Trace identity — one test, one trace
 
-- A captured **W3C trace id always wins** (`ActivityTraceId`/`ActivitySpanId`): those spans land in the *same distributed trace* the system under test emitted, which is the whole point (invariant D4, below).
+- A captured **W3C trace id always wins** (`ActivityTraceId`/`ActivitySpanId`): those spans land in the *same distributed trace* the system under test emitted, which is the whole point (invariant D4, below). Kafka entries record these from 4.17.0, so exported Kafka spans moved from the per-test trace into the app's trace.
 - When no Activity id was captured, the default `TraceIdStrategy.PerTest` derives the trace id deterministically from `TestId` (the `InteractionRecord.ToGuid` recipe — a 32-hex browser-minted test id maps to itself), so **one test renders as one trace** in Tempo/Jaeger. Without this, capture paths that mint a fresh Guid per pair would flood the backend with thousands of single-span traces. `TraceIdStrategy.PerPair` keeps the raw per-pair id for users who want it (`--per-pair-traces` on the CLI); a record whose per-pair `TraceId` is empty still falls back to the `PerTest` derivation.
 - The span id is the captured `ActivitySpanId`, else the first 16 hex of `RequestResponseId` — deterministic, so re-exporting produces identical spans.
 - **Exported traces are flat**: no `parentSpanId` is emitted, so a trace is a fan of sibling spans. That is by design, not a bug — inferring parent/child from caller-name chains and interval nesting is a possible future enhancement.
