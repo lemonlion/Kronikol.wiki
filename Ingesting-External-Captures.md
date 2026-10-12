@@ -25,7 +25,7 @@ One line per **request** *or* **response**. The shape is the `httpInteraction` o
 | `headers` | | `[{ "key", "value" }]`. Redact secrets — or rely on `--redact` at ingest. |
 | `statusCode` | | Responses only: `"200"` or a custom label. A call that threw takes its error's type behind a bang, `"!TypeError"`, as the in-process tracker writes `!HttpRequestException`. |
 | `error` | | A call that threw instead of answering: the error's message chain (the outer message, then each inner one after `Caused by:`). Write it on the **response half**, beside the `!Type` status. It reaches `httpInteractions[].error`, `kronikol query http` and a line under `Failures.md`'s calls table (4.3.0+; ignored before). A response with an `error` and no `statusCode` reads as `!Error`, so the diagram, the digest and the history fingerprint treat it as a failure. Any JSON value is read, a string as it is and anything else as its JSON text, so an error object does not make the line malformed. One on a request half is kept there, with a diagnostic. |
-| `requestResponseId` | | Pairs a request with its response (one arrow). Any string; non-UUIDs are hashed to a stable GUID. |
+| `requestResponseId` | | Pairs a request with its response (one arrow). Any non-empty string; non-UUIDs are hashed to a stable GUID. An empty one pairs nothing, as a missing one does (until 4.14.9 every record that carried an empty one was a half of the same call, so each call read as answered by the first response). |
 | `traceId` | | Groups the hops of one call chain. Defaults to `requestResponseId`. |
 | `timestamp` | | ISO-8601. Used for ordering (the diagram follows timestamp order at ingest) and loop durations. |
 | `dependencyCategory` / `callerDependencyCategory` | | A `DependencyCategories` value (`BigQuery`, `AI`, `Redis`, …) for shape/colour. |
@@ -442,8 +442,12 @@ reader can predict it:
 - **overlapping windows → the test that started latest wins** (the innermost test in flight);
 - a tie on start time resolves to the first window in the file;
 - a record in no window is left exactly as it is, so `--fold-unknown` still collects it;
-- a **response follows its request** (matched by `requestResponseId`), never its own timestamp — a slow
-  query answered after the test's `end` record must not be orphaned or, worse, given to the next test;
+- a **response follows its request** (matched by `requestResponseId`), never its own timestamp: a slow
+  query answered after the test's `end` record must not be orphaned or, worse, given to the next test. It
+  follows it wherever the two sit in the files, and a response whose request no window holds (or two do,
+  under `ExclusiveOnly`) stays unattributed with it. Until 4.14.9 a response read before its request, or
+  whose request no window held, was judged on its own timestamp. Only a response whose request is not in
+  the capture is judged alone;
 - a test killed before its `end` record is bounded by the last timestamp seen for it.
 
 Deterministic, and exactly right for a suite running one worker at a time.
@@ -456,7 +460,7 @@ read as its success line "(×2)". What no pass could attribute is still recorded
 `N interaction record(s) could not be attributed to a test.` Under `ExclusiveOnly` the records two windows held
 are recorded when there are any (until 4.7.2 the line was recorded at zero too).
 
-**Content claims for parallel workers** (`IngestRequest.AttributeByClaims`, programmatic). Run before the window pass. A test declares the data it will touch as `claims` on its `start` record (or on a later `claims` record): customer ids, cache-key fragments, anything a captured record's URI or body would literally contain. A record goes to the test whose window contains its timestamp and whose claim appears in it, when exactly one such test exists. It is exact under fully overlapping windows provided concurrent tests touch disjoint data, and it is usually paired with `WindowAttribution = WindowAttributionMode.ExclusiveOnly`, which leaves a record inside two test windows unattributed instead of giving it to whichever test started last.
+**Content claims for parallel workers** (`IngestRequest.AttributeByClaims`, programmatic). Run before the window pass. A test declares the data it will touch as `claims` on its `start` record (or on a later `claims` record): customer ids, cache-key fragments, anything a captured record's URI or body would literally contain. A record goes to the test whose window contains its timestamp and whose claim appears in it, when exactly one such test exists. It is exact under fully overlapping windows provided concurrent tests touch disjoint data, and it is usually paired with `WindowAttribution = WindowAttributionMode.ExclusiveOnly`, which leaves a record inside two test windows unattributed instead of giving it to whichever test started last. A response takes its request's claim wherever the two sit in the files (until 4.14.9 a response read first was judged alone); one whose request matched no claim is judged on its own content, since a claim names its owner where a timestamp does not.
 
 A record two in-flight tests claim is **contested**: counted, left for the window pass, and under `ExclusiveOnly` usually unattributed after it. The diagnostic names the contest (3.22.3):
 
@@ -510,7 +514,7 @@ its call started in: `Given`/`Context` → `Setup`, `When`/`Then` (`Action`/`Out
 `And`/`But`/`Conjunction` inherit the previous step's phase. A step's window is its `timestamp` plus its
 `durationMs`. A request and its response (the records sharing a `requestResponseId`) take one phase, judged
 on the pair's earliest record as `--run-window` judges it, so a response answered after its step ended takes
-its request's phase (until 4.7.1 it took none, or the next step's). A record with no `requestResponseId` is
+its request's phase (until 4.7.1 it took none, or the next step's). A record with no `requestResponseId` (or an empty one) is
 judged on its own `timestamp`. Only records whose own `phase` is absent or names no phase are touched (`Unknown`,
 or a value such as `Teardown`, which until 4.7.1 was kept and then read as `Unknown`), so a capturer that
 knows better still wins, half by half, and a phase it wrote on either half is the pair's (the request's, when
