@@ -330,6 +330,7 @@ options.ExcludedOperations = new HashSet<SpannerOperation>
 | `LogResponseContent` | `bool` | `true` | Include response data in diagram response arrows at all verbosity levels (v2.37.3+). Set to `false` to restore previous empty-arrow behaviour |
 | `MaxResponseRows` | `int` | `10` | Maximum rows to capture in response content |
 | `ResponseDetail` | `SpannerResponseDetail` | *(follows verbosity)* | Level of detail for response content: `RowCountOnly`, `RowCountAndColumns`, or `FullRows`; unset = `FullRows` at Raw/Detailed, `RowCountAndColumns` at Summarised |
+| `HttpContextAccessor` | `IHttpContextAccessor?` | `null` | 4.11.0+. Resolves the scenario from the test-tracking request headers when a statement runs inside a host's request pipeline. Pass the host's own (`sp.GetService<IHttpContextAccessor>()`): ASP.NET Core fills an accessor only in a host that registers one (`AddHttpContextAccessor()`, which `TrackDependenciesForDiagrams` calls). `AddSpannerTestTracking` uses the container's when this is null, and an accessor passed to a constructor takes precedence |
 
 ---
 

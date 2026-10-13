@@ -113,9 +113,11 @@ builder.ConfigureTestServices(services =>
     };
 
     services.AddHttpClient("AtlasDataApi")
-        .AddHttpMessageHandler(() => new AtlasDataApiTrackingMessageHandler(trackingOptions));
+        .ConfigurePrimaryHttpMessageHandler(() => new AtlasDataApiTrackingMessageHandler(trackingOptions));
 });
 ```
+
+The handler brings its own inner handler (an `HttpClientHandler`), so it goes in as the primary handler. `AddHttpMessageHandler` refuses a handler whose inner handler is already set: creating the client throws.
 
 ---
 
@@ -130,7 +132,7 @@ builder.ConfigureTestServices(services =>
 | `Verbosity` | `AtlasDataApiTrackingVerbosity` | `Detailed` | Controls detail level (`Raw`, `Detailed`, `Summarised`) |
 | `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Returns current test name and ID |
 | `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Has no effect: nothing in the Atlas Data API package reads it (only the HTTP handler's option of the same name does). Its removal is a v5 question |
-| `HttpContextAccessor` | `IHttpContextAccessor?` | `null` | Optional — enables dual-resolution of test identity from HTTP headers |
+| `HttpContextAccessor` | `IHttpContextAccessor?` | `null` | Optional — enables dual-resolution of test identity from HTTP headers. `AddAtlasDataApiTestTracking` uses the container's when this is null (before 4.18.2 the container's came first), and an accessor passed to the constructor takes precedence |
 | `ExcludedHeaders` | `HashSet<string>` | `Authorization`, `User-Agent`, `api-key`, `apiKey` | Headers to exclude from diagram notes |
 | `ExcludedOperations` | `HashSet<AtlasDataApiOperation>` | `[]` | Operations to suppress from tracking |
 | `SetupVerbosity` | `AtlasDataApiTrackingVerbosity?` | `null` | Verbosity override for Setup phase |

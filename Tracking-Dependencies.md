@@ -28,7 +28,7 @@ The old workaround was:
 httpClientBuilder.AddHttpMessageHandler(sp =>
 {
     var handler = new TestTrackingMessageHandler(options, sp.GetRequiredService<IHttpContextAccessor>());
-    handler.InnerHandler = null!; // Let the pipeline builder set InnerHandler
+    // The handler leaves InnerHandler unset, so the pipeline builder sets it
     return handler;
 });
 ```

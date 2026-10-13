@@ -195,13 +195,13 @@ The standard HTTP tracking (`TestTrackingMessageHandler`) never had this problem
 Starting in **v2.23.0**, all 22 tracking extensions accept an optional `IHttpContextAccessor? httpContextAccessor` parameter in their constructors. When provided, the extension uses **dual-resolution** to determine the current test identity:
 
 1. **Try HTTP headers first** — If an `HttpContext` is available (meaning the code is running inside a request pipeline), read `test-tracking-current-test-name` and `test-tracking-current-test-id` from the request headers
-2. **Fall back to the delegate** — If no `HttpContext` is available (e.g. the code is running directly on the test thread), use `CurrentTestInfoFetcher` as before
+2. **Fall back to the delegate** — If no `HttpContext` is available, or its request carries no tracking headers (e.g. the code is running directly on the test thread), use `CurrentTestInfoFetcher` as before
 
 This is fully **backward-compatible**. The `httpContextAccessor` parameter defaults to `null`, and all existing code continues to work unchanged.
 
 ### How to Use It
 
-Every extension options class has an `HttpContextAccessor` property: most since v2.26.3, MongoDB's since 4.10.0, and Kafka's, Bigtable's, Spanner's, MediatR's and EF Core's (`SqlTrackingInterceptorOptions`) since 4.11.0. Convenience methods, DI extensions, and `CreateTestTrackingClient()` **auto-resolve** `IHttpContextAccessor` from DI when available — no manual wiring needed for the standard setup paths:
+Every extension options class with a `CurrentTestInfoFetcher` has an `HttpContextAccessor` property (the TcpTap, ProxyTap and OTLP taps take neither): most since v2.26.3, MongoDB's since 4.10.0, and Kafka's, Bigtable's, Spanner's, MediatR's and EF Core's (`SqlTrackingInterceptorOptions`) since 4.11.0. Convenience methods, DI extensions, and `CreateTestTrackingClient()` **auto-resolve** `IHttpContextAccessor` from DI when available — no manual wiring needed for the standard setup paths:
 
 ```csharp
 builder.ConfigureTestServices(services =>
@@ -253,7 +253,7 @@ All DI extensions and convenience methods **auto-resolve** `IHttpContextAccessor
 - **ServiceBus:** `AddServiceBusTestTracking()`
 - **gRPC:** `AddTrackedGrpcClient<TClient>()`, `CreateTestTrackingGrpcClient()`
 - **MediatR:** `TrackMediatorForDiagrams()` (auto-resolved since v2.23.0)
-- **All other extensions:** Set `HttpContextAccessor` on the options class — the tracker reads it via `?? options.HttpContextAccessor`
+- **All other extensions:** Set `HttpContextAccessor` on the options class — the tracker reads it via `?? options.HttpContextAccessor` (BigQuery's and Pub/Sub's trackers since 4.18.2)
 
 ### When Do You Need This?
 
@@ -288,7 +288,7 @@ All 22 tracking extensions support the optional `IHttpContextAccessor` parameter
 |---|---|---|
 | **Core** | `CreateTestTrackingClient()` | v2.26.2 |
 | **Messaging** | Kafka, ServiceBus, EventHubs, EventBridge, SQS, SNS, MassTransit, PubSub, StorageQueues | v2.26.2 (ServiceBus DI extension); others via options property (Kafka's from 4.11.0) |
-| **Databases** | CosmosDB, MongoDB, DynamoDB, Redis, EF Core (Dapper), BigQuery, Elasticsearch | v2.26.2 via options property (MongoDB's from 4.10.0; Bigtable's, Spanner's and EF Core's from 4.11.0). The BigQuery, Bigtable, Spanner, EF Core, PubSub, Kafka and MongoDB DI registrations use the container's accessor when the options carry none; the subscriber `AddMongoDbTestTracking` registers records nothing until a client subscribes it ([[MongoDB|Integration-MongoDB-Extension]]) |
+| **Databases** | CosmosDB, MongoDB, DynamoDB, Redis, EF Core (Dapper), BigQuery, Elasticsearch | v2.26.2 via options property (MongoDB's from 4.10.0; Bigtable's, Spanner's and EF Core's from 4.11.0). The BigQuery, Bigtable, Spanner, EF Core, PubSub, Kafka and MongoDB DI registrations use the options' accessor first and the container's when the options carry none (BigQuery's and Pub/Sub's tracker registrations since 4.18.2); the subscriber `AddMongoDbTestTracking` registers records nothing until a client subscribes it ([[MongoDB|Integration-MongoDB-Extension]]) |
 | **Storage** | BlobStorage, S3, CloudStorage | v2.26.2 via options property |
 | **RPC** | gRPC | v2.26.1 (`AddTrackedGrpcClient` / `CreateTestTrackingGrpcClient`) |
 | **Proxy-based** | DispatchProxy, MediatR | MediatR auto-resolved since v2.23.0; DispatchProxy v2.26.2 via `ReplaceWithTrackingProxy` overload |

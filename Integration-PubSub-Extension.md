@@ -138,7 +138,7 @@ new PubSubTrackingOptions
 | `Verbosity` | `PubSubTrackingVerbosity` | `Detailed` | Verbosity level (`Raw`, `Detailed`, `Summarised`) |
 | `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Required: provides test context for log correlation |
 | `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Has no effect: nothing in the Pub/Sub package reads it (only the HTTP handler's option of the same name does). Its removal is a v5 question |
-| `HttpContextAccessor` | `IHttpContextAccessor?` | `null` | Optional — enables dual-resolution of test identity from HTTP headers |
+| `HttpContextAccessor` | `IHttpContextAccessor?` | `null` | Optional — enables dual-resolution of test identity from HTTP headers. `AddPubSubTestTracking` uses the container's when this is null, and an accessor passed to a constructor takes precedence. `PubSubTracker` reads it since 4.18.2. A published message carries the scenario its publish is recorded under |
 | `SetupVerbosity` | `PubSubTrackingVerbosity?` | `null` | Verbosity override for the Setup phase. See [[Phase-Aware Tracking]] |
 | `ActionVerbosity` | `PubSubTrackingVerbosity?` | `null` | Verbosity override for the Action phase. See [[Phase-Aware Tracking]] |
 | `TrackDuringSetup` | `bool` | `true` | When `false`, tracking is suppressed during Setup. See [[Phase-Aware Tracking]] |
