@@ -2,7 +2,7 @@
 
 Kronikol can automatically publish generated report files as CI build artifacts. This is an **opt-in** feature enabled via the `PublishCiArtifacts` property on `ReportConfigurationOptions`.
 
-- **Azure DevOps** — Reports are uploaded via `##vso[artifact.upload]` logging commands during test execution. No additional pipeline steps are needed.
+- **Azure DevOps** — Kronikol writes an `##vso[artifact.upload]` logging command per report file to stdout at the end of the run. From `kronikol merge`, `kronikol ingest` or a directly run MTP host they reach the agent and need no pipeline step. Under `dotnet test` the test host swallows them, so publish the folder with a pipeline step (see [Azure DevOps](#azure-devops)).
 - **GitHub Actions** — The library writes `reports-path` and `reports-retention-days` to `$GITHUB_OUTPUT`. You add a single `upload-artifact` step to your workflow to consume these outputs.
 
 ---
@@ -19,7 +19,7 @@ new ReportConfigurationOptions
 }
 ```
 
-On **Azure DevOps**, that's all you need — artifacts are uploaded automatically. On **GitHub Actions**, add an `upload-artifact` step (see below).
+On **Azure DevOps**, that is all you need when the reports come from `kronikol merge`, `kronikol ingest` or a directly run MTP host; under `dotnet test`, publish the folder with a pipeline step instead (see [Azure DevOps](#azure-devops)). On **GitHub Actions**, add an `upload-artifact` step (see below).
 
 ---
 
@@ -43,7 +43,7 @@ For each report file in the `Reports` directory, the library writes:
 ##vso[artifact.upload containerfolder=TestReports;artifactname=TestReports]C:\path\to\Reports\TestRunReport.html
 ```
 
-The Azure DevOps agent intercepts these stdout lines and uploads each file into the named artifact. Files that don't exist are skipped.
+The Azure DevOps agent acts on these lines when they reach the step's stdout, and uploads each file into the named artifact. Files that don't exist are skipped. Under `dotnet test` they never reach it: the test host swallows what a library writes at the end of a run, at every verbosity.
 
 ### GitHub Actions
 
@@ -90,6 +90,10 @@ and uploads them with it:
 
 Because the JSON is in the artifact, `kronikol query` can be pointed at a downloaded artifact folder
 (`kronikol query failures ./TestReports`) without re-running anything — see [Querying Reports](Querying-Reports).
+On GitHub Actions the CI summary's [Debug this run](CI-Summary-Integration#summary-content) section prints that
+route for the run: `gh run download <run> --repo <owner/repo> --dir kronikol-<run>`, then
+`kronikol query failures kronikol-<run>`. The query finds the report anywhere in the download, and when the
+download holds several, as a matrix's or a sharded run's does, it lists each with its size, suite and failure count.
 The artifact's `query.cs` answers the same with no tool installed on a machine that has restored the
 `Kronikol` version that wrote it, such as a developer's own; anywhere else it says where it looked for the
 engine and prints the `dnx` line that fetches it.
@@ -211,9 +215,17 @@ steps:
 
   - script: dotnet test
     displayName: 'Run tests'
+
+  # Under dotnet test the ##vso[artifact.upload] commands never reach the agent, so the pipeline publishes the
+  # reports folder. No publishing task takes a wildcard: name the folder.
+  - task: PublishPipelineArtifact@1
+    condition: succeededOrFailed()
+    inputs:
+      targetPath: 'tests/Acceptance/bin/Debug/net10.0/Reports'
+      artifact: 'TestReports'
 ```
 
-No `PublishBuildArtifacts` task is needed — the `##vso[artifact.upload]` commands handle everything. The artifacts appear in the build's **Artifacts** section.
+Under `dotnet test` the test host swallows the run's stdout, `##vso[artifact.upload]` commands included, so the `PublishPipelineArtifact@1` step publishes the folder; leave `PublishCiArtifacts` off with it. From `kronikol merge`, `kronikol ingest` or a directly run MTP host, which own their stdout, the commands arrive and no publishing task is needed. Either way the artifact appears in the build's **Artifacts** section. The CI summary's Azure DevOps step is under [CI Summary Integration](CI-Summary-Integration#azure-devops).
 
 ### Custom Artifact Name
 
@@ -232,7 +244,7 @@ new ReportConfigurationOptions
 
 | Property | Type | Default | Description |
 |---|---|---|---|
-| `PublishCiArtifacts` | `bool` | `false` | When `true`, publishes report files as CI artifacts after report generation. |
+| `PublishCiArtifacts` | `bool` | `false` | When `true`, hands the report files to the CI's artifact store after report generation: an `##vso[artifact.upload]` command per file on Azure DevOps, which `dotnet test` swallows, and the `reports-path` and `reports-retention-days` outputs for the job's upload step on GitHub Actions. |
 | `CiArtifactName` | `string` | `"TestReports"` | Name of the artifact in the CI system. Used as both `artifactname` and `containerfolder` in Azure DevOps. |
 | `CiArtifactRetentionDays` | `int` | `1` | Retention period in days. Written as a `$GITHUB_OUTPUT` variable for GitHub Actions. Azure DevOps uses project-level retention settings (this value is not used). |
 
@@ -241,6 +253,7 @@ new ReportConfigurationOptions
 ## Limitations
 
 - **GitHub Actions requires a workflow step** — The library cannot upload artifacts programmatically on GitHub Actions. You must add an `upload-artifact` step to your workflow.
+- **Azure DevOps under `dotnet test`** — The upload commands are written to stdout at the end of the run, which the test host swallows, so no artifact arrives. Publish the folder with `PublishPipelineArtifact@1` (see [Azure DevOps](#azure-devops)).
 - **Azure DevOps retention** — The `CiArtifactRetentionDays` setting has no effect on Azure DevOps. Artifact retention is controlled by project-level pipeline settings.
 - **File existence** — Only files that exist at the time of publishing are uploaded. If report generation fails for a specific file, it is silently skipped.
 

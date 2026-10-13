@@ -76,7 +76,9 @@ On a machine without the .NET 10 SDK neither the tool nor `query.cs` can run, an
 `scripts/query.py` answers a smaller set of commands under Python.
 
 `<report>` may be the file or a directory holding one. Given a directory with several reports, the tool
-lists them and stops rather than guessing which you meant.
+lists them and stops rather than guessing which you meant. Each line names a report with its size and, from the
+`Run.json` its run wrote beside it, its suite and how many of its scenarios failed (4.19.7), so the legs
+of a matrix's download can be told apart; a merged report has no `Run.json`, and its line is the path and size.
 
 > **Using it from an AI agent?** See [Using it from an AI agent](#using-it-from-an-ai-agent) at the
 > bottom — there is a skill that teaches the whole workflow, and updating

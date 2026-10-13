@@ -110,7 +110,11 @@ above — so the one shape of run that is always on CI had none of the things Kr
   `TestRunReport.json` — `-o Combined.html` gives `Combined.json` — the command names the **file**,
   because `kronikol query <dir>` finds a `TestRunReport.json` and nothing else.
 - On CI, for a **failing** merge, the "Debug this run" section in the job summary and the job log, and on
-  GitHub Actions the `::notice` annotation — the same two channels a failing run uses.
+  GitHub Actions the `::notice` annotation — the same two channels a failing run uses. On GitHub Actions the
+  section's commands download the run's artifacts and find the merged data file by its name
+  (`kronikol query failures "$(find kronikol-<run> -name Combined.json …)"`), since a folder lookup finds a
+  `TestRunReport.json` and nothing else; a merge that runs as a CI step owns its stdout, so on Azure DevOps its
+  summary and its artifact upload arrive, where a test run's under `dotnet test` do not.
 - With `--ci-summary`, the diagrammed `CiSummary.md`; with `--publish-artifacts`, the artifact upload.
 
 Each output is written on its own, so one that cannot be written costs one file, is reported on stderr,

@@ -807,9 +807,9 @@ When `WriteCiSummary = true` is set on `ReportConfigurationOptions`, two additio
 
 A Markdown summary of the test run, written to the `Reports` folder and also to the CI platform:
 - **GitHub Actions** — Appended to `$GITHUB_STEP_SUMMARY` (appears inline in the job summary)
-- **Azure DevOps** — Uploaded via `##vso[task.uploadsummary]` (appears in the Extensions tab)
+- **Azure DevOps** — Uploaded via `##vso[task.uploadsummary]` (appears in the Extensions tab), a logging command on stdout that arrives from `kronikol merge`, `kronikol ingest` or a directly run MTP host; under `dotnet test` it is swallowed, and a pipeline step uploads the file instead (see [CI Summary Integration](CI-Summary-Integration#azure-devops))
 
-The summary is failure-focused: when tests fail, it shows up to `MaxCiSummaryDiagrams` failed scenarios with error details and sequence diagram images. When all tests pass, it shows diagrams for the first N scenarios.
+The summary is failure-focused: when tests fail, it shows up to `MaxCiSummaryDiagrams` failed scenarios with error details and sequence diagram images. When all tests pass, it shows diagrams for the first N scenarios. It ends with where the report is: "Debug this run" when something failed, for people and then for AI agents, and "The report", for people, when nothing did.
 
 **3.5.0 closed a markdown breakout here.** The file deliberately emits raw HTML (`<details>` around every
 failure) and is rendered as HTML by the GitHub Actions job summary, and it had three **fixed-width** code
@@ -883,7 +883,7 @@ See [[CI Summary Integration]] for full configuration and CI platform setup guid
 
 When `PublishCiArtifacts = true` is set on `ReportConfigurationOptions`, all report files in the `Reports` directory (`.html`, `.yml`, `.md`, `.json`, `.jsonl`, `.xml`) are published as CI build artifacts — which includes `Failures.md`, `Failures.jsonl`, `Specifications.md` and `ctrf-report.json` whenever those are written:
 
-- **Azure DevOps** — Each file is uploaded via `##vso[artifact.upload]` logging commands during test execution. No additional pipeline configuration needed.
+- **Azure DevOps** — Each file is uploaded via an `##vso[artifact.upload]` logging command written to stdout at the end of the run. It arrives from `kronikol merge`, `kronikol ingest` or a directly run MTP host; under `dotnet test` it is swallowed, so publish the folder with a `PublishPipelineArtifact@1` step (see [[CI Artifact Upload]]).
 - **GitHub Actions** — The reports directory path and retention days are written to `$GITHUB_OUTPUT`. Add a single `upload-artifact` step to your workflow.
 
 This works alongside the CI summary — the summary appears inline in the build page while the full reports are available as downloadable artifacts.

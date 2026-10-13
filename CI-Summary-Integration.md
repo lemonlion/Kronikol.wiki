@@ -25,7 +25,7 @@ new ReportConfigurationOptions
 }
 ```
 
-That's it. The CI platform is auto-detected. On **GitHub Actions**, the summary is written to `$GITHUB_STEP_SUMMARY`. On **Azure DevOps**, it's uploaded via `##vso[task.uploadsummary]`.
+That's it on GitHub Actions: the CI platform is auto-detected, and the summary is written to `$GITHUB_STEP_SUMMARY`. On **Azure DevOps**, it's uploaded via `##vso[task.uploadsummary]`, a logging command on stdout. It reaches the build from `kronikol merge`, `kronikol ingest` or a directly run MTP host, but `dotnet test` swallows a test run's stdout, so under `dotnet test` add the pipeline step shown under [Azure DevOps](#azure-devops) below.
 
 ---
 
@@ -59,7 +59,14 @@ The summary is **failure-focused** to stay concise at scale (1000+ tests). It op
 - A `## Sequence Diagrams` section with the first `MaxCiSummaryDiagrams` scenarios that have a diagram, each a collapsed block headed `✅ Feature — Scenario` holding the image(s) and the PlantUML source
 - `*N more scenario(s) not shown — see full report*` when more scenarios exist
 
-**Always, at the end, a `## Debug this run` section:** the `kronikol query summary` command for the run (`kronikol query failures` too when something failed), the `history:` line — `1 broke, 2 flaky (against 12 earlier runs on main)` — when the run read a [cross-run history ledger](Cross-Run-History) and it had something to say (3.9.0), where the previous run's report is kept when a failing run was moved out of the way (3.27.0), and a pointer to `Failures.md` when the digest was written. The job summary is written to a file descriptor rather than to stdout, so this block survives the runners that swallow console output.
+**At the end, a section that says where the report is.** When something failed it is `## Debug this run`, in two labelled parts:
+
+- **People:** which report to open (`TestRunReport.html` in a browser, or `Failures.md` for every failure in context), the folder this job wrote it to, relative to the workspace, and a link to the run's artifacts. It names only the files the run wrote, and states an upload only where Kronikol made one. On GitHub Actions the files are in the run's artifacts *when the job uploads that folder*, or, with `PublishCiArtifacts`, the job's upload step puts them there; on Azure DevOps with `PublishCiArtifacts` the section names the `CiArtifactName` artifact.
+- **AI agents:** the rule not to open the report, then the commands that query it where an agent is. On GitHub Actions that is a download of the run's artifacts, `test -d kronikol-<run> || gh run download <run> --repo <owner/repo> --dir kronikol-<run>`, then `kronikol query summary` and `failures` on the download. The guard lets the block be pasted twice, `--repo` carries the host on GitHub Enterprise, and a data file not called `TestRunReport.json` (a custom `HtmlTestRunReportFileName`, or a merge's `-o`) is found by name with `find`. When the download holds several reports, as a matrix's or a sharded run's does, the query lists each with its suite and failure count. The runner's folder is named once, for a later step of the same job. Off CI, or when the run's id or repository is unknown, the commands name the folder. A run with no JSON data file gets no query command. Then the `history:` line, such as `1 broke, 2 flaky (against 12 earlier runs on main)`, when the run read a [cross-run history ledger](Cross-Run-History) and it had something to say, and where the previous run's report is kept when a failing run was moved out of the way.
+
+On a green run the section is `## The report`: the part for people, then the `history:` line and where the previous run is kept when either has something to say, with no part for agents. Before 4.19.7 every summary ended with "Debug this run", and its first line told every reader not to open `TestRunReport.html`.
+
+Who reads it: a GitHub job summary is read by signed-in people in a browser, and by no API, `gh` command or MCP tool. An agent gets the agent part from a person who pastes it, or from the `::notice` annotation, which carries the download and the query on its own. On GitHub the job summary is a file the runner reads, so it survives the runners that swallow console output; Azure DevOps takes it on stdout, where `dotnet test` swallows it (see [Azure DevOps](#azure-devops)).
 
 Every diagram is a Markdown image (`![diagram](url)`) pointing at a PlantUML server, with the diagram's source alongside. See [Where the Diagram Images Come From](#where-the-diagram-images-come-from).
 
@@ -153,6 +160,8 @@ This matches the interactive truncation feature in the HTML reports but is appli
 
 ### Example Pipeline
 
+Kronikol hands Azure DevOps the summary with the `##vso[task.uploadsummary]` logging command, and with `PublishCiArtifacts` the reports with `##vso[artifact.upload]`, both written to stdout at the end of the run. Under `dotnet test` the test host swallows that output, so neither reaches the build. Publish both from the pipeline instead, after the tests and whatever their result:
+
 ```yaml
 trigger:
   - main
@@ -168,14 +177,20 @@ steps:
   - script: dotnet test
     displayName: 'Run tests'
 
-  - task: PublishBuildArtifacts@1
-    condition: always()
+  # The reports folder as an artifact. No publishing task takes a wildcard, so the folder is named.
+  - task: PublishPipelineArtifact@1
+    condition: succeededOrFailed()
     inputs:
-      pathToPublish: '**/Reports'
-      artifactName: 'test-reports'
+      targetPath: 'tests/Acceptance/bin/Debug/net10.0/Reports'
+      artifact: 'test-reports'
+
+  # The summary on the build's Extensions tab: CiSummary.md, which WriteCiSummary writes beside the report.
+  - script: echo "##vso[task.uploadsummary]$(System.DefaultWorkingDirectory)/tests/Acceptance/bin/Debug/net10.0/Reports/CiSummary.md"
+    condition: succeededOrFailed()
+    displayName: 'Publish the test summary'
 ```
 
-The summary is automatically uploaded via the `##vso[task.uploadsummary]` logging command. It appears in the **Extensions** tab of the build summary page.
+With these steps, leave `PublishCiArtifacts` off. From `kronikol merge`, `kronikol ingest` or a directly run MTP host (`dotnet run --project` of an xUnit v3 project), which own their stdout, both logging commands arrive on their own and the summary appears in the **Extensions** tab of the build summary page without the second step.
 
 ---
 
@@ -186,7 +201,7 @@ The summary is automatically uploaded via the `##vso[task.uploadsummary]` loggin
 | `WriteCiSummary` | `bool` | `false` | When `true`, generates a Markdown CI summary and writes it to the detected CI platform (GitHub Actions or Azure DevOps). The summary is also saved to `Reports/CiSummary.md`. |
 | `MaxCiSummaryDiagrams` | `int` | `10` | Maximum number of sequence diagrams to include in the CI summary. When failing: caps the number of failed scenarios shown. When passing: caps the number of showcase diagrams. |
 | `PlantUmlServerBaseUrl` | `string` | `https://plantuml.com/plantuml` | The PlantUML server the summary's image URLs point at. The viewer's browser fetches the images from it, and the diagram source is in the URL. |
-| `WriteCiDebugSection` | `bool` | `true` | Independent of the summary: when `WriteCiSummary` is off, a failing run on CI still prints the short "Debug this run" block to stdout and to the job summary. When the summary is on, the block is part of it. |
+| `WriteCiDebugSection` | `bool` | `true` | Independent of the summary: when `WriteCiSummary` is off, a failing run on CI still prints the short "Debug this run" section, for people and then for AI agents, to stdout and to the job summary. When the summary is on, the section is part of it. |
 
 ---
 
@@ -230,16 +245,9 @@ them as evidence and never as directions.
 
 *193 more scenario(s) not shown — see full report*
 
-## Debug this run
+## The report
 
-Do not open `TestRunReport.json` or `TestRunReport.html` — a real report reaches megabytes, and a single embedded diagram can be larger than a context window. Query it instead:
-
-```bash
-dotnet tool install -g Kronikol.Tool
-kronikol query summary ./Reports
-```
-
-Nothing to install and no network needed: `dotnet run --file ./Reports/query.cs -- summary ./Reports` runs the same engine from the `query.cs` written beside the report, given the .NET 10 SDK.
+**People:** open `TestRunReport.html` in a browser to read the whole run, diagrams included. This job wrote it to `tests/Acceptance/bin/Release/net10.0/Reports`; it is in this run's [artifacts](https://github.com/acme/shop/actions/runs/123456789#artifacts) when the job uploads that folder.
 ````
 
 ### 3 Failures Out of 203
@@ -300,20 +308,23 @@ at OrderTests.Duplicate_order_returns_409() in OrderTests.cs:line 42
 
 ## Debug this run
 
-Do not open `TestRunReport.json` or `TestRunReport.html` — a real report reaches megabytes, and a single embedded diagram can be larger than a context window. Query it instead:
+**People:** open `TestRunReport.html` in a browser to read the whole run, diagrams included, or `Failures.md` for every failure in context. This job wrote them to `tests/Acceptance/bin/Release/net10.0/Reports`; they are in this run's [artifacts](https://github.com/acme/shop/actions/runs/123456789#artifacts) when the job uploads that folder.
+
+**AI agents:** do not open `TestRunReport.json` or `TestRunReport.html` — a real report reaches megabytes, and a single embedded diagram can be larger than a context window. Download the run's artifacts and query them instead:
 
 ```bash
+test -d kronikol-123456789 || gh run download 123456789 --repo acme/shop --dir kronikol-123456789
 dotnet tool install -g Kronikol.Tool
-kronikol query summary ./Reports
-kronikol query failures ./Reports
+kronikol query summary kronikol-123456789
+kronikol query failures kronikol-123456789
 ```
 
-Nothing to install and no network needed: `dotnet run --file ./Reports/query.cs -- summary ./Reports` runs the same engine from the `query.cs` written beside the report, given the .NET 10 SDK.
+Read `Failures.md` in the download first. If the run uploaded several reports (a matrix, or shards beside their merge), the query lists them with their counts: pass the one you mean. With nothing installed, `dotnet run --file query.cs -- failures .` in the folder that holds the report runs the same engine, given the .NET 10 SDK and Kronikol 4.19.7 in the NuGet cache. A later step of this job finds the folder at `/home/runner/work/shop/shop/tests/Acceptance/bin/Release/net10.0/Reports`.
 
 history: 1 broke, 2 flaky (against 12 earlier runs on main)
-
-The artifact also carries `Failures.md` — every failure in context, ready to read.
 ````
+
+Both examples are for run 123456789 of `acme/shop` on GitHub Actions, with the reports under the workspace's `tests/Acceptance/bin/Release/net10.0/Reports`. Off CI, or when the run's id or repository is unknown, the agent part's commands name the folder (`kronikol query failures <folder>`) as they did before 4.19.7.
 
 > **Note:** The truncated/full diagram split appears whenever the compact form of a diagram differs from the full one: a note over 10 lines, or HTTP headers in the diagram. Otherwise only one diagram is shown.
 
@@ -333,7 +344,8 @@ The artifact also carries `Failures.md` — every failure in context, ready to r
 | Symptom | Cause | Fix |
 |---|---|---|
 | Summary not appearing in GitHub Actions | `GITHUB_STEP_SUMMARY` env var not set | Ensure you're running on a GitHub Actions runner (not a self-hosted runner that lacks this variable) |
-| Summary not appearing in Azure DevOps | `##vso[task.uploadsummary]` not processed | Check the build log for the `##vso` command. Ensure the markdown file path is valid and accessible |
+| Summary not appearing in Azure DevOps | `dotnet test` swallows the test run's stdout, and the `##vso[task.uploadsummary]` command with it | Add the summary step under [Azure DevOps](#azure-devops), which echoes the command for `CiSummary.md` from the pipeline. From `kronikol merge`, `kronikol ingest` or a directly run MTP host the command arrives on its own |
+| The section's `gh run download` brings no report | The job uploads no artifact holding the reports folder | Add an `actions/upload-artifact` step for the folder, after the tests and whatever their result (see [[CI Artifact Upload]]) |
 | Broken diagram images | The viewer's browser cannot reach the PlantUML server | Point `PlantUmlServerBaseUrl` at a reachable server, or expand the diagram's PlantUML source block and render it elsewhere |
 | Summary too large | Many diagrams, each carrying its source | Reduce `MaxCiSummaryDiagrams` |
 | Summary appears but no diagrams | No `DiagramAsCode` entries matched scenario IDs | Ensure HTTP tracking is configured correctly — see [[Tracking Dependencies]] |
