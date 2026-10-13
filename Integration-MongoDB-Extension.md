@@ -32,6 +32,14 @@ For MongoDB.Driver 2.x, `Kronikol.Extensions.MongoDB.V2` has the same namespace 
 dotnet add package Kronikol.Extensions.MongoDB.V2
 ```
 
+From 4.20.2 each package asks for a fixed driver version: `Kronikol.Extensions.MongoDB` asks for MongoDB.Driver
+3.9.0, the oldest 3.x whose own dependencies carry no known advisory (older ones allow Snappier 1.0.0 and
+SharpCompress 0.30.1), and `Kronikol.Extensions.MongoDB.V2` for 2.28.0, the first 2.x with strong-named
+assemblies, which code on a later 2.x can compile against. Before, each release asked for the newest driver of the
+day it was packed (3.12.0 and 2.30.0 by 4.20.1), so a project that pinned an older driver met NuGet's downgrade
+error (NU1605). A project that takes the driver only through Kronikol now resolves 3.9.0 or 2.28.0; reference
+MongoDB.Driver yourself for a newer one.
+
 ---
 
 ## Verbosity Levels
