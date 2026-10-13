@@ -126,7 +126,7 @@ Nothing downstream changes: Grafana/Tempo see exactly what they saw before.
 | `ForwardBaseUri` | `null` | Real collector to tee to, `http` or `https`; `null` answers `200` locally. Since 4.19.1 any other scheme fails at start. |
 | `ExpectedHeaders` | empty | Header name → exact value every request must carry; otherwise `401`. |
 | `TracesPath` | `/v1/traces` | The path that is mapped. |
-| `MaxRequestBytes` | 32 MiB | Bigger exports are answered `413` (and drained, not buffered). |
+| `MaxRequestBytes` | 32 MiB | Bigger exports are answered `413` (and drained, not buffered). A chunk size past `int` is answered `413` too, and the connection closed, since a chunk that large is not drained (4.19.3). |
 | `QueueCapacity` | `256` | Export payloads that may wait to be mapped; the newest is dropped when full. |
 | `Sink` | `RequestResponseLoggerSink.Instance` | Where mapped interactions go. |
 | `Phase` | `Unknown` | `TestPhase` stamped on entries. |
@@ -140,7 +140,7 @@ Nothing downstream changes: Grafana/Tempo see exactly what they saw before.
 | `DefaultCallerName` | `unknown-service` | Used when a span has no `service.name`. |
 | `Log` / `Name` | `null` | Diagnostics callback and display name. |
 
-Counters on the tap: `RequestsReceived`, `SpansReceived`, `SpansMapped`, `SpansIgnored`, `PayloadsDropped`, `UnauthenticatedRequests`, `ForwardFailures`.
+Counters on the tap: `RequestsReceived`, `SpansReceived`, `SpansMapped`, `SpansIgnored`, `PayloadsDropped`, `PayloadsRejected` (answered `413`), `PayloadsFailed` (accepted, then lost decoding, mapping or writing to the sink), `UnauthenticatedRequests`, `ForwardFailures`. `ForwardFailures` counts exports the real collector could not take, answered `502`; since 4.19.3 an exporter that hangs up before its answer, and a tap disposed in the middle of a forward, are not counted. A chunked export cut short or malformed is not received: like a `Content-Length` export cut short, it gets no answer and is neither counted nor mapped (4.19.3).
 
 ---
 
