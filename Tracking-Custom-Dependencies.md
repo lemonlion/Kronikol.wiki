@@ -271,6 +271,9 @@ Content exceeding the limit is trimmed and a marker is appended:
 
 Set to `null` (the default) to disable truncation.
 
+From 4.20.1 the cap also applies to a call's phase variants, the notes the diagram draws for its setup and action
+phases at another verbosity, which it left whole.
+
 > **Tip:** This combines well with per-extension `Verbosity` settings. For example, use `Summarised` on noisy extensions to suppress content entirely, and `MaxContentLength` as a safety net for the rest.
 
 ### Manual Truncation

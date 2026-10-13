@@ -713,11 +713,19 @@ kronikol query interactions report.json --where '$.items[*].price < 0' --where '
 
 Grammar: `[req:]PATH OP LITERAL`, with ops `= != < > <= >= ~ !~ exists !exists` (`exists` takes no
 literal) and literals `null`/`true`/`false`, numbers, quoted or bare strings. Both sides numeric means a
-numeric comparison; otherwise case-insensitive string comparison; `~` is substring. Wildcard paths use
+numeric comparison; otherwise case-insensitive string comparison; `~` is substring.
+From 4.20.1, `<`, `>`, `<=` and `>=` against a number compare numbers only: a value that
+is not a number (an object such as `{ "$numberDecimal": "1000.50" }`, an array, a string) fails the clause,
+and the footer counts it (`1 value was not a number for --where "$.total > 500", and failed it`); before, it was
+ordered as text, so an object passed `> 5`. Wildcard paths use
 *any*-semantics — `$.items[*].price < 0` passes when any element satisfies. Repeated `--where` is AND
 (OR is deliberately absent: run the command twice). The default target is the response body; a `req:`
 prefix targets the request per-expression, and `--request` shifts the default. A call whose targeted
 body is missing or not JSON fails the predicate, and the footer reports how many were excluded that way.
+From 4.20.1 a body a capture capped (a complete document, then `... (N more documents not shown)` or `... (N more
+rows not shown)` on its own line) is read as that document, as the page reads it, and counted as capped; so are
+`--path`, `--keys`, `--body`, `grep --values`, `grep --number` and `diff --body`, where each read such a body as
+text.
 `--where` works on `interactions` and `values`. Single-quote the expression — `>` and `[*]` are
 shell-active.
 
@@ -762,6 +770,10 @@ The path grammar (shared by every command that takes a path):
 | `[*]` | every element — one row per match, each with its concrete path (`$.items[2].price = 4173`), paged |
 | `['a.b']` | bracket-quoted property, for keys containing dots |
 | `.length()` | terminal only: array → element count, object → property count, string → char count |
+
+`..` (recursive descent) is refused from 4.20.1, and the error names the `[*]` path to use (`$..price` →
+`$[*].price`); before, each dot was skipped, so `$..price` was read as `$.price` and matched nothing in an array
+body.
 
 **Single-quote paths** — `--path '$.items[*].price'` — because `[*]` is shell-active in both bash and
 PowerShell. A miss suggests the nearest key that does exist (`$.data.custmers is not in this body —
@@ -920,7 +932,10 @@ with a shape summary, never a dump. An array where a single insert shifted every
 to one honest row (`$.items: elements shifted/reordered — 9 vs 10, 8 identical`) rather than a page of
 misleading per-index rows. Non-JSON bodies fall back to a line diff. Two scenario addresses are refused
 with a pointer at `compare`. Capture-time truncation markers inside a body surface here the same way
-`body` surfaces them.
+`body` surfaces them. From 4.20.1 two integers are compared by their digits, so Int64 values past 2^53 that differ
+(`$.id: 9007199254740993 → 9007199254740992`) are reported, where both were read as one double; a number with a
+fraction or an exponent is still compared as a double. A capped batch is diffed as its document, and the note
+names both footnotes when they differ (`... (3 more documents not shown) → ... (4 more documents not shown)`).
 
 The run diff (two files) reports what broke, was fixed, is new, got materially slower, disappeared —
 matched on `stableId`. A `stableId` is not always unique — a `[Theory]` with repeated data, the same row
