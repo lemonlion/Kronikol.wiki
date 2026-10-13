@@ -122,7 +122,7 @@ disposed (#172). Windows (http.sys) drops such a request itself.
 | `Sink` | `RequestResponseLoggerSink.Instance` | Where entries go; combine with `NdjsonInteractionWriter` (or an `OtlpExportSink`, 3.0.60+) via `CompositeRequestResponseSink`. |
 | `Phase` | `Unknown` | `TestPhase` stamped on entries. |
 | `EmitActivities` / `SynthesizeTraceparent` | `true` / `true` | Spans on `ProxyTap.ActivitySource`; mint a `traceparent` when the caller sent none (its trace is random, or the test id with `TraceIdFromIdentity`). |
-| `ForwardTimeout` / `ConnectTimeout` | 200 s / 5 s | Upstream deadlines. |
+| `ForwardTimeout` / `ConnectTimeout` | 200 s / 5 s | Upstream deadlines. From 4.19.5 a forward that misses one is recorded as a failed call naming it; see [When the upstream fails](#when-the-upstream-fails). |
 | `InFlightRegistry` | `null` | Publish the identity of every request in flight to `ServiceName`, so a capturer that cannot read headers can attribute what it sees — see [In-flight identity](#in-flight-identity-lending-a-database-tap-an-identity). |
 | `Log` / `Name` | `null` | Diagnostics callback and display name. |
 
@@ -199,6 +199,18 @@ var testId = identity?.Id ?? fallbackTestId;
 Service names match case-insensitively, and the whole thing is thread-safe.
 
 **Prefer ingest-time window attribution.** With one worker `MostRecentFor` is exact; with several it is a best guess, and it couples the database tap to an HTTP tap in the same process. `kronikol ingest --attribute-by-window` reconstructs the same answer deterministically from the tests NDJSON's timeline, works for any capturer in any process, and is documented in [[Ingesting External Captures|Ingesting-External-Captures#attribution-without-a-test-id]]. The registry is the live option for suites that genuinely run tests in parallel; nothing is published unless `InFlightRegistry` is set.
+
+---
+
+## When the upstream fails
+
+From 4.19.5, a forward that fails is drawn as a failed call, where before it was missing from the diagram.
+
+- **What the caller gets.** `502 Bad Gateway` with `{"error":{"code":502,"message":"proxy-tap: …"}}`. The message is the cause: the exception's message chain (`… Caused by: …`), or for a timeout `proxy-tap: no answer from {host} within ForwardTimeout ({t})` or `proxy-tap: could not connect to {host} within ConnectTimeout ({t})`, then the chain.
+- **What is recorded.** When the request names a test (or `CaptureUnattributedRequests` is on), both halves are recorded, as the in-process handler records a failed send: the request as it was sent, and a response whose status is the exception's type (`!HttpRequestException`, `!TaskCanceledException`), whose content is the 502 body and whose `Error` holds the cause. The diagram labels the return arrow with that status and shows the body in its note; the data files and `kronikol query http` carry `Error`. A forward cut short by the tap's own disposal is recorded as `proxy-tap: the tap stopped before {ServiceName} answered`.
+- **Spans.** The client span ends with an error status, the cause as its description and `error.type` in .NET's own words (`connection_error`, `name_resolution_error`, `response_ended`, or the exception's type name). The server span ends with an error status and `http.response.status_code` 502.
+- **Counters and diagnostics.** `ForwardFailures` counts the upstream's failures, not the tap stopping or a caller hanging up. `Diagnostics()` reports them on one `CaptureDegraded` line, which ends by saying which were recorded (`each is recorded as a failed call`, `they carried no test identity and were not recorded`, or a count of each). By the time the caller has its 502, the failure is recorded, counted and logged (`proxy-tap error:`).
+- **Capture faults.** An `IdentityResolver`, sink, body decoder or `ActivityListener` that throws never changes what the caller gets. A throwing resolver leaves the built-in rules to decide; every such fault is counted on a `CaptureDegraded` line of its own (`N capture fault(s): … (the first: Type, message)`).
 
 ---
 
