@@ -29,7 +29,7 @@ For every export the tap:
 
 1. **Authenticates** it against `ExpectedHeaders` (a per-start shared secret). Anything missing or different is answered `401` and counted — never forwarded, never mapped.
 2. **Queues the payload** on a bounded channel. Queuing never waits: when the queue is full the newest payload is dropped and counted. From 4.18.1 it queues before it answers, so an export the tap has answered is mapped even when the tap is disposed straight after, since disposing drains the queue (before, a tap disposed between the answer and the queuing lost it, and logged a payload dropped at shutdown as a full queue).
-3. **Forwards or acknowledges.** With `ForwardBaseUri` set the request goes upstream verbatim — same method, path, headers and body, still gzipped — and the upstream status and body are relayed to the caller. Without it the tap answers `200` locally with an empty `ExportTraceServiceResponse` (which is zero bytes in protobuf, `{}` in JSON). Decoding and mapping happen on a background worker, so a slow or blocked sink can never slow the exporter down.
+3. **Forwards or acknowledges.** With `ForwardBaseUri` set the request goes upstream verbatim — same method, path, headers and body, still gzipped — and the upstream status and body are relayed to the caller. It always goes to `ForwardBaseUri`'s scheme and authority: a target's path and query are kept, an absolute `http` or `https` target is forwarded as its own path, and since 4.19.1 a target with no path (`OPTIONS *`, `CONNECT host:port`, `host/x`) is answered `400`. Without it the tap answers `200` locally with an empty `ExportTraceServiceResponse` (which is zero bytes in protobuf, `{}` in JSON). Decoding and mapping happen on a background worker, so a slow or blocked sink can never slow the exporter down.
 4. **Maps each span** it recognises to one Kronikol arrow: request at `startTimeUnixNano`, response at `endTimeUnixNano` (so call-tree ordering and durations work), `TestId` = the trace id, `ActivityTraceId`/`ActivitySpanId` set for cross-linking to Tempo/Jaeger, and `capturedBy: span` stamped on both records.
 
 Spans that are not calls — internal spans, server spans (by default), families excluded by `CaptureKinds` — are counted as ignored and dropped.
@@ -123,7 +123,7 @@ Nothing downstream changes: Grafana/Tempo see exactly what they saw before.
 | Option | Default | Meaning |
 |---|---|---|
 | `ListenPort` / `ListenHost` | — / `localhost` | Where the receiver listens. `0` binds a free port (read `OtlpTap.BoundPort`). |
-| `ForwardBaseUri` | `null` | Real collector to tee to; `null` answers `200` locally. |
+| `ForwardBaseUri` | `null` | Real collector to tee to, `http` or `https`; `null` answers `200` locally. Since 4.19.1 any other scheme fails at start. |
 | `ExpectedHeaders` | empty | Header name → exact value every request must carry; otherwise `401`. |
 | `TracesPath` | `/v1/traces` | The path that is mapped. |
 | `MaxRequestBytes` | 32 MiB | Bigger exports are answered `413` (and drained, not buffered). |

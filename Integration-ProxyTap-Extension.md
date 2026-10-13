@@ -92,7 +92,7 @@ One `IHostedService` per tap starts it with the host and stops it on shutdown. C
 | Option | Default | Meaning |
 |---|---|---|
 | `ListenPort` / `ListenHost` | — / `localhost` | Where the tap listens. |
-| `ForwardBaseUri` | — | The real service (scheme + host + port). |
+| `ForwardBaseUri` | — | The real service, `http` or `https` (scheme + host + port). Every request goes to its scheme and authority with the request's own path and query, whatever host the request target names; a path in the URI is not used. Since 4.19.1 any other scheme fails at start. |
 | `CallerName` / `ServiceName` | — | The two participants this hop joins. |
 | `DependencyCategory` / `CallerDependencyCategory` | `null` | A `DependencyCategories` value for shape/colour (e.g. `BigQuery`, `AI`). |
 | `CaptureBodies` / `BodyCapBytes` | `true` / `65536` | Capture bodies; truncate decoded text beyond the cap (`…truncated (N chars total)`). |
