@@ -1,4 +1,4 @@
-The `Kronikol.Extensions.MongoDB` package adds MongoDB operation tracking to your test diagrams using the driver's built-in command monitoring events. Instead of opaque internal database calls, your sequence diagrams show classified operations like `Find → users` with a clean `mongodb:///mydb/users` URI.
+The `Kronikol.Extensions.MongoDB` package adds MongoDB operation tracking to your test diagrams using the driver's built-in command monitoring events. Instead of opaque internal database calls, your sequence diagrams show classified operations like `Find ← users` with a clean `mongodb:///mydb/users` URI.
 
 > **Can't change the service?** [[Integration TcpTap Extension]] is the out-of-process alternative: a byte-for-byte TCP tee with an OP_MSG decoder that you point the service's connection string at. It compiles the same classifier source as this page's extension, so `Find ← users: mongodb:///mydb/users` comes out identical — no code change, no driver dependency, any language. Standalone topologies only, and the tap never learns the connection string.
 
@@ -38,9 +38,9 @@ dotnet add package Kronikol.Extensions.MongoDB.V2
 
 | Level | Label shown | URI shown | Request content | Response content |
 |---|---|---|---|---|
-| **Raw** | `Find mydb.users filter={...}` | `mongodb:///mydb/users` | Full BSON command | Full BSON reply |
-| **Detailed** | `Find → users` | `mongodb:///mydb/users` | Filter text only | Metadata + document preview |
-| **Summarised** | `Find` | `mongodb:///mydb` | None | Metadata + document preview |
+| **Raw** | `Find mydb.users filter={...}` | `mongodb:///mydb/users` | Full BSON command | The whole reply, as JSON |
+| **Detailed** | `Find ← users` | `mongodb:///mydb/users` | Filter text only | The reply as JSON: the documents, or the counts and ids (see [Response Payload Capture](#response-payload-capture-v2370)) |
+| **Summarised** | `Find` | `mongodb:///mydb` | None | As at **Detailed**; none when `LogResponseContent` is `false` |
 
 The default is **Detailed**.
 
@@ -99,6 +99,7 @@ The collection name is extracted from the first element of the BsonDocument comm
 - `{ "find": "users", "filter": {...} }` → collection = `users`
 - `{ "insert": "orders", "documents": [...] }` → collection = `orders`
 - `{ "aggregate": 1, "pipeline": [...] }` → database-level aggregate, collection = null
+- `{ "getMore": 8402291234, "collection": "users" }` → collection = `users`. A getMore's own element holds the cursor id, so it names its collection in `collection` (read since 4.19.6; before, a getMore was drawn against no collection)
 
 ---
 
@@ -214,8 +215,8 @@ Option C does the same in one place.
 | `LogFilterText` | `bool` | `true` | When `true`, includes the filter document text in **Detailed** mode request content |
 | `AutoCorrelateWrites` | `bool` | `true` | When `true`, tracked write operations (Insert, Update, FindAndModify) auto-populate `TestCorrelationStore` for parallel-safe background thread correlation (e.g. Change Stream attribution). See [Change Stream Correlation](#change-stream-correlation) |
 | `AttributeByDocumentOwner` | `bool` | `true` | When `true` (3.19.0), a command that names a document (a filter, update, findAndModify or delete by `_id`) and resolved no scenario is attributed to the scenario that last wrote the document, per call, with `attributionSource: "DocumentOwner"`. Reads the store `AutoCorrelateWrites` fills. From 3.20.0 a `findAndModify` that names no `_id` is attributed by the document the reply names, and the detached flow that wrote such a document keeps the scenario for what it does until its next command on a document that is not the scenario's (`DocumentFlow`), held until that command confirms it. See [Document ownership](#document-ownership) |
-| `LogResponseContent` | `bool` | `true` | Include response content (documents from `cursor.firstBatch`) in diagram response arrows at all verbosity levels (v2.37.3+). At Raw, the full reply is always shown regardless. Set to `false` to restore previous empty-arrow behaviour |
-| `MaxResponseDocuments` | `int` | `10` | Maximum number of documents to include from `cursor.firstBatch` in response content (v2.37.0+) |
+| `LogResponseContent` | `bool` | `true` | Include the documents a reply returns (a cursor's batch, a findAndModify's `value`, a distinct's `values`) in its note (v2.37.3+). With `false` they are left out and the rest of the reply stays (since 4.19.6; before, only `n`, `nModified` and `nUpserted` did), and at **Summarised** a reply has no note. At **Raw** the whole reply is always shown |
+| `MaxResponseDocuments` | `int` | `10` | How many documents of a cursor's batch (a find's `firstBatch`, a getMore's `nextBatch`) a note holds; `... (N more documents not shown)` follows on its own line (v2.37.0+) |
 | `IgnoredCommands` | `HashSet<string>` | See below | Commands to ignore entirely (not logged even when test info is available) |
 | `TrackGetMore` | `bool` | `false` | Whether to track `getMore` cursor continuation commands |
 | `SetupVerbosity` | `MongoDbTrackingVerbosity?` | `null` | Verbosity override for the Setup phase. See [[Phase-Aware Tracking]] |
@@ -267,9 +268,21 @@ Or use `TrackingComponentRegistry.GetUnusedComponents()` to find services that w
 
 ## Response Payload Capture (v2.37.0+)
 
-Response arrows in diagrams show document data from `cursor.firstBatch` instead of being empty. At **Detailed** and **Summarised** verbosity, response content includes metadata and document previews. At **Raw**, the full BSON reply is always shown.
+A reply's note is JSON (since 4.19.6), on driver 2.x and 3.x alike:
 
-Response content is shown at **all** verbosity levels when `LogResponseContent = true` (the default). Set `LogResponseContent = false` to restore previous empty-arrow behaviour.
+- A cursor's batch (a find's or an aggregate's `firstBatch`, a getMore's `nextBatch`) is the documents as an array, `[]` when there are none, held to `MaxResponseDocuments`.
+- Any other reply is the reply without the server's bookkeeping (`ok`, `$clusterTime`, `operationTime`, `electionId` and `opTime`, and on a sharded cluster `recoveryToken`, `retriedStmtIds`, `readOnly` and `$replData`). An update is `{ "n" : 1, "nModified" : 0 }`, an upsert names the new `_id` under `upserted`, a findAndModify holds `lastErrorObject` and `value` (`"value" : null` when it took nothing), and a distinct its `values`. A cursor beside other fields is replaced by its batch.
+- A reply with nothing but bookkeeping has no note, and `serverStatus`, `dbStats` and `collStats` replies are left out at **Detailed** and **Summarised**.
+- Values are MongoDB relaxed extended JSON, the same bytes whichever driver the host runs: `{ "$oid" : "…" }`, `{ "$date" : "2024-01-01T00:00:00.123Z" }`, a GUID as `{ "$uuid" : "…" }`, and a binary over 256 bytes as `"[binary: 261,120 bytes, subtype 00]"`. A document keeps the driver's spacing on one line, so a redaction pattern written for the driver's text (`"email" : "…"`) matches it. The diagram re-indents it and offers the YAML view.
+- At **Raw** the note is the whole reply, bookkeeping and large binaries included, in the same JSON.
+
+Before 4.19.6 the note was `n=…, nModified=…` text with the batch after it in the driver's own syntax (the mongo shell's on driver 2.x), which the YAML view and `kronikol query` could not read.
+
+### Failures
+
+A command the server refused is drawn as a failure (`500`), and its note is the server's reply without the bookkeeping: `{ "errmsg" : "unknown operator: $bogus", "code" : 2, "codeName" : "BadValue" }`. Since 4.19.6 so is a write error, which the server sends as `ok: 1` with `writeErrors` or a `writeConcernError`, and a client `bulkWrite` whose reply counts `nErrors`; before, a duplicate key was drawn `OK`. The call's error is the server's `errmsg` (for a write error, the first one), so `Failures.md` and `kronikol query` say why it failed. A failure that brought no reply, such as a timeout, keeps the driver's message.
+
+No exception from the subscriber reaches the driver (since 4.19.6). A command it cannot record is left out of the diagrams, and the report says so once, as a `CaptureDegraded` diagnostic.
 
 ### Tuning Response Output
 
@@ -277,7 +290,7 @@ Response content is shown at **all** verbosity levels when `LogResponseContent =
 new MongoDbTrackingOptions
 {
     Verbosity = MongoDbTrackingVerbosity.Summarised,
-    LogResponseContent = true,          // default — show response data
+    LogResponseContent = true,          // default: the documents a reply returns
     MaxResponseDocuments = 10           // capture up to 10 documents (default: 10)
 }
 ```
