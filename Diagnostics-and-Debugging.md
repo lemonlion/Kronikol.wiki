@@ -155,7 +155,7 @@ var result = IngestPipeline.Run(new IngestRequest
 });
 ```
 
-Every capture component exposes the same surface — `TcpTap.Diagnostics()`, `ProxyTap.Diagnostics()`, `OtlpTap.Diagnostics()`, and (3.0.60+) `OtlpExportSink.Diagnostics()` → `IReadOnlyList<DiagnosticEntry>`, empty while healthy — so a host can collect them all the same way. The entries are carried **verbatim** and land in four places:
+Every capture component exposes the same surface — `TcpTap.Diagnostics()`, `ProxyTap.Diagnostics()`, `OtlpTap.Diagnostics()`, and (3.0.60+) `OtlpExportSink.Diagnostics()` → `IReadOnlyList<DiagnosticEntry>`, empty while healthy — so a host can collect them all the same way. `ProxyTap`'s entry for requests it could not forward leaves out a caller that hangs up before its request has arrived whole, since nothing was forwarded (4.19.2). The entries are carried **verbatim** and land in four places:
 
 1. **`IngestResult.Diagnostics`** — first, ahead of what the ingest itself records, so `kronikol ingest` prints them and a dashboard sees them with everything else.
 2. **The labs page beside the report**, `TestRunReport.labs.html` (4.6.0; see [Generated Reports](Generated-Reports#testrunreportlabshtml)): an open **"Report diagnostics"** list, `Report diagnostics (3: CaptureDegraded ×2, MalformedLine)`, one line per entry with a kind badge (amber for `CaptureDegraded`, red for render/output/attachment failures), the message and the scenario id when there is one. It shows *every* diagnostic recorded before the outputs are written (host entries, skipped lines, diagram render failures), and the page is written whenever there is one, unless `GenerateLabsReport = false`. With the JSON below, this is where to look when arrows are missing and the report is quiet.

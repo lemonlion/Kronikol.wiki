@@ -79,6 +79,19 @@ One `IHostedService` per tap starts it with the host and stops it on shutdown. C
 
 `await tap.DisposeAsync()` stops listening, gives the port back, drains in-flight exchanges briefly (≤ 2 s) so their captures land, and releases the upstream client. It is safe to await more than once, safe on a tap that never started or whose `StartAsync` failed, and — since **v3.20.1** — it will not throw because something else claimed the port the moment it was freed. Before that, disposal released the listener with `Stop()` then `Close()`, and off Windows the second call re-bound the port it had just given up: a parallel test or an outbound connection taking that port in between failed the disposal with `HttpListenerException: Address already in use`, in a test that had already passed (#74).
 
+### A caller that hangs up
+
+Since **4.19.2** a caller that goes away is let go at once. On Linux and macOS the `HttpListener` behind the tap holds a
+connection until its response is closed or aborted, and before 4.19.2 a caller that hung up while its answer was being
+written, in the middle of its body, or before a failed forward was answered kept its connection open until the tap was
+disposed (#172). Windows (http.sys) drops such a request itself.
+
+- A request that never arrives whole, because its caller hung up or stopped sending mid-body, is not forwarded, not
+  recorded and not counted. A caller still listening is answered `400 Bad Request`, as http.sys answers it on Windows.
+- A caller that hangs up while its answer is being written: the exchange is still recorded and counted as handled.
+- A forward that fails is answered `502 Bad Gateway` and counted in `ForwardFailures`, whether or not its caller is still
+  there, and `ProxyTap.Diagnostics()` reports the count (see [[Diagnostics and Debugging]]).
+
 ### Stamping identity from the test
 
 - **.NET + Playwright** — use [[Integration Playwright]] (`browser.NewTrackedContextAsync(identity)`): the four headers plus a `traceparent` land on every browser request.
@@ -212,4 +225,7 @@ Polling and retry traffic produces long runs of identical arrows. Enable collaps
 
 - HTTP/1.1 only (the `HttpListener` front end); HTTP/2 or gRPC-over-h2c hops need a different tee.
 - The tap is a participant in the trace: latencies you see include the tap's own (small) overhead.
+- On Linux and macOS a **chunked** request whose caller stops sending before the last chunk reaches the service as if
+  whole: the managed `HttpListener` ends the read without an error, and nothing on the request tells such a body from a
+  whole one (dotnet/runtime#135680). On Windows http.sys answers it `400` and nothing is forwarded.
 - The tap cannot repair a downstream service that **resets** trace context on its own (e.g. a Java agent starting a fresh root for an outbound call); such legs need the service to forward the id — see the generic alternative (header re-injection) before patching anything.
