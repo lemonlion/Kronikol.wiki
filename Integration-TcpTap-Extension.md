@@ -168,9 +168,10 @@ A wire tap has **no per-request identity**: the bytes on a Redis socket carry no
 |---|---|---|
 | `ExcludedCommands` | `hello, isMaster, ismaster, saslStart, saslContinue, saslSupportedMechs, ping, buildInfo, getParameter, getLastError, killCursors, endSessions, logout, authenticate, getnonce, whatsmyuri, connectionStatus` | Commands never recorded (matches the in-process extension's `IgnoredCommands`, plus the auth family). |
 | `TrackGetMore` | `false` | Whether cursor continuations are recorded. |
-| `LogFilterText` | `true` | Include the command's `filter` as the request note at `Detailed`. |
+| `LogFilterText` | `true` | Include the request note at `Detailed`: the command as JSON, without its name or the driver's own fields (before 4.20.0, its `filter`). |
 | `LogResponseContent` | `true` | Include the documents a reply returns (a cursor's batch, a findAndModify's `value`, a distinct's `values`) in its note. With `false` they are left out and the rest of the reply stays. |
 | `MaxResponseDocuments` | `10` | How many documents of a batch (`... (N more documents not shown)` after that). |
+| `MaxRequestDocuments` | `10` | How many documents or statements a request note holds (`... (N more documents not shown)`, or `... (N more)` for statements, after that; 4.20.0+). |
 | `DocumentRedaction` | `null` | `Func<string,string>` applied to every recorded command and reply text. |
 
 ### Verbosity
@@ -178,7 +179,7 @@ A wire tap has **no per-request identity**: the bytes on a Redis socket carry no
 | | Redis | MongoDB |
 |---|---|---|
 | `Summarised` | `Get`, URI `redis://db0/`, no notes; unclassified verbs dropped entirely | `Find`, URI `mongodb:///{db}`, no request note; the reply note as at `Detailed` unless `LogResponseContent` is off |
-| `Detailed` *(default)* | `Get (Hit)`, URI `redis://db0/{key}`, value in the note | `Find ← Trial`, URI `mongodb:///{db}/{coll}`, filter in the request note, the reply as JSON in the reply note (since 4.19.6: the documents, or the counts and ids, as [[Integration MongoDB Extension › Response Payload Capture|Integration-MongoDB-Extension#response-payload-capture-v2370]] describes); a refused command or a write error is a `500` whose error is the server's `errmsg` |
+| `Detailed` *(default)* | `Get (Hit)`, URI `redis://db0/{key}`, value in the note | `Find ← Trial`, URI `mongodb:///{db}/{coll}`, the command without the driver's fields in the request note (before 4.20.0, the filter), the reply as JSON in the reply note (since 4.19.6: the documents, or the counts and ids, as [[Integration MongoDB Extension › Response Payload Capture|Integration-MongoDB-Extension#response-payload-capture-v2370]] describes); a refused command or a write error is a `500` whose error is the server's `errmsg` |
 | `Raw` | the verb (`GET`), URI `redis://{host}:{port}/{db}/{key}` | `Find app.Trial filter={…}`, the whole command and reply |
 
 These map one-for-one onto `RedisTrackingVerbosity` / `MongoDbTrackingVerbosity`, and the golden tests assert the labels match the in-process extension at every level.

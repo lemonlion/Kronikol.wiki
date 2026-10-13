@@ -38,8 +38,8 @@ dotnet add package Kronikol.Extensions.MongoDB.V2
 
 | Level | Label shown | URI shown | Request content | Response content |
 |---|---|---|---|---|
-| **Raw** | `Find mydb.users filter={...}` | `mongodb:///mydb/users` | Full BSON command | The whole reply, as JSON |
-| **Detailed** | `Find ← users` | `mongodb:///mydb/users` | Filter text only | The reply as JSON: the documents, or the counts and ids (see [Response Payload Capture](#response-payload-capture-v2370)) |
+| **Raw** | `Find mydb.users filter={...}` | `mongodb:///mydb/users` | The whole command, as JSON | The whole reply, as JSON |
+| **Detailed** | `Find ← users` | `mongodb:///mydb/users` | The command as JSON, without its name or the driver's fields: a find's filter, sort and limit, an insert's documents, an update's statements (since 4.20.0; before, the filter only) | The reply as JSON: the documents, or the counts and ids (see [Response Payload Capture](#response-payload-capture-v2370)) |
 | **Summarised** | `Find` | `mongodb:///mydb` | None | As at **Detailed**; none when `LogResponseContent` is `false` |
 
 The default is **Detailed**.
@@ -212,11 +212,12 @@ Option C does the same in one place.
 | `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Not read by the MongoDB subscriber: the Setup and Action options act on the phase the framework adapter sets |
 | `HttpContextAccessor` | `IHttpContextAccessor?` | `null` | 4.10.0+. Resolves the scenario from the test-tracking request headers when a command runs inside a host's request pipeline. Pass the host's own (`sp.GetService<IHttpContextAccessor>()`): ASP.NET Core fills an accessor only in a host that registers one (`AddHttpContextAccessor()`, which `TrackDependenciesForDiagrams` calls). An accessor passed to the `MongoDbTrackingSubscriber` constructor takes precedence, and `AddMongoDbTestTracking` uses the container's when this is null |
 | `ExcludedOperations` | `HashSet<MongoDbOperation>` | `[]` | Operations to suppress from tracking entirely (e.g. suppress `ListDatabases` or `ServerStatus` noise) |
-| `LogFilterText` | `bool` | `true` | When `true`, includes the filter document text in **Detailed** mode request content |
+| `LogFilterText` | `bool` | `true` | When `true`, the **Detailed** request note is the command as JSON, without its name and without the driver's own fields (`$db`, `lsid`, `txnNumber`, `$clusterTime`, the transaction's and the read and write concerns' fields, the API version, `ordered` when it is `true`); before 4.20.0, the filter alone. When `false`, there is no request note at **Detailed** |
 | `AutoCorrelateWrites` | `bool` | `true` | When `true`, tracked write operations (Insert, Update, FindAndModify) auto-populate `TestCorrelationStore` for parallel-safe background thread correlation (e.g. Change Stream attribution). See [Change Stream Correlation](#change-stream-correlation) |
 | `AttributeByDocumentOwner` | `bool` | `true` | When `true` (3.19.0), a command that names a document (a filter, update, findAndModify or delete by `_id`) and resolved no scenario is attributed to the scenario that last wrote the document, per call, with `attributionSource: "DocumentOwner"`. Reads the store `AutoCorrelateWrites` fills. From 3.20.0 a `findAndModify` that names no `_id` is attributed by the document the reply names, and the detached flow that wrote such a document keeps the scenario for what it does until its next command on a document that is not the scenario's (`DocumentFlow`), held until that command confirms it. See [Document ownership](#document-ownership) |
 | `LogResponseContent` | `bool` | `true` | Include the documents a reply returns (a cursor's batch, a findAndModify's `value`, a distinct's `values`) in its note (v2.37.3+). With `false` they are left out and the rest of the reply stays (since 4.19.6; before, only `n`, `nModified` and `nUpserted` did), and at **Summarised** a reply has no note. At **Raw** the whole reply is always shown |
 | `MaxResponseDocuments` | `int` | `10` | How many documents of a cursor's batch (a find's `firstBatch`, a getMore's `nextBatch`) a note holds; `... (N more documents not shown)` follows on its own line (v2.37.0+) |
+| `MaxRequestDocuments` | `int` | `10` | How many entries of a request's documents (an insert's) or statements (an update's, a delete's, a client bulkWrite's) a request note holds; `... (N more documents not shown)` or `... (N more)` follows on its own line (4.20.0+) |
 | `IgnoredCommands` | `HashSet<string>` | See below | Commands to ignore entirely (not logged even when test info is available) |
 | `TrackGetMore` | `bool` | `false` | Whether to track `getMore` cursor continuation commands |
 | `SetupVerbosity` | `MongoDbTrackingVerbosity?` | `null` | Verbosity override for the Setup phase. See [[Phase-Aware Tracking]] |
