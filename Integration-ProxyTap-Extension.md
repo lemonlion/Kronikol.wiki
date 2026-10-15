@@ -86,11 +86,35 @@ connection until its response is closed or aborted, and before 4.19.2 a caller t
 written, in the middle of its body, or before a failed forward was answered kept its connection open until the tap was
 disposed (#172). Windows (http.sys) drops such a request itself.
 
-- A request that never arrives whole, because its caller hung up or stopped sending mid-body, is not forwarded, not
-  recorded and not counted. A caller still listening is answered `400 Bad Request`, as http.sys answers it on Windows.
+- A request that never arrives whole, because its caller hung up mid-body, is not forwarded, not recorded and not
+  counted. A caller still listening is answered `400 Bad Request`, as http.sys answers it on Windows. One that stops
+  sending without hanging up is cut after `CallerStallTimeout` (4.23.0; see [A caller that stalls](#a-caller-that-stalls)).
 - A caller that hangs up while its answer is being written: the exchange is still recorded and counted as handled.
 - A forward that fails is answered `502 Bad Gateway` and counted in `ForwardFailures`, whether or not its caller is still
   there, and `ProxyTap.Diagnostics()` reports the count (see [[Diagnostics and Debugging]]).
+
+### A caller that stalls
+
+Since **4.23.0** a caller that stops moving bytes without hanging up is cut after `CallerStallTimeout`, 100 s by default.
+Before 4.23.0 a caller that stopped sending in the middle of its body was held on Linux and macOS until the tap was disposed
+(on Windows http.sys resets it after about two minutes), and one that stopped reading a large answer was held on both
+platforms, its request still published as in flight.
+
+- The limit times silence, not the whole transfer: every read of the request body and every write of the answer that
+  moves bytes starts the wait again, so a slow caller that keeps moving is never cut. The tap reads the body and writes
+  the answer in pieces of 16 KiB (an answer's last piece up to 32 KiB), so a caller has to move one piece per limit,
+  about 164 bytes a second at the default.
+- A caller cut while it sends its body is answered `408 Request Timeout` and its connection closed (on Windows, where
+  http.sys writes nothing on an abort, the connection is reset). The request is neither forwarded nor recorded.
+- A caller cut while it reads its answer has its connection closed. The exchange is recorded, as one whose caller hangs
+  up mid-answer, and its in-flight identity is released.
+- Each cut is counted in `CallerTimeouts`, logged (`proxy-tap caller stalled 00:01:40 sending its request body; not
+  forwarded, answered 408 and closed`) and reported by `Diagnostics()` on a `CaptureDegraded` line that says how many
+  callers were cut in each phase.
+- The forward is `ForwardTimeout`'s, and a connection idle between requests is the listener's: neither is a stall.
+- No limit fires while a debugger is attached to the tap's process. A service paused in a debugger in a process of its
+  own (a container, or a host the run starts) is cut after the limit, so set `CallerStallTimeout` to `null` for such a
+  session. `null` or `Timeout.InfiniteTimeSpan` turns the limit off, and zero or a negative value fails at start.
 
 ### Stamping identity from the test
 
@@ -123,6 +147,7 @@ disposed (#172). Windows (http.sys) drops such a request itself.
 | `Phase` | `Unknown` | `TestPhase` stamped on entries. |
 | `EmitActivities` / `SynthesizeTraceparent` | `true` / `true` | Spans on `ProxyTap.ActivitySource`; mint a `traceparent` when the caller sent none (its trace is random, or the test id with `TraceIdFromIdentity`). |
 | `ForwardTimeout` / `ConnectTimeout` | 200 s / 5 s | Upstream deadlines. From 4.19.5 a forward that misses one is recorded as a failed call naming it; see [When the upstream fails](#when-the-upstream-fails). `Timeout.InfiniteTimeSpan`, or `int.MaxValue` milliseconds (24.8 days) or more, means no deadline; zero and other negative values fail at start (4.22.2). Before 4.22.2 an infinite `ForwardTimeout` cut every forward at 10 s and blamed `ConnectTimeout`. |
+| `CallerStallTimeout` | 100 s | From 4.23.0. How long a caller may move no bytes while it sends its body or reads its answer before the tap cuts it; `null` or `Timeout.InfiniteTimeSpan` for none. See [A caller that stalls](#a-caller-that-stalls). |
 | `InFlightRegistry` | `null` | Publish the identity of every request in flight to `ServiceName`, so a capturer that cannot read headers can attribute what it sees — see [In-flight identity](#in-flight-identity-lending-a-database-tap-an-identity). |
 | `Log` / `Name` | `null` | Diagnostics callback and display name. Whatever the callback throws is ignored (4.22.2), so one bound to a test's output that has ended changes nothing the tap does. |
 
@@ -191,7 +216,7 @@ var testId = identity?.Id ?? fallbackTestId;
 | Member | |
 |---|---|
 | `Register(serviceName, testName, testId)` | Returns a handle; dispose it when the request completes. The tap does this in a `using` covering every exit, so a failed forward cannot leave a stale identity behind. |
-| `MostRecentFor(serviceName)` | The identity of the **most recently started** request still in flight, or `null` when the service is idle. Most recent, not first: a call a service makes belongs to the request it is currently handling, and nested work always starts after its cause. |
+| `MostRecentFor(serviceName)` | The identity of the **most recently started** request still in flight, or `null` when the service is idle. A caller that stops reading its answer keeps its request in flight until `CallerStallTimeout` cuts it (before 4.23.0, until the tap was disposed). Most recent, not first: a call a service makes belongs to the request it is currently handling, and nested work always starts after its cause. |
 | `CountFor(serviceName)` / `ActiveServices` | Diagnostics. |
 | `Clear()` | Forget everything (tests, restarts). |
 | `Shared` | A process-wide instance for hosts that would rather not thread one through. |
@@ -209,7 +234,7 @@ From 4.19.5, a forward that fails is drawn as a failed call, where before it was
 - **What the caller gets.** `502 Bad Gateway` with `{"error":{"code":502,"message":"proxy-tap: …"}}`. The message is the cause: the exception's message chain (`… Caused by: …`), or for a timeout `proxy-tap: no answer from {host} within ForwardTimeout ({t})` or `proxy-tap: could not connect to {host} within ConnectTimeout ({t})`, then the chain.
 - **What is recorded.** When the request names a test (or `CaptureUnattributedRequests` is on), both halves are recorded, as the in-process handler records a failed send: the request as it was sent, and a response whose status is the exception's type (`!HttpRequestException`, `!TaskCanceledException`), whose content is the 502 body and whose `Error` holds the cause. The diagram labels the return arrow with that status and shows the body in its note; the data files and `kronikol query http` carry `Error`. A forward cut short by the tap's own disposal is recorded as `proxy-tap: the tap stopped before {ServiceName} answered`.
 - **Spans.** The client span ends with an error status, the cause as its description and `error.type` in .NET's own words (`connection_error`, `name_resolution_error`, `response_ended`, or the exception's type name). The server span ends with an error status and `http.response.status_code` 502.
-- **Counters and diagnostics.** `ForwardFailures` counts the upstream's failures, not the tap stopping or a caller hanging up. `Diagnostics()` reports them on one `CaptureDegraded` line, which ends by saying which were recorded (`each is recorded as a failed call`, `they carried no test identity and were not recorded`, or a count of each). By the time the caller has its 502, the failure is recorded, counted and logged (`proxy-tap error:`).
+- **Counters and diagnostics.** `ForwardFailures` counts the upstream's failures, not the tap stopping, a caller hanging up or a caller cut for stalling (`CallerTimeouts`, on a `CaptureDegraded` line of its own). `Diagnostics()` reports them on one `CaptureDegraded` line, which ends by saying which were recorded (`each is recorded as a failed call`, `they carried no test identity and were not recorded`, or a count of each). By the time the caller has its 502, the failure is recorded, counted and logged (`proxy-tap error:`).
 - **Capture faults.** An `IdentityResolver`, sink, body decoder or `ActivityListener` that throws never changes what the caller gets. A throwing resolver leaves the built-in rules to decide; every such fault is counted on a `CaptureDegraded` line of its own (`N capture fault(s): … (the first: Type, message)`).
 
 ---
@@ -237,6 +262,16 @@ Polling and retry traffic produces long runs of identical arrows. Enable collaps
 
 - HTTP/1.1 only (the `HttpListener` front end); HTTP/2 or gRPC-over-h2c hops need a different tee.
 - The tap is a participant in the trace: latencies you see include the tap's own (small) overhead.
+- **A caller that stalls inside its request head** is out of `CallerStallTimeout`'s reach: the listener reads the
+  head before the tap sees the request, and the managed listener (Linux, macOS) times only the wait for a head's
+  first bytes (90 s on a new connection, 15 s on a kept-alive one), so a caller that sends part of a head and stops
+  is held until the tap is disposed. On Windows http.sys resets it after about two minutes.
+- **http.sys keeps its own timers on Windows.** It resets a stalled head, body or idle connection at about two
+  minutes and a stalled piece of an answer at about 115 s, so a `CallerStallTimeout` longer than that does not hold
+  such a caller longer there, and that reset is not counted in `CallerTimeouts`.
+- **A service paused in a debugger in another process** (a container, or a host the run starts) is cut after
+  `CallerStallTimeout` like any stalled caller: the tap sees only a debugger attached to its own process. Set the
+  option to `null` for such a session.
 - On Linux and macOS a **chunked** request whose caller stops sending before the last chunk reaches the service as if
   whole: the managed `HttpListener` ends the read without an error, and nothing on the request tells such a body from a
   whole one (dotnet/runtime#135680). On Windows http.sys answers it `400` and nothing is forwarded.
