@@ -71,6 +71,17 @@ try {
 
 The `expression` parameter is read from the original source file using PDB sequence point information — so your assertion notes display the actual source text, not decompiled IL.
 
+The weave reads each statement where the compiler read it. A PDB names each source file as the compiler was told to:
+with deterministic source paths, which `ContinuousIntegrationBuild=true` turns on, every file is `/_/…`, a name no
+machine has, and a project's own `PathMap` can write any prefix. So the weave maps the name back through the build's
+own `PathMap` and source roots, and takes the file only when its bytes hash to the checksum the PDB records; else it
+reads the source the PDB embeds (`<EmbedAllSources>true</EmbedAllSources>`, or a source generator's output); else the
+name as written. It decodes the file and counts its lines as the compiler does (a byte order mark, else the build's
+`CodePage`, else UTF-8, else Windows-1252; a line ends at CR, LF, U+0085, U+2028 or U+2029), so each label is its
+statement's text. The woven calls keep the PDB's name, so a deterministic build weaves the same bytes from any
+clone. This is from 4.20.4: before it, a build with deterministic source paths labelled every assertion
+`Assertion at line N`, with no values, and wove the statements its pragma comments disable (#165).
+
 **Your source code stays unchanged** — the instrumentation is only applied to the compiled output.
 
 ### Where a failed assertion's detail ends up
@@ -153,6 +164,10 @@ z.Should().Be(3);   // ← this one gets instrumented normally
 ```
 
 > **Note**: If you use `// pragma:TrackAssertions:disable` without a matching `// pragma:TrackAssertions:enable`, all subsequent assertions in that file will be skipped.
+
+The pragma comments are read from the same source as the labels, so a CI build follows them from 4.20.4. Before
+4.20.4, a build with deterministic source paths (`ContinuousIntegrationBuild=true`) could not read them and wove the
+statements they disable.
 
 ### Null Propagation
 
@@ -313,6 +328,9 @@ To disable IL weaving entirely (e.g. for debugging), set the MSBuild property in
 </PropertyGroup>
 ```
 
+A project that declares `[assembly: TrackAssertions]` builds with the switch off from 4.20.4, unwoven. Before
+4.20.4 it failed with `CS0234`, since the attribute was generated only with the switch on.
+
 ### Integration with Project Templates
 
 The [project templates](Project-Templates) do not set up assertion tracking: they stopped adding it in 2.37.1.
@@ -335,11 +353,20 @@ Add the package and the attribute as the [Quick Start](#quick-start) shows.
   [`Track.That()`](#manual-tracking-trackthat).
 - **A test identity.** A note is drawn only for an assertion that runs inside a test Kronikol can name: see
   [Prerequisites](#prerequisites).
+- **Every note reads `Assertion at line N` in a CI build.** On a version before 4.20.4, a build with deterministic
+  source paths (`ContinuousIntegrationBuild=true`, which DotNet.ReproducibleBuilds sets on the common CI services)
+  names its source files `/_/…`, and the weave could not read them: every label was its line number, with no values,
+  and pragma comments were not read. Upgrade, or set `<DeterministicSourcePaths>false</DeterministicSourcePaths>` for
+  that build, which puts the build machine's paths back into the PDB.
 
 ### Limitations
 
 - **Non-supported assertion libraries**: Only `.Should()` on FluentAssertions/AwesomeAssertions types, Shouldly's `[ShouldlyMethods]` and `Assert.That()` on TUnit types are detected. For other assertion libraries, use `Track.That()` manually.
 - **Statements left as written**: from 4.14.1 the weave follows the evaluation stack through each method, so a Release build that keeps a value on the stack across statements is instrumented (on earlier versions `int result = 3; int expected = 5; result.Should().Be(expected);` threw `InvalidProgramException` in Release). A statement it still cannot account for, such as one a branch enters part-way, is left unwoven and listed in the build log.
+- **The source a statement is read from**: the file the compiler read, found through the build's own map, or the
+  source the PDB embeds. Where neither is there when the weave runs (a file deleted or rewritten after the compile,
+  with no embedded source), the statement is still instrumented, labelled by its line, with no values, and its
+  pragma comments are not read.
 - **IntelliSense**: Since the weaver runs post-compilation, IntelliSense and IDE analysis see your unmodified code — this is a feature (no noise), but means assertion tracking won't show in design-time analysis.
 
 ---
@@ -467,7 +494,7 @@ Wrapping assertions in lambdas with `Track.That()` can introduce **nullable anal
 
 ## How It Works
 
-1. **Expression capture**: C# 10's `[CallerArgumentExpression]` captures the source text of the lambda passed to `Track.That()` at compile time. For IL-weaved assertions, the expression is read from the source file via PDB sequence points.
+1. **Expression capture**: C# 10's `[CallerArgumentExpression]` captures the source text of the lambda passed to `Track.That()` at compile time. For IL-weaved assertions, the expression is read from the source file via PDB sequence points (the file the compiler read, or the source the PDB embeds; see [How It Works](#how-it-works)).
 
 2. **Formatting**: `AssertionExpressionFormatter` transforms the raw expression (e.g. `response.StatusCode.Should().Be(HttpStatusCode.Created)`) into readable English (`response status code should be Created`).
 

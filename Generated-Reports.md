@@ -453,7 +453,9 @@ The **`#sid-` deep link** is written only when an HTML report is being written. 
 `GenerateTestRunReport = false` the digest links to nothing rather than to a file that will not exist.
 
 **Clustering and its limits.** Failures are grouped by the **first line of the error message** (for a
-Shouldly message, whose first line is the subject's code, the check on its second line as well) and nothing
+Shouldly message, whose first line is the subject's code, the check on its second line as well; for a Shouldly
+message written without its source, whose first line is the actual value and which ends `but was not`, the check
+and its expected value instead, from 4.20.4) and nothing
 else — not by the stack trace, and not by similarity. So a group is a strong hint that one cause is behind
 all of them, not a finding that one is: two unrelated assertions can open with the same line. Because of
 that the suppression is bounded. A cluster is **sampled** rather than represented by a single instance —
