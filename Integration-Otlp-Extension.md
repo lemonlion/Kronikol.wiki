@@ -27,7 +27,7 @@ services ──OTLP──►  tap :4319
 
 For every export the tap:
 
-1. **Authenticates** it against `ExpectedHeaders` (a per-start shared secret). Anything missing or different is answered `401` and counted — never forwarded, never mapped.
+1. **Authenticates** it against `ExpectedHeaders` (a per-start shared secret) as soon as its head is read, before any of its body is read or held. Anything missing or different is answered `401` whatever the export's size, counted in `UnauthenticatedRequests` and its connection closed — never forwarded, never mapped. Before 4.22.2 the tap read the whole body first, so a caller without the secret could make it hold up to `MaxRequestBytes` per connection, and an export without it over that limit was answered `413`.
 2. **Queues the payload** on a bounded channel. Queuing never waits: when the queue is full the newest payload is dropped and counted. From 4.18.1 it queues before it answers, so an export the tap has answered is mapped even when the tap is disposed straight after, since disposing drains the queue (before, a tap disposed between the answer and the queuing lost it, and logged a payload dropped at shutdown as a full queue).
 3. **Forwards or acknowledges.** With `ForwardBaseUri` set the request goes upstream verbatim — same method, path, headers and body, still gzipped — and the upstream status and body are relayed to the caller. It always goes to `ForwardBaseUri`'s scheme and authority: a target's path and query are kept, an absolute `http` or `https` target is forwarded as its own path, and since 4.19.1 a target with no path (`OPTIONS *`, `CONNECT host:port`, `host/x`) is answered `400`. Without it the tap answers `200` locally with an empty `ExportTraceServiceResponse` (which is zero bytes in protobuf, `{}` in JSON). Decoding and mapping happen on a background worker, so a slow or blocked sink can never slow the exporter down.
 4. **Maps each span** it recognises to one Kronikol arrow: request at `startTimeUnixNano`, response at `endTimeUnixNano` (so call-tree ordering and durations work), `TestId` = the trace id, `ActivityTraceId`/`ActivitySpanId` set for cross-linking to Tempo/Jaeger, and `capturedBy: span` stamped on both records.
@@ -124,9 +124,9 @@ Nothing downstream changes: Grafana/Tempo see exactly what they saw before.
 |---|---|---|
 | `ListenPort` / `ListenHost` | — / `localhost` | Where the receiver listens. `0` binds a free port (read `OtlpTap.BoundPort`). |
 | `ForwardBaseUri` | `null` | Real collector to tee to, `http` or `https`; `null` answers `200` locally. Since 4.19.1 any other scheme fails at start. |
-| `ExpectedHeaders` | empty | Header name → exact value every request must carry; otherwise `401`. |
+| `ExpectedHeaders` | empty | Header name → exact value every request must carry; otherwise `401`, decided from the request's head alone (4.22.2). |
 | `TracesPath` | `/v1/traces` | The path that is mapped. |
-| `MaxRequestBytes` | 32 MiB | Bigger exports are answered `413` (and drained, not buffered). A chunk size past `int` is answered `413` too, and the connection closed, since a chunk that large is not drained (4.19.3). |
+| `MaxRequestBytes` | 32 MiB | Bigger exports are answered `413` (and drained, not buffered). A chunk size past `int` is answered `413` too, and the connection closed, since a chunk that large is not drained (4.19.3). Since 4.22.2 a body is held only as its bytes arrive, never at the length it declares, and an export over the limit whose exporter hangs up before the drain ends is neither answered nor counted. |
 | `QueueCapacity` | `256` | Export payloads that may wait to be mapped; the newest is dropped when full. |
 | `Sink` | `RequestResponseLoggerSink.Instance` | Where mapped interactions go. |
 | `Phase` | `Unknown` | `TestPhase` stamped on entries. |
@@ -136,11 +136,11 @@ Nothing downstream changes: Grafana/Tempo see exactly what they saw before.
 | `AttributeByTraceId` | `true` | `testId = traceId` — the exact-attribution path. |
 | `KnownTestIds` | `null` | `Func<string,bool>`; return false to send a trace to `FallbackTestId`. |
 | `FallbackTestId` / `FallbackTestName` | `null` / `Unknown` | Where non-test traffic lands (pair with `kronikol ingest --fold-unknown`). |
-| `ContentCapBytes` | `65536` | Statement/query truncation. |
+| `ContentCapBytes` | `65536` | Statement/query truncation. A negative cap fails at start (4.22.2). |
 | `DefaultCallerName` | `unknown-service` | Used when a span has no `service.name`. |
-| `Log` / `Name` | `null` | Diagnostics callback and display name. |
+| `Log` / `Name` | `null` | Diagnostics callback and display name. Whatever the callback throws is ignored (4.22.2), so one bound to a test's output that has ended changes nothing the tap does. |
 
-Counters on the tap: `RequestsReceived`, `SpansReceived`, `SpansMapped`, `SpansIgnored`, `PayloadsDropped`, `PayloadsRejected` (answered `413`), `PayloadsFailed` (accepted, then lost decoding, mapping or writing to the sink), `UnauthenticatedRequests`, `ForwardFailures`, `AcceptFailures` (4.22.0). `ForwardFailures` counts exports the real collector could not take, answered `502`; since 4.19.3 an exporter that hangs up before its answer, and a tap disposed in the middle of a forward, are not counted. A chunked export cut short or malformed is not received: like a `Content-Length` export cut short, it gets no answer and is neither counted nor mapped (4.19.3). An accept that fails (on Linux, a process out of file descriptors is one cause) is logged and tried again after a pause that starts at 10 ms and doubles up to 1 s, and `Diagnostics()` says how many failed and the first one's cause; before 4.20.3 one failed accept stopped the tap's IPv4 listener for good.
+Counters on the tap: `RequestsReceived`, `SpansReceived`, `SpansMapped`, `SpansIgnored`, `PayloadsDropped`, `PayloadsRejected` (answered `413`), `PayloadsFailed` (accepted, then lost decoding, mapping or writing to the sink), `UnauthenticatedRequests`, `ForwardFailures`, `AcceptFailures` (4.22.0). `ForwardFailures` counts exports the real collector could not take, answered `502`; since 4.19.3 an exporter that hangs up before its answer, and a tap disposed in the middle of a forward, are not counted. A chunked export cut short or malformed is not received: like a `Content-Length` export cut short, it gets no answer and is neither counted nor mapped (4.19.3). Since 4.22.2 a `Content-Length` must be digits alone: anything else is answered `400 Bad Request`, and digits past what an `int` holds `413` (counted in `PayloadsRejected`). A request carrying both `Transfer-Encoding: chunked` and `Content-Length` is read as chunked, and its connection is closed after the answer. A refusal closes its connection in stages: a FIN, then whatever the exporter still sends read and dropped until it ends or the declared body has come, for at most 5 s without a byte or 30 s in all, so the exporter hears the answer rather than a reset. The stop line written through `Log` names every counter (`PayloadsRejected` and `PayloadsFailed` since 4.22.2). An accept that fails (on Linux, a process out of file descriptors is one cause) is logged and tried again after a pause that starts at 10 ms and doubles up to 1 s, and `Diagnostics()` says how many failed and the first one's cause; before 4.20.3 one failed accept stopped the tap's IPv4 listener for good.
 
 ---
 
@@ -157,7 +157,7 @@ o.ListenHost = "+";
 o.ExpectedHeaders["x-kronikol-tap"] = secret;   // exporter: OTEL_EXPORTER_OTLP_HEADERS=x-kronikol-tap=<secret>
 ```
 
-`MaxRequestBytes` and `QueueCapacity` bound the rest. The first non-loopback bind may raise a one-time Windows Defender firewall prompt for `dotnet.exe`.
+`MaxRequestBytes` and `QueueCapacity` bound the rest. Run 4.22.2 or later on a port others can reach: before it, the secret was checked only after the whole body had been read, so a caller without it could make the tap hold up to `MaxRequestBytes` for every connection it opened. The first non-loopback bind may raise a one-time Windows Defender firewall prompt for `dotnet.exe`.
 
 With the default `ListenHost = "localhost"` the tap binds **both** loopbacks (`127.0.0.1` and `::1`): an exporter dialling `http://localhost:{port}` resolves `::1` first on Windows, and without the IPv6 socket every single export would pay a connect-refused round trip first.
 

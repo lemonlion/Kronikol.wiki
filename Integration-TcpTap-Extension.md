@@ -133,7 +133,7 @@ A wire tap has **no per-request identity**: the bytes on a Redis socket carry no
 | `CallerName` / `ServiceName` | — / `redis`\|`mongo` | The two participants this hop joins. |
 | `DependencyCategory` / `CallerDependencyCategory` | `Redis`\|`MongoDB` / `null` | A `DependencyCategories` value for shape and colour. |
 | `Verbosity` | `Detailed` | `Summarised` \| `Detailed` \| `Raw` — see the table below. |
-| `BodyCapBytes` | `65536` | Recorded text beyond this is truncated (`…truncated (N chars total)`). The forwarded bytes are never touched. |
+| `BodyCapBytes` | `65536` | Recorded text beyond this is truncated (`…truncated (N chars total)`). The forwarded bytes are never touched. A negative cap fails at start (4.22.2). |
 | `CaptureReplies` | `true` | When false the response arrow still renders (status and timing) but carries no note, and a failed reply's own message (a MongoDB `errmsg`) is not kept as the call's error either (since 4.20.5). |
 | `Sink` | `RequestResponseLoggerSink.Instance` | Where entries go; combine with `NdjsonInteractionWriter` (or an `OtlpExportSink`, 3.0.60+) via `CompositeRequestResponseSink`. |
 | `Phase` | `Unknown` | `TestPhase` stamped on entries. |
@@ -150,7 +150,7 @@ A wire tap has **no per-request identity**: the bytes on a Redis socket carry no
 | `AcceptBacklog` | `128` | Listener backlog. |
 | `ConnectTimeout` / `DrainTimeout` | 5 s / 2 s | How long the tap waits to connect to the real server for each connection it accepts, the name's resolution included; how long `DisposeAsync` waits for live connections so their captures land. A connect that fails or runs past `ConnectTimeout` closes the caller's connection without forwarding anything, and is counted (`UpstreamConnectFailures`), logged, raised and reported (see [Diagnostics](#diagnostics)). On Windows a refused connect takes about 2 s per address, because Windows sends the SYN again after a reset, so under a shorter timeout a refusal arrives as a timeout. |
 | `ReapStuckConnectionsAfter` | `null` (off) | Close a connection on which a decoded command has sat unanswered this long, so a database client whose pipeline has wedged reconnects; the one intervention that ever touches forwarding. An idle connection has nothing unanswered and is never touched, and a connection whose decoding was disabled or lost a segment is never reaped. Counted (`StuckConnectionsReaped`), logged and raised (`StuckConnectionReaped`). |
-| `Log` / `Name` | `null` | Diagnostics callback and display name (defaults to `caller→service`). |
+| `Log` / `Name` | `null` | Diagnostics callback and display name (defaults to `caller→service`). Whatever the callback throws is ignored (4.22.2), so one bound to a test's output that has ended changes nothing the tap does. |
 | `DecoderFactory` | set by `RedisTap`/`MongoTap` | `Func<TcpTapConnectionContext, IProtocolDecoder>` — implement `IProtocolDecoder` and `AddTcpTapTestTracking` to tee any other protocol. A factory that throws forwards that connection undecoded, counted as decoding disabled. |
 
 ### `RedisTapOptions`

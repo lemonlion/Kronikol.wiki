@@ -77,7 +77,7 @@ One `IHostedService` per tap starts it with the host and stops it on shutdown. C
 
 ### Stopping a tap
 
-`await tap.DisposeAsync()` stops listening, gives the port back, drains in-flight exchanges briefly (≤ 2 s) so their captures land, and releases the upstream client. It is safe to await more than once, safe on a tap that never started or whose `StartAsync` failed, and — since **v3.20.1** — it will not throw because something else claimed the port the moment it was freed. Before that, disposal released the listener with `Stop()` then `Close()`, and off Windows the second call re-bound the port it had just given up: a parallel test or an outbound connection taking that port in between failed the disposal with `HttpListenerException: Address already in use`, in a test that had already passed (#74).
+`await tap.DisposeAsync()` settles the exchanges in flight, stops listening, gives the port back and releases the upstream client. Since **4.22.2** it settles each exchange before the listener closes, so every caller hears what became of its request: one whose body is still arriving is answered `503 Service Unavailable` at once (on Windows its connection is reset, as http.sys writes nothing for an aborted request), a forward still waiting on the real service is cut short and answered the `502` its record names, an answer already in hand has up to 2 s to finish so its capture lands, and a request that arrives meanwhile, or that the stop reaches before its forward begins (behind a slow `IdentityResolver`, say), is answered `503` and neither forwarded nor recorded. An answer written while the tap stops closes its connection, and `DisposeAsync` returns within about 2 s. Before 4.22.2 the listener closed first: on Linux and macOS that answered a caller still sending its body `200 OK`, for a request the real service never saw, after waiting a second for each such caller, and an answer still being written was cut short. It is safe to await more than once, safe on a tap that never started or whose `StartAsync` failed, and — since **v3.20.1** — it will not throw because something else claimed the port the moment it was freed. Before that, disposal released the listener with `Stop()` then `Close()`, and off Windows the second call re-bound the port it had just given up: a parallel test or an outbound connection taking that port in between failed the disposal with `HttpListenerException: Address already in use`, in a test that had already passed (#74).
 
 ### A caller that hangs up
 
@@ -108,7 +108,7 @@ disposed (#172). Windows (http.sys) drops such a request itself.
 | `ForwardBaseUri` | — | The real service, `http` or `https` (scheme + host + port). Every request goes to its scheme and authority with the request's own path and query, whatever host the request target names; a path in the URI is not used. Since 4.19.1 any other scheme fails at start. |
 | `CallerName` / `ServiceName` | — | The two participants this hop joins. |
 | `DependencyCategory` / `CallerDependencyCategory` | `null` | A `DependencyCategories` value for shape/colour (e.g. `BigQuery`, `AI`). |
-| `CaptureBodies` / `BodyCapBytes` | `true` / `65536` | Capture bodies; truncate decoded text beyond the cap (`…truncated (N chars total)`). |
+| `CaptureBodies` / `BodyCapBytes` | `true` / `65536` | Capture bodies; truncate decoded text beyond the cap (`…truncated (N chars total)`). A negative cap fails at start (4.22.2). |
 | `HeaderPolicy` | `AllExceptSecrets` | `All`, `AllExceptSecrets`, `Whitelist` (+ `HeaderWhitelist`), `None`. |
 | `SecretDenylist` / `DropSecretHeaders` / `RedactedValue` | `CaptureRedaction.DefaultSecretHeaders` / `false` / `[REDACTED]` | Capture-time secret handling. |
 | `ReinjectCorrelation` | `true` | Re-stamp missing `test-tracking-*` headers on the forwarded request. |
@@ -122,9 +122,9 @@ disposed (#172). Windows (http.sys) drops such a request itself.
 | `Sink` | `RequestResponseLoggerSink.Instance` | Where entries go; combine with `NdjsonInteractionWriter` (or an `OtlpExportSink`, 3.0.60+) via `CompositeRequestResponseSink`. |
 | `Phase` | `Unknown` | `TestPhase` stamped on entries. |
 | `EmitActivities` / `SynthesizeTraceparent` | `true` / `true` | Spans on `ProxyTap.ActivitySource`; mint a `traceparent` when the caller sent none (its trace is random, or the test id with `TraceIdFromIdentity`). |
-| `ForwardTimeout` / `ConnectTimeout` | 200 s / 5 s | Upstream deadlines. From 4.19.5 a forward that misses one is recorded as a failed call naming it; see [When the upstream fails](#when-the-upstream-fails). |
+| `ForwardTimeout` / `ConnectTimeout` | 200 s / 5 s | Upstream deadlines. From 4.19.5 a forward that misses one is recorded as a failed call naming it; see [When the upstream fails](#when-the-upstream-fails). `Timeout.InfiniteTimeSpan`, or `int.MaxValue` milliseconds (24.8 days) or more, means no deadline; zero and other negative values fail at start (4.22.2). Before 4.22.2 an infinite `ForwardTimeout` cut every forward at 10 s and blamed `ConnectTimeout`. |
 | `InFlightRegistry` | `null` | Publish the identity of every request in flight to `ServiceName`, so a capturer that cannot read headers can attribute what it sees — see [In-flight identity](#in-flight-identity-lending-a-database-tap-an-identity). |
-| `Log` / `Name` | `null` | Diagnostics callback and display name. |
+| `Log` / `Name` | `null` | Diagnostics callback and display name. Whatever the callback throws is ignored (4.22.2), so one bound to a test's output that has ended changes nothing the tap does. |
 
 ---
 
