@@ -346,6 +346,13 @@ Add the package and the attribute as the [Quick Start](#quick-start) shows.
   compiler wrote it, and the build lists it with the reason at normal verbosity.
   At `-v:d` the weave's own line says it too, as in `Completed in 45ms
   (no assertions found - No assertion library referenced)`.
+- **A source the weave cannot read.** From 4.21.0, a build that instruments a statement whose source the weave
+  cannot read warns `KRONIKOL002`: how many statements in how many files, the first file and every path tried. At
+  `-v:n` the build lists each file. Such a statement is still instrumented, labelled `Assertion at line N`, with no
+  values, and its pragma comments are not read. The weave reads the file the compiler read, or the source the PDB
+  embeds, so the warning means a file moved, was deleted or changed between the compiler and the weave, or a `#line`
+  directive names a file that is not there. `<EmbedAllSources>true</EmbedAllSources>` puts the source in the
+  symbols, where the weave finds it without the file; `<NoWarn>KRONIKOL002</NoWarn>` silences the warning.
 - **Symbols.** The weaver finds each statement through the build's symbols: a portable PDB beside the assembly,
   or one embedded in it (`<DebugType>embedded</DebugType>`, read since 4.12.3). A build with
   `<DebugType>none</DebugType>` has no statements to find and is left as it is.
@@ -366,7 +373,7 @@ Add the package and the attribute as the [Quick Start](#quick-start) shows.
 - **The source a statement is read from**: the file the compiler read, found through the build's own map, or the
   source the PDB embeds. Where neither is there when the weave runs (a file deleted or rewritten after the compile,
   with no embedded source), the statement is still instrumented, labelled by its line, with no values, and its
-  pragma comments are not read.
+  pragma comments are not read. From 4.21.0 the build warns `KRONIKOL002` when that happens.
 - **IntelliSense**: Since the weaver runs post-compilation, IntelliSense and IDE analysis see your unmodified code — this is a feature (no noise), but means assertion tracking won't show in design-time analysis.
 
 ---
