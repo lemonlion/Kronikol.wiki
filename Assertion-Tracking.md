@@ -78,8 +78,12 @@ own `PathMap` and source roots, and takes the file only when its bytes hash to t
 reads the source the PDB embeds (`<EmbedAllSources>true</EmbedAllSources>`, or a source generator's output); else the
 name as written. It decodes the file and counts its lines as the compiler does (a byte order mark, else the build's
 `CodePage`, else UTF-8, else Windows-1252; a line ends at CR, LF, U+0085, U+2028 or U+2029), so each label is its
-statement's text. The woven calls keep the PDB's name, so a deterministic build weaves the same bytes from any
-clone. This is from 4.20.4: before it, a build with deterministic source paths labelled every assertion
+statement's text. For a file that is neither UTF-8 nor marked, the compiler uses the machine's fallback: on Linux
+and macOS UTF-8 with U+FFFD for each byte it cannot read, which the weave follows from 4.22.3 (4.20.4 to
+4.22.1 read Windows-1252 there); on Windows the machine's ANSI code page, which the weave reads as Windows-1252, so
+on a Windows machine whose code page is not 1252 such a file is labelled differently (a build that depends on that
+code page already reads differently on each machine). The woven calls keep the PDB's name, so a deterministic build
+weaves the same bytes from any clone. This is from 4.20.4: before it, a build with deterministic source paths labelled every assertion
 `Assertion at line N`, with no values, and wove the statements its pragma comments disable (#165).
 
 **Your source code stays unchanged** — the instrumentation is only applied to the compiled output.
@@ -329,7 +333,14 @@ To disable IL weaving entirely (e.g. for debugging), set the MSBuild property in
 ```
 
 A project that declares `[assembly: TrackAssertions]` builds with the switch off from 4.20.4, unwoven. Before
-4.20.4 it failed with `CS0234`, since the attribute was generated only with the switch on.
+4.20.4 it failed with `CS0234`, since the attribute was generated only with the switch on. So from 4.20.4 every C#
+project that imports the package's targets has the two attribute types, `internal`, whatever the switch says: one
+that gives `InternalsVisibleTo` to a project that weaves shows that project the same two types twice, and the
+weaving project warns `CS0436`, an error where it treats warnings as errors. Two weaving projects linked so have
+always done this. Add `<NoWarn>$(NoWarn);CS0436</NoWarn>`, or `<WarningsNotAsErrors>CS0436</WarningsNotAsErrors>`,
+to the weaving project. From 4.22.3 the types are generated for C# projects only (on 4.20.4 to 4.22.1 a Visual
+Basic or F# project that imports the targets with the switch off did not build), and written only when they change,
+so a build with nothing changed compiles nothing (before, every build compiled the project again).
 
 ### Integration with Project Templates
 
@@ -350,8 +361,12 @@ Add the package and the attribute as the [Quick Start](#quick-start) shows.
   cannot read warns `KRONIKOL002`: how many statements in how many files, the first file and every path tried. At
   `-v:n` the build lists each file. Such a statement is still instrumented, labelled `Assertion at line N`, with no
   values, and its pragma comments are not read. The weave reads the file the compiler read, or the source the PDB
-  embeds, so the warning means a file moved, was deleted or changed between the compiler and the weave, or a `#line`
-  directive names a file that is not there. `<EmbedAllSources>true</EmbedAllSources>` puts the source in the
+  embeds, so the warning means a file moved or was deleted between the compiler and the weave, or changed there
+  under a name the build mapped, or a `#line` directive names a file that is not there. A file under its own name
+  that changed is read as it is now, as before 4.20.4. From 4.22.3 the paths tried name a file that is there
+  but changed as `(changed since the compile)`, and the count is of the statements the weave instruments (4.21.0 to
+  4.22.1 counted one it left unwoven too). `dotnet build -warnaserror` or `<WarningsAsErrors>KRONIKOL002</WarningsAsErrors>`
+  makes it an error; `TreatWarningsAsErrors` does not, since it is the compiler's. `<EmbedAllSources>true</EmbedAllSources>` puts the source in the
   symbols, where the weave finds it without the file; `<NoWarn>KRONIKOL002</NoWarn>` silences the warning.
 - **Symbols.** The weaver finds each statement through the build's symbols: a portable PDB beside the assembly,
   or one embedded in it (`<DebugType>embedded</DebugType>`, read since 4.12.3). A build with
@@ -371,9 +386,14 @@ Add the package and the attribute as the [Quick Start](#quick-start) shows.
 - **Non-supported assertion libraries**: Only `.Should()` on FluentAssertions/AwesomeAssertions types, Shouldly's `[ShouldlyMethods]` and `Assert.That()` on TUnit types are detected. For other assertion libraries, use `Track.That()` manually.
 - **Statements left as written**: from 4.14.1 the weave follows the evaluation stack through each method, so a Release build that keeps a value on the stack across statements is instrumented (on earlier versions `int result = 3; int expected = 5; result.Should().Be(expected);` threw `InvalidProgramException` in Release). A statement it still cannot account for, such as one a branch enters part-way, is left unwoven and listed in the build log.
 - **The source a statement is read from**: the file the compiler read, found through the build's own map, or the
-  source the PDB embeds. Where neither is there when the weave runs (a file deleted or rewritten after the compile,
-  with no embedded source), the statement is still instrumented, labelled by its line, with no values, and its
-  pragma comments are not read. From 4.21.0 the build warns `KRONIKOL002` when that happens.
+  source the PDB embeds. A file under a name the build mapped (`/_/…`) is taken only with the bytes the compiler read;
+  one under its own name is read as it is, so in a build that does not map its paths a file rewritten between the
+  compile and the weave labels its statements with the new text. Where nothing answers when the weave runs (a file
+  deleted or moved, or rewritten under a mapped name, with no embedded source), the statement is still instrumented,
+  labelled by its line, with no values, and its pragma comments are not read. From 4.21.0 the build warns
+  `KRONIKOL002` when that happens. A Windows PDB (`<DebugType>full</DebugType>` or `pdbonly` on Windows) records no
+  checksum the weave can read and holds no embedded source, so a name the build mapped is read from the first file
+  found under it, unchecked; a portable or embedded PDB, the SDK's default, has both.
 - **IntelliSense**: Since the weaver runs post-compilation, IntelliSense and IDE analysis see your unmodified code — this is a feature (no noise), but means assertion tracking won't show in design-time analysis.
 
 ---

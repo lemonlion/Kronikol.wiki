@@ -1173,7 +1173,7 @@ kronikol query history --run T101611Z --sid 3fa9c0d1e2b47a65
 - **The header says what it is:** `ledger only — no report read; steps, calls and payloads need one` - and,
   when a report was given and `--run` named another run, `… and run <id> is not kept under <dir>` (3.27.1):
   the run was looked for under `runs/` before the ledger was read.
-  The stored first line of each error is in the ledger; the whole message, the steps and the traffic
+  The stored text of each error is in the ledger; the whole message, the steps and the traffic
   are only ever in a report.
 - **A report and `--run` together:** the report names the ledger and the suite, the flag names the
   run. Its own id is the ordinary reading; any other run is read from the ledger under a banner, `!
@@ -1251,7 +1251,8 @@ entry, and its last runs one per line with commit and duration. **Nothing in thi
 cut at 80 characters at the end of the row, which for an assertion is "expected X" without "but found
 Y"), the evidence is whole, and every new and gone call is listed one per line where the evidence names
 three and says `and N more`, so no free-text field is complete only in `--json`. The one limit left is
-the ledger's: it stores the first line of a message, up to 199 characters, and text ending in its `…`
+the ledger's: it stores the first line of a message (a failure's cluster key: with a Shouldly message's check, or for
+one written without its source, its check and expected value), up to 199 characters, and text ending in its `…`
 is followed by `… first line only — the whole message is in that run's Failures.md: kronikol query
 failures <reports-dir> --run <id>` when that run is kept under `runs/` (3.27.1; the report on top for
 the run being read, `… and run <id> is not kept under <dir>` when it is not, and `… when the run is

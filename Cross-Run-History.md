@@ -815,7 +815,9 @@ with `doctor: N problem(s)` when anything needs a hand; each line says what to r
 started today can be back-filled from the artifacts kept. `--from-ctrf` reads a
 [CTRF](https://ctrf.io) document from any tool: `extra.stableId` when the writer set one, otherwise the
 id is computed from `--suite`, the test's `suite` and its name the way Kronikol computes its own;
-`retries` becomes attempts, the failure `message` the error key, `environment.branchName` the stream.
+`retries` becomes attempts, the failure `message` the error key, keyed as a run keys it (before 4.22.3 by its
+first line alone, so a Shouldly failure imported and the same failure recorded read as two causes),
+`environment.branchName` the stream.
 `--from-allure` reads an `allure-results` directory: the latest attempt per `historyId`, the attempt
 count, `broken` as failed, the `feature` or `suite` label as the feature. `--run-id` and `--branch`
 override what the file says. Imported runs carry results, attempts and durations; behaviour verdicts
