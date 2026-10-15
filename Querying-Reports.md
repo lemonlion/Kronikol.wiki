@@ -79,6 +79,8 @@ On a machine without the .NET 10 SDK neither the tool nor `query.cs` can run, an
 lists them and stops rather than guessing which you meant. Each line names a report with its size and, from the
 `Run.json` its run wrote beside it, its suite and how many of its scenarios failed (4.19.7), so the legs
 of a matrix's download can be told apart; a merged report has no `Run.json`, and its line is the path and size.
+Past twenty reports it lists the first twenty and says how many more there are (4.20.6; before, the
+list stopped at twenty without a word).
 
 > **Using it from an AI agent?** See [Using it from an AI agent](#using-it-from-an-ai-agent) at the
 > bottom — there is a skill that teaches the whole workflow, and updating
@@ -1136,7 +1138,9 @@ kronikol query diff ./Reports/runs/<name> ./Reports     # the same, by path
 
 It takes a run id, any part of one that only one kept run has, the **folder name**, `last-failed` (the
 newest run with a failure, the one on top included) or `previous`. Only each run's `Run.json` is read
-to resolve it. The kept run's `History.run.json`, attachments and HTML sit beside its report, so
+to resolve it. A report with its own name (a custom `HtmlTestRunReportFileName`) is opened in the kept run
+by that name, given the report on top as a file: before 4.20.6 every `--run` there answered "No
+TestRunReport.json under …runs/<name>". The kept run's `History.run.json`, attachments and HTML sit beside its report, so
 `history`, attachment paths and the `#sid-` deep link all resolve against the kept run. Two steps of one
 CI workflow run share an id: `--run gh:1:1` is then refused with both (time, scenarios, failed), and the
 folder name (`gh_1_1`, `gh_1_1-2`) picks one. A run that is not kept is exit 2 naming the ones that

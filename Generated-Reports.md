@@ -28,7 +28,7 @@ After tests complete, the following files are written to the `Reports` folder in
 
 > **Data format:** `Specifications` data defaults to `.yml` (`SpecificationsDataFormat`); `TestRunReport` data defaults to `.json` (`TestRunReportDataFormat`). Set either to `DataFormat.Json`, `DataFormat.Yaml` or `DataFormat.Xml` to change it.
 
-> **File names:** All file names are configurable via `HtmlSpecificationsFileName`, `HtmlTestRunReportFileName`, and `YamlSpecificationsFileName` on `ReportConfigurationOptions`.
+> **File names:** All file names are configurable via `HtmlSpecificationsFileName`, `HtmlTestRunReportFileName`, and `YamlSpecificationsFileName` on `ReportConfigurationOptions`. A `kronikol query` given a folder finds a `TestRunReport.json` and nothing else, so with a custom `HtmlTestRunReportFileName` every command the run prints, and every command in `Failures.md`, names the data file itself (`kronikol query failures Checkout.json`; `Failures.md` since 4.20.6).
 
 ---
 
@@ -403,7 +403,8 @@ Reports/
   rename, so it is whole or absent, never half there; a process killed mid-rotation is resumed by the next
   run.
 - **It says what it did**, when the run it moved aside had failures: on the console (`previous run (1
-  failed) kept: …/runs/<name> — kronikol query failures <dir> --run last-failed`) and, because `dotnet
+  failed) kept: …/runs/<name> — kronikol query failures <dir> --run <name>`; before 4.20.6 it said
+  `--run last-failed`, the newest run with a failure, which on a failing run is that run itself) and, because `dotnet
   test` swallows the console, directly under the heading of the new `Failures.md`: `> The run before
   this one failed — 1 of its 20 scenarios failed, and that run is kept, whole, in runs/<name>`. A retry
   of the same run reads `> An earlier attempt of this run failed`.
