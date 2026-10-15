@@ -128,8 +128,8 @@ A wire tap has **no per-request identity**: the bytes on a Redis socket carry no
 
 | Option | Default | Meaning |
 |---|---|---|
-| `ListenPort` / `ListenHost` | — / `localhost` | Where the tap listens. `0` = a free ephemeral port (read `BoundPort`). |
-| `ForwardHost` / `ForwardPort` | `localhost` / — | The real server. |
+| `ListenPort` / `ListenHost` | — / `localhost` | Where the tap listens. `0` = a free ephemeral port (read `BoundPort`). `localhost` listens on both loopbacks, 127.0.0.1 and ::1, on the one port (4.22.1): a client that dials `localhost` may try either first, and on Windows, which tries ::1 first, a refused address costs about 2 s on every connect. An address listens on that address alone. |
+| `ForwardHost` / `ForwardPort` | `localhost` / — | The real server. A name's addresses are tried IPv4 first (4.22.1), so a server listening on 127.0.0.1 alone is reached at once; before, `localhost` on Windows tried ::1 first and every connection waited about 2 s for its refusal. A server listening on ::1 alone is reached after the IPv4 address refuses. |
 | `CallerName` / `ServiceName` | — / `redis`\|`mongo` | The two participants this hop joins. |
 | `DependencyCategory` / `CallerDependencyCategory` | `Redis`\|`MongoDB` / `null` | A `DependencyCategories` value for shape and colour. |
 | `Verbosity` | `Detailed` | `Summarised` \| `Detailed` \| `Raw` — see the table below. |
