@@ -45,7 +45,9 @@ RequestResponseLogger.Redaction = new CaptureRedaction(["authorization", "x-inte
 ```
 
 - `Headers` — the denylist (mutable `HashSet<string>`, case-insensitive).
-- `ContentPatterns` / `RedactContent(...)` — regular expressions applied to `Content`; every match is replaced.
+- `ContentPatterns` / `RedactContent(...)` — regular expressions applied to `Content`, to each phase variant's
+  content, and to the call's `Error`, where a capturer keeps a service's own failure message (a MongoDB duplicate
+  key's message names the key; since 4.20.5); every match is replaced.
 - `Custom` — a final `Func<RequestResponseLog, RequestResponseLog?>` hook: rewrite anything, or return `null` to **drop** the entry entirely (e.g. health-check noise).
 - Phase variants (`SetupVariant` / `ActionVariant`) are redacted with the same rules.
 

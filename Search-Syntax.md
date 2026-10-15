@@ -234,8 +234,9 @@ Text that was truncated **at capture time** never reaches the report, so no sear
   more searchable text.
 - `RequestResponseLogger.MaxContentLength` (off by default) cuts HTTP bodies when set.
 - Assertion/closure values are captured to 100/50 characters.
-- JSON properties whose value is `null` are stripped by the diagram formatter — searching for
-  `"someField": null` finds nothing even though the wire payload contained it.
+- JSON properties whose value is `null` are stripped by the diagram formatter, except in a database
+  call's note (since 4.19.6); elsewhere, searching for `"someField": null` finds nothing even though the
+  wire payload contained it.
 
 To search the **wire-exact captured data** (nulls intact, original formatting, plus
 headers-as-data and numeric-aware matching), use `kronikol query grep` against the data file —

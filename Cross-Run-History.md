@@ -449,7 +449,9 @@ was templated could keep the first characters of an id, and a scenario writing a
 `shapeVersion`, and fingerprints two rules made are never compared: the first run after an upgrade that
 changed the rule reads no behaviour verdict against the runs before it and says so. The version also moves
 when what a call records moves under it: 4.20.0 records a MongoDB command without the driver's fields in place of
-its bare filter, so every MongoDB call's statement head changed, and the version went to 5. Two fingerprints are
+its bare filter, so every MongoDB call's statement head changed, and the version went to 5. In 4.20.5 a document's
+booleans, the signs of its numbers and the length of a list of scalars became data too (`{b}`, `{n}`, one element),
+so a test that generates its data no longer writes a new shape when a flag flips, and the version went to 6. Two fingerprints are
 recorded — one over the set of *distinct* calls (the primary signal; a retry cannot move it) and one
 ordered — plus the call count. A scenario that still passes but now makes five calls where it made three
 is `behaviour-changed` once its count had been constant over `HistoryMinRuns` runs and the new count has

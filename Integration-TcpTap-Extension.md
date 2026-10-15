@@ -111,7 +111,7 @@ user -[#7D3C98]> web: Open /intelligence/overview
       dataInsights -[#E74C3C]> mongo: Find ← Trial: /myDotnetService-Development/Trial
 ```
 
-`redis` renders as a `collections` participant in cache orange and `mongo` as a `database` participant in red — the palette entries `DependencyCategories.Redis` / `.MongoDB` already carry (see [[Tracking Dependencies]]). Notes carry the key and value, and a MongoDB command's filter and its reply as JSON (since 4.19.6), capped at `BodyCapBytes`.
+`redis` renders as a `collections` participant in cache orange and `mongo` as a `database` participant in red — the palette entries `DependencyCategories.Redis` / `.MongoDB` already carry (see [[Tracking Dependencies]]). Notes carry the key and value, and a MongoDB command (without its name and the driver's fields, since 4.20.0) and its reply as JSON (since 4.19.6), capped at `BodyCapBytes`.
 
 ---
 
@@ -134,7 +134,7 @@ A wire tap has **no per-request identity**: the bytes on a Redis socket carry no
 | `DependencyCategory` / `CallerDependencyCategory` | `Redis`\|`MongoDB` / `null` | A `DependencyCategories` value for shape and colour. |
 | `Verbosity` | `Detailed` | `Summarised` \| `Detailed` \| `Raw` — see the table below. |
 | `BodyCapBytes` | `65536` | Recorded text beyond this is truncated (`…truncated (N chars total)`). The forwarded bytes are never touched. |
-| `CaptureReplies` | `true` | When false the response arrow still renders (status and timing) but carries no note. |
+| `CaptureReplies` | `true` | When false the response arrow still renders (status and timing) but carries no note, and a failed reply's own message (a MongoDB `errmsg`) is not kept as the call's error either (since 4.20.5). |
 | `Sink` | `RequestResponseLoggerSink.Instance` | Where entries go; combine with `NdjsonInteractionWriter` (or an `OtlpExportSink`, 3.0.60+) via `CompositeRequestResponseSink`. |
 | `Phase` | `Unknown` | `TestPhase` stamped on entries. |
 | `FallbackTestName` / `FallbackTestId` | `Unknown` / `unknown` | The identity every record gets when `IdentityResolver` yields nothing. |
@@ -172,7 +172,7 @@ A wire tap has **no per-request identity**: the bytes on a Redis socket carry no
 | `LogResponseContent` | `true` | Include the documents a reply returns (a cursor's batch, a findAndModify's `value`, a distinct's `values`) in its note. With `false` they are left out and the rest of the reply stays. |
 | `MaxResponseDocuments` | `10` | How many documents of a batch (`... (N more documents not shown)` after that). |
 | `MaxRequestDocuments` | `10` | How many documents or statements a request note holds (`... (N more documents not shown)`, or `... (N more)` for statements, after that; 4.20.0+). |
-| `DocumentRedaction` | `null` | `Func<string,string>` applied to every recorded command and reply text. |
+| `DocumentRedaction` | `null` | `Func<string,string>` applied to every recorded command and reply text, and to the server's message a failed call carries as its error (since 4.20.5). |
 
 ### Verbosity
 
@@ -216,7 +216,8 @@ MongoDB has the equivalent: a message longer than `MaxBufferedBytes` (a big `fin
 - The 16-byte header (`messageLength`, `requestID`, `responseTo`, `opCode`), OP_MSG flag bits (`checksumPresent`, `moreToCome`, `exhaustAllowed`), section kind 0 (body) and section kind 1 (document sequences). Kind-1 sequences are **folded into the body** under their identifier, so an insert's `documents` sequence classifies exactly like an inline `documents` array. A trailing checksum is skipped, never validated.
 - Replies are matched by `responseTo`, so out-of-order answers are fine. A `moreToCome` reply that answers nothing — the streaming `hello` on a monitoring connection — is skipped. A `moreToCome` *command* (an unacknowledged `w:0` write) is recorded immediately, since no reply is coming.
 - `{db}` in the URI is the command's `$db` on the wire — whatever the application configured, environment suffix and all.
-- `ok: 0` or an `errmsg` becomes `StatusCode` 500 with the `errmsg` as the note.
+- `ok: 0` or an `errmsg` becomes `StatusCode` 500, and so do `writeErrors`, a `writeConcernError` and a client bulkWrite's `nErrors` (since 4.19.6). The note is the reply without the server's bookkeeping (at `Summarised` with `LogResponseContent` off, the server's message alone), and the server's message is the call's `Error`.
+- A `hello` or `isMaster` that starts an authentication (`speculativeAuthenticate`) or names the user it will authenticate (`saslSupportedMechs`) is never recorded, whatever `ExcludedCommands` holds, as the authentication commands are not (since 4.20.5). Before, taking `hello` out of the set recorded the first SCRAM message, or an OIDC token.
 - **OP_QUERY / OP_REPLY** (the legacy connection handshake, which every driver still opens with) are recognised, stepped over and **recorded never**; the first one is reported through `Log`.
 - **OP_COMPRESSED** is passed straight through and **not decoded** — the first one is reported through `Log` with the compressor id and the advice to remove `compressors=` from the client's connection string if you want those commands captured.
 
