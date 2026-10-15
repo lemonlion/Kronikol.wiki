@@ -28,7 +28,7 @@ myDotnetService ──► redis tap :6499 ──► redis :6379
 
 Per connection the tap:
 
-1. **Accepts** the connection and opens one upstream connection to the real server.
+1. **Accepts** the connection and opens one upstream connection to the real server. An accept that fails (on Linux, a process out of file descriptors is one cause) is logged and tried again after a pause that starts at 10 ms and doubles up to 1 s, until the tap is disposed; the first failure in a row is logged at once, a run of them at most once a minute, and a line says when accepting resumes. Before 4.20.3 one failed accept stopped the tap from accepting for good, with `IsListening` still true and nothing logged.
 2. **Copies bytes both ways, unmodified.** Each pump queues a copy of what it read for decoding, then writes it downstream. The queue write never blocks: the queue is bounded, and a full queue drops the copy and increments `SegmentsDropped`. Capture can degrade; forwarding cannot stall. Because a copy is queued before its bytes are sent, and the far side cannot answer bytes it has not been sent, a reply is always decoded after the command it answers. (Before 3.32.1 each pump wrote downstream first, so a fast reply could overtake its command, and every later command on a Redis connection was recorded with the next one's reply.) Half-close is propagated, so a client that shuts down its send side still receives the reply.
 3. **Decodes on a separate task**, in wire order, into command/reply pairs — RESP2/RESP3 for Redis, OP_MSG for MongoDB.
 4. **Filters the handshake at the decoder, not at render** (see [Security](#security) below): authentication and topology chatter never reach a sink.
@@ -308,6 +308,7 @@ A warm cache produces long runs of identical arrows. Enable collapsing on the re
 `TcpTap.Diagnostics()` returns `IReadOnlyList<DiagnosticEntry>` (kind `DiagnosticKind.CaptureDegraded`): one entry per non-zero counter, worded for the report —
 
 ```
+tap-di-redis: 3 accept(s) failed, the first at 14:03:35Z (SocketException TooManyOpenSockets: Too many open files in system); the tap kept listening and tried again, so callers that arrived meanwhile waited in the listen queue, or found it full
 tap-di-redis: decoding disabled on 1 connection(s) — redis arrows on them after 14:03:35Z are missing (TapProtocolException: …)
 tap-di-redis: 3 oversize payload(s) streamed past (largest 9,123,456 B, 27,174,912 B not kept) — values recorded as previews
 tap-di-redis: decoder reset 1 time(s) after a desynchronised stream — interactions after a reset may be mis-paired …
