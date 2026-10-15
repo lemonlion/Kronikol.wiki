@@ -34,7 +34,7 @@ Per connection the tap:
 4. **Filters the handshake at the decoder, not at render** (see [Security](#security) below): authentication and topology chatter never reach a sink.
 5. **Attributes** each pair (see [Attribution](#attribution)) and **logs** a `Request` and a `Response` entry with the real command and reply timestamps, so the existing call-tree ordering nests the DB calls under the HTTP request that was in flight, and `CollapseConsecutiveIdenticalCalls` folds cache bursts into `loop ×N`.
 
-A decoder that throws is caught and counted. When the error is *recoverable* — the decoder lost its place (the `MaxBufferedBytes` cap, a pending-queue overflow, a protocol error on a connection that had been decoding fine) — the tap **resets** it and decoding resumes at the next command boundary (`DecoderResets`, see [Diagnostics](#diagnostics)); when the bytes are not the protocol at all, decoding is switched off **for that connection only** (`DecodingDisabledConnections`). The connection keeps forwarding either way, and neither outcome is silent: each is a `Log` line, an `OnCaptureDegraded` event and a `Diagnostics()` entry. A tap is never the reason a request fails.
+A decoder that throws is caught and counted. When the error is *recoverable* — the decoder lost its place (the `MaxBufferedBytes` cap, a pending-queue overflow, a protocol error on a connection that had been decoding fine) — the tap **resets** it and decoding resumes at the next command boundary (`DecoderResets`, see [Diagnostics](#diagnostics)); when the bytes are not the protocol at all, decoding is switched off **for that connection only** (`DecodingDisabledConnections`). The connection keeps forwarding either way, and neither outcome is silent: each is a `Log` line, an `OnCaptureDegraded` event and a `Diagnostics()` entry. A `DecoderFactory` that throws costs the connection its decoding the same way, never its forwarding (before 4.22.0 it closed the connection). A tap is never the reason a request fails.
 
 ---
 
@@ -148,9 +148,10 @@ A wire tap has **no per-request identity**: the bytes on a Redis socket carry no
 | `DecodingStallBytes` | `1 MiB` | Heuristic stall detector for `Diagnostics()`: this many bytes forwarded since the last recorded interaction adds a "decoding may have stalled" entry. `null` = off. |
 | `ReadBufferBytes` | `32 KiB` | Socket read size. |
 | `AcceptBacklog` | `128` | Listener backlog. |
-| `ConnectTimeout` / `DrainTimeout` | 5 s / 2 s | Upstream connect; how long `DisposeAsync` waits for live connections so their captures land. |
+| `ConnectTimeout` / `DrainTimeout` | 5 s / 2 s | How long the tap waits to connect to the real server for each connection it accepts, the name's resolution included; how long `DisposeAsync` waits for live connections so their captures land. A connect that fails or runs past `ConnectTimeout` closes the caller's connection without forwarding anything, and is counted (`UpstreamConnectFailures`), logged, raised and reported (see [Diagnostics](#diagnostics)). On Windows a refused connect takes about 2 s per address, because Windows sends the SYN again after a reset, so under a shorter timeout a refusal arrives as a timeout. |
+| `ReapStuckConnectionsAfter` | `null` (off) | Close a connection on which a decoded command has sat unanswered this long, so a database client whose pipeline has wedged reconnects; the one intervention that ever touches forwarding. An idle connection has nothing unanswered and is never touched, and a connection whose decoding was disabled or lost a segment is never reaped. Counted (`StuckConnectionsReaped`), logged and raised (`StuckConnectionReaped`). |
 | `Log` / `Name` | `null` | Diagnostics callback and display name (defaults to `caller→service`). |
-| `DecoderFactory` | set by `RedisTap`/`MongoTap` | `Func<TcpTapConnectionContext, IProtocolDecoder>` — implement `IProtocolDecoder` and `AddTcpTapTestTracking` to tee any other protocol. |
+| `DecoderFactory` | set by `RedisTap`/`MongoTap` | `Func<TcpTapConnectionContext, IProtocolDecoder>` — implement `IProtocolDecoder` and `AddTcpTapTestTracking` to tee any other protocol. A factory that throws forwards that connection undecoded, counted as decoding disabled. |
 
 ### `RedisTapOptions`
 
@@ -283,7 +284,7 @@ A warm cache produces long runs of identical arrows. Enable collapsing on the re
 
 ## Diagnostics
 
-**Capture loss is never silent.** A tap can lose *capture* (never forwarding) in a handful of ways, and each one is a counter, a `Log` line, an `OnCaptureDegraded` event as it happens, and an entry in `Diagnostics()` afterwards — so the fact reaches the report, not just a log file.
+**Capture loss is never silent.** A tap can lose *capture* in a handful of ways, and can fail to carry a connection at all: an accept that fails, or a connect to the real server that fails or runs past `ConnectTimeout`. Each one is a counter, a `Log` line, an `OnCaptureDegraded` event as it happens, and an entry in `Diagnostics()` afterwards — so the fact reaches the report, not just a log file.
 
 ### Counters
 
@@ -297,12 +298,15 @@ A warm cache produces long runs of identical arrows. Enable collapsing on the re
 | `DecodingDisabledConnections` | Connections whose decoding was abandoned for good (not the protocol, resync off, or eight resets without recording anything). Everything on them after that moment is missing from the diagrams. | **0** |
 | `SegmentsDropped` (+ per direction) | Byte segments the decode queue could not take (`ChannelCapacity`); the decoder could not keep up. Interactions on that connection may be missing or mis-paired. | 0 |
 | `ConnectionsClosedMidMessage` | Connections that closed with a command unanswered or a message only partly received; the last interaction(s) were not recorded. | 0 (a few at teardown are normal) |
+| `StuckConnectionsReaped` | Connections closed because a decoded command sat unanswered for `ReapStuckConnectionsAfter`. | 0 |
+| `UpstreamConnectFailures` | Connections the tap closed without forwarding anything, because it could not connect to `ForwardHost:ForwardPort` within `ConnectTimeout`, or at all (4.22.0). A connect cut short by the tap's own disposal is not counted. | **0** |
+| `AcceptFailures` | Accepts that failed while the tap ran; the tap keeps listening and tries again (4.22.0). | 0 |
 | `DecodeErrors` | Every decode problem of any kind — the specific counters above say which. | 0 |
 | `LastInteractionAt` / `BytesSinceLastInteraction` | When something was last recorded, and how much has flowed since — the stall detector's input. | — |
 
 ### `OnCaptureDegraded`
 
-`TcpTapOptions.OnCaptureDegraded : Action<CaptureDegradation>` is called on the decoder task as each event happens, with `CaptureDegradation(Tap, ConnectionId, Kind, Detail)` and `Kind` one of `OversizePayloadSkipped`, `DecoderReset`, `DecodingDisabled`, `SegmentsDropped` (at most once per connection per minute — it is the hot path), `ConnectionClosedMidMessage`. Use it to flag the tap on a dashboard the moment it happens — `if (d.Kind is DecodingDisabled) mark the tap degraded` — rather than at report time. An exception thrown by the callback is caught and logged.
+`TcpTapOptions.OnCaptureDegraded : Action<CaptureDegradation>` is called as each event happens, on the task where it happens (the decoder's, a byte pump's for dropped segments, the reaper's, the connection's for a failed connect, the accept loop's for a failed accept), with `CaptureDegradation(Tap, ConnectionId, Kind, Detail)` and `Kind` one of `OversizePayloadSkipped`, `DecoderReset`, `DecodingDisabled`, `SegmentsDropped` (at most once per connection per minute — it is the hot path), `ConnectionClosedMidMessage`, `StuckConnectionReaped`, `UpstreamConnectFailed` (once per connection) and `AcceptFailed` (tap-wide, `ConnectionId` 0: the first failure in a row, then at most once a minute). Use it to flag the tap on a dashboard the moment it happens — `if (d.Kind is DecodingDisabled) mark the tap degraded` — rather than at report time. An exception thrown by the callback is caught and logged.
 
 ### `Diagnostics()`
 
@@ -315,6 +319,8 @@ tap-di-redis: 3 oversize payload(s) streamed past (largest 9,123,456 B, 27,174,9
 tap-di-redis: decoder reset 1 time(s) after a desynchronised stream — interactions after a reset may be mis-paired …
 tap-di-redis: 12 segment(s) dropped because the decode queue was full (…) — interactions may be missing or mis-paired; forwarding was unaffected
 tap-di-redis: 2 connection(s) closed mid-message — their last command(s) were not recorded
+tap-di-redis: 1 stuck connection(s) reaped (a command unanswered for 00:00:30) so a wedged client could reconnect
+tap-di-redis: 12 connection(s) could not be forwarded, because the tap could not connect to localhost:6379 (9 failed, the last with SocketException ConnectionRefused: Connection refused; 3 got no connection within ConnectTimeout 00:00:05), the first at 14:03:35Z; the tap closed each one, so svc's commands on them never reached redis
 ```
 
 — plus a heuristic **stall** entry when at least `DecodingStallBytes` (default 1 MiB) have been forwarded since the last recorded interaction (`… B have flowed since the last recorded interaction at 15:45:56Z — decoding may have stalled, or the traffic is all excluded chatter`). Empty when capture was complete. Collect the lists from every tap before the ingest and hand them in as host diagnostics so they land in `IngestResult.Diagnostics` and the report — see [[Diagnostics and Debugging]].
