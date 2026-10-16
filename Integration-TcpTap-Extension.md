@@ -29,12 +29,12 @@ myDotnetService ──► redis tap :6499 ──► redis :6379
 Per connection the tap:
 
 1. **Accepts** the connection and opens one upstream connection to the real server. An accept that fails (on Linux, a process out of file descriptors is one cause) is logged and tried again after a pause that starts at 10 ms and doubles up to 1 s, until the tap is disposed; the first failure in a row is logged at once, a run of them at most once a minute, and a line says when accepting resumes. Before 4.20.3 one failed accept stopped the tap from accepting for good, with `IsListening` still true and nothing logged.
-2. **Copies bytes both ways, unmodified.** Each pump queues a copy of what it read for decoding, then writes it downstream. The queue write never blocks: the queue is bounded, and a full queue drops the copy and increments `SegmentsDropped`. Capture can degrade; forwarding cannot stall. Because a copy is queued before its bytes are sent, and the far side cannot answer bytes it has not been sent, a reply is always decoded after the command it answers. (Before 3.32.1 each pump wrote downstream first, so a fast reply could overtake its command, and every later command on a Redis connection was recorded with the next one's reply.) Half-close is propagated, so a client that shuts down its send side still receives the reply.
+2. **Copies bytes both ways, unmodified.** Each pump queues a copy of what it read for decoding, then writes it downstream. The queue write never blocks: the queue is bounded, and a full queue drops the copy and increments `SegmentsDropped`. Capture can degrade; forwarding cannot stall. Because a copy is queued before its bytes are sent, and the far side cannot answer bytes it has not been sent, a reply is always decoded after the command it answers. (Before 3.32.1 each pump wrote downstream first, so a fast reply could overtake its command, and every later command on a Redis connection was recorded with the next one's reply.) Half-close is propagated, so a client that shuts down its send side still receives the reply; since 4.26.0 the pair is closed if the other side then moves nothing for `HalfClosedTimeout` (see [Time limits](#time-limits)).
 3. **Decodes on a separate task**, in wire order, into command/reply pairs — RESP2/RESP3 for Redis, OP_MSG for MongoDB.
 4. **Filters the handshake at the decoder, not at render** (see [Security](#security) below): authentication and topology chatter never reach a sink.
 5. **Attributes** each pair (see [Attribution](#attribution)) and **logs** a `Request` and a `Response` entry with the real command and reply timestamps, so the existing call-tree ordering nests the DB calls under the HTTP request that was in flight, and `CollapseConsecutiveIdenticalCalls` folds cache bursts into `loop ×N`.
 
-A decoder that throws is caught and counted. When the error is *recoverable* — the decoder lost its place (the `MaxBufferedBytes` cap, a pending-queue overflow, a protocol error on a connection that had been decoding fine) — the tap **resets** it and decoding resumes at the next command boundary (`DecoderResets`, see [Diagnostics](#diagnostics)); when the bytes are not the protocol at all, decoding is switched off **for that connection only** (`DecodingDisabledConnections`). The connection keeps forwarding either way, and neither outcome is silent: each is a `Log` line, an `OnCaptureDegraded` event and a `Diagnostics()` entry. A `DecoderFactory` that throws costs the connection its decoding the same way, never its forwarding (before 4.22.0 it closed the connection). A tap is never the reason a request fails.
+A decoder that throws is caught and counted. When the error is *recoverable* — the decoder lost its place (the `MaxBufferedBytes` cap, a pending-queue overflow, a protocol error on a connection that had been decoding fine) — the tap **resets** it and decoding resumes at the next command boundary (`DecoderResets`, see [Diagnostics](#diagnostics)); when the bytes are not the protocol at all, decoding is switched off **for that connection only** (`DecodingDisabledConnections`). The connection keeps forwarding either way, and neither outcome is silent: each is a `Log` line, an `OnCaptureDegraded` event and a `Diagnostics()` entry. A `DecoderFactory` that throws costs the connection its decoding the same way, never its forwarding (before 4.22.0 it closed the connection). A tap closes a connection only for a time limit: a command left unanswered (`ReapStuckConnectionsAfter`, off by default) and, since 4.26.0, a half-closed pair that goes silent or a side that stops reading (see [Time limits](#time-limits)).
 
 ---
 
@@ -149,7 +149,9 @@ A wire tap has **no per-request identity**: the bytes on a Redis socket carry no
 | `ReadBufferBytes` | `32 KiB` | Socket read size. |
 | `AcceptBacklog` | `128` | Listener backlog. |
 | `ConnectTimeout` / `DrainTimeout` | 5 s / 2 s | How long the tap waits to connect to the real server for each connection it accepts, the name's resolution included; how long `DisposeAsync` waits for live connections so their captures land. A connect that fails or runs past `ConnectTimeout` closes the caller's connection without forwarding anything, and is counted (`UpstreamConnectFailures`), logged, raised and reported (see [Diagnostics](#diagnostics)). On Windows a refused connect takes about 2 s per address, because Windows sends the SYN again after a reset, so under a shorter timeout a refusal arrives as a timeout. |
-| `ReapStuckConnectionsAfter` | `null` (off) | Close a connection on which a decoded command has sat unanswered this long, so a database client whose pipeline has wedged reconnects; the one intervention that ever touches forwarding. An idle connection has nothing unanswered and is never touched, and a connection whose decoding was disabled or lost a segment is never reaped. Counted (`StuckConnectionsReaped`), logged and raised (`StuckConnectionReaped`). |
+| `ReapStuckConnectionsAfter` | `null` (off) | Close a connection on which a decoded command has sat unanswered this long, so a database client whose pipeline has wedged reconnects; one of three limits that close a connection (see [Time limits](#time-limits)). Since 4.26.0 it is checked on the tap's monotonic clock. An idle connection has nothing unanswered and is never touched, and a connection whose decoding was disabled or lost a segment is never reaped. Counted (`StuckConnectionsReaped`), logged and raised (`StuckConnectionReaped`). |
+| `HalfClosedTimeout` | 100 s | From 4.26.0. Once one side has finished sending, close the pair when the other moves no bytes for this long; `null` or `Timeout.InfiniteTimeSpan` for none. See [Time limits](#time-limits). |
+| `StalledWriteTimeout` | 100 s | From 4.26.0. Close the pair when the tap's write to one side has not completed for this long (that side stopped reading); `null` or `Timeout.InfiniteTimeSpan` for none. |
 | `Log` / `Name` | `null` | Diagnostics callback and display name (defaults to `caller→service`). Whatever the callback throws is ignored (4.22.2), so one bound to a test's output that has ended changes nothing the tap does. |
 | `DecoderFactory` | set by `RedisTap`/`MongoTap` | `Func<TcpTapConnectionContext, IProtocolDecoder>` — implement `IProtocolDecoder` and `AddTcpTapTestTracking` to tee any other protocol. A factory that throws forwards that connection undecoded, counted as decoding disabled. |
 
@@ -282,6 +284,29 @@ A warm cache produces long runs of identical arrows. Enable collapsing on the re
 
 ---
 
+## Time limits
+
+Since **4.26.0** a tap closes a pair that cannot finish, where before it held it until the tap was disposed.
+
+- **A half-closed pair that goes silent.** Once one side has finished sending (its FIN, which the tap passes on), the
+  pair is closed when the other moves no bytes for `HalfClosedTimeout` (100 s), counted from the FIN or from its last
+  byte, whichever is later. A server that keeps streaming a reply to a client that has half-closed is never cut. Redis
+  and MongoDB clients do not half-close.
+- **A side that stops reading.** The pair is closed when the tap's write to one side has not completed for
+  `StalledWriteTimeout` (100 s): a client that stops reading a large reply, or a server that stops reading its client's
+  commands. A write carries up to `ReadBufferBytes`, so a reader has to take that much per limit.
+- **An idle pair is never touched.** A pair where neither side has finished and no write is pending is left alone however
+  long it sits, as a connection pool needs; a command followed by silence is the reaper's to judge
+  (`ReapStuckConnectionsAfter`).
+- Each close is counted (`HalfClosedPairsClosed`, `StalledWritesClosed`), logged (`tcp-tap connection 7 closed: the
+  client finished sending and the server moved nothing for 00:01:40`) and reported by `Diagnostics()`. A pair a limit
+  closes has lost none of its capture, so no `OnCaptureDegraded` event is raised for it.
+- No limit fires while a debugger is attached to the tap's process; the reaper still acts, as it always has. `null` or
+  `Timeout.InfiniteTimeSpan` turns a limit off, and zero or a negative value fails at start.
+- The reaper is checked on the tap's monotonic clock: a command's wall-clock age is taken once, when the reaper first sees
+  it unanswered, so a jump of the machine's clock cannot age it, and disposing a tap no longer waits up to a second for a
+  reaper's tick.
+
 ## Diagnostics
 
 **Capture loss is never silent.** A tap can lose *capture* in a handful of ways, and can fail to carry a connection at all: an accept that fails, or a connect to the real server that fails or runs past `ConnectTimeout`. Each one is a counter, a `Log` line, an `OnCaptureDegraded` event as it happens, and an entry in `Diagnostics()` afterwards — so the fact reaches the report, not just a log file.
@@ -299,6 +324,8 @@ A warm cache produces long runs of identical arrows. Enable collapsing on the re
 | `SegmentsDropped` (+ per direction) | Byte segments the decode queue could not take (`ChannelCapacity`); the decoder could not keep up. Interactions on that connection may be missing or mis-paired. | 0 |
 | `ConnectionsClosedMidMessage` | Connections that closed with a command unanswered or a message only partly received; the last interaction(s) were not recorded. | 0 (a few at teardown are normal) |
 | `StuckConnectionsReaped` | Connections closed because a decoded command sat unanswered for `ReapStuckConnectionsAfter`. | 0 |
+| `HalfClosedPairsClosed` | Pairs closed because one side had finished sending and the other moved nothing for `HalfClosedTimeout` (4.26.0). | 0 |
+| `StalledWritesClosed` | Pairs closed because a write to one side did not complete for `StalledWriteTimeout`: that side had stopped reading (4.26.0). | 0 |
 | `UpstreamConnectFailures` | Connections the tap closed without forwarding anything, because it could not connect to `ForwardHost:ForwardPort` within `ConnectTimeout`, or at all (4.22.0). A connect cut short by the tap's own disposal is not counted. | **0** |
 | `AcceptFailures` | Accepts that failed while the tap ran; the tap keeps listening and tries again (4.22.0). | 0 |
 | `DecodeErrors` | Every decode problem of any kind — the specific counters above say which. | 0 |
@@ -306,7 +333,7 @@ A warm cache produces long runs of identical arrows. Enable collapsing on the re
 
 ### `OnCaptureDegraded`
 
-`TcpTapOptions.OnCaptureDegraded : Action<CaptureDegradation>` is called as each event happens, on the task where it happens (the decoder's, a byte pump's for dropped segments, the reaper's, the connection's for a failed connect, the accept loop's for a failed accept), with `CaptureDegradation(Tap, ConnectionId, Kind, Detail)` and `Kind` one of `OversizePayloadSkipped`, `DecoderReset`, `DecodingDisabled`, `SegmentsDropped` (at most once per connection per minute — it is the hot path), `ConnectionClosedMidMessage`, `StuckConnectionReaped`, `UpstreamConnectFailed` (once per connection) and `AcceptFailed` (tap-wide, `ConnectionId` 0: the first failure in a row, then at most once a minute). Use it to flag the tap on a dashboard the moment it happens — `if (d.Kind is DecodingDisabled) mark the tap degraded` — rather than at report time. An exception thrown by the callback is caught and logged.
+`TcpTapOptions.OnCaptureDegraded : Action<CaptureDegradation>` is called as each event happens, on the task where it happens (the decoder's, a byte pump's for dropped segments, a thread-pool thread for a reap (the reaper's own task before 4.26.0), the connection's for a failed connect, the accept loop's for a failed accept), with `CaptureDegradation(Tap, ConnectionId, Kind, Detail)` and `Kind` one of `OversizePayloadSkipped`, `DecoderReset`, `DecodingDisabled`, `SegmentsDropped` (at most once per connection per minute — it is the hot path), `ConnectionClosedMidMessage`, `StuckConnectionReaped`, `UpstreamConnectFailed` (once per connection) and `AcceptFailed` (tap-wide, `ConnectionId` 0: the first failure in a row, then at most once a minute). Use it to flag the tap on a dashboard the moment it happens — `if (d.Kind is DecodingDisabled) mark the tap degraded` — rather than at report time. An exception thrown by the callback is caught and logged.
 
 ### `Diagnostics()`
 
@@ -334,6 +361,7 @@ tap-di-redis: 12 connection(s) could not be forwarded, because the tap could not
 - **Replica sets and sharded clusters.** A standalone advertises no other address, so the driver keeps talking to the tap. A replica set's `hello` returns the members' real addresses (`hosts`, `me`) and the driver will connect to **those**, routing around the tap. The supported shape is a standalone (or a `directConnection=true` client whose seed is the tap).
 - **Exhaust cursors** (`exhaustAllowed` with a stream of `moreToCome` replies) are forwarded and not paired.
 - **One decoder per connection, and resync is a best effort.** A decoder that loses its place (a dropped segment, a pending-queue overflow, the `MaxBufferedBytes` cap) is reset and re-arms at the next command boundary — a segment starting with `*<n>\r\n$` for Redis, a plausible message header for MongoDB. Replies have no boundary marker, so a reply still in flight at the reset may pair with the wrong command until the connection goes idle; the first interaction after a reset is stamped `[resynchronised — pairing uncertain]` to keep that honest, and `DecoderResets` counts it. Eight resets without a single interaction recorded in between give up on the connection (`DecodingDisabledConnections`). A tap cannot join a connection that was already open before it started.
+- **A service paused in a debugger in another process** (a container, or a host the run starts) is closed after `HalfClosedTimeout` or `StalledWriteTimeout` like any stalled side: the tap sees only a debugger attached to its own process. Set the options to `null` for such a session.
 - The tap is a participant in the path: latencies include one extra loopback hop (small, but not zero).
 
 ---
