@@ -463,7 +463,9 @@ payments                     6      1   14.2 KB   240 ms   2.1 s   OK×5 Interna
 
 For each failing scenario: the error, the failing step in context, its assertions with their messages and
 `file:line`, the calls that happened inside that step, what that step attached (under it, from 4.24.0: the
-screenshot of a failure is usually there), and the scenario's own attachments. Usually the entire answer.
+first six, then a line naming `steps` for the rest, and from 4.26.4 a link printed as it is), and the scenario's own
+first four attachments. A screenshot a hook took (Playwright's own on failure, a fixture's) is one of the scenario's,
+or with `--include-hooks` on its hook step, where `Failures.md` and `steps` list it. Usually the entire answer.
 
 ```
 s12  Orders › Checkout fails on a wrong total

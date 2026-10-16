@@ -56,7 +56,7 @@ underneath it.
 | `…​.exception.message` / `.stackTrace` | step `Comments` + `Scenario.ErrorMessage` / `ErrorStackTrace`, and a failed step's `FailureMessage`, which `Failures.md` prints under it (4.2.0+) |
 | Gherkin step `location` | `ScenarioStep.SourceFile` (the feature file's name) and `SourceLine` (4.2.0+; parsed and dropped before) |
 | `TestStepStarted.timestamp` | the `<<stepDelimiter>>` bar in the sequence diagram |
-| hook test steps | dropped, or sub-steps named by the hook with `--include-hooks` |
+| hook test steps | dropped, or steps named by the hook with `--include-hooks`, in the order they ran |
 | `Attachment` | `Scenario.Attachments` / `ScenarioStep.Attachments` |
 | `TestCaseStarted.attempt` | retries — last attempt wins (`Scenario.Attempt`), earlier ones leave a `retry N` label. From 4.2.0 an earlier attempt's calls are left out of the scenario and counted in a diagnostic: the `kronikol-test-id` stays the same across a test's retries, so before 4.2.0 they joined the scenario the last attempt built. An earlier attempt that minted an id of its own is left out by that id, where before its reporter records and calls made a scenario of their own |
 | `TestRunStarted` / `TestRunFinished` | the run window in the report header |
@@ -156,7 +156,7 @@ rest of the test, and the messages carry no reason for it.
 | Option | Default | |
 |---|---|---|
 | `--cucumber-messages <file>` | — | A Cucumber Messages NDJSON. **Repeatable** — pass one per shard/worker. |
-| `--include-hooks` | off | Keep hook steps (`BeforeEach hook`, …) as steps in the report. |
+| `--include-hooks` | off | Keep hook steps (`BeforeEach hook`, …) as steps in the report, in the order they ran: a hook before the first step comes before the steps, the others after them. Before 4.26.4 every kept hook came after the steps, so the step markers no longer matched the steps one for one and the calls made in a step lost their step. |
 
 Programmatically:
 
@@ -211,7 +211,7 @@ base64 bodies are written to a staging folder and then copied into `<reports>/at
 generator, exactly like any other [[attachment|Generated-Reports]]; a `url` is resolved to a local path and
 copied the same way. `kronikol ingest` deletes its staging folder once the report is written (4.24.0), unless the
 report still links into it because a file could not be copied; a library caller that sets
-`CucumberSynthesisOptions.AttachmentsDirectory` keeps its folder and its files. The display name gains an
+`CucumberSynthesisOptions.AttachmentsDirectory` keeps its folder and its files, but for a decoded copy that `CucumberFeatureMerger.Merge` replaced with the reporter's own file, which it deletes once no entry links it. The display name gains an
 extension derived from the media type when it has none (`end-screenshot` → `end-screenshot.png`). It is a label
 only: the media type decides whether the report draws an attachment inline. Plain-text bodies are not written
 out by default (`CucumberSynthesisOptions.WriteTextAttachments`); the `kronikol-test-id` and `kronikol-bypass`
@@ -220,16 +220,18 @@ record of either for a scenario the messages own.
 
 **With `--tests` as well** (4.24.0, #175), every artefact is described twice: playwright-bdd embeds each
 attachment in the messages, and the reporter recipe records the file Playwright or the test wrote. Each attachment
-of the tests file is paired, one to one and in order, with a copy of the same name anywhere the messages put one:
+of the tests file, the scenario's and, by its `step` index, a step's, is paired, one to one and in order, with a copy of the same name anywhere the messages put one:
 the scenario, a Gherkin step, a background step, a hook step kept by `--include-hooks`. The name may be the
 producer's own (`trace`) or the one shown with an extension (`trace.zip`), compared ignoring case, and when the
 reporter's file can be read the two must also have the same bytes, since two artefacts may share a name. The pair
 is one entry under the reporter's name, where the messages put it, so a screenshot taken inside a step is on that
-step's row. It links the reporter's file when that exists, and the messages' copy when it does not (Playwright
-empties `test-results/` on its next run), with the media type of the file it links. Two files with one name and
+step's row. The reporter's files that can be read pair first; one that cannot (Playwright empties `test-results/` on
+its next run, or another process holds the file) then pairs by its name with a copy that can be read. The pair links
+the reporter's file when that can be read and the messages' copy when it cannot, with the media type of the file it
+links, and a copy the messages name by a `url` whose file is gone pairs with the reporter's file by its name. Two files with one name and
 different bytes are both kept, and a diagnostic counts them. Before 4.24.0 only the scenario's own list was
 compared, by the displayed name, so Playwright's `trace`, `video`, `screenshot` and `error-context` and everything
-attached inside a step were listed and stored twice.
+attached inside a step were listed and stored twice. Before 4.26.4 a tests record with a `step` index was dropped for a scenario the messages own, a reporter's file that was gone could take the copy another file's bytes matched, and one held by another process was listed beside the copy.
 
 ---
 

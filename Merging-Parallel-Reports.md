@@ -300,7 +300,7 @@ before 4.6.0. Since 4.14.10 its component diagram takes `DependencyColors` from 
 
 - The merge produces a combined **`TestRunReport.html`** — the same rich, interactive report a single combined run would generate — and, since 3.1.0, the merged **`TestRunReport.json`** beside it (`--no-json` to opt out). The only constraint is on the *input*: each runner's enriched intermediate data must be in the JSON format (`TestRunReportDataFormat = DataFormat.Json`, the default). `GenerateMergeableData` is ignored for the XML and YAML data formats, since those aren't read back by `kronikol merge`.
 
-> Step rendering in the combined HTML is full-fidelity: inline parameter highlighting, tabular/tree/inline parameters, doc-strings, comments, bypass reasons, substeps and attachments are all carried through the merge.
+> Step rendering in the combined HTML is full-fidelity: inline parameter highlighting, tabular/tree/inline parameters, doc-strings, comments, bypass reasons, substeps and attachments are all carried through the merge. Since 4.26.4 so are the attachment files: each shard's are copied into `attachments/` beside the merged report and linked there (a name two shards use is numbered, and a file with the same bytes is copied once). Before, the merged report kept each shard's own relative links, which named files that were not beside it.
 
 ### What the mergeable file still adds
 
