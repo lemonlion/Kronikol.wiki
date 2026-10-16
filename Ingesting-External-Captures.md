@@ -664,7 +664,7 @@ literals it deliberately skips, and anything a producer slipped past it — is r
 | `DroppedOutsideRunWindow` | How many records lay before the run began or after it ended (`--run-window`), with the window. |
 | `TitlesNotStartingWithCapital` | Feature/rule/scenario titles that still start with a lower-case letter, with examples. |
 | `AttachmentFailure` | An artefact could not be copied or deleted. |
-| `CaptureDegraded` | A capture component — a tap, a sink — lost or skipped data (a decoder that gave up on a connection, an oversize payload streamed past, export payloads dropped or refused, a failed forward); forwarding was never affected. Raised by the **host** through `HostDiagnostics` / `--diagnostic`, never by the ingest itself. |
+| `CaptureDegraded` | A capture component — a tap, a sink — lost or skipped data (a decoder that gave up on a connection, an oversize payload streamed past, export payloads dropped or refused), or a tap could not carry what it was given (a forward or a connect to the real server that failed, an accept that failed), or closed a connection whose caller or peer stalled past a time limit. Raised by the **host** through `HostDiagnostics` / `--diagnostic`, never by the ingest itself. |
 | `StepAttributionMismatch` | A step's delimiter did not line up with the step it should have opened, so the calls after it carry no `stepPath`. |
 | `ResultDefaulted` | Scenarios that started and never reported an end took `ResultWhenUnknown` (by default `Passed`) instead of a verdict, and how many. |
 | `BackgroundCalls` | Calls made under a scenario's identity after it ended, moved to no scenario and listed in the report's background section; one entry per scenario. |

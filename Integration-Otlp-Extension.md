@@ -53,6 +53,8 @@ await tap.StartAsync();
 //   OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=http://localhost:4319/v1/traces
 ```
 
+A tap starts once and stops when it is disposed: a second `StartAsync` throws `InvalidOperationException`, and one after `DisposeAsync` throws `ObjectDisposedException`. The token given to `StartAsync` aborts a start that has not begun and has no effect after it (4.26.2; before, cancelling it left the tap listening without serving anyone).
+
 ### With dependency injection
 
 ```csharp
@@ -122,7 +124,7 @@ Nothing downstream changes: Grafana/Tempo see exactly what they saw before.
 
 | Option | Default | Meaning |
 |---|---|---|
-| `ListenPort` / `ListenHost` | — / `localhost` | Where the receiver listens. `0` binds a free port (read `OtlpTap.BoundPort`). |
+| `ListenPort` / `ListenHost` | — / `localhost` | Where the receiver listens. `0` binds a free port (read `OtlpTap.BoundPort`). `localhost` and `127.0.0.1` take both loopbacks (see below). An IPv6 address is shown in brackets in `TracesEndpoint`, and `::` as `localhost` (4.26.2; before, `StartAsync` threw for an IPv6 `ListenHost` after the tap had started serving). |
 | `ForwardBaseUri` | `null` | Real collector to tee to, `http` or `https`; `null` answers `200` locally. Since 4.19.1 any other scheme fails at start. |
 | `ExpectedHeaders` | empty | Header name → exact value every request must carry; otherwise `401`, decided from the request's head alone (4.22.2). |
 | `TracesPath` | `/v1/traces` | The path that is mapped. |
@@ -187,7 +189,7 @@ o.ExpectedHeaders["x-kronikol-tap"] = secret;   // exporter: OTEL_EXPORTER_OTLP_
 
 `MaxRequestBytes`, `QueueCapacity` and, since 4.25.0, `CallerStallTimeout` and `KeepAliveTimeout` bound the rest. Run 4.22.2 or later on a port others can reach: before it, the secret was checked only after the whole body had been read, so a caller without it could make the tap hold up to `MaxRequestBytes` for every connection it opened. The first non-loopback bind may raise a one-time Windows Defender firewall prompt for `dotnet.exe`.
 
-With the default `ListenHost = "localhost"` the tap binds **both** loopbacks (`127.0.0.1` and `::1`): an exporter dialling `http://localhost:{port}` resolves `::1` first on Windows, and without the IPv6 socket every single export would pay a connect-refused round trip first.
+With the default `ListenHost = "localhost"`, or `127.0.0.1`, the tap binds **both** loopbacks (`127.0.0.1` and `::1`): an exporter dialling `http://localhost:{port}` resolves `::1` first on Windows, and without the IPv6 socket every single export would pay a connect-refused round trip first. If something else holds the port on `::1`, the tap listens on `127.0.0.1` alone, and its log and `Diagnostics()` say that an exporter that tries `::1` first may reach that socket instead (4.26.2).
 
 ---
 
