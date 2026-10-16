@@ -333,7 +333,9 @@ kronikol ingest ./captures --tests ./captures/tests.ndjson   --cucumber-messages
 `--cucumber-messages <file>` is repeatable (one per shard or worker); `--include-hooks` keeps the runner's
 before/after hooks as steps. The two sources combine as **messages win for structure** — feature description,
 rule, background, keywords, tables, doc strings, example values and step outcomes come from Gherkin, while
-`--tests` still contributes assertions, UI actions, attachments and the identity. Scenarios the messages do
+`--tests` still contributes assertions, UI actions, attachments and the identity. Each attachment of the tests
+file is joined with the messages' copy of the same artefact, so it is listed once, where the messages put it
+([[Integration Cucumber Messages|Integration-Cucumber-Messages#attachments]], 4.24.0). Scenarios the messages do
 not own are kept as they were. The join is a `kronikol-test-id` attachment carrying the 32-hex test id.
 
 Keep the messages file **outside** the directories you pass as inputs — they are scanned recursively for

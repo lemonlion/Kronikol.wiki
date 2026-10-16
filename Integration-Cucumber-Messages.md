@@ -191,8 +191,10 @@ When both `--tests` and `--cucumber-messages` are given, **the messages win for 
   onto the Gherkin step with its text, the k-th record with a text onto the k-th step with it (from the test's
   last attempt), unless that step failed; records that match no step are counted in one diagnostic;
 - the tests file still contributes what only it knows: `assertion` events (nested under the Gherkin step whose
-  time window contains them — the ✓/✗ rows and the notes in the diagram), UI actions, attachments the reporter
-  recorded, the identity, and a failure message when no Gherkin step failed (a runner-level timeout);
+  time window contains them — the ✓/✗ rows and the notes in the diagram), UI actions, the attachments the
+  reporter recorded (each joined with the messages' copy of the same artefact, so it is listed once: see
+  [Attachments](#attachments)), the identity, and a failure message when no Gherkin step failed (a runner-level
+  timeout);
 - scenarios the messages do **not** own — plain unit tests, the `--fold-unknown` bucket — are kept untouched
   and rendered after the Gherkin features.
 
@@ -207,11 +209,27 @@ is special-cased for Cucumber.
 An `Attachment` envelope carries either a `url` (the producer kept the file) or an inline `body`. Inline
 base64 bodies are written to a staging folder and then copied into `<reports>/attachments/` by the report
 generator, exactly like any other [[attachment|Generated-Reports]]; a `url` is resolved to a local path and
-copied the same way. The display name gains an extension derived from the media type when it has none
-(`end-screenshot` → `end-screenshot.png`), because that extension is what makes the report render a screenshot
-inline instead of as a link. Plain-text bodies are not written out by default
-(`CucumberSynthesisOptions.WriteTextAttachments`); the `kronikol-test-id` and `kronikol-bypass` attachments
-never appear in the report, whatever that option says.
+copied the same way. `kronikol ingest` deletes its staging folder once the report is written (4.24.0), unless the
+report still links into it because a file could not be copied; a library caller that sets
+`CucumberSynthesisOptions.AttachmentsDirectory` keeps its folder and its files. The display name gains an
+extension derived from the media type when it has none (`end-screenshot` → `end-screenshot.png`). It is a label
+only: the media type decides whether the report draws an attachment inline. Plain-text bodies are not written
+out by default (`CucumberSynthesisOptions.WriteTextAttachments`); the `kronikol-test-id` and `kronikol-bypass`
+attachments never appear in the report, whatever that option says, and from 4.24.0 neither does a tests file's
+record of either for a scenario the messages own.
+
+**With `--tests` as well** (4.24.0, #175), every artefact is described twice: playwright-bdd embeds each
+attachment in the messages, and the reporter recipe records the file Playwright or the test wrote. Each attachment
+of the tests file is paired, one to one and in order, with a copy of the same name anywhere the messages put one:
+the scenario, a Gherkin step, a background step, a hook step kept by `--include-hooks`. The name may be the
+producer's own (`trace`) or the one shown with an extension (`trace.zip`), compared ignoring case, and when the
+reporter's file can be read the two must also have the same bytes, since two artefacts may share a name. The pair
+is one entry under the reporter's name, where the messages put it, so a screenshot taken inside a step is on that
+step's row. It links the reporter's file when that exists, and the messages' copy when it does not (Playwright
+empties `test-results/` on its next run), with the media type of the file it links. Two files with one name and
+different bytes are both kept, and a diagnostic counts them. Before 4.24.0 only the scenario's own list was
+compared, by the displayed name, so Playwright's `trace`, `video`, `screenshot` and `error-context` and everything
+attached inside a step were listed and stored twice.
 
 ---
 

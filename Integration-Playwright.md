@@ -126,7 +126,7 @@ const screenshots = [async ({ page }, use, testInfo) => {
 }, { auto: true }] as const;
 ```
 
-Two rules the fixture must obey: capture at the first `load` (at fixture setup the page is still `about:blank`), and **swallow every error** — nothing in a reporting fixture may fail a test. Under playwright-bdd, `AfterStep` attaches one image per Gherkin step; Playwright ≥ 1.50 files attachments made inside a step on that step, and Kronikol's `step` index puts them on the matching step row.
+Two rules the fixture must obey: capture at the first `load` (at fixture setup the page is still `about:blank`), and **swallow every error** — nothing in a reporting fixture may fail a test. Under playwright-bdd, `AfterStep` attaches one image per Gherkin step. The recipe above writes no `step` index, so with `--tests` alone each of them is on the scenario; ingested with `--cucumber-messages` as well, each is on the step row the messages put it on, once (4.24.0, [[Integration Cucumber Messages|Integration-Cucumber-Messages#attachments]]).
 
 Links belong here too: a `path` that is a `http`/`https` URL is rendered as a plain link and never copied — that is how a "Playwright report" or "Grafana trace" entry gets onto every scenario.
 

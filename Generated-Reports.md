@@ -434,7 +434,8 @@ that failed is absent, and one that fell back to `Failures2.md` is listed under 
 Written on **every** run since 3.1.0 (`GenerateFailuresDigest`, default on) — the one file small enough to
 read whole that says why the run went red. Every failure in context: the error, the expected and actual
 parsed out of it, the failing step with its `file:line`, the last few steps before it, the calls made
-inside it one line each, attachments, and the `sN` / `sN/iN` address for each. Never a body, a header or a
+inside it one line each, its attachments wherever they sit (the scenario's own, then each step's with that
+step's `sN/k`, from 4.24.0), and the `sN` / `sN/iN` address for each. Never a body, a header or a
 diagram — those are what make the report unreadable in the first place.
 
 Since 3.2.0 each worked failure also carries a **`Thrown at`** line: the frame that raised, read out of
@@ -486,19 +487,22 @@ the one that means the run did not finish. It also carries the denominator: a co
 failure lines can tell 3 of 4 from 3 of 4,000, which it has no other way to know. Every following line
 carries `"kind": "failure"`, so a reader dispatches on `kind` rather than on line number.
 
-Three fields on a failure record are worth knowing about:
+Fields on a failure record worth knowing about:
 
 | Field | What it says |
 |---|---|
 | `callsScope` | Which question `calls` answers: `failingStep` (calls attributed to the step that failed), `scenario` (none were attributed to it, so these are the scenario's own, failures first) or `none` (nothing was captured). Before 3.2.0 an empty `calls` array meant all three and a consumer could not tell them apart. |
 | `thrownAt` | `{ method, file, line }` for the frame that raised, or `null` when the trace could not be parsed. The runtime localises stack traces, and a guess at a shape is how a reader ends up at a line where nothing happened. |
 | `testName` / `rerun` (3.7.0) | The fully qualified test name read out of `thrownAt.method` with the compiler's scaffolding removed, and the `dotnet test --filter "FullyQualifiedName~…"` line built from it. Both `null` when no frame names a test. |
+| `attachments` | `{ name, path }` for each of the scenario's own attachments, then `{ name, path, step }` for each step's, in the order the steps are listed (background steps, steps, kept hook steps, sub-steps), `step` being that step's address (`s0/2`, `s0/b0`). Before 4.24.0 only the scenario's own were listed, so a screenshot taken inside a step never reached the digest. `Failures.md` lists them the same way, a step's line ending with that step's address. |
 | `truncated` | `true` when any free-text field on the record was cut at 4,000 characters. The full text is in the data file at that record's `address`. A trailing ellipsis alone cannot be told from a message that genuinely ends in one. |
 
 `kronikol query failures` answers the same question against a live report and deliberately uses the same
 field names — see [Querying Reports](Querying-Reports#verb-specific-members). The two are **not yet the
 same object**: the digest carries `expected`, `actual`, `cluster`, `stepsBefore`, `callsScope` and
-`truncated`, which the query envelope does not, and the two nest and cap `calls` differently. Since 3.7.0
+`truncated`, which the query envelope does not, and the two nest and cap `calls` differently. The query nests a
+failing step's attachments under that step (4.24.0) and lists the scenario's own first four, where the digest
+lists every one, each step's with its `step`. Since 3.7.0
 both carry `thrownAt`, `testName` and `rerun`, read from `errorStackTrace` by the same reader.
 
 ---
