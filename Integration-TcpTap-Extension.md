@@ -152,8 +152,8 @@ A wire tap has **no per-request identity**: the bytes on a Redis socket carry no
 | `AcceptBacklog` | `128` | Listener backlog. |
 | `ConnectTimeout` / `DrainTimeout` | 5 s / 2 s | How long the tap waits to connect to the real server for each connection it accepts, the name's resolution included; how long `DisposeAsync` waits for live connections so their captures land. A connect that fails or runs past `ConnectTimeout` closes the caller's connection without forwarding anything, and is counted (`UpstreamConnectFailures`), logged, raised and reported (see [Diagnostics](#diagnostics)). On Windows a refused connect takes about 2 s per address, because Windows sends the SYN again after a reset, so under a shorter timeout a refusal arrives as a timeout. `Timeout.InfiniteTimeSpan`, or about 24.8 days or more, means no deadline, and zero or less is refused at start (4.26.2; before, a negative value or one past about 49.7 days, such as `TimeSpan.MaxValue`, closed every connection with only a log line, uncounted). |
 | `ReapStuckConnectionsAfter` | `null` (off) | Close a connection on which a decoded command has sat unanswered this long, so a database client whose pipeline has wedged reconnects; one of three limits that close a connection (see [Time limits](#time-limits)). Since 4.26.0 it is checked on the tap's monotonic clock. An idle connection has nothing unanswered and is never touched, and a connection whose decoding was disabled or lost a segment is never reaped. Counted (`StuckConnectionsReaped`), logged and raised (`StuckConnectionReaped`). |
-| `HalfClosedTimeout` | 100 s | From 4.26.0. Once one side has finished sending, close the pair when the other moves no bytes for this long; `null` or `Timeout.InfiniteTimeSpan` for none. See [Time limits](#time-limits). |
-| `StalledWriteTimeout` | 100 s | From 4.26.0. Close the pair when the tap's write to one side has not completed for this long (that side stopped reading); `null` or `Timeout.InfiniteTimeSpan` for none. |
+| `HalfClosedTimeout` | 100 s | From 4.26.0. Once one side has finished sending, close the pair when the other moves no bytes for this long; `null` or `Timeout.InfiniteTimeSpan` for none, and zero or less fails at start. See [Time limits](#time-limits). |
+| `StalledWriteTimeout` | 100 s | From 4.26.0. Close the pair when the tap's write to one side has not completed for this long (that side stopped reading); `null` or `Timeout.InfiniteTimeSpan` for none, and zero or less fails at start. |
 | `Log` / `Name` | `null` | Diagnostics callback and display name (defaults to `caller→service`). Whatever the callback throws is ignored (4.22.2), so one bound to a test's output that has ended changes nothing the tap does. |
 | `DecoderFactory` | set by `RedisTap`/`MongoTap` | `Func<TcpTapConnectionContext, IProtocolDecoder>` — implement `IProtocolDecoder` and `AddTcpTapTestTracking` to tee any other protocol. A factory that throws, or returns null (4.26.2), forwards that connection undecoded, counted as decoding disabled. |
 
@@ -301,13 +301,22 @@ Since **4.26.0** a tap closes a pair that cannot finish, where before it held it
   long it sits, as a connection pool needs; a command followed by silence is the reaper's to judge
   (`ReapStuckConnectionsAfter`).
 - Each close is counted (`HalfClosedPairsClosed`, `StalledWritesClosed`), logged (`tcp-tap connection 7 closed: the
-  client finished sending and the server moved nothing for 00:01:40`) and reported by `Diagnostics()`. A pair a limit
-  closes has lost none of its capture, so no `OnCaptureDegraded` event is raised for it.
-- No limit fires while a debugger is attached to the tap's process; the reaper still acts, as it always has. `null` or
-  `Timeout.InfiniteTimeSpan` turns a limit off, and zero or a negative value fails at start.
+  client finished sending and the server moved nothing for 00:01:40`) and reported by `Diagnostics()`. A limit raises
+  no `OnCaptureDegraded` event of its own, but a pair it closes with a command unanswered or a reply partly received
+  has lost that interaction, and the decoder reports it as `ConnectionClosedMidMessage`, as for any connection that
+  closes then (until 4.26.3 this page said such a close lost nothing).
+- A pair is closed once. Since **4.26.3**, when two limits come due in the same second, or a limit and the reaper, one
+  close is counted, and a half-closed pair whose other side has stopped reading is counted as a stalled write; before,
+  each of them could count it, and about half of such pairs were counted as half-closed.
+- No limit fires while a debugger is attached to the tap's process; the reaper still acts, as it always has. A client
+  or server paused in a debugger in a process of its own is closed after the limit, so set the limits to `null` for
+  such a session. `null` or `Timeout.InfiniteTimeSpan` turns `HalfClosedTimeout` or `StalledWriteTimeout` off, and zero
+  or a negative value fails at start; `ReapStuckConnectionsAfter` is off while it is `null`, its default, and any value
+  of zero or less fails at start, `Timeout.InfiniteTimeSpan` among them.
 - The reaper is checked on the tap's monotonic clock: a command's wall-clock age is taken once, when the reaper first sees
   it unanswered, so a jump of the machine's clock cannot age it, and disposing a tap no longer waits up to a second for a
-  reaper's tick.
+  reaper's tick. Since 4.26.3 a decoder whose `OldestUnansweredSince` blocks holds up one thread and no other pair's
+  limits.
 
 ## Diagnostics
 
@@ -350,6 +359,8 @@ tap-di-redis: decoder reset 1 time(s) after a desynchronised stream — interact
 tap-di-redis: 12 segment(s) dropped because the decode queue was full (…) — interactions may be missing or mis-paired; forwarding was unaffected
 tap-di-redis: 2 connection(s) closed mid-message — their last command(s) were not recorded
 tap-di-redis: 1 stuck connection(s) reaped (a command unanswered for 00:00:30) so a wedged client could reconnect
+tap-di-redis: 1 connection(s) closed after one side finished sending and the other moved nothing for HalfClosedTimeout (00:01:40)
+tap-di-redis: 1 connection(s) closed because a write to one side did not complete for StalledWriteTimeout (00:01:40): that side had stopped reading
 tap-di-redis: 12 connection(s) could not be forwarded, because the tap could not connect to localhost:6379 (9 failed, the last with SocketException ConnectionRefused: Connection refused; 3 got no connection within ConnectTimeout 00:00:05), the first at 14:03:35Z; the tap closed each one, so svc's commands on them never reached redis
 ```
 

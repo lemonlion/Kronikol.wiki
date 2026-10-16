@@ -32,6 +32,12 @@ For every export the tap:
 3. **Forwards or acknowledges.** With `ForwardBaseUri` set the request goes upstream verbatim — same method, path, headers and body, still gzipped — and the upstream status and body are relayed to the caller. It always goes to `ForwardBaseUri`'s scheme and authority: a target's path and query are kept, an absolute `http` or `https` target is forwarded as its own path, and since 4.19.1 a target with no path (`OPTIONS *`, `CONNECT host:port`, `host/x`) is answered `400`. Without it the tap answers `200` locally with an empty `ExportTraceServiceResponse` (which is zero bytes in protobuf, `{}` in JSON). Decoding and mapping happen on a background worker, so a slow or blocked sink can never slow the exporter down.
 4. **Maps each span** it recognises to one Kronikol arrow: request at `startTimeUnixNano`, response at `endTimeUnixNano` (so call-tree ordering and durations work), `TestId` = the trace id, `ActivityTraceId`/`ActivitySpanId` set for cross-linking to Tempo/Jaeger, and `capturedBy: span` stamped on both records.
 
+A request whose body's length cannot be told is refused before any of it is read, and its connection closed: a
+`Content-Length` that is not digits alone is answered `400` (4.22.2), and since 4.26.3 a `Transfer-Encoding` that
+does not end in `chunked` is answered `400` and one with another coding before `chunked` `501` (read before as no
+body, or as chunked, so its bytes were taken for the next request). An empty line before a request line, which a
+client may send after a body, is passed over, as HTTP asks.
+
 Spans that are not calls — internal spans, server spans (by default), families excluded by `CaptureKinds` — are counted as ignored and dropped.
 
 ---
@@ -187,7 +193,10 @@ o.ListenHost = "+";
 o.ExpectedHeaders["x-kronikol-tap"] = secret;   // exporter: OTEL_EXPORTER_OTLP_HEADERS=x-kronikol-tap=<secret>
 ```
 
-`MaxRequestBytes`, `QueueCapacity` and, since 4.25.0, `CallerStallTimeout` and `KeepAliveTimeout` bound the rest. Run 4.22.2 or later on a port others can reach: before it, the secret was checked only after the whole body had been read, so a caller without it could make the tap hold up to `MaxRequestBytes` for every connection it opened. The first non-loopback bind may raise a one-time Windows Defender firewall prompt for `dotnet.exe`.
+`MaxRequestBytes` and `QueueCapacity` bound what an export can make the tap hold. Since 4.25.0 `CallerStallTimeout`
+and `KeepAliveTimeout` close a connection that goes silent, but a sender that moves a byte now and then is not
+silent, and nothing caps how many connections are open: the secret is what keeps such a caller out, and since 4.26.3
+a head without it costs the tap no more than the head's own size to read. Run 4.22.2 or later on a port others can reach: before it, the secret was checked only after the whole body had been read, so a caller without it could make the tap hold up to `MaxRequestBytes` for every connection it opened. The first non-loopback bind may raise a one-time Windows Defender firewall prompt for `dotnet.exe`.
 
 With the default `ListenHost = "localhost"`, or `127.0.0.1`, the tap binds **both** loopbacks (`127.0.0.1` and `::1`): an exporter dialling `http://localhost:{port}` resolves `::1` first on Windows, and without the IPv6 socket every single export would pay a connect-refused round trip first. If something else holds the port on `::1`, the tap listens on `127.0.0.1` alone, and its log and `Diagnostics()` say that an exporter that tries `::1` first may reach that socket instead (4.26.2).
 

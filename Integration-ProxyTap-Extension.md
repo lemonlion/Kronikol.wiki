@@ -79,6 +79,15 @@ One `IHostedService` per tap starts it with the host and stops it on shutdown. C
 
 `await tap.DisposeAsync()` settles the exchanges in flight, stops listening, gives the port back and releases the upstream client. Since **4.22.2** it settles each exchange before the listener closes, so every caller hears what became of its request: one whose body is still arriving is answered `503 Service Unavailable` at once (on Windows its connection is reset, as http.sys writes nothing for an aborted request), a forward still waiting on the real service is cut short and answered the `502` its record names, an answer already in hand has up to 2 s to finish so its capture lands, and a request that arrives meanwhile, or that the stop reaches before its forward begins (behind a slow `IdentityResolver`, say), is answered `503` and neither forwarded nor recorded. An answer written while the tap stops closes its connection, and `DisposeAsync` returns within about 2 s. Before 4.22.2 the listener closed first: on Linux and macOS that answered a caller still sending its body `200 OK`, for a request the real service never saw, after waiting a second for each such caller, and an answer still being written was cut short. It is safe to await more than once, safe on a tap that never started or whose `StartAsync` failed, and — since **v3.20.1** — it will not throw because something else claimed the port the moment it was freed. Before that, disposal released the listener with `Stop()` then `Close()`, and off Windows the second call re-bound the port it had just given up: a parallel test or an outbound connection taking that port in between failed the disposal with `HttpListenerException: Address already in use`, in a test that had already passed (#74).
 
+A tap starts once. Since **4.26.3** a second `StartAsync` throws `InvalidOperationException`, one after `DisposeAsync`
+throws `ObjectDisposedException`, and a start and a dispose that race leave nothing listening. The token `StartAsync`
+takes aborts a start that has not begun and nothing after it; before 4.26.3 it was linked into the tap's lifetime, so
+cancelling it once the tap had started left the tap listening and answering every request `503`. A wait for a request
+that fails while the tap runs is logged and tried again, with pauses of up to 1 s; before 4.26.3 it ended the tap's
+accept loop, and the tap went on listening with nothing to take a request. A request the tap has taken but not yet
+handed on when a stop begins is settled like any other, never left to the listener's close, which answered it
+`200 OK` on Linux and macOS.
+
 ### A caller that hangs up
 
 Since **4.19.2** a caller that goes away is let go at once. On Linux and macOS the `HttpListener` behind the tap holds a
@@ -109,7 +118,8 @@ platforms, its request still published as in flight.
 - A caller cut while it reads its answer has its connection closed. The exchange is recorded, as one whose caller hangs
   up mid-answer, and its in-flight identity is released.
 - Each cut is counted in `CallerTimeouts`, logged (`proxy-tap caller stalled 00:01:40 sending its request body; not
-  forwarded, answered 408 and closed`) and reported by `Diagnostics()` on a `CaptureDegraded` line that says how many
+  forwarded, answered 408 and closed`, which on Windows ends `not forwarded, connection reset`) and reported by
+  `Diagnostics()` on a `CaptureDegraded` line that says how many
   callers were cut in each phase.
 - The forward is `ForwardTimeout`'s, and a connection idle between requests is the listener's: neither is a stall.
 - No limit fires while a debugger is attached to the tap's process. A service paused in a debugger in a process of its
@@ -272,7 +282,7 @@ Polling and retry traffic produces long runs of identical arrows. Enable collaps
 - **A service paused in a debugger in another process** (a container, or a host the run starts) is cut after
   `CallerStallTimeout` like any stalled caller: the tap sees only a debugger attached to its own process. Set the
   option to `null` for such a session.
-- On Linux and macOS a **chunked** request whose caller stops sending before the last chunk reaches the service as if
+- On Linux and macOS a **chunked** request whose caller hangs up (sends its FIN) before the last chunk reaches the service as if
   whole: the managed `HttpListener` ends the read without an error, and nothing on the request tells such a body from a
   whole one (dotnet/runtime#135680). On Windows http.sys answers it `400` and nothing is forwarded.
 - The tap cannot repair a downstream service that **resets** trace context on its own (e.g. a Java agent starting a fresh root for an outbound call); such legs need the service to forward the id — see the generic alternative (header re-injection) before patching anything.
