@@ -459,5 +459,6 @@ instances' schema parses at start-up, which belong to no call.
 ## See also
 
 - [[Ingesting External Captures]]: the formats, `kronikol ingest`'s flags, and how spans join calls
+- [[Marking New and Changed Tests]]: marking the tests a pull request added or edited, as your own detector found them
 - [[Internal Flow Tracking]]: the popups and the whole-test flow, in-process and ingested
 - [[Integration Otlp Extension]]: the OTLP reader the command uses

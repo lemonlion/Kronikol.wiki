@@ -42,6 +42,8 @@ Assign categories to scenarios for grouping and filtering in the reports. Catego
 
 In the HTML reports, categories are searchable using `@smoke` in the search bar. See [[Search Syntax › Tag Filtering (@tag)|Search-Syntax#tag-filtering-tag]].
 
+To mark the tests a pull request added or edited, as worked out by your own detector and without changing the test code, see [[Marking New and Changed Tests]].
+
 ## Labels
 
 Labels provide additional metadata attached to features and scenarios. In LightBDD, labels are set via `[Label("...")]` attributes and appear in the report alongside the scenario name. In ReqNRoll/BDDfy, tags that don't match the `happy-path`, `endpoint:`, or `category:` prefixes are treated as general labels.

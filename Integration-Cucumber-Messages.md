@@ -88,6 +88,9 @@ Categories and the endpoint are read from the **pickle's** tags, so a `@category
 every scenario in it. Labels and happy-path are read from the node's **own** tags, so a feature-level tag does
 not repeat on every scenario row.
 
+To mark the scenarios a pull request added or edited, as your own detector found them, see
+[[Marking New and Changed Tests]].
+
 ---
 
 ## Joining the captured traffic — `kronikol-test-id`

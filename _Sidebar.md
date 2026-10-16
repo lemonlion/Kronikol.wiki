@@ -112,6 +112,7 @@
 * [[Inline SVG Rendering]]
 * [[Internal Flow Tracking]]
 * [[Tags and Attributes]]
+  * [[Marking New and Changed Tests]]
 * [[Excluding Requests]]
 * [[Excluded Headers]]
 * [[Multi-Host Test Architectures]]
