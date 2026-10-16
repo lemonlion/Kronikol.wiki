@@ -127,6 +127,8 @@ Nothing downstream changes: Grafana/Tempo see exactly what they saw before.
 | `ExpectedHeaders` | empty | Header name → exact value every request must carry; otherwise `401`, decided from the request's head alone (4.22.2). |
 | `TracesPath` | `/v1/traces` | The path that is mapped. |
 | `MaxRequestBytes` | 32 MiB | Bigger exports are answered `413` (and drained, not buffered). A chunk size past `int` is answered `413` too, and the connection closed, since a chunk that large is not drained (4.19.3). Since 4.22.2 a body is held only as its bytes arrive, never at the length it declares, and an export over the limit whose exporter hangs up before the drain ends is neither answered nor counted. |
+| `CallerStallTimeout` | 100 s | From 4.25.0. How long an exporter may move no bytes while it sends a request (its head or its body) or reads its answer before the tap closes its connection; `null` or `Timeout.InfiniteTimeSpan` for none. See [Time limits](#time-limits). |
+| `KeepAliveTimeout` | 120 s | From 4.25.0. How long a connection may wait for a request's first byte, the first request's or the next one's, before the tap closes it, writing nothing; `null` or `Timeout.InfiniteTimeSpan` for none. |
 | `QueueCapacity` | `256` | Export payloads that may wait to be mapped; the newest is dropped when full. |
 | `Sink` | `RequestResponseLoggerSink.Instance` | Where mapped interactions go. |
 | `Phase` | `Unknown` | `TestPhase` stamped on entries. |
@@ -140,7 +142,33 @@ Nothing downstream changes: Grafana/Tempo see exactly what they saw before.
 | `DefaultCallerName` | `unknown-service` | Used when a span has no `service.name`. |
 | `Log` / `Name` | `null` | Diagnostics callback and display name. Whatever the callback throws is ignored (4.22.2), so one bound to a test's output that has ended changes nothing the tap does. |
 
-Counters on the tap: `RequestsReceived`, `SpansReceived`, `SpansMapped`, `SpansIgnored`, `PayloadsDropped`, `PayloadsRejected` (answered `413`), `PayloadsFailed` (accepted, then lost decoding, mapping or writing to the sink), `UnauthenticatedRequests`, `ForwardFailures`, `AcceptFailures` (4.22.0). `ForwardFailures` counts exports the real collector could not take, answered `502`; since 4.19.3 an exporter that hangs up before its answer, and a tap disposed in the middle of a forward, are not counted. A chunked export cut short or malformed is not received: like a `Content-Length` export cut short, it gets no answer and is neither counted nor mapped (4.19.3). Since 4.22.2 a `Content-Length` must be digits alone: anything else is answered `400 Bad Request`, and digits past what an `int` holds `413` (counted in `PayloadsRejected`). A request carrying both `Transfer-Encoding: chunked` and `Content-Length` is read as chunked, and its connection is closed after the answer. A refusal closes its connection in stages: a FIN, then whatever the exporter still sends read and dropped until it ends or the declared body has come, for at most 5 s without a byte or 30 s in all, so the exporter hears the answer rather than a reset. The stop line written through `Log` names every counter (`PayloadsRejected` and `PayloadsFailed` since 4.22.2). An accept that fails (on Linux, a process out of file descriptors is one cause) is logged and tried again after a pause that starts at 10 ms and doubles up to 1 s, and `Diagnostics()` says how many failed and the first one's cause; before 4.20.3 one failed accept stopped the tap's IPv4 listener for good.
+Counters on the tap: `RequestsReceived`, `SpansReceived`, `SpansMapped`, `SpansIgnored`, `PayloadsDropped`, `PayloadsRejected` (answered `413`), `PayloadsFailed` (accepted, then lost decoding, mapping or writing to the sink), `UnauthenticatedRequests`, `ForwardFailures`, `AcceptFailures` (4.22.0), `CallerTimeouts` (4.25.0). `ForwardFailures` counts exports the real collector could not take, answered `502`; since 4.19.3 an exporter that hangs up before its answer, and a tap disposed in the middle of a forward, are not counted. A chunked export cut short or malformed is not received: like a `Content-Length` export cut short, it gets no answer and is neither counted nor mapped (4.19.3). Since 4.22.2 a `Content-Length` must be digits alone: anything else is answered `400 Bad Request`, and digits past what an `int` holds `413` (counted in `PayloadsRejected`). A request carrying both `Transfer-Encoding: chunked` and `Content-Length` is read as chunked, and its connection is closed after the answer. A refusal closes its connection in stages: a FIN, then whatever the exporter still sends read and dropped until it ends or the declared body has come, for at most 5 s without a byte or 30 s in all, so the exporter hears the answer rather than a reset. The stop line written through `Log` names every counter (`PayloadsRejected` and `PayloadsFailed` since 4.22.2). An accept that fails (on Linux, a process out of file descriptors is one cause) is logged and tried again after a pause that starts at 10 ms and doubles up to 1 s, and `Diagnostics()` says how many failed and the first one's cause; before 4.20.3 one failed accept stopped the tap's IPv4 listener for good.
+
+### Time limits
+
+Since **4.25.0** an exporter that stalls is closed, where before it was held, with its socket and what it had sent,
+until the tap was disposed.
+
+- A connection waiting for a request's first byte, the first request's or the next one's, is closed after
+  `KeepAliveTimeout` (120 s), with nothing written and nothing counted, as an HTTP server closes an idle connection.
+  120 s sits above the idle limits of the exporters that would not survive a close racing their next request (.NET
+  closes an idle connection at 60 to 75 s and does not retry a POST, Go at 90 s); the clients that keep a connection
+  longer check for the close before they reuse it.
+- From a request's first byte, an exporter that moves no bytes for `CallerStallTimeout` (100 s) while it sends the
+  request, its head or its body, is answered `408 Request Timeout` and its connection closed; the export is not
+  received. A stall while the tap drains an export over `MaxRequestBytes`, or inside a chunked body's framing or
+  trailers, is the same stall: answered `408` and not counted in `PayloadsRejected`, since its `413` was never sent.
+- An exporter that moves no bytes for `CallerStallTimeout` while it reads its answer has its connection closed; its
+  export was already received. The tap writes an answer in pieces of at most 16 KiB, each one progress.
+- The limits time silence, not a transfer: every read and every write that moves bytes starts the wait again, so a
+  slow exporter that keeps moving is never cut. Waiting for a real collector's answer (`ForwardBaseUri`) is not the
+  exporter's stall.
+- Each stall is counted in `CallerTimeouts`, logged (`otlp-tap exporter stalled 00:01:40 sending an export; not
+  received, answered 408 and closed`) and reported by `Diagnostics()` on a `CaptureDegraded` line that says how many
+  stalled sending an export and how many reading an answer. A connection closed for idling is not counted, nor one the
+  tap's disposal ends.
+- No limit fires while a debugger is attached to the tap's process. `null` or `Timeout.InfiniteTimeSpan` turns a limit
+  off, and zero or a negative value fails at start.
 
 ---
 
@@ -157,7 +185,7 @@ o.ListenHost = "+";
 o.ExpectedHeaders["x-kronikol-tap"] = secret;   // exporter: OTEL_EXPORTER_OTLP_HEADERS=x-kronikol-tap=<secret>
 ```
 
-`MaxRequestBytes` and `QueueCapacity` bound the rest. Run 4.22.2 or later on a port others can reach: before it, the secret was checked only after the whole body had been read, so a caller without it could make the tap hold up to `MaxRequestBytes` for every connection it opened. The first non-loopback bind may raise a one-time Windows Defender firewall prompt for `dotnet.exe`.
+`MaxRequestBytes`, `QueueCapacity` and, since 4.25.0, `CallerStallTimeout` and `KeepAliveTimeout` bound the rest. Run 4.22.2 or later on a port others can reach: before it, the secret was checked only after the whole body had been read, so a caller without it could make the tap hold up to `MaxRequestBytes` for every connection it opened. The first non-loopback bind may raise a one-time Windows Defender firewall prompt for `dotnet.exe`.
 
 With the default `ListenHost = "localhost"` the tap binds **both** loopbacks (`127.0.0.1` and `::1`): an exporter dialling `http://localhost:{port}` resolves `::1` first on Windows, and without the IPv6 socket every single export would pay a connect-refused round trip first.
 
@@ -202,6 +230,7 @@ o.Sink = new CompositeRequestResponseSink(RequestResponseLoggerSink.Instance, fi
 
 - **Traces only.** `/v1/metrics` and `/v1/logs` are not mapped (they are still forwarded when `ForwardBaseUri` is set; without it they are answered `404`).
 - **HTTP/1.1 only.** OTLP/gRPC exporters need to be pointed at an OTLP/HTTP endpoint (`OTEL_EXPORTER_OTLP_TRACES_PROTOCOL=http/protobuf`), or at a collector that fans out to this tap over HTTP.
+- **An exporter paused in a debugger in another process** (a container, or a host the run starts) is closed after `CallerStallTimeout` like any stalled exporter: the tap sees only a debugger attached to its own process. Set the option to `null` for such a session.
 - **Fidelity is whatever the producer exported.** No payloads, no `(×N)` counts, no hit/miss unless an attribute says so. Pair it with a wire tap when the note matters.
 - The mapper reads the OTLP trace schema directly rather than through generated protobuf classes; unknown fields are skipped, and a malformed payload yields the spans that could be read rather than an exception.
 
