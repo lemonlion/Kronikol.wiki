@@ -25,8 +25,8 @@ your detector's answer; this page carries it into the report.
 
 | How your report is built | For example | Where the category goes |
 |---|---|---|
-| `kronikol ingest` of a capture in the [[tests format|Ingesting-External-Captures#the-tests-format-optional]] | Jest through the harness on [[Ingesting From Jest]], or any runner whose capture writes `tests.ndjson` | `tags` on each test's `start` record |
-| `kronikol ingest` of [[Cucumber Messages|Integration-Cucumber-Messages]] | Cucumber-JVM, cucumber-js, playwright-bdd | `tags` on each pickle |
+| `kronikol ingest` of a capture in the [[tests format\|Ingesting-External-Captures#the-tests-format-optional]] | Jest through the harness on [[Ingesting From Jest]], or any runner whose capture writes `tests.ndjson` | `tags` on each test's `start` record |
+| `kronikol ingest` of [[Cucumber Messages\|Integration-Cucumber-Messages]] | Cucumber-JVM, cucumber-js, playwright-bdd | `tags` on each pickle |
 | A Kronikol adapter in the test process | ReqNRoll, xUnit, NUnit, MSTest, TUnit, LightBDD, BDDfy | `categories` on each scenario of the run's `TestRunReport.json`, rendered again with `kronikol merge` |
 
 Each example reads your detector's answer from `changed.json`, in this shape; convert your detector's output to it:
