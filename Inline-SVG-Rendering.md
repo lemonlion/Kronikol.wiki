@@ -106,6 +106,7 @@ For SVG-based diagrams (`plantuml`):
 - **Copy as PNG (no transparency)** — Renders SVG to a 2× canvas with the diagram's background colour filled first. Background is detected from the first `<rect>` element's `fill` attribute.
 - **Copy as SVG** — Copies the serialised SVG markup to clipboard
 - **Copy PlantUML source** — Copies the raw diagram source code
+- **Copy Highlighted Text** — Shown when text is selected. Copies the selection as the diagram draws it: the words of one line keep their spaces and each drawn line is a line of its own. The engine draws each word, and each space, as a separate `<text>`, and before 4.26.6 the browser's own reading of the selection put a line break at every one. A selection inside a note, right-clicked on that note, is copied as the note's text, so a line Kronikol's width budget broke comes back as one line.
 - **Save as PNG** / **Save as PNG (no transparency)** — Downloads the PNG
 - **Save as SVG** — Downloads the SVG file
 - **Open as image in new tab** — Opens the SVG in a new browser tab
