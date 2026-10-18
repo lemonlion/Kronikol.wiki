@@ -54,7 +54,7 @@ writes the page too, unless the previous run's `Run.json` lists its own copy, wh
 - **`Warning: Logs were recorded but no test contexts were provided`** Calls were captured but no scenario reached the generator, so the reports will be empty. Check that every test hands its context over (the line names the call for xUnit v3).
 - **`Warning: N unpaired request(s) detected`** A request with no response sharing its `RequestResponseId`. Diagram markers and user actions are single records by design and are not counted.
 - **`Info: N interaction(s) carried a scenario's identity after that scenario had ended`** Background calls, listed in the report's Background calls section instead of under the scenario.
-- **`Warning: N orphaned test ID(s) in logs do not match any feature scenario.`** Calls attributed to a test id that no scenario has. No scenario and no background section shows them. From 4.12.2 the run also records them as an `UnattributedInteractions` diagnostic, so the data files, the labs page and `kronikol query` say so too. A test that is not tracked, or a test-info fetcher that answers with an id the adapter does not report, logs calls like these.
+- **`Warning: N orphaned test ID(s) in logs do not match any feature scenario.`** Calls attributed to a test id that no scenario has. No scenario and no background section shows them. From 4.12.2 the run also records them as an `UnattributedInteractions` diagnostic, so the data files, the labs page and `kronikol query` say so too. Calls like these come from a test that is not tracked, a test-info fetcher that answers with an id the adapter does not report, or a `TestIdentityScope` or test-id header set to some other id, such as a request or correlation id; the message names all three from 4.26.9 (see [A call an event consumer makes is missing](#a-call-an-event-consumer-makes-is-missing-and-the-run-reports-orphaned-test-ids)).
 - **`Warning: InternalFlowSpanStore has 0 spans`** (or `InternalFlowSpanStore: N span(s).` when there are some) No OpenTelemetry spans were captured for the activity diagrams: check that the activity listener is running. Printed only when `InternalFlowTracking` is on. From 3.27.4 a run with it off says nothing about the store, and `kronikol ingest` turns it off, so an ingest prints neither line.
 - **`Warning: N tracking component(s) were registered but never invoked`** See [TrackingComponentRegistry](#trackingcomponentregistry).
 - **`Info: N assertion argument(s) could not be resolved to runtime values`** Enable `DiagnosticMode` and read `DiagnosticReport.html`. Each entry is a `Track.That` argument shown as written: a member that is not there, a getter that threw, a null before a plain `.`, an operand of an arithmetic operator, a value that does not print, or a list or object read before a method call.
@@ -444,6 +444,24 @@ See [[HTTP Tracking Setup › Dual-Resolution Test Identity (v2.23.0+)|HTTP-Trac
 **Cause (before 4.13.1):** those adapters' fetchers answered outside a test with an id no scenario owns instead of throwing: xUnit v2 a new random id on every call, NUnit the fixture's id or an ad hoc one. The resolver took it for the test, so it never reached the scope, the global fallback or the background, and the report dropped the call. The id also travelled on: in the `test-tracking-current-test-id` header to the service, on Kafka messages, and as the owner of a document the call wrote.
 
 **Fix:** upgrade to 4.13.1. Such calls now go to a `TestIdentityScope` or the global fallback when one names a test, and are otherwise background calls: dropped, or listed under Background calls with `RequestResponseLogger.CaptureBackground` on. A `GlobalFallback` left set by an earlier test catches them too, so clear it in teardown. Calls a `DeferredLogFlushHandler` holds now wait for the first call made inside a test, as on the other frameworks. Calls made inside a test are unaffected.
+
+### A call an event consumer makes is missing, and the run reports orphaned test ids
+
+**Symptom:** A test publishes an event inside `TestIdentityScope.Begin(...)` and an in-process consumer handles it, but one of the consumer's calls is in no diagram, often its call to another service over HTTP, while its other calls are drawn. The run records an `UnattributedInteractions` diagnostic ("N calls carried a test id that no scenario of this run has"), and at `normal` console verbosity it prints `Warning: N orphaned test ID(s) in logs do not match any feature scenario.`
+
+**Cause:** the scope was given an id that is not the test's: a request id, a correlation id, or a name made up for the flow. With no request in flight, a tracker that has a `CurrentTestInfoFetcher` asks the test framework before it reads the scope, finds the test and draws the call. A tracker without one, such as a `TestTrackingMessageHandler` created with only `FixedNameForReceivingService` and `CallerName`, reads the scope and logs the call under its id, which no scenario has. A `kronikol-test-id` message header or a `test-tracking-current-test-id` request header set to such an id does the same wherever it is read.
+
+**Fix:** give the scope the test's own name and id, from your adapter's `CurrentTestInfo.Fetcher`, and write the same pair into any test-id header:
+
+```csharp
+var (name, id) = CurrentTestInfo.Fetcher();
+using (TestIdentityScope.Begin(name, id))
+{
+    store.Add(message); // the consumer handles it on this flow
+}
+```
+
+If the code also read the scope's id for something else, such as the key a fake files the requests it receives under, keep that id in an `AsyncLocal<string>` of its own. From 4.26.9 the diagnostic names this cause.
 
 ---
 
