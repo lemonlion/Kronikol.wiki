@@ -60,15 +60,32 @@ Redaction runs before `MaxContentLength` truncation, so a secret near the end of
 - **`kronikol ingest`** replays NDJSON through `RequestResponseLogger.Log`, so a raw capture file produced elsewhere is still redacted on the way into the report (the CLI enables the secure preset by default; `--no-redact` / `--redact-header` adjust it).
 - **`kronikol export`** (3.0.60+) pushes the same NDJSON captures to an OTLP collector as OpenTelemetry spans, and applies `CaptureRedaction` by default before anything is mapped (`--no-redact` / `--redact-header` mirror ingest exactly). See [[Exporting to OpenTelemetry]].
 - **`Kronikol.Extensions.ProxyTap`** has its own capture-time denylist (`ProxyTapOptions.SecretDenylist`, default `DefaultSecretHeaders`) applied before any sink — including an NDJSON file sink, which the global hook would not see. See [[Integration ProxyTap Extension]].
-- The mergeable JSON (`GenerateMergeableData = true`) is payload-free (component relationships only) and is safe to share widely regardless.
+- The mergeable JSON (`GenerateMergeableData = true`) is not payload-free. It carries everything the data file does
+  (each scenario's captured calls with their headers and bodies, and each diagram's source), plus what a merge needs
+  to rebuild the report. Capture-time redaction applies to it as to every other file, so share it only where the data
+  file could go.
 
 ---
 
 ## Verifying
 
-The simplest assertion is against the data file:
+Check through the tool, which reads every payload whether or not the file stores it compressed:
+
+```bash
+hits=$(kronikol query grep <reports-dir> "my-secret-token" --in bodies,uris,steps,assertions,names,errors,headers,notes --count)
+test "$hits" = 0
+```
+
+`--in` names every target because the default set leaves out headers and diagram notes. `--count` prints the number
+of hits, and the command exits 0 either way, so the check compares the number. See [[Querying Reports]].
+
+An assertion inside a test can read the data file as text, but only with payload compression off for that run.
+`CompressTestRunReportPayloads`, on by default since 4.0.0, stores every body and diagram source of 8,192 characters
+or more gzipped, where a text search cannot see it, so a text check of such a file passes whatever it holds:
 
 ```csharp
+options.CompressTestRunReportPayloads = false; // every body and diagram stays plain text in the data file
+// ... run the tests and write the report ...
 var json = File.ReadAllText(Path.Combine(ReportGenerator.ResolveReportsDirectory(options), "TestRunReport.json"));
 Assert.DoesNotContain("my-secret-token", json);
 ```
