@@ -192,7 +192,7 @@ Give the wrapper the same options as the tracker: the wrapper reads its own for 
 | `CallerName` | `string` | `"Caller"` | The participant name shown for the service producing/consuming messages |
 | `Verbosity` | `KafkaTrackingVerbosity` | `Detailed` | Controls how much detail appears in the diagram (`Raw`, `Detailed`, `Summarised`) |
 | `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Returns the current test's name and ID. The request headers come first when `HttpContextAccessor` sees a request |
-| `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Has no effect: nothing in the Kafka package reads it (only the HTTP handler's option of the same name does). Its removal is a v5 question |
+| `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Has no effect: nothing in the Kafka package reads it (only the HTTP handler's option of the same name does). Its removal is a v6 question |
 | `TrackProduce` | `bool` | `true` | Whether to track produce operations |
 | `TrackConsume` | `bool` | `true` | Whether to track consume operations |
 | `TrackSubscribe` | `bool` | `false` | Whether to track subscribe operations |

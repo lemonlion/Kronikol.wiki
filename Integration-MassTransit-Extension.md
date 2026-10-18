@@ -157,7 +157,7 @@ services.AddMassTransit(cfg =>
 | `CallerName` | `string` | `"Caller"` | The participant name shown for the service making/receiving messages |
 | `Verbosity` | `MassTransitTrackingVerbosity` | `Detailed` | Controls how much detail appears in the diagram (`Raw`, `Detailed`, `Summarised`) |
 | `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Returns the current test's name and ID. **Required** — if `null`, messages are not logged |
-| `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Has no effect: nothing in the MassTransit package reads it (only the HTTP handler's option of the same name does). Its removal is a v5 question |
+| `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Has no effect: nothing in the MassTransit package reads it (only the HTTP handler's option of the same name does). Its removal is a v6 question |
 | `HttpContextAccessor` | `IHttpContextAccessor?` | `null` | Optional — enables dual-resolution of test identity from HTTP headers. The package has no DI registration, so nothing resolves it for you: in a host, set it to the host's own accessor where you configure the bus. A sent or published message carries the scenario its send is recorded under. See [[HTTP Tracking Setup › Dual-Resolution Test Identity (v2.23.0+)|HTTP-Tracking-Setup#dual-resolution-test-identity-v2230]] |
 | `TrackSend` | `bool` | `true` | Whether to track `ISendObserver` events |
 | `TrackPublish` | `bool` | `true` | Whether to track `IPublishObserver` events |

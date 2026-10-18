@@ -204,7 +204,7 @@ var optionsBuilder = new DbContextOptionsBuilder<MyDbContext>()
 | `CallerName` | `string` | `"Caller"` | The participant name shown for the service making database calls |
 | `Verbosity` | `SqlTrackingVerbosity` | `Detailed` | Controls how much detail appears in the diagram (`Raw`, `Detailed`, `Summarised`) |
 | `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Returns the current test's name and ID. The request headers come first when `HttpContextAccessor` sees a request |
-| `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Has no effect: nothing reads it (only the HTTP handler's option of the same name does; `WithTestInfoFrom` copies that one here, and nothing reads the copy). Its removal is a v5 question |
+| `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Has no effect: nothing reads it (only the HTTP handler's option of the same name does; `WithTestInfoFrom` copies that one here, and nothing reads the copy). Its removal is a v6 question |
 | `SetupVerbosity` | `SqlTrackingVerbosity?` | `null` | Verbosity override for the Setup phase. See [[Phase-Aware Tracking]] |
 | `ActionVerbosity` | `SqlTrackingVerbosity?` | `null` | Verbosity override for the Action phase. See [[Phase-Aware Tracking]] |
 | `TrackDuringSetup` | `bool` | `true` | When `false`, tracking is suppressed during Setup. See [[Phase-Aware Tracking]] |

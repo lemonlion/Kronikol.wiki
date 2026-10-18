@@ -272,7 +272,7 @@ Unlike the CosmosDB extension (which uses a `DelegatingHandler`) or the EF Core 
 | `CallerName` | `string` | `"Caller"` | The name shown as the source participant |
 | `Verbosity` | `RedisTrackingVerbosity` | `Detailed` | Controls diagram detail level (Raw / Detailed / Summarised) |
 | `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Delegate that returns the current test's name and unique ID |
-| `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Has no effect: nothing in the Redis package reads it (only the HTTP handler's option of the same name does). Its removal is a v5 question |
+| `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Has no effect: nothing in the Redis package reads it (only the HTTP handler's option of the same name does). Its removal is a v6 question |
 | `HttpContextAccessor` | `IHttpContextAccessor?` | `null` | Optional — enables dual-resolution of test identity from HTTP headers. Auto-resolved by DI extensions (v2.26.3+). See [[HTTP Tracking Setup › Dual-Resolution Test Identity (v2.23.0+)|HTTP-Tracking-Setup#dual-resolution-test-identity-v2230]] |
 | `SetupVerbosity` | `RedisTrackingVerbosity?` | `null` | Verbosity override for the Setup phase. See [[Phase-Aware Tracking]] |
 | `ActionVerbosity` | `RedisTrackingVerbosity?` | `null` | Verbosity override for the Action phase. See [[Phase-Aware Tracking]] |

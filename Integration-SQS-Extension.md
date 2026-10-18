@@ -145,7 +145,7 @@ new SqsTrackingMessageHandlerOptions
 | `CallerName` | `string` | `"Caller"` | Calling service name in diagrams |
 | `Verbosity` | `SqsTrackingVerbosity` | `Detailed` | Verbosity level (`Raw`, `Detailed`, `Summarised`) |
 | `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Required: provides test context for log correlation |
-| `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Has no effect: nothing in the SQS package reads it (only the HTTP handler's option of the same name does). Its removal is a v5 question |
+| `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Has no effect: nothing in the SQS package reads it (only the HTTP handler's option of the same name does). Its removal is a v6 question |
 | `HttpContextAccessor` | `IHttpContextAccessor?` | `null` | Optional — enables dual-resolution of test identity from HTTP headers. Auto-resolved by DI extensions (v2.26.3+). See [[HTTP Tracking Setup › Dual-Resolution Test Identity (v2.23.0+)|HTTP-Tracking-Setup#dual-resolution-test-identity-v2230]] |
 | `ExcludedHeaders` | `HashSet<string>` | See above | Headers excluded from logging |
 | `SetupVerbosity` | `SqsTrackingVerbosity?` | `null` | Verbosity override for the Setup phase. See [[Phase-Aware Tracking]] |

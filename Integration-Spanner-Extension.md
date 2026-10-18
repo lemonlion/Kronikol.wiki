@@ -319,7 +319,7 @@ options.ExcludedOperations = new HashSet<SpannerOperation>
 | `CallerName` | `string` | `"Caller"` | Calling service name in diagrams |
 | `Verbosity` | `SpannerTrackingVerbosity` | `Detailed` | Verbosity level (`Raw`, `Detailed`, `Summarised`) |
 | `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Provides test context for log correlation. The request headers come first when `HttpContextAccessor` sees a request |
-| `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Has no effect: nothing in the Spanner package reads it (only the HTTP handler's option of the same name does). Its removal is a v5 question |
+| `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Has no effect: nothing in the Spanner package reads it (only the HTTP handler's option of the same name does). Its removal is a v6 question |
 | `LogSqlText` | `bool` | `true` | Include SQL text in logged content (Detailed mode) |
 | `LogParameters` | `bool` | `false` | ~~Include command parameters in logged content (Raw mode)~~ **Obsolete** — Raw verbosity now always includes parameters. This property is no longer used |
 | `ExcludedOperations` | `HashSet<SpannerOperation>` | `[]` | Operations to skip (e.g. `CreateSession`, `DeleteSession`) |

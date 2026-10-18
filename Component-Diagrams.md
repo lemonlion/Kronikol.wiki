@@ -129,7 +129,7 @@ When `GenerateComponentDiagram` is `false`, no component diagram files are gener
 | `PlantUmlTheme` | `string?` | `null` | Optional PlantUML theme name (e.g. `"cerulean"`, `"superhero"`). Applied under `PlantUmlRendering.Server` and `Local` only; see [PlantUML Theme](#plantuml-theme) |
 | `ParticipantFilter` | `Func<string, bool>?` | `null` | Predicate to include/exclude participants by name |
 | `RelationshipLabelFormatter` | `Func<ComponentRelationship, string>?` | `null` | Custom function to format relationship labels |
-| `ShowRelationshipFlows` | `bool` | `true` | Has no effect: nothing reads it. The relationship list and its flow popups it switched left in 2.0.92-beta. Kept so that code which sets it still compiles; its removal waits for v5. |
+| `ShowRelationshipFlows` | `bool` | `true` | Has no effect: nothing reads it. The relationship list and its flow popups it switched left in 2.0.92-beta. Kept so that code which sets it still compiles; its removal waits for v6. |
 | `RelationshipFlowStyle` | `InternalFlowDiagramStyle` | `ActivityDiagram` | Has no effect: nothing reads it. It chose the style of the relationship flow popups, which left in 2.0.92-beta. |
 | `ShowSystemFlameChart` | `bool` | `true` | Has no effect: nothing reads it. The system-level flow section it switched left in 2.0.92-beta. |
 | `LowCoverageThreshold` | `int` | `3` | Has no effect: nothing reads it. See [Low-Coverage Warnings](#low-coverage-warnings) for where the dashed arrows come from. |

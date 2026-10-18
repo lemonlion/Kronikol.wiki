@@ -327,7 +327,7 @@ new GrpcTrackingOptions
 | `CallerName` | `string` | `"Caller"` | Calling service name in diagrams |
 | `Verbosity` | `GrpcTrackingVerbosity` | `Detailed` | Verbosity level (`Raw`, `Detailed`, `Summarised`) |
 | `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Required: provides test context |
-| `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Has no effect: nothing in the gRPC package reads it (only the HTTP handler's option of the same name does). Its removal is a v5 question |
+| `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Has no effect: nothing in the gRPC package reads it (only the HTTP handler's option of the same name does). Its removal is a v6 question |
 | `HttpContextAccessor` | `IHttpContextAccessor?` | `null` | Resolves test identity from HTTP context headers when running inside the SUT's request pipeline. **Auto-resolved from DI** by `AddTrackedGrpcClient` and `CreateTestTrackingGrpcClient` (v2.26.0+). |
 | `UseProtoServiceNameInDiagram` | `bool` | `false` | Use proto service name instead of `ServiceName` |
 | `SetupVerbosity` | `GrpcTrackingVerbosity?` | `null` | Verbosity override for the Setup phase. See [[Phase-Aware Tracking]] |

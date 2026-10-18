@@ -200,7 +200,7 @@ From 3.35.2 a flow that more than one arrow opens, such as a call and the calls 
 
 Measured on a real suite (BreakfastProvider's xUnit lane, 203 scenarios, 1,296 segments), the report went from 4,842,803 to 2,565,751 bytes and what a visitor downloads from a server that compresses it (GitHub Pages) from about 1,157,608 to 898,931 bytes, and the page's `domContentLoaded` from 99 to 75 ms. A filtered export carries the element whole.
 
-`InternalFlowContentStrategy.SeparateFragments` and `InternalFlowFragmentsFolderName`, which this section used to recommend for large reports, are not implemented: no report reads them. Whether v5 removes or implements them is recorded in the roadmap.
+`InternalFlowContentStrategy.SeparateFragments` and `InternalFlowFragmentsFolderName`, which this section used to recommend for large reports, are not implemented: no report reads them. Whether v6 removes or implements them is recorded in the roadmap.
 
 ---
 

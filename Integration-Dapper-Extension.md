@@ -173,7 +173,7 @@ transaction.Commit(); // Logged as "Commit"
 | `CallerName` | `string` | `"Caller"` | The participant name shown for the service making database calls |
 | `Verbosity` | `DapperTrackingVerbosity` | `Detailed` | Controls diagram detail level (`Raw`, `Detailed`, `Summarised`) |
 | `CurrentTestInfoFetcher` | `Func<(string Name, string Id)?>?` | `null` | Returns the current test's name and ID. **Required** — if `null`, commands execute normally but are not logged |
-| `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Has no effect: nothing in the Dapper package reads it (only the HTTP handler's option of the same name does). Its removal is a v5 question |
+| `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Has no effect: nothing in the Dapper package reads it (only the HTTP handler's option of the same name does). Its removal is a v6 question |
 | `LogParameters` | `bool` | `false` | Whether to include command parameters in the logged content |
 | `LogSqlText` | `bool` | `true` | Whether to include the full SQL text in the logged content (Detailed mode) |
 | `ExcludedOperations` | `HashSet<DapperOperation>` | `[]` | Operations to skip logging for (e.g., exclude `BeginTransaction`/`Commit`) |
