@@ -350,11 +350,13 @@ RequestResponseLogger.Log(new RequestResponseLog(
 | Property | Type | Default | Purpose |
 |---|---|---|---|
 | `Timestamp` | `DateTimeOffset?` | `null` | Controls ordering within the sequence diagram. If not set, entries may appear in an unexpected order. |
-| `ActivityTraceId` | `string?` | `null` | Correlates with Internal Flow Tracking spans. Required for internal flow popups to show activity for this interaction. |
-| `ActivitySpanId` | `string?` | `null` | Identifies the specific span for Internal Flow Tracking correlation. |
+| `ActivityTraceId` | `string?` | `null` | The W3C trace the call was made in, which Internal Flow Tracking and `kronikol query trace` join on. With it, the call's popup takes spans of that trace; without it, the spans its scenario's traced calls could take that begin while it runs, and from 4.26.7 a client library's client or producer span begun a moment before it was logged. |
+| `ActivitySpanId` | `string?` | `null` | The span the call was made under, which Internal Flow Tracking takes as the call's own: its popup shows that span and the spans under it. Record the span of the call itself, or neither id. |
 | `DependencyCategory` | `string?` | `null` | The dependency category for participant shape/colour. Set via `LogPair()`'s `dependencyCategory` parameter or as a mutable property after construction. |
 | `FocusFields` | `string[]?` | `null` | Field names to highlight in the diagram (used by `DiagramFocus`). Typically set automatically by `TestTrackingMessageHandler`. |
 | `IsActionStart` | `bool` | `false` | Marks this entry as the boundary between setup and action phases. Typically set automatically by the implicit setup detection. |
+
+> **Which span to record.** `Activity.Current` is the call's own span when your tracker runs inside the client library's span for the call, as a handler in an SDK's pipeline does. When it runs in the code that makes the call, `Activity.Current` is the caller's span (the request being served, or the method making the call), which the popup would take as the call's own, with the work under it. Leave both ids null there: the call then takes the spans that begin while it runs ([[step 3 of How It Works|Internal-Flow-Tracking#how-it-works]]).
 
 > **Tip:** Always set `Timestamp` when logging custom entries. Without it, the diagram may render entries in an unexpected order — especially when mixing custom entries with `TestTrackingMessageHandler`-generated entries that do set timestamps.
 

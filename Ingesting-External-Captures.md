@@ -371,7 +371,9 @@ request to its response, as an in-process call does (`plans/SPAN_ATTRIBUTION_PLA
 that [[step 3 of How It Works|Internal-Flow-Tracking#how-it-works]] gives to other calls: a capturer stamps each call
 with the trace and span it was made under (in OpenTelemetry JS, `trace.getActiveSpan().spanContext()` where the call
 is seen). A response record whose `activitySpanId` names a span the spans hold under its request's is the call's own
-span (from 4.26.5), as the .NET handler records the span its transport started for the call. When calls of two tests share a trace, each takes only the spans under its own `activitySpanId`, and a span
+span (from 4.26.5), as the .NET handler records the span its transport started for the call. An ingested
+span's kind is not kept, so step 3's rule that gives a client library's span to a call with no trace id does
+not reach an ingested call: stamp each call with its `activityTraceId`. When calls of two tests share a trace, each takes only the spans under its own `activitySpanId`, and a span
 both would take goes to neither, its popup saying so. A test's whole flow is every span of the traces only its calls
 carry.
 

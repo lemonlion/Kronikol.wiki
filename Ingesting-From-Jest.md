@@ -449,7 +449,8 @@ instances' schema parses at start-up, which belong to no call.
   runs has solved: MSW pinned to 2.11 (later versions depend on the ESM-only `rettime`), `content-disposition`
   overridden to 0.5.4, and `--experimental-vm-modules` (Mercurius loads a dependency with a dynamic `import()`).
 - **Clocks.** The harness's `Date.now()` and the spans' start times agreed to within a millisecond; internal flow
-  takes a span from 50 ms before a call's request to its response.
+  takes a span from 50 ms before a call's request to its response, less those of the 50 ms that
+  [[step 3 of How It Works|Internal-Flow-Tracking#how-it-works]] gives to other calls.
 - **Concurrency.** Tests of one file run one at a time, so the test id on the global is the running test's; the
   `AsyncLocalStorage` scope keeps a request's test however late its work runs. `test.concurrent` would need the id
   in a scope of its own.
