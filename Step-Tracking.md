@@ -331,7 +331,7 @@ The detector also stays out of the way when the steps carry **no keywords**: a c
 
 **Added in v2.33.48**
 
-You can attach files (screenshots, logs, trace files, etc.) to the current step or scenario. Attachments appear as download links in the report.
+You can attach files (screenshots, logs, trace files, etc.) to the current step or scenario. An image draws inline and opens in a lightbox, and anything else is a link. An attachment the report does not hold is drawn as its name and why, `lost.png (not found when the report was drawn)`, with no link (4.29.0); the path it was given is the tooltip. An image whose file is missing when the page is opened (a report folder copied without its `attachments/`) says it could not be loaded.
 
 ### Track.Attachment()
 

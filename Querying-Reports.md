@@ -544,6 +544,8 @@ s12  Orders › Checkout fails on a wrong total
   attachment: trace.zip → C:\src\Orders.Tests\Reports\attachments\trace.zip
 ```
 
+An attachment the report does not hold is printed with the path it was given and why, `attachment: lost.png → C:\shots\lost.png (not found when the report was drawn)` (4.29.0): there is no file to read, and the path is not resolved against the report's folder. `--json` gives it a `problem` member (`NotFound`, `NotCopied` or `NotUsable`), as `Failures.jsonl` does.
+
 A call that failed ends with its status and, when its capturer read one, the service's own reason (since 4.20.5),
 as `Failures.md` prints them; `--json` gives each call's `status` and `error`.
 
