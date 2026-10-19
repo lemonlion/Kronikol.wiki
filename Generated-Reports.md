@@ -464,7 +464,10 @@ that the suppression is bounded. A cluster is **sampled** rather than represente
 one worked example, plus one more for every ten members, up to five — so a grouping that merged unrelated
 failures shows more than one kind. Members listed under a cluster heading stop at 20 and the closing table
 of failures stops at 100, each followed by a line saying how many were not listed; `Failures.jsonl` and
-`kronikol query failures` still have every one of them.
+`kronikol query failures` still have every one of them. A failure in that closing table is not worked through, so
+from 4.28.0 its row counts its attachments (its own and every step's, as `Failures.jsonl` lists them), and the
+sentence above the table names `kronikol query attachments <report> sN`, which lists them. Before that a failure
+clustered with another was in no list meant for a person, its trace and video included.
 
 **Written on a green run too**, as `# No failures` followed by the scenario count. That is the point of
 it: if the file were skipped when nothing failed, "nothing broke" and "the run never finished" would be
@@ -501,8 +504,10 @@ Fields on a failure record worth knowing about:
 field names — see [Querying Reports](Querying-Reports#verb-specific-members). The two are **not yet the
 same object**: the digest carries `expected`, `actual`, `cluster`, `stepsBefore`, `callsScope` and
 `truncated`, which the query envelope does not, and the two nest and cap `calls` differently. The query nests a
-failing step's attachments under that step (4.24.0) and lists the scenario's own first four, where the digest
-lists every one, each step's with its `step`. Since 3.7.0
+failing step's attachments under that step (4.24.0) and, from 4.28.0, prints a list of more than six as its first
+entry and its last five with a total beside it, the scenario's own and a step's alike (before 4.28.0 the scenario's
+own stopped at the first four), where the digest lists every one, each step's with its `step`;
+`kronikol query attachments sN --json` lists every one too, paged, in the digest's order and field names. Since 3.7.0
 both carry `thrownAt`, `testName` and `rerun`, read from `errorStackTrace` by the same reader.
 
 ---

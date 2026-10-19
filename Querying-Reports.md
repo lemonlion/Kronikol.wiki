@@ -139,8 +139,8 @@ coming back as it did going out. Three things used to break that.
 
 A **step path was parsed and discarded**, so `steps s0/99` returned the whole of `s0` — a path that
 exists nowhere in the scenario and a real one produced the same confident answer. A step path now scopes
-`steps`, `assertions`, `flow`, `interactions` and `values`, and it covers **that step and everything
-under it**: the addresses `failures` prints are frequently the parent of the assertion that actually
+`steps`, `assertions`, `flow`, `interactions` and `values` (and `attachments`, from 4.28.0), and it covers
+**that step and everything under it**: the addresses `failures` prints are frequently the parent of the assertion that actually
 failed, so exact-match would be wrong in the common case rather than in the corner. `--step` follows the
 same rule, so `flow s3/2` and `flow s3 --step 2` are one question.
 
@@ -354,7 +354,8 @@ Row ceilings still apply, so `total` can exceed what one page returns whatever `
 |---|---|---|
 | `summary` | one row per feature (`feature`, `total`, `passed`, `failed`, and from 4.7.0 `skipped` and `bypassed`; `passed` counts the scenarios that passed, 4.6.2+, where it counted every one that did not fail) | `run` (file, size, times, counts, `ci`), `failed` (up to ten), `failedTotal`, `slowest` (from 4.8.0 an item carries `warmUpSeconds` when it has one, and the list is ordered by `durationSeconds - warmUpSeconds`), `warmUp` (4.8.0, when the run marked any: `seconds`, `scenarios`, `calls`, and `largest` with its `address`, `warmUpSeconds` and `durationSeconds`), `diagnostics` |
 | `scenarios` | address, stableId, feature, scenario, result, failed, durationSeconds, interactions, errorMessage, attempt, labels, categories, exampleValues | — |
-| `failures` | the `Failures.jsonl` shape: address, stableId, feature, scenario, exampleValues, durationSeconds, errorMessage, deepLink, sourceFile, sourceLine, `thrownAt` (`{ method, file, line }` or null), `testName`, `rerun`, `failingSteps[]` (each with its `calls[]` and, from 4.24.0, the `attachments[]` that step made), attachments | — |
+| `failures` | the `Failures.jsonl` shape: address, stableId, feature, scenario, exampleValues, durationSeconds, errorMessage, deepLink, sourceFile, sourceLine, `thrownAt` (`{ method, file, line }` or null), `testName`, `rerun`, `failingSteps[]` (each with its `calls[]` and, from 4.24.0, the `attachments[]` that step made; from 4.28.0 `callsTotal` and `attachmentsTotal`), attachments, and from 4.28.0 `attachmentsTotal` and `stepAttachmentsTotal` | — |
+| `attachments` (4.28.0) | name, path, step (the step's address, null for the scenario's own) | — |
 | `repro` | address, stableId, feature, scenario, result, `thrownAt`, `testName`, `rerun` (null when no frame names a test) | — |
 | `services` | service, calls, errors, bytes, medianMs, maxMs, totalMs, `statuses` as a map | — |
 | `sizes` (4.27.0) | one row per part: `part`, `storedBytes`, `decodedBytes`; `emptyKeyBytes` on `steps`; `count`, `distinct` and `distinctDecodedBytes` on `bodies` | `report` (`file`, `bytesOnDisk`, `decodedBytes`, `formatVersion`, `compressedPayloads`), `largestScenarios` (`address`, `feature`, `scenario`, `storedBytes`, `decodedBytes`) |
@@ -505,10 +506,22 @@ follow it with `interactions --group-by service,path --sort bytes`.
 #### `failures <report>`
 
 For each failing scenario: the error, the failing step in context, its assertions with their messages and
-`file:line`, the calls that happened inside that step, what that step attached (under it, from 4.24.0: the
-first six, then a line naming `steps` for the rest, and from 4.26.4 a link printed as it is), and the scenario's own
-first four attachments. A screenshot a hook took (Playwright's own on failure, a fixture's) is one of the scenario's,
-or with `--include-hooks` on its hook step, where `Failures.md` and `steps` list it. Usually the entire answer.
+`file:line`, the calls that happened inside that step, what that step attached (under it; from 4.26.4 a link is
+printed as it is), and the scenario's own attachments. A screenshot a hook took (Playwright's own on failure, a
+fixture's) is one of the scenario's, or with `--include-hooks` on its hook step, where `Failures.md`, `steps` and
+`attachments` list it. Usually the entire answer.
+
+From 4.28.0 a list of more than six attachments, the scenario's own or a failing step's, keeps its first entry and
+its last five, and prints one line in place of the rest: how many, their names (in the order each first appears, a
+repeated name once with ×N, whole names while they fit in a hundred characters), and the view that lists every one,
+`attachments s12` or, for a step's list, `attachments s12/2`. Both ends, because Playwright attaches its failure
+screenshot, video, error context and trace when the test ends, after everything the test attached itself, and an
+after-hook's screenshot comes last the same way. Attachments on the steps that did not fail are not listed but
+counted, `… 9 more attachment(s) on other steps (…): attachments s12`, and a step's calls past the sixth end with
+`… N more call(s): flow s12/2`. Before 4.28.0 the scenario's list kept its first four and said nothing of the rest,
+and from 4.26.4 a failing step's kept its first six with a line naming `steps`. `--json` carries the entries the text
+prints, with a total beside each capped list (`attachmentsTotal`, `stepAttachmentsTotal`, and on a failing step
+`attachmentsTotal` and `callsTotal`).
 
 ```
 s12  Orders › Checkout fails on a wrong total
@@ -522,6 +535,13 @@ s12  Orders › Checkout fails on a wrong total
       2 calls in this step:
         s12/i8   payments  POST /charge  → 500 card declined
         s12/i10  api       GET /order/9
+  attachment: basket.png → C:\src\Orders.Tests\Reports\attachments\basket.png
+  … 3 more attachment(s) (after-step.png ×3): attachments s12
+  attachment: checkout.png → C:\src\Orders.Tests\Reports\attachments\checkout.png
+  attachment: total.png → C:\src\Orders.Tests\Reports\attachments\total.png
+  attachment: failure.png → C:\src\Orders.Tests\Reports\attachments\failure.png
+  attachment: console.log → C:\src\Orders.Tests\Reports\attachments\console.log
+  attachment: trace.zip → C:\src\Orders.Tests\Reports\attachments\trace.zip
 ```
 
 A call that failed ends with its status and, when its capturer read one, the service's own reason (since 4.20.5),
@@ -573,7 +593,37 @@ flag (`--filter-method` for xUnit v3, `--treenode-filter` for TUnit).
 
 The step and assertion tree with statuses, durations, parameters, doc strings, bypass reasons and
 attachments, plus an `[i12-i39]` range on each step saying which calls happened inside it. Also prints the
-scenario's `stableId` and example values.
+scenario's `stableId` and example values, and from 4.28.0, when the scenario holds attachments, one line such as
+`attachments: 6 of its own, 4 on its steps · attachments s3`. The tree prints what each step attached; the
+scenario's own were never in it, and `attachments` lists them with the rest. A scoped tree (`steps s3/2`) prints no
+such line.
+
+#### `attachments <report> s3`
+
+From 4.28.0, every attachment of one scenario, one line each: the address of what holds it, its name, and its
+absolute path (a link is printed as it is). The scenario's own come first, then each step's in the order
+`Failures.jsonl` lists them: background steps, then steps, each followed by its sub-steps. A step address
+(`attachments s3/2`) lists that step's and its sub-steps'.
+
+```
+$ kronikol query attachments Reports s0
+s0     screenshot-start.png → /home/runner/work/shop/shop/tests/e2e/Reports/attachments/6-screenshot-start.png
+s0     screenshot → /home/runner/work/shop/shop/tests/e2e/Reports/attachments/test-failed-1.png
+s0     screenshot-end.png → /home/runner/work/shop/shop/tests/e2e/Reports/attachments/11-screenshot-end.png
+s0     video → /home/runner/work/shop/shop/tests/e2e/Reports/attachments/video.webm
+s0     error-context → /home/runner/work/shop/shop/tests/e2e/Reports/attachments/error-context.md
+s0     trace → /home/runner/work/shop/shop/tests/e2e/Reports/attachments/trace.zip
+s0/0   after-step.png → /home/runner/work/shop/shop/tests/e2e/Reports/attachments/7-after-step.png
+s0/1   step-shot.png → /home/runner/work/shop/shop/tests/e2e/Reports/attachments/8-step-shot.png
+s0/1   after-step.png → /home/runner/work/shop/shop/tests/e2e/Reports/attachments/9-after-step.png
+s0/2   after-step.png → /home/runner/work/shop/shop/tests/e2e/Reports/attachments/10-after-step.png
+10 attachments
+```
+
+It pages like any listing, so a list of any length comes whole: past the byte budget the page ends with
+`next: --offset N`, and `--offset`, `--limit` and `--count` work as on `failures`. `--json` gives one item per
+attachment, `{name, path, step}`, the field names `Failures.jsonl` uses, with `step` null for the scenario's own.
+Every list of attachments that `failures` cuts names this view. `scripts/query.py` does not implement it.
 
 #### `assertions <report> [s3] [--failed]`
 
