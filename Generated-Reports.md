@@ -564,6 +564,8 @@ Each scenario and step is assigned an `ExecutionResult` status. The report rende
 | `Bypassed` | ↷ | Blue (`#2e7bff`) | Some or all of the step's logic was skipped over at runtime, and the steps after it ran: a LightBDD bypass, a tracked step's `SkipIf`, an ingested `bypassed` step, or an ingested Cucumber step reported `SKIPPED` that a later step ran after. Its reason is drawn under the step (4.6.2+) |
 | `SkippedAfterFailure` | ! | Yellow (`#fbc800`) | Cascading non-execution after a prior step failure |
 
+A step's icon shows its tooltip when the pointer rests on it or the step's row has keyboard focus. From 4.27.1 the page holds each tooltip text once and gives an icon its text then; it used to write the text on every step, 54 to 209 bytes each.
+
 **Combined icons:** When a parent step has `Passed` status but contains descendant sub-steps with `Bypassed` or `Skipped` status, the parent's icon changes to reflect this:
 
 | Descendant statuses | Parent icon | Background | Meaning |
