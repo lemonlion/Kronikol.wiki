@@ -332,7 +332,7 @@ One object, one line:
     "error": {
       "exitCode": 2,
       "message": "scenarios lists rows in the report's own order and cannot sort them.",
-      "hint": "Only `services --sort calls|duration|bytes|errors` and `interactions --group-by … --sort calls|duration|errors` order their rows."
+      "hint": "Only `services --sort calls|duration|bytes|errors` and `interactions --group-by … --sort calls|duration|bytes|errors` order their rows."
     }
   }
   ```
@@ -357,9 +357,10 @@ Row ceilings still apply, so `total` can exceed what one page returns whatever `
 | `failures` | the `Failures.jsonl` shape: address, stableId, feature, scenario, exampleValues, durationSeconds, errorMessage, deepLink, sourceFile, sourceLine, `thrownAt` (`{ method, file, line }` or null), `testName`, `rerun`, `failingSteps[]` (each with its `calls[]` and, from 4.24.0, the `attachments[]` that step made), attachments | — |
 | `repro` | address, stableId, feature, scenario, result, `thrownAt`, `testName`, `rerun` (null when no frame names a test) | — |
 | `services` | service, calls, errors, bytes, medianMs, maxMs, totalMs, `statuses` as a map | — |
+| `sizes` (4.27.0) | one row per part: `part`, `storedBytes`, `decodedBytes`; `emptyKeyBytes` on `steps`; `count`, `distinct` and `distinctDecodedBytes` on `bodies` | `report` (`file`, `bytesOnDisk`, `decodedBytes`, `formatVersion`, `compressedPayloads`), `largestScenarios` (`address`, `feature`, `scenario`, `storedBytes`, `decodedBytes`) |
 | `interactions` | address, scenario, service, method, uri, summary, status, durationMs, stepPath, `request`/`response` body hash and length, and `warmUp` on a marked call (4.8.0) | — |
 | `interactions --group` | address, service, summary, count, bodyHash, bodyLength | — |
-| `interactions --group-by` | `key` as an object of the dimensions asked for, calls, errors, medianMs, maxMs, bodies | — |
+| `interactions --group-by` | `key` as an object of the dimensions asked for, calls, errors, medianMs, maxMs, bodies, and from 4.27.0 bytes | — |
 | `assertions` | address, scenario, path, text, passed, message, sourceFile, sourceLine | — |
 | `diff` (two runs) | one row per change: `kind` (`broke`, `new`, `fixed`, `slower`, `gone`), address, stableId, scenario, result, errorMessage, beforeSeconds, afterSeconds | `left`, `right` (each report with its counts), `tracking` |
 | `diff` (two bodies) | `kind` (`changed`, `added`, `removed`, `retyped`, `length`, `reordered`, `line`, `elided`), path, before, after | `byteIdentical` when the two hashes match |
@@ -456,6 +457,48 @@ service                  calls errors     bytes      p50      max  statuses
 redis                      412      0    1.2 MB     2 ms    31 ms  OK×412
 payments                     6      1   14.2 KB   240 ms   2.1 s   OK×5 InternalServerError×1
 ```
+
+#### `sizes <report>` (4.27.0)
+
+What fills the report file, for a report that has outgrown a limit: GitHub's 100 MiB per file, which stops a Pages
+publish, an artifact quota, or a browser. It prints the file's bytes on disk and decoded, one row per part, stored
+and decoded, with its share of the decoded total, and the ten largest scenarios with their addresses.
+
+```
+TestRunReport.json: 6,150,370 bytes on disk, 7,607,997 decoded · formatVersion 2 · 49 payloads stored compressed
+part                          stored       decoded  share
+steps                        780,053       780,053  10.3%  435,961 of them keys holding null or nothing
+calls                      1,878,651     1,878,651  24.7%  everything in a call but its body
+bodies                       483,026     1,013,243  13.3%  1,660 bodies, 942 distinct: 860,516 decoded
+diagrams                     684,972     1,615,443  21.2%
+annotations                    3,179         3,179   0.0%
+internal-flow segments             0             0   0.0%
+whole-test flow                    0             0   0.0%
+whitespace                 2,168,568     2,165,507  28.5%  outside strings
+other                        151,921       151,921   2.0%
+
+The 10 largest of 187 scenarios, decoded:
+s101         428,368   5.6%  Orders Breakfast Order Feature / Creating An Order Should Write An Outbox Message That Get…
+s14          347,462   4.6%  Audit Logs Retrieval Feature / Creating An Order Should Produce A Retrievable Audit Log En…
+```
+
+That is a report of BreakfastProvider's LightBDD lane, written by Kronikol 4.9.1. Every byte of the file is in exactly
+one part, so the stored column adds up to the file:
+
+- **`steps`**: the step trees, `steps` and `backgroundSteps` at every depth, with how many of their bytes are keys
+  whose value is null, an empty array or an empty object.
+- **`calls`**: everything in a call but its body (the method, URI, headers, status, timings, ids), and the rest of
+  the `background` section.
+- **`bodies`**: each call's `content`, with how many bodies there are and how many distinct ones, counted once each.
+- **`diagrams`**: each scenario's diagram sources.
+- **`annotations`**, and a mergeable file's **`internal-flow segments`** and **`whole-test flow`**.
+- **`whitespace`**: the indentation and line breaks outside strings.
+- **`other`**: everything else, the run's header and each scenario's own fields among it.
+
+A payload stored compressed (`{"$h","$n","$z"}`, on by default since 4.0.0) is charged what it stores, and decodes to
+what it would take written as a string, so the decoded column adds up to the file the same run writes with
+`CompressTestRunReportPayloads` off. A scenario is ranked by its decoded bytes. To find the calls that carry the most,
+follow it with `interactions --group-by service,path --sort bytes`.
 
 ### Narrative
 
@@ -696,17 +739,20 @@ kronikol query interactions report.json --group-by service,status --sort errors
 ```
 
 ```
-service      status               calls  errors   median      max  bodies
-payments     OK                      38       0    12 ms    80 ms       4
-payments     InternalServerError      2       2   230 ms   410 ms       1
+service      status               calls  errors   median      max  bodies     bytes
+payments     OK                      38       0    12 ms    80 ms       4    96.2 KB
+payments     InternalServerError      2       2   230 ms   410 ms       1     1.1 KB
 ```
 
 Generic bucketing over the index: dimensions (comma list, any order) are `service`, `method`, `status`,
 `path` (URI path, query stripped), `step`, `phase`, `category`, `kind` (metaType) and `capturedBy`.
-`bodies` counts distinct response bodies in the bucket — 120 calls with 1 body is one fact. Status,
+`bodies` counts distinct response bodies in the bucket — 120 calls with 1 body is one fact. `bytes` (4.27.0) is
+the length of every request and response body in the bucket, decoded, as `services` counts it per service, so a
+`--group-by service` bucket carries the same figure as that service's row. Status,
 duration and error classification come from the exactly-paired response and the shared error classifier,
 so a `Created` here is a success exactly as it is in `services`. Index-only unless combined with
-`--where`; composes with every filter; default sort is calls descending with `--sort errors|duration`.
+`--where`; composes with every filter; default sort is calls descending with `--sort errors|duration|bytes`
+(`bytes` from 4.27.0, which until then exited 2 here).
 It is distinct from `--group`, which folds *adjacent identical* calls in sequence order — the two don't
 compose. At run scope, `step` buckets collide across scenarios (the same `stepPath` is a different step
 in each test) and the header says so; scope with `s3` for one scenario's steps. `services` remains the
