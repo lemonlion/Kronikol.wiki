@@ -78,6 +78,7 @@ and uploads them with it:
 | `TestRunReport.html` | Always generated |
 | `TestRunReport.labs.html` | When the run read history or recorded a diagnostic, unless `GenerateLabsReport = false` (4.6.0): the cross-run history and report diagnostics views a default `TestRunReport.html` leaves out |
 | `TestRunReport.json` | Always generated (`GenerateTestRunReportData`; `.xml`/`.yml` when `TestRunReportDataFormat` says so) |
+| `TestRunReport.krkl` | In place of `TestRunReport.json` when `CompressTestRunReport = true` (4.32.0): the same report, compressed. `kronikol query` reads it from the downloaded artifact as it reads the JSON |
 | `TestRunReport.schema.json` | Always generated (`GenerateTestRunReportSchema`) |
 | `Specifications.html` | Always generated |
 | `Specifications.yml` | Always generated |

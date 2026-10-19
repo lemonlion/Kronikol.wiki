@@ -90,6 +90,10 @@ var json = File.ReadAllText(Path.Combine(ReportGenerator.ResolveReportsDirectory
 Assert.DoesNotContain("my-secret-token", json);
 ```
 
+The same goes for `CompressTestRunReport` (4.32.0+), which writes the whole file compressed as `TestRunReport.krkl`:
+its bytes hold no text to search, so a text check of them passes whatever the file holds. Check it through
+`kronikol query grep` as above, or write its JSON out with `kronikol decode` and check that.
+
 ## The history ledger (3.9.0)
 
 The [cross-run history ledger](Cross-Run-History) is derived from the same captured data, so it is
