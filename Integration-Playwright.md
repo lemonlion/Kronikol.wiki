@@ -113,7 +113,7 @@ for (const a of result.attachments) {
 }
 ```
 
-Playwright's own `screenshot: 'only-on-failure'` and `trace/video: 'retain-on-failure'` need no extra work — the failure screenshot arrives as `image/png` and renders inline with a lightbox, `trace.zip` and `video.webm` render as links. Start/end screenshots are an auto fixture away:
+Playwright's own `screenshot: 'only-on-failure'` and `trace/video: 'retain-on-failure'` need no extra work — the failure screenshot arrives as `image/png` and renders inline with a lightbox (from 4.31.1; before, a scenario's own image opened in a new tab, and only a step's used the lightbox), `trace.zip` and `video.webm` render as links. Start/end screenshots are an auto fixture away:
 
 ```ts
 const screenshots = [async ({ page }, use, testInfo) => {

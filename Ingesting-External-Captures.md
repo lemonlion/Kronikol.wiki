@@ -151,6 +151,10 @@ emits only `event`/`testId`/`text` still works exactly as before.
 
 **`end`** gains `stackTrace` → `Scenario.ErrorStackTrace`.
 
+From 4.31.1 a terminal's control sequences in `error` and `stackTrace` (the colour codes Playwright's reporter API
+leaves in an error's message) are removed as the line is read, so they reach neither the report, `Failures.md` nor
+`kronikol query`. A bracket without the escape before it is text and stays.
+
 A `step`'s `error`, and a failed `assertion`'s, is also the step's `FailureMessage` (4.2.0), which `Failures.md`
 prints under the failing step and the data files carry; the comments the HTML renders are unchanged. Before
 4.2.0 an ingested failing step appeared in the digest with no reason under it.
