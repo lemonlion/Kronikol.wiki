@@ -495,6 +495,8 @@ Fields on a failure record worth knowing about:
 | Field | What it says |
 |---|---|
 | `callsScope` | Which question `calls` answers: `failingStep` (calls attributed to the step that failed), `scenario` (none were attributed to it, so these are the scenario's own, failures first) or `none` (nothing was captured). Before 3.2.0 an empty `calls` array meant all three and a consumer could not tell them apart. |
+| `callsTotal` (4.31.0) | How many calls `calls` was drawn from: the failing step's, or the scenario's when none was attributed to a step. `calls` holds at most eight, and `Failures.md` says how many it left out and names `kronikol query flow` for the rest. |
+| `stepsBeforeTotal` (4.31.0) | How many steps came before the failing one. `stepsBefore` holds the last three, and `Failures.md` counts the earlier ones and names `kronikol query steps`. |
 | `thrownAt` | `{ method, file, line }` for the frame that raised, or `null` when the trace could not be parsed. The runtime localises stack traces, and a guess at a shape is how a reader ends up at a line where nothing happened. |
 | `testName` / `rerun` (3.7.0) | The fully qualified test name read out of `thrownAt.method` with the compiler's scaffolding removed, and the `dotnet test --filter "FullyQualifiedName~…"` line built from it. Both `null` when no frame names a test. |
 | `attachments` | `{ name, path }` for each of the scenario's own attachments, then `{ name, path, step }` for each step's, in step-tree order (the background steps, then the steps, each followed by its sub-steps, a kept hook step where it ran), `step` being that step's address (`s0/2`, `s0/b0`). Before 4.24.0 only the scenario's own were listed, so a screenshot taken inside a step never reached the digest. `Failures.md` lists them the same way, a step's line ending with that step's address. |
@@ -502,7 +504,7 @@ Fields on a failure record worth knowing about:
 
 `kronikol query failures` answers the same question against a live report and deliberately uses the same
 field names — see [Querying Reports](Querying-Reports#verb-specific-members). The two are **not yet the
-same object**: the digest carries `expected`, `actual`, `cluster`, `stepsBefore`, `callsScope` and
+same object**: the digest carries `expected`, `actual`, `cluster`, `stepsBefore` (with `stepsBeforeTotal`), `callsScope` and
 `truncated`, which the query envelope does not, and the two nest and cap `calls` differently. The query nests a
 failing step's attachments under that step (4.24.0) and, from 4.28.0, prints a list of more than six as its first
 entry and its last five with a total beside it, the scenario's own and a step's alike (before 4.28.0 the scenario's

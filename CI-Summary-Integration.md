@@ -58,7 +58,8 @@ The summary is **failure-focused** to stay concise at scale (1000+ tests). It op
 
 **When all tests pass:**
 - A `## Sequence Diagrams` section with the first `MaxCiSummaryDiagrams` scenarios that have a diagram, each a collapsed block headed `✅ Feature — Scenario` holding the image(s) and the PlantUML source
-- `*N more scenario(s) not shown — see full report*` when more scenarios exist
+- `*N more scenario(s) not shown — see full report*` when more scenarios have a diagram than it shows. N counts those
+  only; before 4.31.0 it counted every scenario in the run, with a diagram or without
 
 **At the end, a section that says where the report is.** When something failed it is `## Debug this run`, in two labelled parts:
 

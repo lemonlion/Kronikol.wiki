@@ -393,7 +393,7 @@ Row ceilings still apply, so `total` can exceed what one page returns whatever `
 | `attachments` (4.28.0) | name, path, step (the step's address, null for the scenario's own) | — |
 | `repro` | address, stableId, feature, scenario, result, `thrownAt`, `testName`, `rerun` (null when no frame names a test) | — |
 | `services` | service, calls, errors, bytes, medianMs, maxMs, totalMs, `statuses` as a map | — |
-| `sizes` (4.27.0) | one row per part: `part`, `storedBytes`, `decodedBytes`; `emptyKeyBytes` on `steps`; `count`, `distinct` and `distinctDecodedBytes` on `bodies` | `totals` (`file`, `bytesOnDisk`, from 4.30.0 `jsonBytes`, `decodedBytes`, `formatVersion`, `compressedPayloads`; 4.27.0 to 4.29.0 wrote it as a second `report` member, beside the envelope's own, so a parser kept one or the other), `largestScenarios` (`address`, `feature`, `scenario`, `storedBytes`, `decodedBytes`) |
+| `sizes` (4.27.0) | one row per part: `part`, `storedBytes`, `decodedBytes`; `emptyKeyBytes` on `steps`; `count`, `distinct` and `distinctDecodedBytes` on `bodies` | `totals` (`file`, `bytesOnDisk`, from 4.30.0 `jsonBytes`, `decodedBytes`, `formatVersion`, `compressedPayloads`; 4.27.0 to 4.29.0 wrote it as a second `report` member, beside the envelope's own, so a parser kept one or the other), `largestScenarios` (`address`, `feature`, `scenario`, `storedBytes`, `decodedBytes`), `largestScenariosTotal` (4.31.0: how many scenarios the ten are taken from) |
 | `interactions` | address, scenario, service, method, uri, summary, status, durationMs, stepPath, `request`/`response` body hash and length, and `warmUp` on a marked call (4.8.0) | — |
 | `interactions --group` | address, service, summary, count, bodyHash, bodyLength | — |
 | `interactions --group-by` | `key` as an object of the dimensions asked for, calls, errors, medianMs, maxMs, bodies, and from 4.27.0 bytes | — |
@@ -487,6 +487,9 @@ an address. Each call is timed once, from whichever of its two records carries i
 the table read the response's alone, so a call recorded as one record (which the
 [NDJSON ingest feed](Ingesting-External-Captures) allows) took no time here. `--sort duration` orders by
 each service's total time, where `interactions --group-by … --sort duration` orders by the median.
+
+The status mix names a service's four commonest statuses. From 4.31.0 a service with more ends it with `+N more`,
+and a line under the table says that `services --json`, whose `statuses` is the whole map, lists every status.
 
 **The only command that answers a negative question.** A service that is not in the table was never
 called, and establishing that costs no payload at all:
@@ -657,6 +660,11 @@ scenario's `stableId` and example values, and from 4.28.0, when the scenario hol
 `attachments: 6 of its own, 4 on its steps · attachments s3`. The tree prints what each step attached; the
 scenario's own were never in it, and `attachments` lists them with the rest. A scoped tree (`steps s3/2`) prints no
 such line.
+
+From 4.31.0 the tree cuts two lists, each with a line that says what it left out and names the view that prints
+it: a step's parameters past eight (`… 4 more parameter(s): steps s3/2`; a step's own tree prints them all), and a
+step's attachments, which it printed whole before, cut as `failures` cuts them: the first and the last five around
+`… N more attachment(s) (names): attachments s3/2`.
 
 #### `attachments <report> s3`
 
@@ -954,6 +962,10 @@ The same views addressed by content **or** by location, plus every address the b
 occurrence is marked with the call it answers, so the address leads back to a row a listing printed. When
 a call address carried no body, the refusal says which half of the pair did.
 
+The list of addresses carrying a body, here and under `http b:…`, stops at twelve. From 4.31.0 a longer one ends
+`… N more: interactions --json gives every call's request and response bodyHash`; before, it gave the count and
+no view.
+
 #### `note <report> s3/d0 [/n12] [--out FILE]`
 
 `s3/d0` lists a diagram's notes with sizes; `s3/d0/n12` prints one.
@@ -1006,6 +1018,10 @@ s3/i47  $.data.customers[2].total = 4173
 This is the command for "the number on screen is wrong" — it finds where the number entered the system,
 which is a question a fully passing test suite still leaves open.
 
+`--values` and `--number` print at most four paths for one body. From 4.31.0 a body that holds more ends its last
+row with ` · N more path(s) in this body: body b:4bdea521 --keys`, the view of its shape; the rows, `--count` and
+the footer still count the rows printed.
+
 > **`grep` vs the report's deep search (3.0.70+):** the HTML report's own search box also searches
 > payloads and diagram text now (see [[Search Syntax]]), but the two see *different text*. `grep`
 > matches the **wire** payload — nulls intact, original formatting, headers as data, numeric-aware
@@ -1053,6 +1069,10 @@ many bodies are byte-identical — plus the address of the first differing body,
 failing scenario. It takes no `--count`, since it selects nothing to count: the flag was accepted and
 ignored before 3.30.3, and is refused now.
 
+Steps and calls are compared position by position. From 4.31.0 the heading counts the positions that differ
+(`steps: 25 vs 25, 25 differ`; it counted the steps before), and past twenty a line names the two trees that hold
+the rest: `… 5 more difference(s): steps s3 · steps s7`, or `flow s3 · flow s7` for calls.
+
 The first differing body is the first call whose body differs from **the same call** in the other
 scenario, paired by service, method and URI as [`diff --body`](#diff---body-one-call-across-two-runs-461)
 pairs one across runs. Before 4.6.1 it paired the two scenarios' calls by position, so where they ran in
@@ -1098,7 +1118,10 @@ $.total: 4173 → 3902
 Identical hashes answer `byte-identical` straight from the index. An added or removed subtree is one row
 with a shape summary, never a dump. An array where a single insert shifted every later index collapses
 to one honest row (`$.items: elements shifted/reordered — 9 vs 10, 8 identical`) rather than a page of
-misleading per-index rows. Non-JSON bodies fall back to a line diff. Two scenario addresses are refused
+misleading per-index rows. Non-JSON bodies fall back to a line diff of at most twenty lines; past them a line
+says how many more differ and to `--out` both bodies and diff the files. The footer, `--count` and `--json`'s
+`total` count every line that differs; before 4.31.0 they counted the twenty and a marker row, 21 whatever the
+number was. Two scenario addresses are refused
 with a pointer at `compare`. Capture-time truncation markers inside a body surface here the same way
 `body` surfaces them. From 4.20.1 two integers are compared by their digits, so Int64 values past 2^53 that differ
 (`$.id: 9007199254740993 → 9007199254740992`) are reported, where both were read as one double; from 4.20.5 every
@@ -1408,7 +1431,8 @@ absent the tool reads the report itself and says that behaviour verdicts are off
 
 `s3` (or `sid:<id>`) answers for one scenario in full: every verdict, the flip and fail rates, since when
 it has been failing, its duration against the p95, its calls against the previous run, its quarantine
-entry, and its last runs one per line with commit and duration. **Nothing in this view is cut
+entry, and its last fifteen runs one per line with commit and duration (from 4.31.0 a line above them counts
+the earlier ones and names `history s3 --json`, which carries every run). **Nothing in this view is cut
 (3.25.3):** a failed run's stored error is printed whole on its own line under the row (it used to be
 cut at 80 characters at the end of the row, which for an assertion is "expected X" without "but found
 Y"), the evidence is whole, and every new and gone call is listed one per line where the evidence names
