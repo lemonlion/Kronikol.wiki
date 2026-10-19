@@ -62,7 +62,10 @@ These are consumed by the `actions/upload-artifact@v7` step in your workflow.
 
 All files in the `Reports` directory with an `.html`, `.yml`, `.md`, `.json`, `.jsonl` or `.xml`
 extension, and `query.cs` (3.32.0). The directory is enumerated **top level only**, so a subfolder is never uploaded — which is
-what makes `Reports/baseline/` a safe place to put last-green. The one exception (3.27.0) is
+what makes `Reports/baseline/` a safe place to put last-green. There are two exceptions. The report's own
+attachment copies in `Reports/attachments/`, the files it links, are uploaded with it, on Azure DevOps each under
+`TestReports/attachments/` (4.28.1; before it the artifact held none of them, and every screenshot in it was a dead
+link). An attachment the report does not hold (its `AttachmentFailure` entry) is not uploaded. The other (3.27.0) is
 `Reports/runs/`, the [runs kept before this one](Generated-Reports#earlier-runs-runjson-and-runs): on
 CI that is empty unless a retry extension or a second workflow step ran again under the same run id
 (or `KeepRuns` was set), which is exactly the failing attempt worth keeping. On Azure DevOps each kept

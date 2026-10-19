@@ -897,7 +897,7 @@ See [[CI Summary Integration]] for full configuration and CI platform setup guid
 
 When `PublishCiArtifacts = true` is set on `ReportConfigurationOptions`, all report files in the `Reports` directory (`.html`, `.yml`, `.md`, `.json`, `.jsonl`, `.xml`) are published as CI build artifacts — which includes `Failures.md`, `Failures.jsonl`, `Specifications.md` and `ctrf-report.json` whenever those are written:
 
-- **Azure DevOps** — Each file is uploaded via an `##vso[artifact.upload]` logging command written to stdout at the end of the run. It arrives from `kronikol merge`, `kronikol ingest` or a directly run MTP host; under `dotnet test` it is swallowed, so publish the folder with a `PublishPipelineArtifact@1` step (see [[CI Artifact Upload]]).
+- **Azure DevOps** — Each file is uploaded via an `##vso[artifact.upload]` logging command written to stdout at the end of the run, and since 4.28.1 each attachment the report holds with them, under `attachments/`. It arrives from `kronikol merge`, `kronikol ingest` or a directly run MTP host; under `dotnet test` it is swallowed, so publish the folder with a `PublishPipelineArtifact@1` step (see [[CI Artifact Upload]]).
 - **GitHub Actions** — The reports directory path and retention days are written to `$GITHUB_OUTPUT`. Add a single `upload-artifact` step to your workflow.
 
 This works alongside the CI summary — the summary appears inline in the build page while the full reports are available as downloadable artifacts.
