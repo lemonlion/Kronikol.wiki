@@ -212,7 +212,9 @@ is special-cased for Cucumber.
 An `Attachment` envelope carries either a `url` (the producer kept the file) or an inline `body`. Inline
 base64 bodies are written to a staging folder and then copied into `<reports>/attachments/` by the report
 generator, exactly like any other [[attachment|Generated-Reports]]; a `url` is resolved to a local path and
-copied the same way. `kronikol ingest` deletes its staging folder once the report is written (4.24.0), unless the
+copied the same way: a `file:` URI to its path, and a relative `url` against `--attachments-base` (4.27.2; it was read
+against the tool's own folder), the working directory when none is given. A body that cannot be written (not
+base64, or a folder that refuses it) is in the run's `AttachmentFailure` entry (4.27.2; it was an `Other`). `kronikol ingest` deletes its staging folder once the report is written (4.24.0), unless the
 report still links into it because a file could not be copied; a library caller that sets
 `CucumberSynthesisOptions.AttachmentsDirectory` keeps its folder and its files, but for a decoded copy that `CucumberFeatureMerger.Merge` replaced with the reporter's own file, which it deletes once no entry links it. The display name gains an
 extension derived from the media type when it has none (`end-screenshot` → `end-screenshot.png`). It is a label

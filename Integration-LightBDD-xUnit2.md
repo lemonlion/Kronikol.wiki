@@ -339,6 +339,10 @@ See [[Tracking Dependencies › Faking Dependencies: Getting Proper HTTP Trackin
 
 ---
 
+## Attachments
+
+A file a step attaches with LightBDD's `StepExecution.Current.AttachFile` is copied into the report's `attachments/` folder, listed in the run's `Run.json` and kept with the run under `runs/` (4.27.2). Before, the report linked LightBDD's own copy by its bare file name: the link worked only while LightBDD's folder was the report's own, the default, and was dead in every kept run. An image is drawn as an image though its LightBDD name has no extension.
+
 ## Troubleshooting
 
 ### Reports are not generated

@@ -207,13 +207,15 @@ step-level artefacts:
 | Field | Meaning |
 |---|---|
 | `name` | Display name. Defaults to the file name. |
-| `path` | An absolute path, a path relative to `--attachments-base`, **or a URL**. A file is copied into `<reports>/attachments/` and the link rewritten; a `http`/`https` URL is left exactly as it is and rendered as a plain link. |
+| `path` | An absolute path, a path relative to `--attachments-base`, **or a URL**. A file is copied into `<reports>/attachments/` and the link rewritten; a `http`/`https` URL is left exactly as it is and rendered as a plain link. A file that is not there, a blank path, or one this machine cannot read as a path (a NUL character, which until 4.27.2 ended the ingest with no report) is said in the run's one `AttachmentFailure` entry, with the base relative paths were read against. |
 | `mediaType` | The IANA type. `image/*` renders inline with a lightbox; anything else renders as a link. Without it the extension is sniffed (`.png .jpg .jpeg .gif .webp .svg .avif .bmp` are inline). |
 | `step` | 0-based index of the **top-level** step the artefact belongs to. Absent → the scenario itself. An index that no longer resolves falls back to the scenario, so an artefact is never silently lost. |
 
 `--clean-attachments` empties `<reports>/attachments/` before generating, so the folder holds exactly this
 run's files — nothing else ever removes stale copies, and a host that renders several runs into one folder
-relies on that, which is why it is off by default.
+relies on that, which is why it is off by default. A capture that points into that folder loses those files before
+they are read; from 4.27.2 the attachment entry says so, and a pass with no scenarios, which writes no report, says how
+many files it deleted that a report already in the folder may link.
 
 ### `ResultWhenUnknown` — read this before trusting a green report
 
@@ -266,7 +268,7 @@ kronikol ingest ./captures --tests ./captures/tests.ndjson -o ./Reports -t "E2E 
 | `--attribute-by-window [id]` | off | Attribute interactions that carry no `testId` to the test that was running at their timestamp, and print how many it attributed; the optional value is the capturer's fallback marker (`session`) — see [Attribution without a test id](#attribution-without-a-test-id). |
 | `--phase-from-steps` | off | Give interactions the phase of the `Given`/`When`/`Then` step their call started in (a response takes its request's phase): each call's `phase` in the data files and for `kronikol query`, and a line saying how many records took one. It draws nothing; the Setup partition is `--separate-setup`'s (before 4.1.0 this row said otherwise, and it never drew one) — see [Phases from steps](#phases-from-steps). |
 | `--separate-setup` | off | Draw each test's setup calls inside a `Setup` partition, as an in-process run with `SeparateSetup` does: the calls before its first `When`/`Then` step that follows a `Given` step, else before its first call phased `Action` that follows one phased `Setup`. A capture's own boundary wins. Sets `ReportConfigurationOptions.SeparateSetup` (4.1.0+) — see [The Setup partition](#the-setup-partition-410). |
-| `--attachments-base <dir>` | cwd | Resolve relative `attachment` paths against this directory. |
+| `--attachments-base <dir>` | cwd | Resolve relative `attachment` paths, and relative Cucumber attachment `url`s (4.27.2), against this directory. |
 | `--source-root <dir>` | cwd | Write a tests record's absolute `sourceFile` relative to this directory; one outside it is kept and counted (4.2.0+) — see [Retries and source locations](#retries-and-source-locations-420). |
 | `--spans <file\|dir\|glob>` | — | The services' spans as OTLP/JSON lines (repeatable), drawn as each call's internal flow: a popup on every arrow, a flame chart, the whole-test flow. Turns internal flow on. A file named is read; a directory or a glob gives the files in it that hold spans, so one folder can hold the captures, the tests file and the spans (4.4.0+) — see [Spans](#spans-internal-flow-from-another-language-440). |
 | `--clean-attachments` | off | Empty the report's `attachments/` folder first, so it holds exactly this run's artefacts. |
@@ -667,7 +669,7 @@ literals it deliberately skips, and anything a producer slipped past it — is r
 | `DroppedUnattributed` | How many records `DropUnattributed` discarded. |
 | `DroppedOutsideRunWindow` | How many records lay before the run began or after it ended (`--run-window`), with the window. |
 | `TitlesNotStartingWithCapital` | Feature/rule/scenario titles that still start with a lower-case letter, with examples. |
-| `AttachmentFailure` | An artefact could not be copied or deleted. |
+| `AttachmentFailure` | Attachments the report does not hold: not found, there when attached and gone, not copied, a path not usable here, a Cucumber body that could not be written; and files that changed after they were attached. One entry per report, count first (4.27.2). Also a file `--clean-attachments` could not delete. |
 | `CaptureDegraded` | A capture component — a tap, a sink — lost or skipped data (a decoder that gave up on a connection, an oversize payload streamed past, export payloads dropped or refused), or a tap could not carry what it was given (a forward or a connect to the real server that failed, an accept that failed), or closed a connection whose caller or peer stalled past a time limit. Raised by the **host** through `HostDiagnostics` / `--diagnostic`, never by the ingest itself. |
 | `StepAttributionMismatch` | A step's delimiter did not line up with the step it should have opened, so the calls after it carry no `stepPath`. |
 | `ResultDefaulted` | Scenarios that started and never reported an end took `ResultWhenUnknown` (by default `Passed`) instead of a verdict, and how many. |

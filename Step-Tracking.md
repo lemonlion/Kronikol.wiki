@@ -355,8 +355,8 @@ public void I_save_the_response()
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| `filePath` | `string` | Path to the file to attach (absolute or relative). During report generation, the file is automatically copied into the `Reports/attachments/` folder and the link is rewritten to a relative URL. |
-| `name` | `string?` | Display name for the attachment link. Defaults to the file name extracted from `filePath`. |
+| `filePath` | `string` | Path to the file to attach (absolute or relative). During report generation, the file is automatically copied into the `Reports/attachments/` folder and the link is rewritten to a relative URL. A relative path is read when it is attached: against the working directory, where a test that wrote the file by that name wrote it, then against the binary folder, where a fixture shipped beside the binaries is (4.27.2). The two are one folder in every runner's default; under NUnit's `WorkDirectory` they differ, and the path used to be read against the binary folder alone when the report was drawn, so the file was lost. |
+| `name` | `string?` | Display name for the attachment link. Defaults to the file name extracted from `filePath`. An image attached under a name with no image extension (`"Page Screenshot"`) is drawn as an image: with no media type, the name's extension decides, then the file's (4.27.2; it was drawn as a link). |
 
 When called **inside** an active step, the attachment is associated with that step. When called **outside** any step (e.g. in test setup/teardown), it becomes a scenario-level attachment.
 
@@ -368,11 +368,19 @@ During report generation (`CreateStandardReportsWithDiagrams`), all attachment s
 - Published as **CI artifacts**
 - Viewed from any location without the original source files
 
-Files that don't exist on disk are left unchanged. Paths already pointing to `attachments/` are not processed (to avoid double-copying from frameworks like LightBDD that manage their own attachment copies).
+A path starting `attachments/` is the report's own copy, made by an earlier report over the same results in the same process (LightBDD's formatter, then the host's own), and is linked where it is; so is a file already in `Reports/attachments/` (4.27.2: it was copied onto itself, which fails).
+
+An attachment the report cannot hold keeps its path: a file that is not there when the report is drawn, one that was there when it was attached and is gone (a teardown deleted it), one that cannot be copied, one whose path is not usable on this machine. From 4.27.2 every such attachment is said in **one** `AttachmentFailure` diagnostic per run, which leads with the count and names the first five paths, and an in-process run also prints it as a `⚠ WARNING:` line:
+
+```
+3 attachment(s) are not in the report: 3 not found when the report was drawn (2 files): C:\run\shots\a.png, C:\run\shots\b.png.
+```
+
+The copy is made when the report is drawn, so a file rewritten after it was attached (one `screenshot.png` path reused by every test) is shown as its last version; the same entry says so (`1 attachment(s) changed after it was attached, and the report holds the version found when it was drawn: …`).
 
 Duplicate file names from different source paths are automatically deduplicated (e.g. `report.txt`, `report_2.txt`).
 
-A file that cannot be copied — a capturer still holds it, the disk is full — is left pointing at where it is and recorded as an `AttachmentFailure` diagnostic. One screenshot is never worth the whole report.
+A file that cannot be copied (a capturer still holds it, the disk is full) is left pointing at where it is and counted in that entry. One screenshot is never worth the whole report.
 
 ### Attachments from external runs
 
