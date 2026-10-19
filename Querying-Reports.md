@@ -1,7 +1,7 @@
 ## Querying Reports
 
-`kronikol query` answers questions about a `TestRunReport.json` without anyone — human or agent — having
-to open it.
+`kronikol query` answers questions about a `TestRunReport.json`, or from 4.30.0 a compressed `TestRunReport.krkl`,
+without anyone — human or agent — having to open it.
 
 A real report measured in August 2026 was **10.7 MB**, with a single embedded PlantUML diagram of
 **663 KB**. For an AI agent those are roughly 2.7 million and 166,000 tokens: one diagram larger than most
@@ -81,6 +81,41 @@ lists them and stops rather than guessing which you meant. Each line names a rep
 of a matrix's download can be told apart; a merged report has no `Run.json`, and its line is the path and size.
 Past twenty reports it lists the first twenty and says how many more there are (4.20.6; before, the
 list stopped at twenty without a word).
+
+From 4.30.0 a directory lookup takes a `TestRunReport.krkl` as it takes a `TestRunReport.json`: every `*.krkl` and
+every `*TestRunReport.json` under it, `runs/` and `baseline/` left out as before. A folder holding a report written
+both ways is one report: the newer of the two is read, and a line on stderr says which
+(`Reports holds TestRunReport.krkl and TestRunReport.json: reading TestRunReport.krkl, the newer.`).
+
+### Compressed reports: `TestRunReport.krkl` (4.30.0)
+
+From 4.30.0 every reader of a report data file, `kronikol query` (its `diff` included), `kronikol ctrf`,
+`kronikol decode`, `kronikol history gate` and `history import`, and `kronikol merge`, tells the file's form from its
+first bytes, whatever its name:
+
+- Kronikol's compressed report, `TestRunReport.krkl`: a 24-byte marker that names the file as Kronikol's and gives
+  the length of its JSON, then one zstd frame;
+- a bare zstd frame, as the `zstd` tool writes one;
+- gzip, the form Kronikol4J will write;
+- JSON, with or without a UTF-8 byte order mark, as every report written so far.
+
+Anything else is refused, and the message names the forms. No run writes a `.krkl` yet: the writer comes in a later
+release behind an option of its own, so that every tool that may meet the file can read it first.
+
+A compressed report is decoded once per command, as it is scanned, and every payload is read from that copy: held in
+memory up to 256 MiB of JSON, and above that in a temporary file that is deleted when the command ends. A file
+replaced after the scan therefore changes no answer. A file that would decode to more than 4 GiB is refused, before
+anything is decoded when its marker says so, and a damaged or truncated file is one error, exit 1, from every command:
+
+```
+Could not read Reports/TestRunReport.krkl: it is damaged or truncated: its zstd frame does not decode (…)
+```
+
+A container written by a newer Kronikol is refused with its version named and `Upgrade Kronikol.Tool.`, and a
+`formatVersion` the tool does not know is sent to an upgrade as before. `formatVersion` 3, the JSON a compressed
+file holds, whose keys that hold nothing may be left out, is read everywhere. The skill's `scripts/query.py` reads
+gzip on any Python and zstd from Python 3.14, whose standard library has it; an older Python is told to use the tool
+or `query.cs`. `kronikol decode` (below) writes the JSON out for a script that needs the JSON itself.
 
 > **Using it from an AI agent?** See [Using it from an AI agent](#using-it-from-an-ai-agent) at the
 > bottom — there is a skill that teaches the whole workflow, and updating
@@ -275,8 +310,8 @@ Text is the default and is what to read in a terminal: the same answer as JSON c
 tokens, in keys and punctuation nobody reads. `--json` is for scripts, and for the MCP wrapper that hands
 structure to a caller who never sees the terminal.
 
-It is accepted on **`summary`, `scenarios`, `failures`, `services`, `interactions`, `assertions` and
-`diff`**. Every other verb refuses it with exit 2: a step tree, a payload and a chronology are shaped for
+It is accepted on **`summary`, `scenarios`, `services`, `sizes`, `failures`, `repro`, `attachments`, `assertions`,
+`interactions`, `diff` and `history`**. Every other verb refuses it with exit 2: a step tree, a payload and a chronology are shaped for
 a reader, and an object form of them would be either an array of rendered strings or a second data model
 to keep in step with the first.
 
@@ -352,13 +387,13 @@ Row ceilings still apply, so `total` can exceed what one page returns whatever `
 
 | Verb | `items` | Also |
 |---|---|---|
-| `summary` | one row per feature (`feature`, `total`, `passed`, `failed`, and from 4.7.0 `skipped` and `bypassed`; `passed` counts the scenarios that passed, 4.6.2+, where it counted every one that did not fail) | `run` (file, size, times, counts, `ci`), `failed` (up to ten), `failedTotal`, `slowest` (from 4.8.0 an item carries `warmUpSeconds` when it has one, and the list is ordered by `durationSeconds - warmUpSeconds`), `warmUp` (4.8.0, when the run marked any: `seconds`, `scenarios`, `calls`, and `largest` with its `address`, `warmUpSeconds` and `durationSeconds`), `diagnostics` |
+| `summary` | one row per feature (`feature`, `total`, `passed`, `failed`, and from 4.7.0 `skipped` and `bypassed`; `passed` counts the scenarios that passed, 4.6.2+, where it counted every one that did not fail) | `run` (file, size, from 4.30.0 `jsonBytes`, the JSON the file holds, times, counts, `ci`), `failed` (up to ten), `failedTotal`, `slowest` (from 4.8.0 an item carries `warmUpSeconds` when it has one, and the list is ordered by `durationSeconds - warmUpSeconds`), `warmUp` (4.8.0, when the run marked any: `seconds`, `scenarios`, `calls`, and `largest` with its `address`, `warmUpSeconds` and `durationSeconds`), `diagnostics` |
 | `scenarios` | address, stableId, feature, scenario, result, failed, durationSeconds, interactions, errorMessage, attempt, labels, categories, exampleValues | — |
 | `failures` | the `Failures.jsonl` shape: address, stableId, feature, scenario, exampleValues, durationSeconds, errorMessage, deepLink, sourceFile, sourceLine, `thrownAt` (`{ method, file, line }` or null), `testName`, `rerun`, `failingSteps[]` (each with its `calls[]` and, from 4.24.0, the `attachments[]` that step made; from 4.28.0 `callsTotal` and `attachmentsTotal`), attachments, and from 4.28.0 `attachmentsTotal` and `stepAttachmentsTotal` | — |
 | `attachments` (4.28.0) | name, path, step (the step's address, null for the scenario's own) | — |
 | `repro` | address, stableId, feature, scenario, result, `thrownAt`, `testName`, `rerun` (null when no frame names a test) | — |
 | `services` | service, calls, errors, bytes, medianMs, maxMs, totalMs, `statuses` as a map | — |
-| `sizes` (4.27.0) | one row per part: `part`, `storedBytes`, `decodedBytes`; `emptyKeyBytes` on `steps`; `count`, `distinct` and `distinctDecodedBytes` on `bodies` | `report` (`file`, `bytesOnDisk`, `decodedBytes`, `formatVersion`, `compressedPayloads`), `largestScenarios` (`address`, `feature`, `scenario`, `storedBytes`, `decodedBytes`) |
+| `sizes` (4.27.0) | one row per part: `part`, `storedBytes`, `decodedBytes`; `emptyKeyBytes` on `steps`; `count`, `distinct` and `distinctDecodedBytes` on `bodies` | `totals` (`file`, `bytesOnDisk`, from 4.30.0 `jsonBytes`, `decodedBytes`, `formatVersion`, `compressedPayloads`; 4.27.0 to 4.29.0 wrote it as a second `report` member, beside the envelope's own, so a parser kept one or the other), `largestScenarios` (`address`, `feature`, `scenario`, `storedBytes`, `decodedBytes`) |
 | `interactions` | address, scenario, service, method, uri, summary, status, durationMs, stepPath, `request`/`response` body hash and length, and `warmUp` on a marked call (4.8.0) | — |
 | `interactions --group` | address, service, summary, count, bodyHash, bodyLength | — |
 | `interactions --group-by` | `key` as an object of the dimensions asked for, calls, errors, medianMs, maxMs, bodies, and from 4.27.0 bytes | — |
@@ -398,6 +433,9 @@ Failed:
   s12  Checkout fails on a wrong total  — Assert.Equal() Failure
   → failures
 ```
+
+For a compressed report (4.30.0) the first line gives the size on disk and the size of the JSON the file holds,
+`TestRunReport.krkl  476.9 KB on disk, 6006.2 KB as JSON`, and `--json` carries the second as `run.jsonBytes`, which for a JSON file is the file's own size.
 
 A feature's line counts its scenarios by result: `passed`, then `skipped` (skipped after a failure included)
 and `bypassed` when there are any, then `FAILED`, as in `Orders  9 passed, 1 skipped, 1 bypassed, 1 FAILED`
@@ -500,6 +538,26 @@ A payload stored compressed (`{"$h","$n","$z"}`, on by default since 4.0.0) is c
 what it would take written as a string, so the decoded column adds up to the file the same run writes with
 `CompressTestRunReportPayloads` off. A scenario is ranked by its decoded bytes. To find the calls that carry the most,
 follow it with `interactions --group-by service,path --sort bytes`.
+
+For a compressed report (4.30.0) the parts divide the JSON the file holds, decoded once as it was scanned, so the
+stored column adds up to that JSON, which the first line gives beside the size on disk:
+
+```
+TestRunReport.krkl: 488,340 bytes on disk, 6,150,370 as JSON, 7,607,997 decoded · formatVersion 2 · 49 payloads stored compressed
+part                          stored       decoded  share
+steps                        780,053       780,053  10.3%  435,961 of them keys holding null or nothing
+calls                      1,878,651     1,878,651  24.7%  everything in a call but its body
+bodies                       483,026     1,013,243  13.3%  1,660 bodies, 942 distinct: 860,516 decoded
+diagrams                     684,972     1,615,443  21.2%
+annotations                    3,179         3,179   0.0%
+internal-flow segments             0             0   0.0%
+whole-test flow                    0             0   0.0%
+whitespace                 2,168,568     2,165,507  28.5%  outside strings
+other                        151,921       151,921   2.0%
+```
+
+Two kinds of decoding meet in that line: *as JSON* is the container undone, and *decoded* is that JSON with every `$z`
+payload inflated as well. `--json` carries the first as `totals.jsonBytes`.
 
 ### Narrative
 
@@ -1150,9 +1208,12 @@ with `diff <report> b:… b:…`.
 An agent knows where the current report is; it should not have to be told where last-green lives too.
 `--baseline` names only the **current** report and resolves the other side, in this order:
 
-1. `<reports>/baseline/TestRunReport.json` — the folder beside the report, where `<reports>` is the
-   directory the current report actually resolved to. A `baseline` folder holding exactly one `*.json`
-   works too, whatever it is called.
+1. `<reports>/baseline/TestRunReport.json`, or from 4.30.0 `TestRunReport.krkl` (the newer, when both are there) —
+   the folder beside the report, where `<reports>` is the directory the current report actually resolved to. A
+   `baseline` folder holding exactly one report works too, whatever it is called: one `*.json` or `*.krkl`, not
+   counting a schema or the files a run writes beside its report (`Run.json`, `History.run.json`,
+   `ctrf-report.json`). Before 4.30.0 those counted, so a folder holding a copied run's `Run.json` alone was
+   compared against as a report, and one holding a renamed report beside them found no baseline.
 2. `$KRONIKOL_BASELINE` — a report, or a directory holding one, resolved exactly as any report path is.
 3. Otherwise exit 2, naming both the path it looked for and the variable.
 
@@ -1481,7 +1542,7 @@ kronikol ctrf ./TestResults --out ctrf-report.json # to a file
 
 | Argument / option | Meaning |
 |---|---|
-| `<report>` | A `TestRunReport.json`, or the directory holding one — resolved exactly as `query` resolves it |
+| `<report>` | A `TestRunReport.json` or, from 4.30.0, a `TestRunReport.krkl`, or the directory holding one — resolved exactly as `query` resolves it |
 | `-o`, `--out <file>` | Write the document to a file instead of stdout |
 | `-h`, `--help` | Show usage |
 
@@ -1493,6 +1554,29 @@ deliberately omitted — is in
 
 Each CTRF test carries `extra.kronikolAddress`, so a consumer that finds a failure can hand its `sN`
 straight back to `kronikol query`.
+
+## Another sibling verb: `kronikol decode` (4.30.0)
+
+`kronikol decode` writes out the JSON a report file holds, for a script or a `jq` recipe that needs the JSON itself.
+It takes every form the readers take, and writes each payload stored compressed (`{"$h","$n","$z"}`) out as the text
+it holds, so a payload reads as it would in a report written with `CompressTestRunReportPayloads` off.
+
+```bash
+kronikol decode ./Reports > report.json                    # to stdout, compact
+kronikol decode ./Reports/TestRunReport.krkl -o report.json --indent
+```
+
+| Argument / option | Meaning |
+|---|---|
+| `<report>` | A report file in any form, or the directory holding one, resolved as `query` resolves it |
+| `-o`, `--out <file>` | Write the JSON to a file instead of stdout; never over the report being decoded |
+| `--indent` | Indent the JSON, two spaces a level |
+| `-h`, `--help` | Show usage |
+
+It is one forward pass, and a report is never held whole. Exit 0 when the JSON is written, 1 when the file cannot be
+read (a damaged file is the same one error `query` gives), and 2 for a command it cannot take. What it writes is a
+report like any other, as large as ever, and the rule not to open one holds for it. A text search over it sees every
+payload, which a search of a file whose payloads are stored compressed does not.
 
 ---
 

@@ -55,8 +55,8 @@ kronikol merge ./artifacts -o TestRunReport.html -t "Nightly Build"
 
 | Argument | Description |
 | --- | --- |
-| `<inputs...>` | One or more files, directories (searched recursively for `*.json`), or glob patterns. Schema files (`*.schema.json`) are ignored; so are the files a run writes beside its report that are not reports, `History.run.json`, `ctrf-report.json` and (3.27.0) `Run.json`, when a directory sweep finds them (since 3.25.3: before it the first one failed the whole merge with "Not a recognised Kronikol test-run report", so `kronikol merge <reports-dir>` was exit 1 for any history-enabled run; the merge says how many it skipped, and one named explicitly is still read and refused); and so is anything under a `runs` folder (3.27.0: the [runs kept before this one](Generated-Reports#earlier-runs-runjson-and-runs); swept in, a green report gained a kept run's failure - name one explicitly, `kronikol merge Reports/runs/<name>`, to have it read) or a `baseline` folder — that is last-green kept beside a run for [`kronikol query diff --baseline`](Querying-Reports#diff--bodies-and-runs), not a shard. |
-| `-o`, `--output` | Output HTML path. Default: `TestRunReport.html`. The merged data file takes the same name with a `.json` extension. |
+| `<inputs...>` | One or more files, directories (searched recursively for `*.json` and, from 4.30.0, `*.krkl`; a shard written both ways is read once, the newer), or glob patterns. From 4.30.0 any input may be compressed (a `TestRunReport.krkl`, a bare zstd frame or gzip), told by its first bytes as [`kronikol query`](Querying-Reports#compressed-reports-testrunreportkrkl-4290) tells it, and a damaged one fails the merge as a malformed one does, named with what is wrong with it. Schema files (`*.schema.json`) are ignored; so are the files a run writes beside its report that are not reports, `History.run.json`, `ctrf-report.json` and (3.27.0) `Run.json`, when a directory sweep finds them (since 3.25.3: before it the first one failed the whole merge with "Not a recognised Kronikol test-run report", so `kronikol merge <reports-dir>` was exit 1 for any history-enabled run; the merge says how many it skipped, and one named explicitly is still read and refused); and so is anything under a `runs` folder (3.27.0: the [runs kept before this one](Generated-Reports#earlier-runs-runjson-and-runs); swept in, a green report gained a kept run's failure - name one explicitly, `kronikol merge Reports/runs/<name>`, to have it read) or a `baseline` folder — that is last-green kept beside a run for [`kronikol query diff --baseline`](Querying-Reports#diff--bodies-and-runs), not a shard. A shard that cannot be opened, held by another process or not readable, ends the merge with `Could not read a report: …` and exit 1 (4.30.0; before, it read `Could not write TestRunReport.html`). |
+| `-o`, `--output` | Output HTML path. Default: `TestRunReport.html`. The merged data file takes the same name with a `.json` extension. A name ending `.krkl` is refused with exit 2 before anything is written (4.30.0): merge writes the HTML and its JSON. |
 | `-t`, `--title` | Report title. Default: `Test Run Report`. |
 | `--no-json` | Write the HTML only (since 3.1.0): no data file, and none of the files that exist to help somebody read it. The labs page is HTML, so it is still written when the merge has one (4.6.0). |
 | `--ci-summary` | Also write `CiSummary.md` and post it to the CI job summary — the GitHub Actions step summary, or an Azure DevOps upload (since 3.6.0). Off, a **failing** merge on CI still posts the short "Debug this run" section, exactly as a failing run does. |
@@ -108,12 +108,12 @@ above — so the one shape of run that is always on CI had none of the things Kr
 - **The run-end pointer** on stdout: where the files are, how big the data file is, what failed, and the
   `kronikol query failures` command that explains it. When the data file is not called
   `TestRunReport.json` — `-o Combined.html` gives `Combined.json` — the command names the **file**,
-  because `kronikol query <dir>` finds a `TestRunReport.json` and nothing else.
+  because `kronikol query <dir>` finds a `TestRunReport.json` (or from 4.30.0 a `TestRunReport.krkl`) and nothing else.
 - On CI, for a **failing** merge, the "Debug this run" section in the job summary and the job log, and on
   GitHub Actions the `::notice` annotation — the same two channels a failing run uses. On GitHub Actions the
   section's commands download the run's artifacts and find the merged data file by its name
   (`kronikol query failures "$(find kronikol-<run> -name Combined.json …)"`), since a folder lookup finds a
-  `TestRunReport.json` and nothing else; a merge that runs as a CI step owns its stdout, so on Azure DevOps its
+  `TestRunReport.json` or `TestRunReport.krkl` and nothing else; a merge that runs as a CI step owns its stdout, so on Azure DevOps its
   summary and its artifact upload arrive, where a test run's under `dotnet test` do not.
 - With `--ci-summary`, the diagrammed `CiSummary.md`; with `--publish-artifacts`, the artifact upload.
 

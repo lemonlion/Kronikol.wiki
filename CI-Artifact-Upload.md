@@ -60,7 +60,7 @@ These are consumed by the `actions/upload-artifact@v7` step in your workflow.
 
 ## What Gets Uploaded
 
-All files in the `Reports` directory with an `.html`, `.yml`, `.md`, `.json`, `.jsonl` or `.xml`
+All files in the `Reports` directory with an `.html`, `.yml`, `.md`, `.json`, `.jsonl`, `.xml` or (4.30.0) `.krkl`
 extension, and `query.cs` (3.32.0). The directory is enumerated **top level only**, so a subfolder is never uploaded — which is
 what makes `Reports/baseline/` a safe place to put last-green. There are two exceptions. The report's own
 attachment copies in `Reports/attachments/`, the files it links, are uploaded with it, on Azure DevOps each under

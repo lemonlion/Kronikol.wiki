@@ -693,7 +693,7 @@ render that recorded would count every re-render as a run. See
 | `verify` | check the file's structure; exit 1 with every finding when it is not sound |
 | `prune [--window N]` | rewrite without the runs outside the window — a **read-cost** control, not a storage one: dropping the oldest line breaks git's delta chains and makes the repository larger |
 | `compact [--window N]` | rewrite in the current format, every run kept, error text kept for the window |
-| `gate <report\|dir> [--fail-on LIST] …` | the CI gate: exit 1 on what the ledger says is new — see below |
+| `gate <report\|dir> [--fail-on LIST] …` (a `TestRunReport.krkl` from 4.30.0) | the CI gate: exit 1 on what the ledger says is new — see below |
 | `quarantine <sid> --reason TEXT [--by NAME] [--until DATE]`, `--release`, `--list` | `.kronikol/quarantine.json` beside the ledger |
 | `rename <old-sid> <new-sid>` | `.kronikol/aliases.json`: history recorded under the old id reads as the new one |
 | `record … --accept-renames` | write the renames `record` suggests |
@@ -811,7 +811,7 @@ generator, damaged lines, the suites with their runs and streams, runs recorded 
 with `doctor: N problem(s)` when anything needs a hand; each line says what to run.
 
 **Import** records runs the ledger did not see. A Kronikol reports directory imports from its
-`TestRunReport.json` — the run id from the CI metadata, durations, branch and commit — so a ledger
+`TestRunReport.json` (or from 4.30.0 its `TestRunReport.krkl`, the newer when both are there) — the run id from the CI metadata, durations, branch and commit — so a ledger
 started today can be back-filled from the artifacts kept. `--from-ctrf` reads a
 [CTRF](https://ctrf.io) document from any tool: `extra.stableId` when the writer set one, otherwise the
 id is computed from `--suite`, the test's `suite` and its name the way Kronikol computes its own;
