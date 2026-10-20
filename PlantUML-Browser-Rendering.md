@@ -133,6 +133,18 @@ Diagrams are **lazily rendered** using `IntersectionObserver`, equivalent to `<i
 
 Since 3.0.45 rendering runs on Web Workers, so lazy rendering no longer exists to protect the main thread: it bounds the worker queue depth and the page's memory (decompressed sources and rendered SVG), not main-thread time. The pre-worker motivation was starker: each diagram rendered in roughly 300 ms on the main thread, so 1,500 diagrams would have blocked the page for around 7 minutes on load.
 
+### The report's controls on a large report (5.1.1)
+
+A report-level control (Databases, Events, Setup, Steps, Headers, Assertions, the Details choice, and the payload format, length and width) draws again every diagram the page has drawn, so none shows its old state when it is reached:
+
+- **The diagram on screen goes first**, then the rest, nearest the screen first. One the reader scrolls to while others wait goes next.
+- **A diagram the change leaves as it was is not drawn again**: an activity diagram under every filter, a sequence diagram with no database calls under Databases.
+- **The next drawings start on the workers** once the current one has gone to the engine, so the queue does not wait for each drawing in turn.
+- **The page stays usable while it draws**: the drawings give it a turn every 10 ms, so scrolling and clicking go on.
+- **A diagram far from the screen gets its note buttons, hover areas, assertion tooltips and zoom slider as it comes near**, or as the pointer reaches it. Its picture, its card colours and its zoom are new at once.
+
+On a report of 750 payload-heavy scenarios with ten of them open, switching a control back runs no task over about 130 ms and shows the diagram on screen changed within about 90 ms (up to 469 ms and 449 ms in 5.1.0).
+
 ---
 
 ## Note Payload JSON ⇄ YAML Toggle (3.0.59+)
