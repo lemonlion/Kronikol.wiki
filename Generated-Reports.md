@@ -824,10 +824,11 @@ lists what a 4.x stylesheet, script, test or setting has to change.
   and diagram source. See [[Inline SVG Rendering]] for details. From 5.0.0 the menu is drawn on the page's card in
   the page's ink, in both themes, and its "in new tab" items open their tab in Firefox too, each tab titled for what
   it holds ("Diagram (PNG)", "Diagram (SVG)", "PlantUML source", "Box text").
-- **Internal-flow popup**: with the browser engine (BrowserJs, the default) an arrow's link label is one Tab stop,
-  named from its label, and Enter or Space opens its popup; where links show only on hover, focus shows it (5.0.0;
-  before, only a pointer could open it). A diagram the Java engine drew keeps its links as they were. The popup takes
-  the theme, its Activity and Flame Chart views drawn as tabs (5.0.0). See [[Internal Flow Tracking]].
+- **Internal-flow popup**: an arrow's link label is one Tab stop, named from its whole label, and Enter or Space opens
+  its popup; where links show only on hover, focus shows it (5.0.0; before, the browser engine drew the link as text
+  only a pointer could open, and the Java engine as one link for each line of the label, each named by the segment's
+  id). The popup takes the theme, its Activity and Flame Chart views drawn as tabs (5.0.0). See
+  [[Internal Flow Tracking]].
 
 ### The other tabs
 
