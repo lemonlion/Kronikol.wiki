@@ -94,7 +94,8 @@ A full test run report. From 5.0.0 its parts are, from the top (each is describe
   Clear All and the two exports.
 - **The report bar**, with the report's sections as tabs (5.0.0). Each tab shows a panel of its own:
   - **Features**: the failure clusters and the Background calls section, where the run has them, then every feature
-    with its scenarios. A scenario holds its BDD steps (ReqNRoll, BDDfy, LightBDD or [[Step Tracking]]), its failure
+    with its scenarios; the clusters show over the feature cards only, never over the Summary view's table
+    (5.1.0). A scenario holds its BDD steps (ReqNRoll, BDDfy, LightBDD or [[Step Tracking]]), its failure
     details (the error message, the stack trace and the expected/actual diff) and its diagrams.
   - **Timeline**, when scenarios recorded a duration: every scenario as a bar, slowest first.
   - **Components**, when the report embeds a [[component diagram|Component-Diagrams]] that has a connection: the
@@ -691,7 +692,8 @@ lists what a 4.x stylesheet, script, test or setting has to change.
 ### The Features tab
 
 - **Full and Summary views** (TestRunReport only, 5.0.0): Full and Summary, at the left of the Features tab's tools,
-  show the feature cards or the features table, one at a time, and a row of the table opens its feature in the Full
+  show the feature cards, with the failure clusters over them, or the features table alone (until 5.1.0 the
+  clusters showed over the table too), one at a time, and a row of the table opens its feature in the Full
   view, from a click or from the keyboard (the name is a button). The table has one row per feature. It names its
   column groups, Scenarios, Steps and Duration, in a row above its headings, and each group's first column reads
   Total (4.x: Scenarios, Steps and Duration); the Duration group, with Total, Avg and Longest, is there when scenario
@@ -838,7 +840,8 @@ lists what a 4.x stylesheet, script, test or setting has to change.
   share of a marked scenario's bar is shaded from its start, with the badge's tooltip. Its controls (5.0.0) are Show,
   Filtered (the start) or Full, and where a scenario paid a first-call warm-up, Warm-up, Shown or Hidden, and Order,
   With or Without warm-up. Filtered draws the scenarios the filters leave showing and says how many of the run's
-  scenarios it shows, and the bars are drawn to the longest one showing; with the warm-up hidden a bar and its time are
+  scenarios it shows, in a note that ends (5.1.0) with Clear All, which clears every filter as the button where no
+  scenario is left does, and the bars are drawn to the longest one showing; with the warm-up hidden a bar and its time are
   the scenario's own. Order With warm-up keeps the bars in elapsed-time order, and Without warm-up orders them by each
   scenario's own time.
 - **Components tab** (TestRunReport only, 5.0.0; a toolbar toggle before): the embedded
@@ -847,7 +850,8 @@ lists what a 4.x stylesheet, script, test or setting has to change.
   its controls are Show, Filtered (the start) or Full, where the report knows which scenarios made each connection's
   calls; Direction, Left to right (the start) or Top to bottom; and Call summaries, Shown (the start) or Hidden.
   Filtered draws the components and connections used by the scenarios the filters leave showing, read from the run's
-  calls rather than matched by name, and a note says how many scenarios it follows. A run whose calls give the diagram
+  calls rather than matched by name, and a note says how many scenarios it follows, ending (5.1.0) with Clear All,
+  which clears every filter. A run whose calls give the diagram
   no connection has no Components tab (4.x drew the title alone).
 - **History tab** (TestRunReport only, 5.0.0): the History section in a tab of its own, open there. The pass rate is
   a ring per run, drawn like the run band's ring with the rate inside, never 100% while any scenario of the run did
