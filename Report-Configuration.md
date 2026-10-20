@@ -278,7 +278,7 @@ A setting whose control a given report does not emit — a different rendering m
 
 ### Semantics worth knowing
 
-- **Defaults govern the initial state only.** After any interaction the page state is whatever the interaction leaves, exactly as with the built-ins. Search still collapses non-matching scenarios and force-opens a single match (including its steps and diagrams sections, and an enclosing rule, if a configured default closed them); *Clear All* does not restore `open` states. There is no "return to configured defaults" button.
+- **Defaults govern the initial state only.** After any interaction the page state is whatever the interaction leaves, exactly as with the built-ins. Search still collapses non-matching scenarios and force-opens a single match (including its steps and diagrams sections, and the feature and rule round it, if a configured default closed them; until 5.2.0 the feature stayed closed, so on a report whose features start closed the match opened out of sight), and emptying the search closes again what it opened, and nothing else (5.2.0); *Clear All* does not restore `open` states. There is no "return to configured defaults" button.
 - **Zero-click rendering follows the seed.** The configured state drives the render pipeline itself, not just the
   buttons: an `AssertionsShown = false` report draws no assertion note on first paint.
 - **URL-hash grammar** (changes even for non-adopters, 3.0.80): the hash omits `depmode`/`tagmode` when the mode

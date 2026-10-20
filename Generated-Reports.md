@@ -685,9 +685,10 @@ lists what a 4.x stylesheet, script, test or setting has to change.
   happy paths only), except one that chose dependencies and has no `depmode`: it meant AND, and on a 5.0.0 report it
   means OR, the report's own mode (AND only on a report built with
   `DependencyFilterMode = FilterCombinationMode.And`). One that says `depmode=OR` still means OR, and a 5.0.0 report
-  writes `depmode=AND` when AND is chosen. A 4.x link that chose `(no interactions)` opens on No dependencies. The
-  display settings are not in the link: each load starts them from the report's settings. See
-  [Deep links](#deep-links-scenario--and-sid-).
+  writes `depmode=AND` when AND is chosen. A 4.x link that chose `(no interactions)` opens on No dependencies. From
+  5.2.0 the link names the tab and the Features tab's view too (`tab=`, `view=`). The display settings are not in the
+  link: each load starts them from the report's settings. See [Deep links](#deep-links-scenario--and-sid-) and
+  [Back and Forward](#back-and-forward).
 
 ### The Features tab
 
@@ -873,7 +874,9 @@ lists what a 4.x stylesheet, script, test or setting has to change.
   and line count among them), and Enter presses the button that has the focus (5.0.0; once the arrows had picked a
   scenario, Enter folded it wherever the focus was). The report's tabs, the Features tab's Full and Summary views and
   a scenario's diagram views move with the arrow keys, Home and End, with only the selected one in the tab order
-  (5.0.0).
+  (5.0.0). A run of those keys across the tabs or the views is one step of Back (5.2.0), and while a tab list has the
+  focus the up and down arrows leave the scenarios alone (5.2.0; on a report tab they moved the chosen scenario in the
+  hidden Features panel).
 - **Focus kept clear of the report bar** (5.0.0): Tab or Shift+Tab to a control the pinned bar covers, or a
   scenario's settings stuck under it, brings the control 12 px below them, and to one cut by the top or the foot of
   the window, 12 px inside it. For a second after, a control the page moves away, as a diagram drawn above it does,
@@ -1052,7 +1055,9 @@ showing: on load, when the address changes, and when a link to a scenario in the
 entry's) or *Next Failure* is clicked.
 
 Following a link opens every section around the scenario and puts the scenario in the middle of the screen at
-once. Before 3.31.10 the report scrolled there smoothly, and in a report longer than a few features the scroll
+once, or its title just under the report bar when the scenario is taller than the window (5.2.0). A link to a
+scenario the filters hide says so where the scenario would be, with a button that clears the filters and shows it
+(5.2.0; until then the link did nothing anyone could see). Before 3.31.10 the report scrolled there smoothly, and in a report longer than a few features the scroll
 ended past the scenario, at the bottom of the page: a feature the browser has not drawn yet counts as a 500 px
 placeholder (`content-visibility: auto`), and the placeholders shrank to their true size as the scroll passed
 them. On a phone it also ended above a scenario near the top, because the filter panel folds away as the
@@ -1089,8 +1094,54 @@ The other filters write `q=` (the search, its qualifiers included), `status=`, `
 dependencies chosen and left out), `depmode=` when the Dependencies switch is not on the report's default, `hp=1`
 or `hpx=1` (happy paths only, or hidden), `dur=` and `pctl=`; `depx=` and `hpx=` are new in 5.0.0. A link with
 chosen dependencies and no `depmode` takes the report's own mode, so one a default 4.x report wrote for AND opens on
-OR in a default 5.0.0 report. The display settings and the tab are not in the link: each load starts them from the
-report's settings, but for a scenario's address, which opens the Features tab.
+OR in a default 5.0.0 report.
+
+From 5.2.0 the link also names the tab and the Features tab's view: `tab=` (`timeline`, `components`, `history`,
+`diagnostics`, or `features`) and `view=` (`full` or `summary`). Each is written only where it says something the
+link would not say without it, so the address of the place a report opens on is still the bare file name, and a
+scenario's address is still `#sid-<stableId>` alone:
+
+```
+TestRunReport.html#tab=history
+TestRunReport.html#view=summary&status=Failed
+```
+
+Reading a link, the tab is `tab=` where it names a tab of the report, else the Features tab when the link names a
+scenario, else the tab the report opens on; the view likewise. A link written before 5.2.0 holds neither key and
+opens as it did, and a 4.x report ignores both. The anchor is kept while the Features tab's Full view shows and
+dropped on another tab or the Summary view, since leaving the cards is leaving the scenario it names. The display
+settings, the sort and which sections are open are not in the link: each load starts them from the report's
+settings.
+
+### Back and Forward
+
+From 5.2.0 the browser's Back and Forward buttons move between the places a reader has been in the report, as they do
+between the pages of a site. Until 5.2.0 the report added nothing to the browser's history, so Back left the report
+from wherever the reader was: following a History tab entry to its scenario and pressing Back went to the page the
+report was opened from.
+
+| What the reader does | Back afterwards |
+|---|---|
+| Choose a tab, or Full or Summary | the tab or view before, where the reader was in it |
+| Follow a link to a scenario (a History tab entry, a failure cluster's scenario, a scenario's link button) | the place the link was on, scrolled where it was, the link focused |
+| Open a feature from the Summary table | the table, where it was |
+| Press *Next Failure* | the failure before, then where the reader started |
+| Use a filter (a status, a chip, a mode, Happy paths, the duration, Clear All) | the filters before. A run of changes to one control is one step: a word typed in the search, a chip clicked through its states |
+| Open an image or an internal-flow popup | the image or popup closes; Forward opens it again |
+| Open or close a section, sort, change a display setting or a scenario's view, switch the theme | nothing: these adjust what is shown and add no step |
+
+Going back or forward puts back the tab, the view, the filters and the image or popup, then the scroll position and
+the control that had the focus, and a status line tells a screen reader what changed. A run of arrow keys across the
+tabs or the views is one step. Closing an image or a popup with its own button, Esc or a click beside it takes its
+step back out, so the next Back goes where it would have gone without it. A reload, or a return to the report by Back
+from another page (a file an attachment opened), opens the same tab, view and filters, scrolled where the reader was,
+and a tab clicked again opens where the reader left it. A link clicked with Ctrl or Shift opens the scenario in a new
+tab or window, the History tab's and the failure clusters' included (until 5.2.0 those two cancelled such a click).
+
+Shown inside another page, as Jenkins' HTML Publisher and the Azure DevOps viewer extensions show it, the report's
+steps join that page's history, so Back goes through them first. Until 5.2.0 every change of the address threw an
+error inside an Azure DevOps viewer, which stopped a search before it opened the one scenario it found; where a page
+forbids changing the address (Firefox inside a viewer served over http), the report works as before, without steps.
 
 ### Named Examples blocks
 

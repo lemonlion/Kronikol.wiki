@@ -9,15 +9,18 @@ A report follows the system's light or dark setting, and keeps following it as i
 theme with the switch at the right of the report's title. The pick then holds, over a reload and over the system's
 setting. The theme is chosen in the page's head, before anything is drawn, so the page never flashes the other theme.
 
-The pick is the one thing a report keeps in the browser: it is stored in local storage as `kronikol.theme`. Where the
+The pick is the one thing a report keeps in the browser's storage, in local storage as `kronikol.theme`. Where the
 browser refuses the page its storage, the pick holds while the page is open, over the system's setting too, and the
 next load follows the system's setting again.
 
-Only the filters live in the page's link: the search (`q`), `status`, `deps`, `depx`, `depmode`, `hp`, `hpx`, `tags`,
+The page's link holds the filters: the search (`q`), `status`, `deps`, `depx`, `depmode`, `hp`, `hpx`, `tags`,
 `tagx`, `tagmode`, `dur` and `pctl`
 ([[Generated Reports › Deep links|Generated-Reports#deep-links-scenario--and-sid-]]), beside a scenario's address,
-which opens the Features tab. Nothing else is kept: the display toggles, the payload controls, the tab and what is
-open start from the report's settings on each load
+which opens the Features tab, and from 5.2.0 the tab (`tab=`) and the Features tab's view (`view=`), each written only
+where it says something the link would not say without it. The browser's history of the page keeps where the reader
+was scrolled and what had the focus, for Back, Forward and a reload
+([[Generated Reports › Back and Forward|Generated-Reports#back-and-forward]]). Nothing else is kept: the display
+toggles, the payload controls and what is open start from the report's settings on each load
 ([[Report Configuration › Toggle Default Start States|Report-Configuration#toggle-default-start-states]]).
 
 A copy of the page opened without its scripts still follows the system's setting, through a
