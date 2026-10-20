@@ -21,7 +21,7 @@ The recommended approach is the `Kronikol.AssertionTracking` package — an MSBu
 1. Install the package:
 
 ```xml
-<PackageReference Include="Kronikol.AssertionTracking" Version="4.*" />
+<PackageReference Include="Kronikol.AssertionTracking" Version="5.*" />
 ```
 
 2. Add the assembly-level opt-in attribute anywhere in your test project (commonly in a `GlobalUsings.cs` or `AssertionTracking.cs` file):

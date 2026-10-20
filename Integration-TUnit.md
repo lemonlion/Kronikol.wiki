@@ -47,7 +47,7 @@ Your `<ItemGroup>` should look like this:
 </PropertyGroup>
 
 <ItemGroup>
-    <PackageReference Include="Kronikol.TUnit" Version="4.14.11" />
+    <PackageReference Include="Kronikol.TUnit" Version="5.0.0" />
     <PackageReference Include="TUnit" Version="1.53.0" />
     <PackageReference Include="coverlet.collector" Version="8.0.1">
         <PrivateAssets>all</PrivateAssets>

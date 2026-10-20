@@ -59,7 +59,7 @@ Your `<ItemGroup>` should look like this:
 
 ```xml
 <ItemGroup>
-    <PackageReference Include="Kronikol.LightBDD.xUnit3" Version="4.14.11" />
+    <PackageReference Include="Kronikol.LightBDD.xUnit3" Version="5.0.0" />
     <PackageReference Include="LightBDD.XUnit3" Version="3.12.0" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.7" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.3.0" />

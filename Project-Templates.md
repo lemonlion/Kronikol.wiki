@@ -140,7 +140,7 @@ repository that predates the templates, run `kronikol init-agents .` — see
 To opt in to assertion tracking, add the package reference to your `.csproj`:
 
 ```xml
-<PackageReference Include="Kronikol.AssertionTracking" Version="4.*" />
+<PackageReference Include="Kronikol.AssertionTracking" Version="5.*" />
 ```
 
 Then create an `AssertionTracking.cs` file with:

@@ -56,7 +56,7 @@ Your `<ItemGroup>` should look like this:
 
 ```xml
 <ItemGroup>
-    <PackageReference Include="Kronikol.LightBDD.TUnit" Version="4.14.11" />
+    <PackageReference Include="Kronikol.LightBDD.TUnit" Version="5.0.0" />
     <PackageReference Include="LightBDD.TUnit" Version="3.12.1" />
 </ItemGroup>
 ```

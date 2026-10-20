@@ -62,7 +62,7 @@ Your `<ItemGroup>` should look like this:
 
 ```xml
 <ItemGroup>
-    <PackageReference Include="Kronikol.ReqNRoll.xUnit2" Version="4.14.11" />
+    <PackageReference Include="Kronikol.ReqNRoll.xUnit2" Version="5.0.0" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.7" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.3.0" />
     <PackageReference Include="Reqnroll" Version="3.3.4" />
