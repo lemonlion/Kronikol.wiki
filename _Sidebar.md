@@ -12,6 +12,9 @@
 * [[Project Templates]]
 * [[AI Integration Prompt]]
 * [[Framework Integration Guides]]
+* [[Migrating to v5]]
+  * [[Migrating to v5: the report|Migrating-to-v5-Report]]
+  * [[Migrating to v5: tags|Migrating-to-v5-Tags]]
 * [[Migrating to v4]]
 
 **Common Tasks**
@@ -103,6 +106,7 @@
 
 **Features**
 * [[Generated Reports]]
+* [[Report Themes]]
 * [[Search Syntax]]
 * [[Component Diagrams]]
 * [[PlantUML Browser Rendering]]

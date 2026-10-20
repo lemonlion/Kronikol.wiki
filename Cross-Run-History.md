@@ -18,7 +18,9 @@ HTML report (a sparkline and verdict beside each scenario, a History section bes
 CI. The plan is executed in full. 3.21.0 leaves the History section out of the report unless
 `ShowHistorySection` asks for it. 4.6.0 takes the sparklines, the verdict pills and `$flaky` out of the
 default report as well: the history is drawn on a labs page beside the report, `TestRunReport.labs.html`,
-and each view comes back in the report with a switch ([In the HTML](#in-the-html-460)).
+and each view comes back in the report with a switch. 5.0.0 puts the History section back in the default report,
+as its History tab (`ShowHistorySection` is on by default); the sparklines, the pills and `$flaky` stay out of the
+report unless `ShowScenarioHistory` asks ([In the HTML](#in-the-html-460)).
 
 ## What you get
 
@@ -40,7 +42,8 @@ The run-end pointer and the CI job summary carry the same one line — `history:
 each failure whenever a ledger is there to read. `ctrf-report.json` sets `flaky` from the ledger (so a
 CTRF consumer's flaky table sees what the last runs saw, not only what this run's retries saw) and adds
 `extra.kronikolHistory` per test. The labs page beside the report, `TestRunReport.labs.html` (4.6.0),
-draws the History section and every scenario's sparkline and verdict.
+draws the History section and every scenario's sparkline and verdict, and from 5.0.0 the report's History tab draws
+the section too.
 
 Every surface says the same thing because the verdicts are computed once, before any output is written,
 and handed to all of them.
@@ -560,19 +563,44 @@ this one not partial), the new `caller>service` dependency pairs, the pass-rate 
 
 ## In the HTML (4.6.0)
 
-A default `TestRunReport.html` carries no history. What the run read is drawn on a page of its own
-beside the report, the **labs page**: `{HtmlTestRunReportFileName}.labs.html`, so `TestRunReport.labs.html`
-by default and `Checkout.labs.html` beside `Checkout.html`. Under its title it says what it is ("Labs:
-views still being designed. Their layout may change in any release."), and it holds:
+From 5.0.0 a default `TestRunReport.html` shows the history the run read in its **History** tab, and nothing of it
+in the features: each scenario's sparkline and verdict are on the labs page beside the report, and in the report only
+with `ShowScenarioHistory`. From 4.6.0 to 4.x a default report carried no history at all. The labs page was the one
+place it was drawn, and `ShowHistorySection`, off by default from 3.21.0, put the History section back in the report
+beside the Scenario Timeline.
 
-- **a header**: the report's title with a "Labs" badge, the suite, the run id, when the run ended, and,
-  when a report is written, a link back to it;
-- **the History section**, always open: the run's summary line (`1 broke, 2 flaky (against 12 earlier
-  runs on main)`), the `HistoryCompareBranch` reading when one is set (`on main: 1 broke (against 12
-  earlier runs on main)`), the pass-rate and total-duration trend of the last runs, and the lists (new
-  failures, failing since, flaky, newly fixed, slower, behaviour changed, new scenarios, quarantined,
-  absent since the previous run, new `caller>service` dependencies). On a cold start it says how many
-  runs it has and how many the statistical verdicts need;
+### The History tab (5.0.0)
+
+With `ShowHistorySection` on, the default from 5.0.0, a report whose run read history has a History tab in its report
+bar ([[Generated Reports › The other tabs|Generated-Reports#the-other-tabs]]). It holds the History section, open in
+its tab:
+
+- **the run's reading**: the summary line (`1 broke, 2 flaky (against 12 earlier runs on main)`), the stream, the run
+  id and how many earlier runs are in the window, and the `HistoryCompareBranch` reading when one is set (`on main:
+  1 broke (against 12 earlier runs on main)`). On a cold start it says how many runs it has and how many the
+  statistical verdicts need;
+- **the trend of the last runs**: the pass rate as a ring per run, drawn like the run band's ring with the rate
+  inside, never 100% while any scenario of the run did not pass, and with a fail arc for a run that failed, each ring
+  keeping its run's tooltip; and the total duration as bars that carry their time (`850ms`, `44s`, `2m 26s`,
+  `1h 5m`). A window too long for its card scrolls inside it and opens on the newest run;
+- **the lists**: new failures, failing since, flaky, newly fixed, slower, behaviour changed, new scenarios,
+  quarantined, absent since the previous run, and new `caller>service` dependencies. Each scenario links to its place
+  on the Features tab, and each kind of verdict pill has its own colour, in the light and the dark theme.
+
+The tab is there only when the run read history, with `EmbedHistoryInReport` on; `ShowHistorySection = false` leaves
+it out. 4.x drew the trend as a bar chart, `svg.history-chart-svg` with the `history-bar-pass`, `history-bar-fail`,
+`history-bar-duration` and `history-bar-partial` classes; a stylesheet or a script that reads them finds none.
+
+### The labs page (4.6.0)
+
+What the run read is also drawn on a page of its own beside the report, the **labs page**:
+`{HtmlTestRunReportFileName}.labs.html`, so `TestRunReport.labs.html` by default and `Checkout.labs.html` beside
+`Checkout.html`. Under its title it says what it is ("Labs: views still being designed. Their layout may change in
+any release."), and it holds:
+
+- **a header**: the report's title with a "Labs" badge and, from 5.0.0, the report's light and dark switch, then the
+  suite, the run id, when the run ended, and, when a report is written, a link back to it;
+- **the History section**, always open: the same section as the report's History tab;
 - **Every scenario**, a collapsed table in report order: each scenario's **sparkline** of its last runs
   (oldest on the left, this run on the right, one colour stop per run: green passed, red failed, grey
   skipped or absent; the verdict and each run's commit, date, result and duration in its tooltip), its
@@ -586,32 +614,29 @@ A run whose ledger file does not exist yet reads it as empty and shows its own f
 ledger to read (history off, or no ledger found) has no history to show. `GenerateLabsReport = false`
 turns the page off.
 
-It has no script. Each scenario name links into the report by its stable id,
-`TestRunReport.html#sid-<stableId>`, which the report opens on load, as it does a link from
+From 5.0.0 the page opens in the report's light or dark theme ([[Report Themes]]) and runs only the theme's two
+scripts; before 5.0.0 it had no script. Each scenario name links into the report by its stable id,
+`TestRunReport.html#sid-<stableId>`, which the report opens on load, on its Features tab, as it does a link from
 `Failures.md`; with `GenerateTestRunReport = false` the names are plain text. The page is listed in
 `Run.json` and moves with its run under `runs/` ([Earlier runs](Generated-Reports#earlier-runs-runjson-and-runs)),
 and the run-end pointer lists it after the report. `kronikol ingest` and `kronikol merge` write it too.
 
-### In the report, when asked
+### Each scenario's history, when asked
 
-Each view can be put back in the report itself. Both switches need `EmbedHistoryInReport` and a ledger
-to read:
-
-- **`ShowScenarioHistory = true`** (4.6.0) draws each scenario's history in its header, as every report
-  that read a ledger did from 3.11.0 to 4.5.x: the sparkline beside the duration badge, a **pill** for
-  any verdict other than stable (`broke`, `failing`, `always-failing`, `fixed`, `flaky`, `new`, `slower`,
-  `behaviour-changed`, `quarantined`), and the `data-history-verdicts` attribute the search box reads. A
-  parameterised group carries the union of its rows' verdicts and one pill for the worst of them, and
-  each example row carries its own. The sparkline is a single element whose background paints the runs,
-  so two hundred scenarios cost the page two hundred nodes and the filter and toggle budgets stay where
-  they were.
-- **`ShowHistorySection = true`** (3.21.0) puts the History section beside the Scenario Timeline. In the
-  report it opens when there is something to say, and its links open the scenario on the same page.
+**`ShowScenarioHistory = true`** (4.6.0, still off by default in 5.0.0) draws each scenario's history in its header,
+as every report that read a ledger did from 3.11.0 to 4.5.x: the sparkline beside the duration badge, a **pill** for
+any verdict other than stable (`broke`, `failing`, `always-failing`, `fixed`, `flaky`, `new`, `slower`,
+`behaviour-changed`, `quarantined`), and the `data-history-verdicts` attribute the search box reads. A
+parameterised group carries the union of its rows' verdicts and one pill for the worst of them, and
+each example row carries its own. The sparkline is a single element whose background paints the runs,
+so two hundred scenarios cost the page two hundred nodes and the filter and toggle budgets stay where
+they were. It needs `EmbedHistoryInReport` and a ledger to read.
 
 A report carries the stylesheet rules of the history views only when it draws them, and the verdict
-search code only with `ShowScenarioHistory`. To keep the report 4.5.x drew, set
-`ShowScenarioHistory = true` (and `ShowHistorySection = true` for the section, off by default since
-3.21.0).
+search code only with `ShowScenarioHistory`. To keep the scenario headers 4.5.x drew, set
+`ShowScenarioHistory = true`; the History section is the report's History tab from 5.0.0, on by default. From 3.21.0
+to 4.x the section was in the report only with `ShowHistorySection = true`, beside the Scenario Timeline, open when
+there was something to say.
 
 The **search box** of a report drawn with `ShowScenarioHistory` takes the verdicts with the `$` sigil,
 beside the statuses, and they combine: `$flaky`, `$failed && !!$flaky` (the regressions),
@@ -621,8 +646,8 @@ default report the verdict operators match nothing, without an error. See
 [Search Syntax](Search-Syntax#history-verdicts).
 
 **Export Filtered HTML** of a report drawn with `ShowScenarioHistory` keeps the sparklines and pills,
-which live in the scenario headers it copies, and leaves the History section behind on purpose, as it
-does the timeline and the toolbar. A default report's export carries no history.
+which live in the scenario headers it copies, and leaves the History tab behind on purpose, as it
+does the other tabs and the report bar. A default report's export carries no history.
 
 `EmbedHistoryInReport = false` keeps history out of the page and the report alike. The ledger is still
 read and still appended to, and `Failures.md`, the CTRF document, the pointer and `History.run.json` are
@@ -676,8 +701,9 @@ not flaky. Both are described under [Querying Reports](Querying-Reports#without-
 
 **Merged reports.** `kronikol merge <shards> --history <ledger>` (3.11.0) reads the merged run against
 the ledger: the history lines in `Failures.md`, the summary in the pointer, and since 4.6.0 the labs page
-beside the merged report (`<output>.labs.html`), which also lists the shards' diagnostics. The merged
-report itself carries no history; before 4.6.0 it drew the History section, sparklines and pills. It
+beside the merged report (`<output>.labs.html`), which also lists the shards' diagnostics. From 5.0.0 the
+merged report has the History tab, as a run's report does; from 4.6.0 to 4.x it carried no history, and before
+4.6.0 it drew the History section, sparklines and pills. It
 never writes to the ledger: folding the shards'
 `History.run.json` fragments is `kronikol history record`'s job, because a merge is a render and a
 render that recorded would count every re-render as a run. See
@@ -869,10 +895,10 @@ All on `ReportConfigurationOptions`; see [Report Configuration](Report-Configura
 | `HistoryCompareBranch` | `null` | a second stream, read out beside the run's own (3.12.0) |
 | `GenerateHistoryFragment` | `true` | write `History.run.json` beside the report |
 | `WriteHistoryLedger` | `null` | append to the ledger: `null` = when named explicitly or off CI; `true` always; `false` never |
-| `EmbedHistoryInReport` | `true` | the master switch for history in the run's HTML: the labs page's History section and scenario table, and the report's two opt-ins below; `false` keeps history out of both, and `Failures.md`, the CTRF document, the pointer, the fragment and the ledger are not affected (3.11.0; the labs page since 4.6.0) |
+| `EmbedHistoryInReport` | `true` | the master switch for history in the run's HTML: the labs page's History section and scenario table, and the report's History tab and scenario history below; `false` keeps history out of both, and `Failures.md`, the CTRF document, the pointer, the fragment and the ledger are not affected (3.11.0; the labs page since 4.6.0) |
 | `GenerateLabsReport` | `true` | write the labs page beside the report, `{HtmlTestRunReportFileName}.labs.html`, when the run read history or recorded a diagnostic (4.6.0) |
-| `ShowScenarioHistory` | `false` | the sparkline, verdict pill and `data-history-verdicts` attribute in each scenario header of the report, with `$flaky` and the other verdict operators in its search box (4.6.0) |
-| `ShowHistorySection` | `false` | the History section in the report, beside the timeline (3.21.0) |
+| `ShowScenarioHistory` | `false` | the sparkline, verdict pill and `data-history-verdicts` attribute in each scenario header of the report, with `$flaky` and the other verdict operators in its search box (4.6.0; still off in 5.0.0) |
+| `ShowHistorySection` | `true` (`false` from 3.21.0 to 4.x) | the report's History tab (5.0.0); from 3.21.0 to 4.x, the History section in the report, beside the timeline |
 
 ## The file
 

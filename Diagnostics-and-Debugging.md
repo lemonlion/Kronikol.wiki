@@ -72,9 +72,9 @@ var options = new ReportConfigurationOptions
 
 A run never fails over its [history](Cross-Run-History); everything that stops it is one of four
 diagnostic kinds. Each is in the `diagnostics` array of `TestRunReport.json` and on the labs page beside
-the report (4.6.0), and in the report's Report diagnostics section when `ShowReportDiagnosticsSection`
-asks for it, except a failed append: the run appends its line to the ledger after those files are
-written.
+the report (4.6.0), and in the report's Diagnostics tab (5.0.0, with `ShowReportDiagnosticsSection` on by
+default; from 3.21.0 to 4.x, its Report diagnostics section when that option asked for it), except a failed
+append: the run appends its line to the ledger after those files are written.
 
 | Kind | When |
 |---|---|
@@ -159,14 +159,23 @@ Every capture component exposes the same surface — `TcpTap.Diagnostics()`, `Pr
 
 1. **`IngestResult.Diagnostics`** — first, ahead of what the ingest itself records, so `kronikol ingest` prints them and a dashboard sees them with everything else.
 2. **The labs page beside the report**, `TestRunReport.labs.html` (4.6.0; see [Generated Reports](Generated-Reports#testrunreportlabshtml)): an open **"Report diagnostics"** list, `Report diagnostics (3: CaptureDegraded ×2, MalformedLine)`, one line per entry with a kind badge (amber for `CaptureDegraded`, red for render/output/attachment failures), the message and the scenario id when there is one. It shows *every* diagnostic recorded before the outputs are written (host entries, skipped lines, diagram render failures), and the page is written whenever there is one, unless `GenerateLabsReport = false`. With the JSON below, this is where to look when arrows are missing and the report is quiet.
-3. **`TestRunReport.html`**, only when `ShowReportDiagnosticsSection = true` asks for it (`kronikol ingest --diagnostics-section` on the CLI): the same list as a collapsed block under the summary, after the failure clusters when there are any, and absent when there are no entries. Off by default since 3.21.0, because on a healthy run it was a line of noise above the features; `ReportToggleDefaults.DiagnosticsOpen` sets whether it starts open.
+3. **`TestRunReport.html`**, as its **Diagnostics** tab (5.0.0): the same list, open in its tab, with the count of
+   entries on the tab, on a card in the report's light or dark theme, a degraded capture in amber (`CaptureDegraded`), a
+   render, output or attachment failure in red, and every other kind neutral. There is no tab when there are no entries.
+   `ShowReportDiagnosticsSection` is on by default from 5.0.0; `false` leaves the tab out, and so does `kronikol ingest
+   --no-diagnostics-section` on the CLI. From 3.21.0 to 4.x the option was off by default, because the list was a
+   collapsed block under the summary, after the failure clusters, and on a healthy run a line of noise above the
+   features; `ReportToggleDefaults.DiagnosticsOpen` set whether it started open, and has nothing to open in the tab.
 4. **`TestRunReport.json`** (and the mergeable JSON) — a top-level `diagnostics` array of `{ "kind", "message", "scenarioId" }`; `TestRunReport.schema.json` describes it (`$defs/diagnostic`, `kind` an enum of the `DiagnosticKind` names). Empty array when nothing was recorded.
 
-The CLI form is `kronikol ingest --diagnostic "<kind>:<message>"` (repeatable; the kind is a `DiagnosticKind` name, anything else — or no colon — counts as `Other`), with `--diagnostics-section` to render the block in `TestRunReport.html` as well (3.21.0):
+The CLI form is `kronikol ingest --diagnostic "<kind>:<message>"` (repeatable; the kind is a `DiagnosticKind`
+name, and anything else, or no colon, counts as `Other`). The report's Diagnostics tab shows the entries by default
+(5.0.0), and `--no-diagnostics-section` leaves the tab out. `--diagnostics-section`, which from 3.21.0 to 4.x drew
+the block in `TestRunReport.html`, is the default now and is still taken, so a 4.x command line runs unchanged:
 
 ```bash
-kronikol ingest ./captures --tests ./captures/tests.ndjson --diagnostics-section \
-  --diagnostic "CaptureDegraded:tap-di-redis: decoding disabled on 1 connection(s) — Redis arrows after 14:03:35Z are missing"
+kronikol ingest ./captures --tests ./captures/tests.ndjson \
+  --diagnostic "CaptureDegraded:tap-di-redis: decoding disabled on 1 connection; Redis arrows after 14:03:35Z missing"
 ```
 
 Nothing changes when the list is empty: no host entries on the labs page or in the report, an empty `diagnostics` array in the JSON, `IngestResult.Diagnostics` exactly as before. The lesson behind the feature: *when arrows are missing, check the capture component's counters before reasoning about the app — and a capture give-up must be a report diagnostic, never only a log line.*

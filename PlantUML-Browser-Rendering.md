@@ -137,7 +137,11 @@ The toggle is entirely client-side: nothing extra is embedded in the report, and
 
 ### Bulk toggles and the default format (3.0.66+)
 
-Beside the **Headers/Assertions/Steps/Databases** toggles — at report level and on each scenario's diagram toolbar — sits a compact **JSON/YAML** dropdown (no label; hover it for the "Note payload format" tooltip):
+From 5.0.0 a compact **JSON/YAML** dropdown with no label sits in the display settings, between the Payloads radio
+and the Headers, Assertions, Steps, Databases, Events and Setup toggles: once for the report, and once in each
+scenario's settings, behind its gear. Screen readers name it "Payload format", and the same words head its options
+while it is open. From 3.0.66 to 4.x it sat beside the **Headers/Assertions/Steps/Databases** toggles, at report level
+and on each scenario's diagram toolbar, with "Note payload format" as its tooltip. The two levels act differently:
 
 - **Report-level dropdown** — converts every eligible note in every scenario, syncs all scenario dropdowns to the same value, and becomes the default for diagrams that have not rendered yet (a scenario opened later renders straight into the chosen format).
 - **Scenario-level dropdown** — converts only that scenario's notes, including its not-yet-rendered diagrams. It deliberately does not move the report-level dropdown or affect other scenarios.
@@ -168,7 +172,9 @@ The block scalar header records the trailing newline: `|` when the string ends w
 
 The format is per-note state, exactly like expand/truncate: it survives expand/truncate/collapse, the headers toggle, the assertion/step/database filters, and client-side fragment splitting. Truncation and the long-note arrows count the *displayed* lines — a 3-line JSON note whose SQL unfolds to 50 YAML lines becomes a "long" note in YAML view. The collapsed one-line preview always uses the original JSON text — a collapsed note in a YAML-mode diagram previews its JSON until expanded (the preview is a content hint, and the per-note format button is hidden while collapsed). Notes with `FocusFields` emphasis lose the emphasis markup in YAML view (the JSON view keeps it).
 
-The dropdowns show the last *bulk* command (initially the report's configured default); per-note `Y`/`J` clicks do not move them — the same contract as per-note **+**/**−** not moving the Details radio.
+The dropdowns show the last *bulk* command (initially the report's configured default); per-note `Y`/`J` clicks do
+not move them, the same contract as per-note **+**/**−** not moving the Payloads radio (the Details radio before
+5.0.0).
 
 A page refresh resets the dropdowns to the report's configured default, together with the notes they describe. Firefox restores form-control state across a plain reload (Chromium does not), which used to bring a scenario dropdown back reading **YAML** over notes the freshly-loaded report had rendered as JSON — and re-picking YAML on an already-YAML `<select>` fires no `change`, so the view could not be reconciled. Since 3.0.68 every report control (the format and truncate-lines dropdowns, the search box and the duration threshold) opts out of that restoration, so what a control reads is always what the report is doing. Filter state you want to keep across reloads belongs in the URL hash, which the report writes and restores itself.
 
@@ -192,10 +198,11 @@ can do. For `Server`, `Local` and `NodeJs` the generation-time
 |---|---|
 | **`↔`** / **`→←`** | Widens this note to fill the diagram's container, and back. |
 
-A compact dropdown beside the filter toggles does the same for every note at once, report-wide or per
-scenario. It reads **Wrap** (the state a report starts in: notes wrap at the report's
-`DiagramNoteWrapWidth`) and **Wide** (notes widen to fill the diagram), under a *Note width* heading
-that shows when the dropdown is open. Before 3.22.0 the two options read `Fit` and `Full`.
+A compact dropdown does the same for every note at once, report-wide or per scenario. From 5.0.0 it sits in the
+display settings, after the format dropdown (before 5.0.0, beside the filter toggles). It reads **Wrap** (the state a
+report starts in: notes wrap at the report's `DiagramNoteWrapWidth`) and **Wide** (notes widen to fill the diagram),
+under a *Payload width* heading that shows when the dropdown is open (*Note width* before 5.0.0). Before 3.22.0 the
+two options read `Fit` and `Full`.
 `ReportConfigurationOptions.TestRunReportToggleDefaults.NoteWidth` starts the whole report in either
 state.
 
@@ -209,7 +216,8 @@ participants right rather than extending the canvas, so the relation is not quit
 
 The `↔` glyph appears only where widening would change something — a note whose text does not wrap
 does not offer it. The dropdown cannot be gated the same way, because diagrams render lazily and a
-scenario's notes are not all drawn when the toolbar is. Wide changes only notes that wrap; a note that
+scenario's notes are not all drawn when its settings are (its toolbar, before 5.0.0). Wide changes only notes that
+wrap; a note that
 already fits stays as it is, so on a scenario of short payloads the control appears to do nothing. Window resizes are deliberately not tracked: re-rendering every widened diagram on
 a resize costs far more than it returns, and using the control again recomputes the target.
 

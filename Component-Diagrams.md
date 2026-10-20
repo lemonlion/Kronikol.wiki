@@ -88,7 +88,9 @@ Reports/ directory
 
 3. **Generate** — The aggregated relationships are converted into PlantUML C4 Component diagram syntax. Participants are classified as `Person()` (pure callers), `System()` (HTTP APIs), `SystemDb()` (databases/storage), or `SystemQueue()` (message queues) based on their `DependencyCategory`. Arrows are coloured by dependency type by default.
 
-4. **Write** — The PlantUML source is written to a `.puml` file, wrapped in an HTML page for standalone viewing, and optionally embedded in the TestRunReport (hidden by default, with a toolbar toggle button to show/hide).
+4. **Write**: the PlantUML source is written to a `.puml` file, wrapped in an HTML page for standalone viewing, and
+   optionally embedded in the TestRunReport, where from 5.0.0 it is the report's Components tab (before 5.0.0, a panel
+   hidden by default behind a toolbar toggle button).
 
 ---
 
@@ -124,7 +126,7 @@ When `GenerateComponentDiagram` is `false`, no component diagram files are gener
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
 | `FileName` | `string` | `"ComponentDiagram"` | Base filename for the generated `.puml` and `.html` files |
-| `EmbedInTestRunReport` | `bool` | `true` | When `true`, the component diagram is embedded in the TestRunReport (hidden by default) with a "Component Diagram" toggle button in the toolbar. Clicking the button shows/hides the diagram. The standalone file is always generated. The embedded diagram is exempt from the report's filter toggles (headers/assertions/steps/databases) — in particular, hiding databases never removes the overview's database/collections dependency nodes (3.0.82+). |
+| `EmbedInTestRunReport` | `bool` | `true` | When `true`, the component diagram is embedded in the TestRunReport. From 5.0.0 it is the report's **Components** tab, headed by `Title`, which the tab's drawing leaves out (the standalone page keeps it); `ReportToggleDefaults.ComponentDiagramVisible` opens the page on it, and a run whose calls give the diagram no connection has no Components tab. Where the page draws the diagram (`BrowserJs`), the tab's controls are Show, Direction and Call summaries: Show Filtered, the start, draws the components and connections used by the scenarios the filters leave showing, where the report knows which scenarios made each connection's calls. Before 5.0.0 the embedded diagram was hidden by default behind a "Component Diagram" toggle button in the toolbar. The standalone file is always generated. The embedded diagram is exempt from the report's display toggles (Headers, Assertions, Steps, Databases, and from 5.0.0 Events and Setup), which act on sequence diagrams only: in particular, hiding databases never removes the overview's database/collections dependency nodes (3.0.82+). |
 | `Title` | `string` | `"Component Diagram"` | The title displayed in the PlantUML diagram and HTML page |
 | `PlantUmlTheme` | `string?` | `null` | Optional PlantUML theme name (e.g. `"cerulean"`, `"superhero"`). Applied under `PlantUmlRendering.Server` and `Local` only; see [PlantUML Theme](#plantuml-theme) |
 | `ParticipantFilter` | `Func<string, bool>?` | `null` | Predicate to include/exclude participants by name |

@@ -16,7 +16,10 @@ Mark a scenario as a "happy path" to support filtering in the HTML reports.
 
 The happy-path names are `happy-path`, `happy_path`, `happypath` and, since 5.0.0, `Happy Path`, in any case. A category or label the framework gives a test marks the happy path too when it has one of these names, so NUnit's `[Category("happy-path")]` means what `@happy-path` means in Gherkin. A happy-path name sets the happy-path flag and is not a tag.
 
-In the HTML reports, happy path scenarios are **sorted first** within each feature and display a "Happy Path" badge. Use the **"Happy Paths Only"** toggle in the filtering toolbar to show only happy path scenarios. The report's Tags row starts with a Happy Path chip, and `@"Happy Path"` in the search bar finds them.
+In the HTML reports, happy path scenarios are **sorted first** within each feature and display a "Happy Path" badge.
+Set the **Happy paths** filter to **Only** to show only happy path scenarios, or to **Hide** to leave them out (5.0.0;
+before, a "Happy Paths Only" toggle in the filtering toolbar). The report's Tags row starts with a Happy Path chip,
+and `@"Happy Path"` in the search bar finds them.
 
 ## Endpoint
 

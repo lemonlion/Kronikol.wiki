@@ -707,7 +707,11 @@ new CosmosTrackingMessageHandlerOptions
 
 ## Report Toggle — Databases
 
-When any diagram in the report contains a `database` or `collections` participant (rendered by any dependency extension that uses the `database` or `collections` PlantUML shape — CosmosDB, EF Core, MongoDB, DynamoDB, Spanner, BigQuery, Redis, distributed caches, etc.), a **"Databases Shown" / "Databases Hidden"** toggle button appears in the report toolbar.
+When any diagram in the report contains a `database` or `collections` participant (rendered by any dependency
+extension that uses the `database` or `collections` PlantUML shape: CosmosDB, EF Core, MongoDB, DynamoDB, Spanner,
+BigQuery, Redis, distributed caches, etc.), a **Databases** toggle appears in the report's display settings and in each
+scenario's settings, behind its gear (5.0.0). It says whether it is on with `aria-pressed`; before 5.0.0 it was a
+**"Databases Shown" / "Databases Hidden"** button in the report toolbar, its label changing with its state.
 
 - **Default**: Shown — database and cache participants and their arrows are visible in diagrams
 - **Hide Databases**: Re-renders all diagrams with database/cache participants and all associated request/response arrows removed

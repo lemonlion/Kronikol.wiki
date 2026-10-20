@@ -222,7 +222,7 @@ Scenario: Calling Create Cake Endpoint Without Eggs
 | Tag | Purpose |
 |-----|---------|
 | `@endpoint:/cake` | Sets the endpoint label on the feature in the report |
-| `@happy-path` | Marks the scenario as a "happy path" (sorted first within the feature, displays a badge, filterable via "Happy Paths Only" toggle) |
+| `@happy-path` | Marks the scenario as a "happy path": sorted first within the feature, displays a badge, and filterable with the Happy paths filter (Show, Only or Hide; a "Happy Paths Only" toggle before 5.0.0) |
 | any other tag, such as `@smoke` | A tag: a chip in the report's Tags row, found by `@smoke` in the search bar. On `Feature:` it is the feature's and counts for every scenario of it, on a `Rule:` it reaches that rule's scenarios, and on a scenario or its `Examples:` block it is the scenario's |
 | `@category:smoke` | The tag `smoke`: the prefix is read and dropped (a category before 5.0.0) |
 

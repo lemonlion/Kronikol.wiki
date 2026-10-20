@@ -61,7 +61,7 @@ kronikol merge ./artifacts -o TestRunReport.html -t "Nightly Build"
 | `--no-json` | Write the HTML only (since 3.1.0): no data file, and none of the files that exist to help somebody read it. The labs page is HTML, so it is still written when the merge has one (4.6.0). |
 | `--ci-summary` | Also write `CiSummary.md` and post it to the CI job summary — the GitHub Actions step summary, or an Azure DevOps upload (since 3.6.0). Off, a **failing** merge on CI still posts the short "Debug this run" section, exactly as a failing run does. |
 | `--publish-artifacts` | Hand the output directory to the CI artifact upload — the `reports-path` output on GitHub Actions, `artifact.upload` on Azure DevOps (since 3.6.0), with the files the merge carried into `attachments/` (4.28.1). |
-| `--history <ledger>` | Read the [cross-run history ledger](Cross-Run-History) and show what it says about the merged run (since 3.11.0): the History section, sparklines and verdicts on the labs page beside the merged report (`<output>.labs.html`, 4.6.0), the history lines in `Failures.md`, the summary in the pointer. The merged report itself carries no history; before 4.6.0 it drew the History section, sparklines and verdict pills. Never writes to the ledger — folding the shards' `History.run.json` fragments is `kronikol history record`'s job. A ledger that is not there is exit 2; one that cannot be read is exit 1. |
+| `--history <ledger>` | Read the [cross-run history ledger](Cross-Run-History) and show what it says about the merged run (since 3.11.0): the History section, sparklines and verdicts on the labs page beside the merged report (`<output>.labs.html`, 4.6.0), the history lines in `Failures.md`, the summary in the pointer. From 5.0.0 the merged report has a History tab as well, since the merge renders it with the default options, where `ShowHistorySection` is on; from 4.6.0 to 4.x the merged report carried no history, and before 4.6.0 it drew the History section, sparklines and verdict pills. Never writes to the ledger: folding the shards' `History.run.json` fragments is `kronikol history record`'s job. A ledger that is not there is exit 2; one that cannot be read is exit 1. |
 | `--schema` | Also write the merged data file's schema beside it, `<name>.schema.json` (5.0.0; before it the schema was always written). |
 | `-h`, `--help` | Show usage. |
 
@@ -105,7 +105,8 @@ above — so the one shape of run that is always on CI had none of the things Kr
   Kronikol did not write is left alone. See [Querying Reports](Querying-Reports).
 - **The labs page**, `<output>.labs.html` (4.6.0), when the merge has something for it: what `--history`
   read, and the merged run's diagnostics (the shards' own and what the merge recorded, such as a shard
-  counted once). The merged report carries neither. See [Generated Reports](Generated-Reports#testrunreportlabshtml).
+  counted once). From 5.0.0 the merged report carries both as well, as its History and Diagnostics tabs; from
+  4.6.0 to 4.x it carried neither. See [Generated Reports](Generated-Reports#testrunreportlabshtml).
 - **The run-end pointer** on stdout: where the files are, how big the data file is, what failed, and the
   `kronikol query failures` command that explains it. When the data file is not called
   `TestRunReport.json` — `-o Combined.html` gives `Combined.json` — the command names the **file**,
@@ -287,9 +288,13 @@ File.WriteAllText("TestRunReport.json", MergeableReportRenderer.Serialize(combin
 Since 4.6.0 `Render` follows its options as a run does: history and diagnostics are drawn in the merged
 report only where `ShowScenarioHistory`, `ShowHistorySection` and `ShowReportDiagnosticsSection` ask, and
 the labs page is written beside it whenever there is history for it (its `history` argument, with
-`EmbedHistoryInReport` on) or a diagnostic, unless `GenerateLabsReport = false`. The report's Report
-diagnostics section lists the shards' diagnostics (`MergeableReport.Diagnostics`), which it dropped
-before 4.6.0. Since 4.14.10 its component diagram takes `DependencyColors` from the options when `ComponentDiagramOptions` names none, as a run's does; it drew the default palette before.
+`EmbedHistoryInReport` on) or a diagnostic, unless `GenerateLabsReport = false`. From 5.0.0
+`ShowHistorySection` and `ShowReportDiagnosticsSection` are on by default, and `options` left `null` (as
+`Render` and `MergeFilesToHtml` take it) means the defaults, so a merged report has the History tab when it is
+given history and the Diagnostics tab when the shards recorded a diagnostic. The report's Diagnostics tab (its
+Report diagnostics section before 5.0.0) lists the shards' diagnostics (`MergeableReport.Diagnostics`), which it
+dropped before 4.6.0. Since 4.14.10 its component diagram takes `DependencyColors` from the options when
+`ComponentDiagramOptions` names none, as a run's does; it drew the default palette before.
 
 ---
 

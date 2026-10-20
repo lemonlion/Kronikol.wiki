@@ -282,7 +282,8 @@ kronikol ingest ./captures --tests ./captures/tests.ndjson -o ./Reports -t "E2E 
 | `--cucumber-messages <file>` | — | A Cucumber Messages NDJSON (repeatable) — the Gherkin structure of a BDD run. Wins over `--tests` for the scenarios it owns; see [Cucumber Messages](#cucumber-messages). |
 | `--include-hooks` | off | Keep the Cucumber hook steps (`BeforeEach hook`, …) in the step list. |
 | `--diagnostic <kind>:<message>` | — | Carry a host diagnostic into the report (repeatable) — typically a tap's capture health, e.g. `"CaptureDegraded:tap-di-redis: decoding disabled on 1 connection(s)"`. The kind is a `DiagnosticKind` name (anything else, or no colon, counts as `Other`); the message is free text. See [Host diagnostics](#host-diagnostics). |
-| `--diagnostics-section` | off | Also draw the **"Report diagnostics"** section in `TestRunReport.html` (`ShowReportDiagnosticsSection`, 3.21.0). Either way every diagnostic is on the labs page beside the report (4.6.0) and in `TestRunReport.json`, and the command prints it. See [Host diagnostics](#host-diagnostics). |
+| `--no-diagnostics-section` | off | Leave the **Diagnostics** tab out of `TestRunReport.html` (`ShowReportDiagnosticsSection = false`, 5.0.0). Either way every diagnostic is on the labs page beside the report (4.6.0) and in the data file, and the command prints it. See [Host diagnostics](#host-diagnostics). |
+| `--diagnostics-section` | on (off before 5.0.0) | Draw the run's diagnostics in `TestRunReport.html` (`ShowReportDiagnosticsSection`, 3.21.0): from 5.0.0 the default, as the report's Diagnostics tab, and still taken so a 4.x command line runs unchanged; from 3.21.0 to 4.x it drew the **"Report diagnostics"** section, which was off by default. |
 
 Exit codes: `0` ok, `1` runtime failure (nothing found, malformed line), `2` usage.
 
@@ -699,9 +700,10 @@ a `TcpTap` whose decoder gave up on a connection (every arrow after that moment 
 looks healthy), an `OtlpTap` that dropped export payloads, a `ProxyTap` that answered `502`.
 `IngestRequest.HostDiagnostics` (`IReadOnlyList<DiagnosticEntry>`, default empty) carries that knowledge
 into the report **verbatim**: the entries come first in `IngestResult.Diagnostics`, are listed on the
-labs page beside the report (`TestRunReport.labs.html`, 4.6.0), appear in the collapsed
-**"Report diagnostics"** block of `TestRunReport.html` only when `ShowReportDiagnosticsSection` (or
-`kronikol ingest --diagnostics-section`) asks for it, off by default from 3.21.0, and are in the
+labs page beside the report (`TestRunReport.labs.html`, 4.6.0), appear in the **Diagnostics** tab of
+`TestRunReport.html` (5.0.0, `ShowReportDiagnosticsSection`, on by default, which
+`kronikol ingest --no-diagnostics-section` turns off; from 3.21.0 to 4.x a collapsed **"Report diagnostics"**
+block, off by default, which `--diagnostics-section` drew), and are in the
 top-level `diagnostics` array of `TestRunReport.json` (`{ kind, message, scenarioId }`, described by
 `TestRunReport.schema.json`). Every tap exposes the same surface — `TcpTap.Diagnostics()`,
 `ProxyTap.Diagnostics()`, `OtlpTap.Diagnostics()` — one `CaptureDegraded` entry per non-zero problem counter,

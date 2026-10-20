@@ -7,7 +7,7 @@ After tests complete, the following files are written to the `Reports` folder in
 | `Specifications.html` | Feature specifications with embedded sequence diagrams | Yes | No | Yes |
 | `Specifications.yml` | Machine-readable scenario specifications | No | Yes (YAML) | Yes |
 | `TestRunReport.html` | Full test run report with diagrams, CI metadata, failure details | Yes | No | Yes |
-| `TestRunReport.labs.html` | The views a default report leaves out while their design is worked out: the cross-run History section, every scenario's sparkline and verdict, and the run's report diagnostics. Named after the report. See [TestRunReport.labs.html](#testrunreportlabshtml) | No | No | When the run read history or recorded a diagnostic (4.6.0), unless `GenerateLabsReport = false` |
+| `TestRunReport.labs.html` | The cross-run History section, every scenario's sparkline and verdict, and the run's report diagnostics, on a page of their own beside the report (from 5.0.0 the report has History and Diagnostics tabs as well). From 5.0.0 it opens in the report's light or dark theme, drawn in the report's tokens, and runs the theme's two scripts, the one in its head that chooses light or dark and the switch's; before, it had no script. Named after the report. See [TestRunReport.labs.html](#testrunreportlabshtml) | No | No | When the run read history or recorded a diagnostic (4.6.0), unless `GenerateLabsReport = false` |
 | `TestRunReport.krkl` (`TestRunReport.json` with `CompressTestRunReport = false`) | Machine-readable test run results with PlantUML diagrams and HTTP interactions, compressed whole from 5.0.0 | Yes (PlantUML source) | Yes (JSON) | Yes |
 | `TestRunReport.schema.json` | JSON Schema / XSD for the test run data file, for validation and IDE auto-complete; written only with `GenerateTestRunReportSchema = true` from 5.0.0 | No | Yes | Yes |
 | `ComponentDiagram.html` | C4-style component diagram showing service relationships | Yes | No | When `GenerateComponentDiagram = true` |
@@ -83,40 +83,69 @@ red and run green produces identical bytes, which is what makes it safe to commi
 
 ## TestRunReport.html
 
-A full test run report including:
-- **Execution summary** — Total pass/fail/skip counts and run duration
-- **Sequence diagrams** — Embedded for each scenario
-- **BDD steps** — Included when using ReqNRoll, BDDfy, LightBDD, or [[Step Tracking]]
-- **Failure details** — Error messages and stack traces for failed tests
+A full test run report. From 5.0.0 its parts are, from the top (each is described under
+[Report Features](#report-features)):
 
-By default it carries no cross-run history (since 4.6.0) and no report diagnostics (since 3.21.0): both
-are on the labs page beside it ([TestRunReport.labs.html](#testrunreportlabshtml)). `ShowScenarioHistory`,
-`ShowHistorySection` and `ShowReportDiagnosticsSection` put each view back in the report
-([[Report Configuration]]).
+- **The title line**: the report's title, and at its right the switch between the light and the dark theme (5.0.0).
+  A `CustomLogoHtml` logo sits above it.
+- **The run band** (5.0.0, in place of 4.x's header row and its two tables): the ring, the Test Execution Summary
+  and, on CI, the CI details, on one row in a card.
+- **The filter box**, a card on a row of its own: the search, the filter rows, what the filters leave showing,
+  Clear All and the two exports.
+- **The report bar**, with the report's sections as tabs (5.0.0). Each tab shows a panel of its own:
+  - **Features**: the failure clusters and the Background calls section, where the run has them, then every feature
+    with its scenarios. A scenario holds its BDD steps (ReqNRoll, BDDfy, LightBDD or [[Step Tracking]]), its failure
+    details (the error message, the stack trace and the expected/actual diff) and its diagrams.
+  - **Timeline**, when scenarios recorded a duration: every scenario as a bar, slowest first.
+  - **Components**, when the report embeds a [[component diagram|Component-Diagrams]] that has a connection: the
+    services, databases and queues the scenarios called, drawn as one diagram.
+  - **History**, when the run read history: this run against the earlier runs on the same branch, with the run's
+    summary line, the trend of the last runs and the lists of what changed
+    ([[cross-run history|Cross-Run-History#in-the-html-460]]).
+  - **Diagnostics**, when the run recorded a diagnostic, with their count on the tab
+    ([[report diagnostics|Diagnostics-and-Debugging#structured-diagnostics-ingestresultdiagnostics]]).
+
+History and diagnostics are back in the report (5.0.0), as its History and Diagnostics tabs:
+`ShowHistorySection` and `ShowReportDiagnosticsSection` default to `true`. In 4.x both were `false`, and a default
+report carried no history (from 4.6.0) and no report diagnostics (from 3.21.0). Nothing of history is in the
+features unless `ShowScenarioHistory` (still `false` by default) asks for each scenario's sparkline and verdict, and a
+run that read no history and recorded no diagnostic carries neither anywhere in the file. The labs page beside the
+report carries both, as before ([TestRunReport.labs.html](#testrunreportlabshtml)). `kronikol ingest` shows the
+Diagnostics tab by default too: `--no-diagnostics-section` leaves it out, and `--diagnostics-section`, now the
+default, is still taken, so a command line written for 4.x runs unchanged. `kronikol merge` renders its report with
+the defaults, so a merge given `--history` has a History tab, and one whose shards recorded a diagnostic has a
+Diagnostics tab. See [[Report Configuration]].
 
 ## TestRunReport.labs.html
 
-Since 4.6.0. The views a default `TestRunReport.html` leaves out while their design is worked out:
-[cross-run history](Cross-Run-History#in-the-html-460) and the run's
-[report diagnostics](Diagnostics-and-Debugging#structured-diagnostics-ingestresultdiagnostics). The page
-is named after the report, `{HtmlTestRunReportFileName}.labs.html` (`Checkout.labs.html` beside
-`Checkout.html`), and says under its title: "Labs: views still being designed. Their layout may change in
-any release." It holds:
+Since 4.6.0. Cross-run history and the run's report diagnostics on a page of their own beside the report, with each
+scenario's sparkline and verdict, which the report itself draws only with `ShowScenarioHistory`. From 4.6.0 to 4.x a
+default `TestRunReport.html` left all of these out; from 5.0.0 the report has
+[[cross-run history|Cross-Run-History#in-the-html-460]] and the run's
+[[report diagnostics|Diagnostics-and-Debugging#structured-diagnostics-ingestresultdiagnostics]] as its History and
+Diagnostics tabs, and this page carries both, as before. The page is named after the report,
+`{HtmlTestRunReportFileName}.labs.html` (`Checkout.labs.html` beside `Checkout.html`), and says under its title:
+"Labs: views still being designed. Their layout may change in any release." It holds:
 
-- a header: the report's title with a "Labs" badge, the suite, the run id, when the run ended, and,
-  when a report is written, a link back to it;
+- a header: the report's title with a "Labs" badge and, at its right, the report's light/dark switch (5.0.0), then
+  the suite, the run id, when the run ended, and, when a report is written, a link back to it;
 - the **History** section, open, when the run read history;
 - **Every scenario**, collapsed, when the run read history: each scenario's sparkline, verdict (`stable`
   when there is nothing to say) and evidence, in report order;
 - the **Report diagnostics** list, open, when the run recorded a diagnostic.
 
-It is written when the run read history (with `EmbedHistoryInReport` on) or recorded a diagnostic, and
-only then; `GenerateLabsReport = false` turns it off. It has no script. Its scenario names link into the
-report by `TestRunReport.html#sid-<stableId>`, which opens that scenario on load
-([Deep links](#deep-links-scenario--and-sid-)); with `GenerateTestRunReport = false` they are plain text.
-It is listed in `Run.json` and moves with its run under `runs/`
-([Earlier runs](#earlier-runs-runjson-and-runs)), and the run-end pointer lists it after the report.
-`kronikol ingest` writes it too, and `kronikol merge` writes `<output>.labs.html` beside the merged report.
+From 5.0.0 the page opens light or dark as the report does and draws its parts in the report's tokens: the table of
+every scenario is a card, as the History section and the diagnostics are, and History's pass rate is a ring per run,
+as in the report ([[Report Themes]]). Of the report's scripts it runs only the theme's two: the one in its head that
+chooses light or dark before anything is drawn, and the switch's. Before 5.0.0 the page had no script.
+
+It is written when the run read history (with `EmbedHistoryInReport` on) or recorded a diagnostic, and only then;
+`GenerateLabsReport = false` turns it off. Its scenario names link into the report by
+`TestRunReport.html#sid-<stableId>`, which opens that scenario on load, on the Features tab
+([Deep links](#deep-links-scenario--and-sid-)); with `GenerateTestRunReport = false` they are plain text. It is
+listed in `Run.json` and moves with its run under `runs/` ([Earlier runs](#earlier-runs-runjson-and-runs)), and the
+run-end pointer lists it after the report. `kronikol ingest` writes it too, and `kronikol merge` writes
+`<output>.labs.html` beside the merged report.
 
 ## TestRunReport.json (Machine-Readable Test Run Data)
 
@@ -528,48 +557,363 @@ both carry `thrownAt`, `testName` and `rerun`, read from `errorStackTrace` by th
 
 ## Report Features
 
-Both HTML reports include:
+Both HTML reports include what follows, but for the items marked TestRunReport only. 5.0.0 redesigned the report,
+and an item marked (5.0.0) is new in it or was changed by it. [[Migrating to v5: the report|Migrating-to-v5-Report]]
+lists what a 4.x stylesheet, script, test or setting has to change.
 
-- **Search** — A powerful search bar with boolean operators (`&&`, `||`, `!!`), tag filtering (`@tag`), status filtering (`$status`), quoted phrases, and parenthesized grouping. See [[Search Syntax]] for full documentation.
-- **Happy path filter** — A toggle to show only scenarios marked as happy path.
-- **Click-to-reveal PlantUML** — Click any diagram image to reveal the raw PlantUML code behind it.
-- **Feature grouping** — Tests are grouped by feature (test class / story title / feature file).
-- **Context menu** — Right-click any diagram (SVG, flame chart, or call tree) for copy/save options including PNG, SVG, and diagram source. See [[Inline SVG Rendering]] for details.
-- **Status filter** — Toggle buttons for each `ExecutionResult` value to show/hide scenarios by status.
-- **Tags filter**: when scenarios have tags, the Tags row has a chip per tag with its count, Happy Path first and Untagged for the scenarios with none, and an ANY/ALL switch. A chip cycles through has, has not and off (Alt+click or right-click for has not), and a feature's tag picks every scenario of the feature. A row of more than 30 tags starts with the 30 the most scenarios carry and an "N more" chip. Every adapter fills it from its framework's own tagging (5.0.0; before, a Categories row showed only the categories LightBDD and ReqNRoll made). See [[Tags and Attributes › Tags|Tags-and-Attributes#tags]].
-- **Pie chart** — A donut chart showing the pass/fail/skip/bypass breakdown with a pass rate percentage in the centre (TestRunReport only).
-- **Duration columns** — Feature summary table includes Duration, Avg, and Longest columns when scenario durations are available.
-- **Duration badge**: a scenario with a recorded duration shows it in its header, green under 2 s, amber under 5 s and red
-  above; a parameterized group's badge is the sum of its rows. From 4.9.0, a scenario that paid the run's
-  [first-call warm-up](Why-Is-My-First-Scenario-Slow) keeps its wall time as the badge's text and adds the warm-up as muted text, as in
-  `1.3s · 1.2s warm-up`. Hovering the badge names the calls (`1.27 s, 1.19 s of it first-call warm-up: POST /orders
-  661 ms (later calls 7.6 ms), GET /milk 82 ms (2.3 ms)`), and its colour is the one the time left earns, so a scenario
-  slow only because it went first is not coloured slow. A group sums its rows' warm-up as it sums their durations.
-- **Scenario Timeline**: a toolbar toggle draws every scenario's duration as a bar, longest first, coloured by result
-  (green passed, red failed, grey skipped, orange bypassed). From 4.9.0 the warm-up's share of a marked scenario's bar is
-  shaded from its start, with the badge's tooltip; the bars keep their order, which is elapsed time.
+### Theme and layout
+
+- **Light and dark themes** (5.0.0): a report follows the system's light or dark setting until the reader picks one
+  with the switch at the right of its title, and then keeps that pick, over a reload and over the system's setting.
+  The theme is chosen in the page's head, before anything is drawn. The pick is the one thing a report stores in the
+  browser (`kronikol.theme` in local storage); the filters live in the page's link. The diagrams the page draws, the
+  internal-flow popup, the History tab and the Diagnostics tab take the theme too, and the Specifications report's
+  violet theme has a light and a dark form. A diagram copied, saved or opened as SVG or PNG carries the look the page
+  gives it, in the light theme's colours whichever theme the page shows. See [[Report Themes]].
+- **Custom branding**: inject custom CSS, favicon, and logo HTML via `ReportConfigurationOptions` (`CustomCss`,
+  `CustomFaviconBase64`, `CustomLogoHtml`). From 5.0.0 the page's colours and type are CSS custom properties,
+  `--kron-*` for the page and `--dg-*` for its diagrams, each with a light and a dark value, defined first in the
+  page's styles, so a theme or a `CustomCss` sheet can set them again. A sheet or a theme written against the 4.x
+  rules or colours of the parts 5.0.0 redrew (the features and their steps, the failure diff, the parameter table,
+  the run band, the filter rows) may no longer apply: set the tokens instead ([[Report Themes]]).
+- **Run band** (TestRunReport only, 5.0.0, in place of 4.x's header row and pie chart): the ring, the Test Execution
+  Summary and, on CI, the CI details share one row in a card. The CI details move under the summary when the three do
+  not fit side by side, decided on their measured widths and measured again when the window or the text changes (a
+  reader's text spacing included). The ring has an arc for each outcome the run had (passed, failed, skipped,
+  bypassed), coloured by the theme, and the pass rate in its centre, which reads 100% only when every scenario passed:
+  a rate under 100 rounds down and stops at 99%, where 4.x rounded 213 passed of 214 to 100%. The summary gives the
+  overall status, the run's start and end on one line, and its counts as labelled figures (Scenarios, Passed, Failed,
+  Skipped, Bypassed when there were any, Features and Duration). A scenario a framework skipped after an earlier
+  failure counts as skipped, in the summary and in the ring (4.x left it out of both). A duration of an hour or more
+  reads in hours (`1h 5m`, where it read `65m 0s`), here and in the features table. The hidden Kronikol Version row
+  is gone: the version stays in the page's `generator` meta. A sheet or a script that reads `.header-row`,
+  `.test-execution-summary`, `.summary-chart`, `.ci-chart-group` or `.ci-metadata` finds none of them.
+- **CI metadata** (TestRunReport only): when running in CI (GitHub Actions or Azure DevOps), the run band's CI
+  details show the provider, the build number, branch, commit SHA, repository and a link to the pipeline run. From
+  5.0.0 the labels lose their colons (`Build #:` and `42` are now `Build` and `#42`).
+- **The report bar and its tabs** (5.0.0): the report's sections are tabs of a bar that stays at the top of the
+  window on a desktop: Features; Timeline, where scenarios recorded a duration; and in TestRunReport.html only,
+  Components, History and Diagnostics, where it has them ([TestRunReport.html](#testrunreporthtml)). So
+  Specifications.html has the bar whenever its scenarios carry durations, with the Features and Timeline tabs and
+  none of the others. Each tab shows a panel of its own, and the arrow keys, Home and End move between them. Next
+  Failure, a history link or a scenario's address goes to the Features tab first
+  ([Deep links](#deep-links-scenario--and-sid-)). Right of the tabs the bar shows what the filters leave showing
+  (shortened, then left out, where the bar is narrow) and Clear All while anything is filtered. On the Features tab
+  it also carries the tab's tools and, in a browser-rendered report, the display settings, grouped: the payload details
+  first, then the payload's format and width, then the toggles. While the list scrolls under it, the bar's corners
+  square and it casts a shadow, and a Filters button brings the filter box into the bar, where it pins with the bar
+  and covers nothing; Esc, the box's close button, a phone's width or scrolling back up puts it back, and opening and
+  closing keep what was being read just below the bar. A page with nothing beside its features, such as a
+  Specifications.html whose scenarios carry no duration, has no tabs and no bar: its tools and display settings sit
+  in a toolbar row above the features. The Scenario Timeline and Component Diagram toggles of 4.x are gone, with
+  `toggle_timeline` and `toggle_component_diagram`.
+- **Feature grouping**: tests are grouped by feature (test class / story title / feature file). From 5.0.0 a feature
+  is a card on a tinted ground, with its scenarios as rows inside it and a cross before a failed one, and steps line
+  up on one column with their status circles, the triangles of collapsible steps in the gutter beside it.
+- **On a phone** (768 px wide or less, 5.0.0): the report bar scrolls away with the page instead of pinning, and its
+  display settings show behind a Display settings gear. The filter rows fold under the box's own Filters button, a
+  real button the keyboard reaches and a screen reader hears as open or folded, on a line of its own that also says
+  what the filters leave showing. The rows start folded from the first paint, the search help opens while they are
+  folded, and rows opened or folded stay so when the window crosses the phone's width, either way. A scenario's
+  settings gear sits on its diagrams' title, the display settings and each scenario's settings are a sheet with their
+  zones (Payloads, Format, Toggle) one under another, and a filter control is 36 px tall (28 px on a desktop). At
+  every width the filter rows reflow on the filter box's own width, not the window's, and the filter box keeps a row
+  of its own (above 1160 px, 4.x set it beside the summary and the CI box). Whatever is wider than its scenario stays
+  inside it (3.29.3+): a table, a doc string, and a diagram drawn by a PlantUML server or a local jar, with its
+  source, scroll sideways inside it, and a long token in text (a type name, an identifier, a URL) breaks where it
+  must, there and everywhere else in the report (3.29.4+).
+
+### Search and filters
+
+- **Search**: a search bar with boolean operators (`&&`, `||`, `!!`), tag filtering (`@tag`), status filtering
+  (`$status`), quoted phrases, and parenthesized grouping. `/` puts the cursor in it and `?` beside it shows the
+  syntax. See [[Search Syntax]] for full documentation.
+- **Search qualifiers** (5.0.0): `dep:`, `duration:` and `is:happy` narrow a search as the filters do. `dep:payment`
+  keeps the scenarios that call a dependency with `payment` in its name (case and spaces ignored; quotes for a name
+  with spaces, commas for any of several). `duration:>2s`, `duration:<500ms`, `duration:1s..5s` and
+  `duration:>=p90` compare a scenario's own time, the first-call warm-up left out, in ms, s or m, or against the
+  report's percentiles. `is:happy` keeps the happy paths. `!!` negates one, and they combine with the rest of the
+  search by AND. A qualifier the search cannot read stays in it as text, and the field's border says so. See
+  [[Search Syntax]].
+- **The filter box** (5.0.0): a card on a row of its own, under the run band in TestRunReport.html. Its first line,
+  Filtering, holds the readout, Clear All and the two exports. The readout says what the filters leave showing, `All 214
+  scenarios, 73 features` or `Filtered 12 of 214 scenarios, 3 of 73 features`, with a parameterized scenario counted
+  once for each of its examples. Whenever the scenarios shown change, the page raises a `kron-filter-change` event on
+  the document, with `{ shown, total }` in its `detail`. Clear All clears the search, with its qualifiers, and every
+  filter row. The search line ends with More filters: on a desktop the filter rows (Status, Duration, Happy paths, Tags,
+  Dependencies) stay folded until it is pressed, and while they are folded it counts the filters on in them. The readout
+  and Clear All stay in view either way, and the search help opens on its own. The box carries `rows-folded` while the
+  rows are folded, so a script or test that uses a row's control on a desktop opens them first. Each row's label is an
+  uppercase word in a column of its own (`Status`, where 4.x wrote `Status:`). Status, Duration and Happy paths are
+  segmented groups, which share one line only where they fit whole, decided on their measured widths (a reader's text
+  spacing and late fonts included), and otherwise each takes a line of its own; tags and dependencies are chips; every
+  control in the rows is 28 px tall. A row's switch reads ANY or ALL (4.x: OR or AND) and keeps the mode in `data-mode`,
+  which the link writes as before. When the filters leave no scenario, the page says so where the features were (on a
+  page without tabs too), with a Clear All that puts focus back in the search. A sheet written against the 4.x rules of
+  `.status-toggle`, `.percentile-btn`, `.dependency-toggle` or `.dep-mode-toggle` may no longer apply.
+- **Status filter**: the Status row has a button for each status (Passed, Failed, Skipped, Bypassed). A pressed
+  status shows only its scenarios, and statuses pressed together show them together.
 - **Duration filter**: `Duration ≥` buttons for the run's P50, P90, P95 and P99, and a custom number of seconds, hide
   every scenario below the threshold, and one with no recorded duration. From 4.9.0 the percentiles and the comparison
   read each scenario's own time, its first-call warm-up left out, and a percentile is the nearest rank: the P50 of two
-  durations is the smaller, where it was the larger. Export Filtered CSV still writes wall time.
-- **CI metadata** — When running in CI (GitHub Actions or Azure DevOps), the report displays build number, branch, commit SHA, and a link to the pipeline run.
-- **Step numbering** — Configurable hierarchical step numbers (e.g. `1.`, `2.`, `2.1.`) via `SpecificationsShowStepNumbers` and `TestRunReportShowStepNumbers`.
-- **Custom branding** — Inject custom CSS, favicon, and logo HTML via `ReportConfigurationOptions`.
-- **Layout by window width**: at 768 px and below the header stacks into one column, and the filters and each scenario's diagram toolbar fold behind a button. From 769 to 1160 px the filtering box takes a row of its own under the summary and the CI box; wider, the three sit side by side, with the CI box at most 20 em wide and a long branch or repository name wrapped. Toolbars wrap whole buttons onto a new row rather than wrapping the labels inside them, in every report, with or without internal-flow tracking (3.29.2+). An export button wraps its label only when it is wider than the whole filtering box, which happens under WCAG text spacing just above 1160 px, where it used to run out of the box (3.29.4+). Whatever is wider than its scenario stays inside it at every width (3.29.3+): a table (a step's table, a combined table, the parameter table), a doc string, and a diagram rendered by a PlantUML server or a local jar, with its source, scroll sideways inside it, and a long token in text (a type name, an identifier, a URL) breaks where it must. Before 3.29.3 a scenario cut such content off at its edge with nothing to scroll to: a scenario skips painting whatever overflows it (`content-visibility: auto`, which keeps a large report fast). A long token breaks the same way everywhere else in the report (3.29.4+): a failure cluster's message, a test reported by its method's full name in the failure clusters and the History section (drawn with `ShowHistorySection`), the History section's branch, a dependency chip named after a typed client; before, each scrolled the whole page sideways. The run summary's two tables scroll inside their boxes too, instead of scrolling the page: the features table when it is wider than the window above 768 px, and the Test Execution Summary under WCAG text spacing on a phone. The search help scrolls its table inside its panel when the panel is narrower than it (3.29.4+).
-- **DocString rendering** — Steps with a `DocString` property render a `<pre>` code block below the step text: a grey block that scrolls a long line sideways (3.29.3+; before, stray text in the stylesheet made the browser drop the block's rule, so a doc string was unstyled and a long line was cut off at the scenario's edge). A `DocStringMediaType` (e.g. `json`, `xml`) is written on the code element as a `language-*` class, for a stylesheet or script of your own to pick up; the report does not highlight syntax itself.
-- **Rules grouping** — Scenarios with a `Rule` property are grouped under a collapsible rule heading. Background step detection is scoped per-rule when rules are present.
-- **Examples / Scenario Outline tables** — Scenarios sharing an `OutlineId` are rendered as examples tables with parameter columns and per-row status icons. When an outline has multiple named `Examples:` blocks, a separator band carrying the block name, its optional description and a per-block pass/fail count is drawn between the row groups (3.0.64+; see [Named Examples blocks](#named-examples-blocks) below).
-- **Failure clustering** — Failed scenarios are grouped by the **first line of the error message** (with a Shouldly message's check from its second line; for one Shouldly wrote without its source, its check and expected value) — not by the stack trace, and not by similarity — and collapsed under one cluster heading. The report and `Failures.md` use the same key, so the two cannot disagree about which failures share a cause. Treat a cluster as a strong hint that one cause is behind all of them rather than a finding that one is: two unrelated assertions can open with the same line.
-- **Expected/Actual diff rendering** — When a failed scenario's error message contains "Expected: X" / "Actual: Y" patterns (common in assertion libraries), the report automatically parses these and renders an inline visual diff highlighting the differences. Values whose lengths multiply past 4,000,000 (two of 2,000 characters) keep their common start and end and mark the middle, so a response body compared whole no longer costs the run that writes the report its memory (before 4.22.3, two values of 50,000 characters took a 10 GB table, and where the machine had less, the run had no HTML report); an emoji is shown whole (before 4.22.3, as two U+FFFD).
-- **Background steps** — A Gherkin `Background:` block, or the leading steps multiple scenarios in a feature (or Rule) share, are rendered as the first entries of the scenario's one **Steps** list, marked with a muted left accent, and numbered continuously with the rest. A repeated primary keyword collapses to `And`. Set `SeparateBackgroundSteps = true` to put them back in their own collapsible section. The Features Summary step counts include background steps too (3.0.48+). See [[Step Tracking › Background Steps|Step-Tracking#background-steps]].
-- **File attachments** — Steps can include `FileAttachment` entries (name + relative path) that are rendered in the report: an image inline, anything else as a link, and one the report does not hold as its name and why, with no link (4.29.0). The data files mark such an attachment with `problem` (`NotFound`, `NotCopied` or `NotUsable`), written only where there is one. Attachments can be added via `Track.Attachment()` (any framework), LightBDD's step attachment API, or ReqNRoll's `IReqnrollOutputHelper.AddAttachment()`. See [[Step Tracking › File Attachments|Step-Tracking#file-attachments]].
-- **Step comments** — Steps with a `Comments` property render comment text below the step. In LightBDD, comments are added via `StepExecution.Current.Comment()`. See [[Tags and Attributes › Step Comments|Tags-and-Attributes#step-comments]].
-- **Database toggle** — When any diagram in the report contains a `database` or `collections` participant (from CosmosDB, EF Core, MongoDB, DynamoDB, Spanner, BigQuery, Redis, distributed caches, or any extension that renders as a database/collections shape), a **"Databases Shown" / "Databases Hidden"** toggle button appears in the toolbar. Clicking it hides all database and cache participants and their associated arrows, simplifying the diagram to show only service-to-service communication. The toggle works at both report level and scenario level. It applies only to scenario sequence diagrams — the embedded [component diagram](Component-Diagrams) is an architecture overview and is never affected by any of the filter toggles (3.0.82+; its database/collections dependency nodes always stay drawn). See [[Tracking Custom Dependencies]] for how participants are assigned the `database` or `collections` shape.
-- **Note JSON ⇄ YAML toggle** (browser-rendered reports, 3.0.59+) — Hovering a diagram note whose body is JSON shows a **`Y`** button that re-renders the payload as YAML, unfolding `\n` (and uniform `\r\n`) escapes in string values (SQL queries, stack traces) into literal block scalars with their original line breaks; **`J`** toggles back to the exact original JSON. Since 3.0.66 compact **JSON/YAML** dropdowns beside the filter toggles convert every eligible note at once — report-wide or per scenario — and reports start in YAML from 4.0.0; `ReportConfigurationOptions.NotePayloadFormat` (CLI: `kronikol ingest --note-format`) chooses the format a report starts in. See [[PlantUML Browser Rendering › Note Payload JSON ⇄ YAML Toggle (3.0.59+)|PlantUML-Browser-Rendering#note-payload-json--yaml-toggle-3059]].
-- **Note width control** (browser-rendered reports, 3.0.85+): hovering a note whose text wraps shows a **`↔`** button that widens it to fill the diagram, and **`→←`** takes it back. A compact **Wrap / Wide** dropdown beside the filter toggles does the same for every note, report-wide or per scenario; it read `Fit` / `Full` before 3.22.0. `Wide` changes only notes that wrap, so on a scenario of short payloads it appears to do nothing. 4.0.0 removed the opt-in monospace control that sat beside it. See [Note Appearance](PlantUML-Browser-Rendering#note-appearance-note-width).
-- **Export Filtered HTML / CSV** — Two toolbar buttons write out whatever the current filters leave visible. **Export Filtered CSV** gives one row per visible scenario (feature, scenario, status, duration). **Export Filtered HTML** writes a standalone `filtered-report.html`: the report's `<head>` (styles and every behaviour script), an `<h1>Filtered Report</h1>`, the visible `details.feature` elements, and the diagram sources those features need. It is deliberately just the features — no toolbar, timeline or [component diagram](Component-Diagrams) — so the exported file cannot be re-filtered. A default report carries no [cross-run history](Cross-Run-History#in-the-html-460) (4.6.0), so neither does its export. In a report drawn with `ShowScenarioHistory` the sparklines and verdict pills live in the scenario headers and are carried; the History section (`ShowHistorySection`) sits beside the timeline and is left behind with it (3.11.0).
-  > **Diagrams in the export were blank before 3.0.83.** Under `BrowserJs` rendering a diagram element is an empty `<div class="plantuml-browser" id="puml-N">` and every source lives gzipped in a single `<script id="puml-data">` at the end of the **body**, keyed by that id. The export copied the head and the features and nothing else, so it shipped the whole render machinery with none of the data: source lookup returned null, the render queue silently dropped the element, and every diagram that had not already been drawn before the export stayed permanently blank — no error, no message, just an empty box. Measured on a real 488-diagram report: 12 of 460 diagrams drew (only the ones already rendered, serialised as inline SVG), 448 did not. The export now carries the body's data payloads, with `#puml-data` pruned to the ids the exported markup actually contains.
-- **Configurable toggle default start states** (3.0.80+) — Every toggle, radio group and stateful dropdown in both reports (Details radio, truncate lines, headers/assertions/steps/databases, note format, note width and font, feature/scenario expansion, diagram-type tab, timeline/component panels, dependency/tag filter modes, and the disclosure sections) can be given a configured default start state via `ReportConfigurationOptions.TestRunReportToggleDefaults`, with `SpecificationsToggleDefaults` overriding per property for `Specifications.html` (inherit-unless-overridden). See [Report Configuration → Toggle Default Start States](Report-Configuration#toggle-default-start-states).
+  durations is the smaller, where it was the larger. From 5.0.0 each percentile's tooltip names its threshold and its
+  share of the run (the slowest half for P50), and that the first-call warm-up is left out when the run had one.
+  Export Filtered CSV still writes wall time.
+- **Happy paths filter** (5.0.0; a Happy Paths Only toggle before): Show, Only or Hide, on the Status line. It drives
+  the Tags row's Happy Path chip, and a report without a happy path has neither. `#hp=1` still opens on Only.
+  `.happy-path-toggle`, `.happy-path-active` and `filter_happy_paths` are gone.
+- **Tags filter**: when scenarios have tags, the Tags row has a chip per tag with its count, Happy Path first and
+  Untagged for the scenarios with none, and an ANY/ALL switch. A chip cycles through has, has not and off (Alt+click or
+  right-click for has not), and a feature's tag picks every scenario of the feature. A row of more than 30 tags starts
+  with the 30 the most scenarios carry and an "N more" chip. Every adapter fills it from its framework's own tagging
+  (5.0.0; before, a Categories row showed only the categories LightBDD and ReqNRoll made). See
+  [[Tags and Attributes › Tags|Tags-and-Attributes#tags]].
+- **Dependencies filter**: the Dependencies row has a chip for each participant the scenarios' diagrams name, a
+  No dependencies chip for the scenarios whose diagrams name none, and an ANY/ALL switch. From 5.0.0 a chip goes from
+  off to has (a scenario must call it) to has not (it must not), and back to off; Alt+click or a right-click goes
+  straight to has not. A chosen chip carries `dependency-active`, as in 4.x, and a left-out one `dependency-exclude`,
+  with `aria-pressed` `true`, `mixed` or `false`, and the row has a Clear while one of its chips is set. The switch
+  starts on ANY, a scenario with any of the chosen dependencies (5.0.0; 4.x started on AND, a scenario with all of
+  them): `ReportToggleDefaults.DependencyFilterMode = FilterCombinationMode.And` keeps the 4.x behaviour. A scenario
+  whose diagram makes no call has no dependency and is under No dependencies (5.0.0; 4.x listed the
+  `(no interactions)` participant as a dependency).
+- **The link carries every filter** (5.0.0): the page's address carries the search and every filter as they change,
+  so a copied link opens the same view. The Tags row writes `tags=` for the tags a scenario must have, `tagx=` for
+  those it must not, and `tagmode=` when its ANY/ALL switch is not on its default. `depx=` names the dependencies left
+  out, and `hpx=1` says happy paths are hidden. A link copied from a 4.x report opens the same view (`hp=1` is still
+  happy paths only), except one that chose dependencies and has no `depmode`: it meant AND, and on a 5.0.0 report it
+  means OR, the report's own mode (AND only on a report built with
+  `DependencyFilterMode = FilterCombinationMode.And`). One that says `depmode=OR` still means OR, and a 5.0.0 report
+  writes `depmode=AND` when AND is chosen. A 4.x link that chose `(no interactions)` opens on No dependencies. The
+  display settings are not in the link: each load starts them from the report's settings. See
+  [Deep links](#deep-links-scenario--and-sid-).
+
+### The Features tab
+
+- **Full and Summary views** (TestRunReport only, 5.0.0): Full and Summary, at the left of the Features tab's tools,
+  show the feature cards or the features table, one at a time, and a row of the table opens its feature in the Full
+  view, from a click or from the keyboard (the name is a button). The table has one row per feature. It names its
+  column groups, Scenarios, Steps and Duration, in a row above its headings, and each group's first column reads
+  Total (4.x: Scenarios, Steps and Duration); the Duration group, with Total, Avg and Longest, is there when scenario
+  durations are available. In 4.x the table was the Features Summary disclosure above the run's summary; a sheet or
+  a script that reads `.features-summary-details` finds none.
+- **Sort** (TestRunReport only, 5.0.0): a Sort dropdown at the right of the Features tab's tools orders the feature
+  cards and the features table alike: the report's own order, the feature's name A to Z, failures first, most
+  scenarios, and, for a run with durations, slowest total, slowest average and longest scenario.
+- **Expand and collapse** (5.0.0): a pair of icon buttons for features and a pair for scenarios, in place of 4.x's
+  Expand All buttons whose labels flipped, so what a reader opened by hand can be closed without opening everything
+  first. A button with nothing to do is dimmed (and `aria-disabled`), and expanding the scenarios opens their features
+  and rules too. `toggle_expand_collapse` and the `.collapse-expand-all` class are gone.
+- **Failure clustering**: failed scenarios are grouped by the **first line of the error message** (with a Shouldly
+  message's check from its second line; for one Shouldly wrote without its source, its check and expected value),
+  not by the stack trace and not by similarity, and collapsed under one cluster heading. The clusters sit at the top
+  of the Features tab (5.0.0). The report and `Failures.md` use the same key, so the two cannot disagree about which
+  failures share a cause. Treat a cluster as a strong hint that one cause is behind all of them rather than a finding
+  that one is: two unrelated assertions can open with the same line.
+- **Duration badge**: a scenario with a recorded duration shows it in its header, green under 2 s, amber under 5 s and
+  red above; a parameterized group's badge is the sum of its rows. From 4.9.0, a scenario that paid the run's
+  [[first-call warm-up|Why-Is-My-First-Scenario-Slow]] keeps its wall time as the badge's text and adds the warm-up as
+  muted text, as in `1.3s · 1.2s warm-up`. Hovering the badge names the calls (`1.27 s, 1.19 s of it first-call
+  warm-up: POST /orders 661 ms (later calls 7.6 ms), GET /milk 82 ms (2.3 ms)`), and its colour is the one the time
+  left earns, so a scenario slow only because it went first is not coloured slow. A group sums its rows' warm-up as it
+  sums their durations.
+- **Step numbering**: configurable hierarchical step numbers (e.g. `1.`, `2.`, `2.1.`) via
+  `SpecificationsShowStepNumbers` and `TestRunReportShowStepNumbers`.
+- **Rules grouping**: scenarios with a `Rule` property are grouped under a collapsible rule heading. Background step
+  detection is scoped per-rule when rules are present.
+- **Background steps**: a Gherkin `Background:` block, or the leading steps multiple scenarios in a feature (or Rule)
+  share, are rendered as the first entries of the scenario's one **Steps** list, marked with a muted left accent, and
+  numbered continuously with the rest. A repeated primary keyword collapses to `And`. Set
+  `SeparateBackgroundSteps = true` to put them back in their own collapsible section. The features table's step
+  counts include background steps too (3.0.48+). See
+  [[Step Tracking › Background Steps|Step-Tracking#background-steps]].
+- **Examples / Scenario Outline tables**: scenarios sharing an `OutlineId` are rendered as examples tables with
+  parameter columns and per-row status icons. When an outline has multiple named `Examples:` blocks, a separator band
+  carrying the block name, its optional description and a per-block pass/fail count is drawn between the row groups
+  (3.0.64+; see [Named Examples blocks](#named-examples-blocks) below). From 5.0.0 the parameter table has one even
+  border in a rounded frame and no longer tints its rows by status: the Status column says it.
+- **Expected/Actual diff rendering**: when a failed scenario's error message contains "Expected: X" / "Actual: Y"
+  patterns (common in assertion libraries), the report parses these and renders an inline visual diff highlighting
+  the differences. From 5.0.0 the expected text is green and the actual text red, under the labels Expected and
+  Actual, no longer followed by a colon. Values whose lengths multiply past 4,000,000 (two of 2,000 characters) keep
+  their common start and end and mark the middle, so a response body compared whole no longer costs the run that
+  writes the report its memory (before 4.22.3, two values of 50,000 characters took a 10 GB table, and where the
+  machine had less, the run had no HTML report); an emoji is shown whole (before 4.22.3, as two U+FFFD).
+- **DocString rendering**: steps with a `DocString` property render a `<pre>` code block below the step text, a
+  block that scrolls a long line sideways (3.29.3+; before, stray text in the stylesheet made the browser drop the
+  block's rule, so a doc string was unstyled and a long line was cut off at the scenario's edge). A
+  `DocStringMediaType` (e.g. `json`, `xml`) is written on the code element as a `language-*` class, for a stylesheet
+  or script of your own to pick up; the report does not highlight syntax itself.
+- **File attachments**: steps can include `FileAttachment` entries (name + relative path) that are rendered in the
+  report: an image inline, anything else as a link, and one the report does not hold as its name and why, with no
+  link (4.29.0). The data files mark such an attachment with `problem` (`NotFound`, `NotCopied` or `NotUsable`),
+  written only where there is one. Attachments can be added via `Track.Attachment()` (any framework), LightBDD's
+  step attachment API, or ReqNRoll's `IReqnrollOutputHelper.AddAttachment()`. See
+  [[Step Tracking › File Attachments|Step-Tracking#file-attachments]].
+- **Step comments**: steps with a `Comments` property render comment text below the step. In LightBDD, comments are
+  added via `StepExecution.Current.Comment()`. See
+  [[Tags and Attributes › Step Comments|Tags-and-Attributes#step-comments]].
+
+### Diagrams
+
+- **A scenario's diagrams** (5.0.0): a card in the scenario. Where a scenario has more than one view, Sequence
+  Diagrams, Activity Diagrams and Flame Chart are tabs (`role="tab"`) on a bar of their own; the arrow keys, Home and
+  End move between them, and only the one showing is in the tab order. The activity diagram and the flame chart show
+  the whole test's flow, with [[Internal Flow Tracking]] on.
+- **Diagram look** (5.0.0): a sequence diagram starts with flat boxes, participants with rounded corners and thin
+  edges, thin lifelines and note edges, and messages centred over their arrows, and, where a browser engine draws it
+  (BrowserJs and NodeJs rendering), the system's own font. A diagram drawn with a `PlantUmlTheme` leaves the look out
+  and keeps the theme's. Where the page draws a diagram, every step bar is a rectangle with its label in bold, in
+  place of the black hexagon, and the drawing's parts take the theme's colours by their role. A service is drawn as
+  a box, not a circle on a line, and databases are deep cyan (`#0E7C86`, red before), which `DependencyColors` still
+  overrides.
+- **Display settings** (browser-rendered reports): the same controls act on every sequence diagram in the report from
+  the report bar, and on one scenario's from its settings (below). **Payloads** (5.0.0; the Details radio before) is
+  Expanded, Collapsed or Truncated; its line count reads "N lines" under a "Payload length" heading and shows only
+  while Truncated is picked. **Payload format** (JSON or YAML) and **Payload width** (Wrap or Wide) are dropdowns. The
+  toggles are Headers, and where some diagram has something for them to act on, Assertions, Steps, Databases, Events
+  and Setup. A toggle says its word alone and whether it is on with `aria-pressed` (5.0.0; 4.x rewrote its label, as
+  in "Databases Shown"). From 5.0.0 every diagram toggle but Headers starts on, and payloads start Truncated at 10
+  lines (4.x: assertion notes hidden, and 40 lines); to open a report as 4.x did, set
+  `ReportToggleDefaults.AssertionsShown` to `false` and `TruncateLines` to `TruncateLineCount.Lines40`. Assertions,
+  Steps, Databases, Events and Setup share one model: a scenario's own choice holds for the diagrams it draws later,
+  and the report's choice holds everywhere, over a scenario's own. Each label sits in `span.btn-label`, which holds
+  its bold width, so switching a control moves nothing beside it, and a control being redrawn keeps its size, with a
+  sweep along its bottom edge in place of 4.x's spinner. A collapsed payload's one-line preview leaves out a JSON
+  body's braces, and each of a note's own buttons has a tooltip saying what a click does (5.0.0).
+- **This scenario's settings** (browser-rendered reports, 5.0.0): a gear at the top right of a scenario's diagrams,
+  grey until pointed at, opens that scenario's payload settings (Payloads, the format and width dropdowns and the
+  toggles) on a bar that starts "This scenario:", so it reads apart from the report's own. The gear stays where it
+  was, as the bar's last control, so a second click closes it, and the open bar stays under the report's bar while
+  the scenario's diagrams are in view. The settings act on sequence diagrams only, so they step aside on the Activity
+  Diagrams and Flame Chart tabs, and a section with no sequence diagram has none (4.x gave it payload controls that
+  acted on nothing). On a phone the gear sits on the diagrams' title. Each bar starts closed, and nothing is
+  remembered. A script or test that uses a scenario's payload controls opens its settings first.
+- **Database toggle**: when any diagram in the report contains a `database` or `collections` participant (from
+  CosmosDB, EF Core, MongoDB, DynamoDB, Spanner, BigQuery, Redis, distributed caches, or any extension that renders as
+  a database/collections shape), a **Databases** toggle appears in the display settings (5.0.0; it read "Databases
+  Shown" / "Databases Hidden" before). Turning it off hides all database and cache participants and their associated
+  arrows, simplifying the diagram to show only service-to-service communication. The toggle works at both report level
+  and scenario level. It applies only to scenario sequence diagrams: no toggle changes the
+  [[component diagram|Component-Diagrams]] on the Components tab (3.0.82+; its database/collections dependency nodes
+  always stay drawn), whose own Show control follows the scenario filters instead (5.0.0). See
+  [[Tracking Custom Dependencies]] for how participants are assigned the `database` or `collections` shape.
+- **Events and Setup toggles** (5.0.0): Events takes the calls to and from message brokers (the participants drawn as
+  queues, such as Kafka, Event Hubs, Pub/Sub, Service Bus, SQS and SNS) out of the sequence diagrams, with their
+  payloads. Setup takes a scenario's setup out: its Setup frame where the report keeps setup apart (`SeparateSetup`),
+  otherwise everything before its first When step, with the participants only the setup called. Each appears where some
+  diagram has something for it to take out. `ReportToggleDefaults.EventsShown` and `SetupShown` (both default `true`)
+  set their start states.
+- **Note JSON ⇄ YAML toggle** (browser-rendered reports, 3.0.59+): hovering a diagram note whose body is JSON shows a
+  **`Y`** button that re-renders the payload as YAML, unfolding `\n` (and uniform `\r\n`) escapes in string values
+  (SQL queries, stack traces) into literal block scalars with their original line breaks; **`J`** toggles back to the
+  exact original JSON. Since 3.0.66 a dropdown converts every eligible note at once, report-wide or per scenario:
+  from 5.0.0 it is **Payload format** in the display settings. Reports start in YAML from 4.0.0;
+  `ReportConfigurationOptions.NotePayloadFormat` (CLI: `kronikol ingest --note-format`) chooses the format a report
+  starts in. See
+  [[PlantUML Browser Rendering › JSON ⇄ YAML|PlantUML-Browser-Rendering#note-payload-json--yaml-toggle-3059]].
+- **Note width control** (browser-rendered reports, 3.0.85+): hovering a note whose text wraps shows a **`↔`** button
+  that widens it to fill the diagram, and **`→←`** takes it back; from 5.0.0 their tooltips read "Widen this box to
+  fill the diagram" and "Back to the default width". The **Payload width** dropdown (named so from 5.0.0), Wrap or
+  Wide, does the same for every note, report-wide or per scenario; it read `Fit` / `Full` before 3.22.0. `Wide`
+  changes only notes that wrap, so on a scenario of short payloads it appears to do nothing. 4.0.0 removed the opt-in
+  monospace control that sat beside it. See
+  [[Note Appearance|PlantUML-Browser-Rendering#note-appearance-note-width]].
+- **Click-to-reveal PlantUML**: click any diagram image to reveal the raw PlantUML code behind it.
+- **Context menu**: right-click any diagram (SVG, flame chart, or call tree) for copy/save options including PNG, SVG,
+  and diagram source. See [[Inline SVG Rendering]] for details. From 5.0.0 the menu is drawn on the page's card in
+  the page's ink, in both themes, and its "in new tab" items open their tab in Firefox too, each tab titled for what
+  it holds ("Diagram (PNG)", "Diagram (SVG)", "PlantUML source", "Box text").
+- **Internal-flow popup**: with the browser engine (BrowserJs, the default) an arrow's link label is one Tab stop,
+  named from its label, and Enter or Space opens its popup; where links show only on hover, focus shows it (5.0.0;
+  before, only a pointer could open it). A diagram the Java engine drew keeps its links as they were. The popup takes
+  the theme, its Activity and Flame Chart views drawn as tabs (5.0.0). See [[Internal Flow Tracking]].
+
+### The other tabs
+
+- **Scenario Timeline** (the Timeline tab, 5.0.0; a toolbar toggle before): every scenario's duration as a bar, longest
+  first, coloured by result in the theme's colours (green passed, red failed, grey skipped, blue bypassed, as the run
+  band's ring draws it; orange before 5.0.0), a failed scenario's row opening with a cross. From 4.9.0 the warm-up's
+  share of a marked scenario's bar is shaded from its start, with the badge's tooltip. Its controls (5.0.0) are Show,
+  Filtered (the start) or Full, and where a scenario paid a first-call warm-up, Warm-up, Shown or Hidden, and Order,
+  With or Without warm-up. Filtered draws the scenarios the filters leave showing and says how many of the run's
+  scenarios it shows, and the bars are drawn to the longest one showing; with the warm-up hidden a bar and its time are
+  the scenario's own. Order With warm-up keeps the bars in elapsed-time order, and Without warm-up orders them by each
+  scenario's own time.
+- **Components tab** (TestRunReport only, 5.0.0; a toolbar toggle before): the embedded
+  [[component diagram|Component-Diagrams]], headed by its title (`ComponentDiagramOptions.Title`, under every
+  renderer), which the drawing leaves out; `ComponentDiagram.html` still draws it. Where the page draws the diagram,
+  its controls are Show, Filtered (the start) or Full, where the report knows which scenarios made each connection's
+  calls; Direction, Left to right (the start) or Top to bottom; and Call summaries, Shown (the start) or Hidden.
+  Filtered draws the components and connections used by the scenarios the filters leave showing, read from the run's
+  calls rather than matched by name, and a note says how many scenarios it follows. A run whose calls give the diagram
+  no connection has no Components tab (4.x drew the title alone).
+- **History tab** (TestRunReport only, 5.0.0): the History section in a tab of its own, open there. The pass rate is
+  a ring per run, drawn like the run band's ring with the rate inside, never 100% while any scenario of the run did
+  not pass, and a run that failed has a fail arc; each ring keeps its run's tooltip. The duration bars carry their
+  time (`850ms`, `44s`, `2m 26s`, `1h 5m`), in the bar or just above a short one, and a window too long for its card
+  scrolls inside it and opens on the newest run. The section and its verdict pills take the theme, each kind in its
+  own colour. The `svg.history-chart-svg` chart and its `history-bar-pass`, `history-bar-fail`,
+  `history-bar-duration` and `history-bar-partial` classes are gone. See
+  [[cross-run history|Cross-Run-History#in-the-html-460]].
+- **Diagnostics tab** (TestRunReport only, 5.0.0): the run's report diagnostics, open in their tab, with their count
+  on it: a card on the theme's colours, with one rule between its entries, a failure's kind in the failure colour and
+  a degraded capture's in amber. See
+  [[report diagnostics|Diagnostics-and-Debugging#structured-diagnostics-ingestresultdiagnostics]].
+
+### Keyboard and tooltips
+
+- **Keyboard**: `/` puts the cursor in the search, and the down and up arrows move between the scenarios shown. A
+  dropdown keeps its own arrow keys (5.0.0; the scenario keys took them from every dropdown, the payload format, width
+  and line count among them), and Enter presses the button that has the focus (5.0.0; once the arrows had picked a
+  scenario, Enter folded it wherever the focus was). The report's tabs, the Features tab's Full and Summary views and
+  a scenario's diagram views move with the arrow keys, Home and End, with only the selected one in the tab order
+  (5.0.0).
+- **Focus kept clear of the report bar** (5.0.0): Tab or Shift+Tab to a control the pinned bar covers, or a
+  scenario's settings stuck under it, brings the control 12 px below them, and to one cut by the top or the foot of
+  the window, 12 px inside it. For a second after, a control the page moves away, as a diagram drawn above it does,
+  is brought back, until the reader scrolls, points or presses a key. Focus a click or a script gives stays where it
+  lands, as does a control in the bar, in those settings or in the internal-flow popup, and a control taller than
+  the space below the bar that already shows in it. On a phone, where the bar scrolls away, nothing moves.
+- **Tooltips** (5.0.0): each tab of the report bar, each payload control, each filter, each heading of a scenario's
+  sections, each link and the page's own buttons has a tooltip saying what it does or what it holds. A payload
+  control's tooltip names the diagrams it acts on: every sequence diagram in the report on the report bar, the
+  scenario's own on a scenario's bar. Clear All's names the search and every filter row the box has, and a chip's
+  gives the number of scenarios it picks out and then what a click does. A composite step's says how many steps it
+  holds, given when it is first pointed at or focused. In their tabs, the History and Diagnostics headings say what
+  the section is, not that a click opens it. The back-to-top button, the payload line count dropdown and the
+  internal-flow popup's close have names a screen reader can read: "Back to top", "Payload length" and "Close".
+
+### Export and start states
+
+- **Export Filtered HTML / CSV**: two buttons on the filter box's Filtering line write out whatever the current
+  filters leave visible; where the box is narrow they read Export HTML and Export CSV (5.0.0). **Export Filtered
+  CSV** gives one row per visible scenario (feature, scenario, status, duration in milliseconds). **Export Filtered
+  HTML** writes a standalone `filtered-report.html`: the report's `<head>` (styles and every behaviour script), an
+  `<h1>Filtered Report</h1>`, the visible `details.feature` elements, and the diagram sources those features need.
+  It is deliberately just the features (no run band, filter box, report bar or other tab), so the exported file
+  cannot be re-filtered. A default report's features carry no [[cross-run history|Cross-Run-History#in-the-html-460]],
+  so neither does its export. In a report drawn with `ShowScenarioHistory` the sparklines and verdict pills live in
+  the scenario headers and are carried; the History tab is left behind, as the History section was (3.11.0).
+  > **Diagrams in the export were blank before 3.0.83.** Under `BrowserJs` rendering a diagram element is an empty
+  > `<div class="plantuml-browser" id="puml-N">` and every source lives gzipped in a single `<script id="puml-data">`
+  > at the end of the **body**, keyed by that id. The export copied the head and the features and nothing else, so it
+  > shipped the whole render machinery with none of the data: source lookup returned null, the render queue silently
+  > dropped the element, and every diagram that had not already been drawn before the export stayed permanently
+  > blank, with no error and no message, just an empty box. Measured on a real 488-diagram report: 12 of 460
+  > diagrams drew (only the ones already rendered, serialised as inline SVG), 448 did not. The export now carries the
+  > body's data payloads, with `#puml-data` pruned to the ids the exported markup actually contains.
+- **Configurable toggle default start states** (3.0.80+): every toggle, radio group and stateful dropdown in both
+  reports (Payloads and its line count, headers/assertions/steps/databases/events/setup, payload format and width,
+  feature/scenario expansion, diagram view tab, the tab the page opens on, the Features tab's view, dependency/tag
+  filter modes, and the disclosure sections) can be given a configured default start state via
+  `ReportConfigurationOptions.TestRunReportToggleDefaults`, with `SpecificationsToggleDefaults` overriding per
+  property for `Specifications.html` (inherit-unless-overridden). From 5.0.0 `ScenarioTimelineVisible` and
+  `ComponentDiagramVisible` choose the tab the page opens on (the timeline when both are set), `FeaturesSummaryOpen`
+  opens the Features tab on its Summary view, `FeaturesExpanded` and `ScenariosExpanded` start the matching expand
+  button dimmed, `EventsShown` and `SetupShown` are new, `DependencyFilterMode` defaults to `Or`, and
+  `DiagnosticsOpen` has nothing left to open. See
+  [[Report Configuration › Toggle Default Start States|Report-Configuration#toggle-default-start-states]].
 
 ### Execution Result Statuses
 
@@ -659,7 +1003,14 @@ The parameter table uses one of two layouts:
 
 ### Interactive Features
 
-Each row in the parameter table shows the test's status badge and duration, and is tinted by its status: green passed, red failed, amber skipped, lavender bypassed. A row darkens its tint under the pointer and further when selected (3.29.3+; before, the pointer gave no feedback on any row, and a selected skipped or bypassed row looked like the others). A table wider than its scenario scrolls sideways inside it (3.29.3+; before, above 768 px its last columns were cut off with nothing to scroll to). Clicking a row switches the visible:
+Each row in the parameter table shows the test's status badge and duration. From 5.0.0 a row is not tinted by its
+status, since the Status column says it: a row takes the hover colour under the pointer, and the selected row is shaded
+in the selected colour with a bar in the accent colour at its left edge, in the report's light or dark theme. Through
+4.x each row was tinted by its status (green passed, red failed, amber skipped, lavender bypassed), and from 3.29.3 it
+darkened its tint under the pointer and further when selected; before 3.29.3 the pointer gave no feedback on any row,
+and a selected skipped or bypassed row looked like the others. A table wider than its scenario scrolls sideways inside
+it (3.29.3+; before, above 768 px its last columns were cut off with nothing to scroll to). Clicking a row switches the
+visible:
 
 - **Detail panel** — Steps, tabular parameters, and failure details for that specific test case
 - **Sequence diagrams** — The diagrams rendered for that specific test case (or a single diagram with an "All diagrams identical" badge when every test case produces the same diagram)
@@ -690,6 +1041,10 @@ hashes the run's suite, the feature name, the display name, the outline id and t
 survives a reorder and tells an outline's rows apart. It is *not* unique in every case — repeated
 `[Theory]` data, the same example row in two `Examples:` blocks and retries all share one — and a `#sid-`
 link then resolves to the first match in document order.
+
+From 5.0.0 a scenario's address goes to the Features tab first, and to its Full view where the Summary view is
+showing: on load, when the address changes, and when a link to a scenario in the page (a failure cluster's, a History
+entry's) or *Next Failure* is clicked.
 
 Following a link opens every section around the scenario and puts the scenario in the middle of the screen at
 once. Before 3.31.10 the report scrolled there smoothly, and in a report longer than a few features the scroll
@@ -724,6 +1079,13 @@ names are joined with commas, so a tag with a comma, a quote or a space in it su
 value that does not decode loses only itself. A link a 4.x report wrote keeps its meaning (5.0.0): its
 `cats=` is read as `tags=`, its `catmode=` as the tag mode when the link has no `tagmode=`, and
 `__uncategorized__` as Untagged.
+
+The other filters write `q=` (the search, its qualifiers included), `status=`, `deps=` and `depx=` (the
+dependencies chosen and left out), `depmode=` when the Dependencies switch is not on the report's default, `hp=1`
+or `hpx=1` (happy paths only, or hidden), `dur=` and `pctl=`; `depx=` and `hpx=` are new in 5.0.0. A link with
+chosen dependencies and no `depmode` takes the report's own mode, so one a default 4.x report wrote for AND opens on
+OR in a default 5.0.0 report. The display settings and the tab are not in the link: each load starts them from the
+report's settings, but for a scenario's address, which opens the Features tab.
 
 ### Named Examples blocks
 
@@ -1020,8 +1382,10 @@ public static string GenerateHtmlReport(
 ```
 
 It draws what it is handed. Verdicts in `history` draw each scenario's sparkline, verdict pill and
-`data-history-verdicts` attribute, as they did before 4.6.0, and the History section with
-`showHistorySection`; `diagnostics` draw the Report diagnostics section with `showReportDiagnostics`.
+`data-history-verdicts` attribute, as they did before 4.6.0, and the History tab with
+`showHistorySection`; `diagnostics` draw the Diagnostics tab with `showReportDiagnostics` (5.0.0; before,
+the History and Report diagnostics sections). Both parameters default to `false` here, where the options a run
+reads default to `true` from 5.0.0.
 Each brings the stylesheet rules it needs, and the verdicts bring the search code of the verdict
 operators. A run hands it history only when
 `ShowScenarioHistory` or `ShowHistorySection` asks, and writes the [labs page](#testrunreportlabshtml)
