@@ -131,7 +131,7 @@ emits only `event`/`testId`/`text` still works exactly as before.
 | `featureDescription` | The prose under `Feature:` → `Feature.Description`. Taken from the first scenario of the feature that carries one. |
 | `description` | The prose under `Scenario:` → `Scenario.Description`, rendered above the step list. |
 | `rule` | The `Rule:` this scenario sits under → `Scenario.Rule`; scenarios group by it. |
-| `tags` | `["@gemma","@category:smoke","@endpoint:/overview","@happy-path"]` — the leading `@` is optional. The ReqNRoll conventions apply: `@category:x` → `Categories`, `@endpoint:x` → the feature's `Endpoint`, `@happy-path` (`happy_path`, `happypath`) → `IsHappyPath`, everything else → `Labels`. **A tag carried by every scenario of a feature also becomes the feature's own label** — in Gherkin that is exactly what a feature tag is. To mark the tests a pull request added or edited, see [[Marking New and Changed Tests]]. |
+| `tags` | `["@gemma","@category:smoke","@endpoint:/overview","@happy-path"]`; the leading `@` is optional. The ReqNRoll conventions apply: `@endpoint:x` → the feature's `Endpoint`, `@happy-path` (`happy_path`, `happypath`, `Happy Path`) → `IsHappyPath`, `@category:x` → the tag `x` (the prefix is read and dropped), everything else → a tag of the scenario (`Scenario.Tags`). **A tag carried by every scenario of a feature is also the feature's tag**, as a feature tag is in Gherkin, and the report draws it once, on the feature. Before 5.0.0 a `category:` tag made a category and the rest were labels. See [[Tags and Attributes › Tags|Tags-and-Attributes#tags]]; to mark the tests a pull request added or edited, see [[Marking New and Changed Tests]]. |
 | `outlineId` | The name of the `Scenario Outline` this row came from. Rows sharing it render as one parameterised group. |
 | `exampleValues` | `{ "plan": "pro" }` — this row's `Examples:` columns, which drive the pivot table and the row's display name. |
 | `examplesBlockName` | Name of the `Examples:` block this row came from (`Examples: the merchant gained share`). Rows of a named block render under a separator band carrying the name and a per-block pass/fail count (3.0.64+). |
@@ -178,8 +178,9 @@ Three optional fields, the ones a runner knows and the report model always had r
 
 **Retries.** Keep one `testId` per test across its retries, as the runners do, and write a `start` per attempt.
 The report shows the **last attempt**, the rule the [Cucumber Messages](#cucumber-messages) lane has always
-had: its verdict, error, duration, steps and attachments, `Scenario.Attempt` set, and a `retry N` label for
-each earlier attempt (N being that attempt's number). The earlier attempts' calls, every call of the test made
+had: its verdict, error, duration, steps and attachments, and `Scenario.Attempt` set, which the report shows as
+one retry badge (`retry 2` for a third attempt; before 5.0.0 the scenario also took a `retry N` label for each
+earlier attempt, N being that attempt's number). The earlier attempts' calls, every call of the test made
 before its last attempt started, are left out, and one diagnostic counts them. A second `start` without
 `attempt` is read as the next attempt, and a diagnostic says how many tests were read that way. Before 4.2.0 a
 retried test was one scenario holding both attempts' steps and calls, which kept the failed attempt's error

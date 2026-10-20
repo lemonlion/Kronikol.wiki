@@ -220,7 +220,10 @@ Scenario: Calling Create Cake Endpoint Without Eggs
 | Tag | Purpose |
 |-----|---------|
 | `@endpoint:/cake` | Sets the endpoint label on the feature in the report |
-| `@happy-path` | Marks the scenario as a "happy path" (highlighted in reports, filterable) || `@category:MyCategory` | Assigns the scenario to a named category for grouping/filtering in reports |
+| `@happy-path` | Marks the scenario as a "happy path" (highlighted in reports, filterable) |
+| any other tag, such as `@smoke` | A tag: a chip in the report's Tags row, found by `@smoke` in the search bar. On `Feature:` it is the feature's and counts for every scenario of it, on a `Rule:` it reaches that rule's scenarios, and on a scenario or its `Examples:` block it is the scenario's |
+| `@category:smoke` | The tag `smoke`: the prefix is read and dropped (a category before 5.0.0) |
+
 ---
 
 ## Step 6: Write Step Definitions
@@ -363,17 +366,27 @@ Pass these when calling `TrackDependenciesForDiagrams` and `CreateTestTrackingCl
 
 ## Advanced Gherkin Features
 
-### Category Tags
+### Tags
 
-Use `@category:` tags to group scenarios into named categories. Categories appear in generated reports and can be used for filtering:
+Every Gherkin tag other than Kronikol's own (`@happy-path`, `@endpoint:`) is a tag in the report: it gets a chip in the Tags row, and `@tag` search finds it.
 
 ```gherkin
-@category:payments
-@category:critical
+@payments @critical
 Feature: Payment Processing
+
+  @refunds
+  Rule: Refunds over the limit need an approval
+
+    @slow
+    Scenario: A refund over the limit waits for approval
 ```
 
-Multiple `@category:` tags can be applied to a single feature or scenario. The prefix is case-insensitive.
+- A `Feature:`'s tags are the feature's (Reqnroll's `FeatureInfo.Tags`) and count for every scenario of it, so the scenario above carries `payments`, `critical`, `refunds` and `slow`.
+- A `Rule:`'s tags reach that rule's scenarios and no others.
+- A scenario's own tags and its `Examples:` block's are the scenario's. The happy path is read from these only.
+- Tags that differ only in the case of an ASCII letter are one tag. `@category:payments`, the way to write a category before 5.0.0, is the tag `payments`: the prefix is read and dropped, whatever its case.
+
+Before 5.0.0 a feature's tags were read from its first scenario, which could give one rule's tags to the whole feature. See [[Tags and Attributes › Tags|Tags-and-Attributes#tags]].
 
 ### Rule Blocks
 

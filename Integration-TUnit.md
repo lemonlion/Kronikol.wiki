@@ -245,7 +245,8 @@ public partial class Cake_Feature : BaseFixture
 
 **Key points:**
 - `[Endpoint("/cake")]` — Sets the endpoint label for this feature group in the report. This attribute maps to TUnit's `PropertyAttribute`.
-- `[HappyPath]` — Marks a scenario as a happy path (filterable in the HTML report). This maps to TUnit's `CategoryAttribute`.
+- `[HappyPath]` — Marks a scenario as a happy path (filterable in the HTML report). This maps to TUnit's `CategoryAttribute`. On the class it marks every test in it, and it is not a tag.
+- `[Category("smoke")]` on the method gives the scenario the tag `smoke`, and on the class or the assembly gives it to the feature (5.0.0; see [[Tags and Attributes › Tags|Tags-and-Attributes#tags]]).
 - Class and method names are converted from underscore-separated / PascalCase to human-readable format in reports.
 
 ---

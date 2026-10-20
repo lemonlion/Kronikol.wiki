@@ -257,6 +257,7 @@ public partial class Cake_Feature : BaseFixture
 **Key points:**
 - `[Endpoint("/cake")]` — Sets the endpoint label for this feature group in the report. This attribute maps to NUnit's `PropertyAttribute`.
 - `[HappyPath]` — Marks a scenario as a happy path (filterable in the HTML report).
+- `[Category("smoke")]` on the test gives the scenario the tag `smoke`, and on the fixture, a `[SetUpFixture]` above it or the assembly gives it to the feature (5.0.0; see [[Tags and Attributes › Tags|Tags-and-Attributes#tags]]).
 - `[TestFixture]` — Required on the partial class with steps that inherits from `BaseFixture`.
 - Class and method names are converted from underscore-separated to space-separated in reports.
 

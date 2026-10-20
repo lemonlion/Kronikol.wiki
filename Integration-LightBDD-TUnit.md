@@ -255,6 +255,7 @@ public partial class Cake_Feature : BaseFixture
 **Key points:**
 - `[FeatureDescription("/cake")]` sets the endpoint label in the report.
 - `[HappyPath]` marks a scenario as a happy path (from `Kronikol.LightBDD.TUnit`).
+- `[Label("smoke")]` and `[ScenarioCategory("smoke")]` on a scenario method give the scenario the tag `smoke`, and `[Label]` on the feature class gives it to the feature (5.0.0; see [[Tags and Attributes › Tags|Tags-and-Attributes#tags]]). `[HappyPath]` sets the happy-path flag and is not a tag.
 - `[Scenario]` is an alias for TUnit's `[Test]` attribute provided by `LightBDD.TUnit`.
 - Steps are regular `async Task` methods — method names are converted to readable text by LightBDD (underscores become spaces).
 

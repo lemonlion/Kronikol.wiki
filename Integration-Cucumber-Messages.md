@@ -40,12 +40,12 @@ underneath it.
 | Cucumber Messages | Kronikol |
 |---|---|
 | `GherkinDocument.feature.name` / `.description` | `Feature.DisplayName` / `Feature.Description` |
-| feature tags | `Feature.Labels` (minus the conventions below) |
+| feature tags | `Feature.Tags` (minus the conventions below) |
 | `Rule` | `Scenario.Rule` |
 | `Background` steps | `Scenario.BackgroundSteps` — **explicit**, never guessed |
 | `Pickle.name`, scenario `description` | `Scenario.DisplayName`, `Scenario.Description` |
 | `Pickle.astNodeIds` → outline + example row | `Scenario.OutlineId`, `ExampleValues`, `ExampleRawValues` |
-| `Pickle.tags` | `Scenario.Labels` / `Categories` / `IsHappyPath` / `Feature.Endpoint` |
+| `Pickle.tags` | `Scenario.Tags` (the pickle's tags less its feature's: the scenario's own, its rule's and its `Examples:` block's) / `Feature.Endpoint` |
 | Gherkin step `keyword` (`Given `, `And `, `But `…) | `ScenarioStep.Keyword` (as authored) |
 | `PickleStep.type` (`Context`/`Action`/`Outcome`) | the step's phase, in any Gherkin language (an `And` carries the type it continues) — used for phase attribution and `--separate-setup`'s boundary (4.1.0+; before, only an English keyword got a phase) |
 | `PickleStep.text` (placeholders expanded) | `ScenarioStep.Text` (+ `TextSegments` highlighting the substituted values) |
@@ -58,7 +58,7 @@ underneath it.
 | `TestStepStarted.timestamp` | the `<<stepDelimiter>>` bar in the sequence diagram |
 | hook test steps | dropped, or steps named by the hook with `--include-hooks`, in the order they ran |
 | `Attachment` | `Scenario.Attachments` / `ScenarioStep.Attachments` |
-| `TestCaseStarted.attempt` | retries — last attempt wins (`Scenario.Attempt`), earlier ones leave a `retry N` label. From 4.2.0 an earlier attempt's calls are left out of the scenario and counted in a diagnostic: the `kronikol-test-id` stays the same across a test's retries, so before 4.2.0 they joined the scenario the last attempt built. An earlier attempt that minted an id of its own is left out by that id, where before its reporter records and calls made a scenario of their own |
+| `TestCaseStarted.attempt` | retries — last attempt wins (`Scenario.Attempt`), which the report shows as one retry badge, `retry 2` for a third attempt (5.0.0; before, each earlier attempt left a `retry N` label). From 4.2.0 an earlier attempt's calls are left out of the scenario and counted in a diagnostic: the `kronikol-test-id` stays the same across a test's retries, so before 4.2.0 they joined the scenario the last attempt built. An earlier attempt that minted an id of its own is left out by that id, where before its reporter records and calls made a scenario of their own |
 | `TestRunStarted` / `TestRunFinished` | the run window in the report header |
 
 Statuses map as `PASSED → Passed`, `SKIPPED`/`PENDING → Skipped`, `FAILED`/`UNDEFINED`/`AMBIGUOUS → Failed`,
@@ -80,13 +80,15 @@ The same conventions the [[ReqNRoll integration|Integration-ReqNRoll-xUnit3]] us
 | Tag | Effect |
 |---|---|
 | `@happy-path` (`@happy_path`, `@happypath`) | `Scenario.IsHappyPath` — the scenario sorts first and is highlighted |
-| `@category:<name>` | `Scenario.Categories` |
+| `@category:<name>` | the tag `<name>`: the prefix is read and dropped (a category before 5.0.0) |
 | `@endpoint:<path>` | `Feature.Endpoint` |
-| anything else | `Scenario.Labels` (scenario's own tags) / `Feature.Labels` (feature's own tags) |
+| anything else | a tag: `Scenario.Tags` for the scenario's own, its `Rule:`'s and its `Examples:` block's, `Feature.Tags` for the `Feature:`'s |
 
-Categories and the endpoint are read from the **pickle's** tags, so a `@category:` on the feature applies to
-every scenario in it. Labels and happy-path are read from the node's **own** tags, so a feature-level tag does
-not repeat on every scenario row.
+A scenario's tags are its pickle's tags less its feature's, so a `Rule:`'s tags reach its scenarios and no others.
+The feature's tags count for every scenario of the feature in the report, and are drawn once, on the feature. The
+happy path is read from the scenario's **own** tags and its `Examples:` block's only. Before 5.0.0 a plain tag on a
+`Rule:` reached no scenario, and a `@category:` tag was read from the pickle's tags as a category. See
+[[Tags and Attributes › Tags|Tags-and-Attributes#tags]].
 
 To mark the scenarios a pull request added or edited, as your own detector found them, see
 [[Marking New and Changed Tests]].

@@ -46,7 +46,7 @@ module.exports = {
 A custom environment sees every test event. Each test gets an id stable across runs (its file and full name), set
 on the test's global for the capture points; its `beforeEach` hooks are its `Given` step and its body its `When`
 step, written when the test ends so each carries its status; a retry (`jest.retryTimes`) is the next `attempt` of
-the same id, which the report shows as its last attempt with a `retry 1` label.
+the same id, which the report shows as its last attempt with a `retry 1` badge.
 
 ```js
 'use strict'
@@ -425,7 +425,7 @@ partition. The recipe's run printed:
 Spans: 87 span(s) from 1 file(s):
 Spans supplied to the ingest: 87 span(s).
 Replayed 32 interaction record(s) into 2 scenario(s).
-  Other: 8 interaction record(s) of earlier attempts of retried tests left out: a retried test's scenario shows its last attempt, with a retry label for each earlier one.
+  Other: 8 interaction record(s) of earlier attempts of retried tests left out: a retried test's scenario shows its last attempt, its retry badge counting the earlier ones.
   Other: 31 supplied span(s) are in no call's internal flow: 31 of a trace no call carries (graphql.parseSchema, graphql.parse, graphql.validate, …).
 ```
 

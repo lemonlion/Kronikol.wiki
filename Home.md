@@ -48,7 +48,7 @@ Kronikol was published as **TestTrackingDiagrams** until 3.0.0 (May 2026); it is
 - [Diagram Customisation](Diagram-Customisation)
 - [Content Formatting](Content-Formatting)
   - [DiagramFocus (Field Highlighting)](Content-Formatting#diagramfocus-field-highlighting)
-- [Tags and Attributes](Tags-and-Attributes)
+- [Tags and Attributes](Tags-and-Attributes): the tags each framework gives a feature and a scenario, the happy path and the endpoint
 - [Excluding Requests](Excluding-Requests)
 - [Excluded Headers](Excluded-Headers)
 - [Event Annotations](Event-Annotations)

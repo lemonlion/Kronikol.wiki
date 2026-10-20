@@ -1,33 +1,35 @@
 If you already know which tests a pull request added and which it edited, from your own script, a test-impact tool or
-a diff of the test files, you can mark them in the Kronikol report. Give each one of two categories, `pr-new` or
-`pr-edited` here (any names work). The report then has a button for each in its Categories row, `@pr-new` in the
-search bar finds them, and `kronikol query scenarios <reports> --label pr-new` lists them. Nothing runs twice and no
-new option is needed: each route below puts the category in something Kronikol already reads, before the report is
-built or rebuilt.
+a diff of the test files, you can mark them in the Kronikol report. Give each one of two tags, `pr-new` or
+`pr-edited` here (any names work). The report then has a chip for each in its Tags row, `@pr-new` in the search bar
+finds them, and `kronikol query scenarios <reports> --tag pr-new` lists them. Nothing runs twice and no new option is
+needed: each route below puts the tag in something Kronikol already reads, before the report is built or rebuilt.
 
 Kronikol does not work out what changed here. What counts as new or edited, and which test each change belongs to, is
 your detector's answer; this page carries it into the report.
 
-## Why categories
+## Why tags
 
-- A category gets a button in the report's Categories row, beside All and Uncategorized, and the row's OR/AND toggle
-  combines it with the categories you already have. Any other tag becomes a label: shown on the test and found by the
-  search bar, but with no button. On an ingested run, a label that every test of a feature carries also becomes the
-  feature's own label; a category never does.
-- In the search bar, `@pr-new` matches the category (case-insensitively) and `@pr-new || @pr-edited` either one
+- Every tag gets a chip in the report's Tags row, with the number of tests that carry it, and the row's ANY/ALL switch
+  combines it with the tags you already have ([[Tags and Attributes › Tags|Tags-and-Attributes#tags]]). On a run
+  ingested from a tests file, a tag that every test of a feature carries is also the feature's: the report draws it
+  once, on the feature, and its chip still picks each of those tests.
+- In the search bar, `@pr-new` matches the tag (case-insensitively) and `@pr-new || @pr-edited` either one
   ([[Search Syntax › Tag Filtering (@tag)|Search-Syntax#tag-filtering-tag]]).
-- `kronikol query scenarios --label` matches any part of a name: `--label pr-new` lists the new tests and
-  `--label pr-` both kinds ([[Querying Reports]]).
-- A category does not change which test it is. History keys a test by its suite, feature, scenario name and outline
-  row, so its history carries on.
+- `kronikol query scenarios --tag` matches any part of a name: `--tag pr-new` lists the new tests and `--tag pr-`
+  both kinds ([[Querying Reports]]). `--label`, the flag's name before 5.0.0, does the same.
+- A tag does not change which test it is. History keys a test by its suite, feature, scenario name and outline row,
+  so its history carries on.
+
+Before 5.0.0 only a category got a button in the report, so these recipes added `category:pr-new` and wrote
+`categories` into the data file. A `category:` tag still works, since the prefix is read and dropped.
 
 ## Which route
 
-| How your report is built | For example | Where the category goes |
+| How your report is built | For example | Where the tag goes |
 |---|---|---|
 | `kronikol ingest` of a capture in the [[tests format\|Ingesting-External-Captures#the-tests-format-optional]] | Jest through the harness on [[Ingesting From Jest]], or any runner whose capture writes `tests.ndjson` | `tags` on each test's `start` record |
 | `kronikol ingest` of [[Cucumber Messages\|Integration-Cucumber-Messages]] | Cucumber-JVM, cucumber-js, playwright-bdd | `tags` on each pickle |
-| A Kronikol adapter in the test process | ReqNRoll, xUnit, NUnit, MSTest, TUnit, LightBDD, BDDfy | `categories` on each scenario of the run's `TestRunReport.json`, rendered again with `kronikol merge` |
+| A Kronikol adapter in the test process | ReqNRoll, xUnit, NUnit, MSTest, TUnit, LightBDD, BDDfy | `tags` on each scenario of the run's `TestRunReport.json`, rendered again with `kronikol merge` |
 
 Each example reads your detector's answer from `changed.json`, in this shape; convert your detector's output to it:
 
@@ -49,7 +51,7 @@ The examples use `jq`, which GitHub's hosted runners have.
 
 ## Ingested tests: `tags` on the `start` record
 
-Ingest reads a test's tags from its `start` record. Add the category there, then run `kronikol ingest` as you do now:
+Ingest reads a test's tags from its `start` record. Add the tag there, then run `kronikol ingest` as you do now:
 
 ```bash
 jq -cR --slurpfile changed changed.json '
@@ -59,8 +61,8 @@ jq -cR --slurpfile changed changed.json '
       | (.sourceLine // -1) as $line
       | [ $changed[0].tests[]
           | select(.path == $file and .line <= $line and $line <= (.end // .line))
-          | if .change == "added" then "category:pr-new"
-            elif .change == "edited" then "category:pr-edited"
+          | if .change == "added" then "pr-new"
+            elif .change == "edited" then "pr-edited"
             else empty end ] as $marks
       | if ($marks | length) > 0 then .tags = ((.tags // []) + $marks | unique) else . end
     else . end' kronikol-capture/tests.ndjson > tests.tagged.ndjson
@@ -83,9 +85,9 @@ kronikol ingest kronikol-capture --tests kronikol-capture/tests.ndjson -o Report
 
 ## Cucumber Messages: `tags` on the pickle
 
-Kronikol reads a scenario's categories from its pickle's tags (its labels come from the Gherkin document, see
-[[tag conventions|Integration-Cucumber-Messages#tag-conventions]]), so add a `@category:` tag to each pickle. A pickle
-names its scenario by id, and the scenario's line is in the Gherkin document:
+Kronikol reads a scenario's tags from its pickle's tags, less its feature's (see
+[[tag conventions|Integration-Cucumber-Messages#tag-conventions]]), so add the tag to each pickle. A pickle names its
+scenario by id, and the scenario's line is in the Gherkin document:
 
 ```bash
 jq -c -n --slurpfile changed changed.json --slurpfile messages cucumber/messages.ndjson '
@@ -98,8 +100,8 @@ jq -c -n --slurpfile changed changed.json --slurpfile messages cucumber/messages
       | $lines[.pickle.astNodeIds[0]] as $line
       | [ $changed[0].tests[]
           | select(.path == $uri and .line == $line)
-          | if .change == "added" then "@category:pr-new"
-            elif .change == "edited" then "@category:pr-edited"
+          | if .change == "added" then "@pr-new"
+            elif .change == "edited" then "@pr-edited"
             else empty end ] as $marks
       | if ($marks | length) > 0 then .pickle.tags = ((.pickle.tags // []) + ($marks | map({ name: . }))) else . end
     else . end' > messages.tagged.ndjson
@@ -118,12 +120,12 @@ Then pass `messages.tagged.ndjson` to `kronikol ingest --cucumber-messages`.
 
 ## A .NET run: tag the report's data, then render it again
 
-An adapter in the test process takes a test's categories from the test code ([[Tags and Attributes]]), so they cannot
-be added from outside the run. Tag the report's data instead, and build the report again from it:
+An adapter in the test process takes a test's tags from the test code ([[Tags and Attributes]]), so they cannot be
+added from outside the run. Tag the report's data instead, and build the report again from it:
 
 1. Set `GenerateMergeableData = true` in the project's `ReportConfigurationOptions`. The run's `TestRunReport.json`
    then holds everything a report is built from ([[Merging Parallel Reports]]).
-2. After the run, add the categories to `TestRunReport.json` and render it with `kronikol merge`:
+2. After the run, add the tags to `TestRunReport.json` and render it with `kronikol merge`:
 
 ```bash
 jq --arg project tests/Orders.Tests --slurpfile changed changed.json '
@@ -135,7 +137,7 @@ jq --arg project tests/Orders.Tests --slurpfile changed changed.json '
         | if .change == "added" then "pr-new"
           elif .change == "edited" then "pr-edited"
           else empty end ] as $marks
-    | if ($marks | length) > 0 then .categories = ((.categories // []) + $marks | unique) else . end)' \
+    | if ($marks | length) > 0 then .tags = ((.tags // []) + $marks | unique) else . end)' \
   Reports/TestRunReport.json > tagged-run.json
 kronikol merge tagged-run.json -o Tagged/TestRunReport.html -t "Orders component tests"
 ```
@@ -143,7 +145,7 @@ kronikol merge tagged-run.json -o Tagged/TestRunReport.html -t "Orders component
 - `Reports/` is the folder the run wrote its report to, under the test project's build output unless you configured
   another. `$project` is the test project's folder from the repository's root: a ReqNRoll scenario's `sourceFile` is
   relative to it, and its `sourceLine` is the line of its `Scenario:` keyword.
-- In the data file a category has no `category:` prefix.
+- In the data file a tag is its bare name, `pr-new`, with no `@` and no `category:` prefix.
 - `-t` sets the title, which is otherwise `Test Run Report`. Write the output to a folder of its own:
   `kronikol merge` also writes a `.json` beside the HTML, and refuses to overwrite its input.
 - The rebuilt report is the full interactive report. It has a History section only when `--history` names the
@@ -162,13 +164,16 @@ jq --slurpfile changed changed.json '
         | if .change == "added" then "pr-new"
           elif .change == "edited" then "pr-edited"
           else empty end ] as $marks
-    | if ($marks | length) > 0 then .categories = ((.categories // []) + $marks | unique) else . end))' \
+    | if ($marks | length) > 0 then .tags = ((.tags // []) + $marks | unique) else . end))' \
   Reports/TestRunReport.json > tagged-run.json
 ```
 
 ## What this does not show
 
-The categories say which tests are new or edited, not what changed in them, and a removed test is not in the report
-to carry one. Showing the change itself in the report is [#124](https://github.com/lemonlion/Kronikol/issues/124).
+The tags say which tests are new or edited, not what changed in them, and a removed test is not in the report to
+carry one. Showing the change itself in the report is [#124](https://github.com/lemonlion/Kronikol/issues/124).
 
-These steps were checked with Kronikol.Tool 4.26.4 and jq 1.7.1.
+Checked on a 5.0.0 build of Kronikol.Tool: a tests capture, a playwright-bdd run's Messages (a scenario outline among
+them) and a data file, tagged by source location and by name, each give `kronikol query scenarios --tag pr-` the tests
+marked and no others. There the edits were made by a script of the same logic as the jq programs; the programs
+themselves ran with jq 1.7.1 in their 4.x form, which wrote `category:pr-new`, with Kronikol.Tool 4.26.4.

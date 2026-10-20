@@ -186,7 +186,9 @@ Two rules make this work:
 
 With both sources present the messages win for structure and the reporter still supplies assertions, UI
 actions and attachments; with the messages file absent the reporter alone still produces keyword bars and
-✓/✗ notes, so the recipe degrades cleanly. Full mapping: [[Integration Cucumber Messages]].
+✓/✗ notes, so the recipe degrades cleanly. Full mapping: [[Integration Cucumber Messages]]. The Gherkin tags
+become the report's tags: a `Feature:`'s on the feature, and a `Rule:`'s on that rule's scenarios
+([[tag conventions|Integration-Cucumber-Messages#tag-conventions]]).
 
 ## Other languages
 

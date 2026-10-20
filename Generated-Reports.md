@@ -38,6 +38,8 @@ A YAML specification document listing all features and scenarios. The ReqNRoll a
 
 A scenario's background steps are emitted as a `BackgroundSteps` collection alongside `Steps`, matching the shape the `TestRunReport` data files already used. The YAML writer and `Specifications.xml` (`<BackgroundSteps>`) omit the collection entirely when a scenario has none; `Specifications.json` always emits `backgroundSteps`, as an empty array when there are none. *(Before v3.0.48 these files dropped background steps altogether, although the HTML report showed them.)*
 
+Each feature and each scenario lists the tags written at its own level ([[Tags and Attributes › Tags|Tags-and-Attributes#tags]]): `Tags` in `Specifications.yml` and `Specifications.xml` (`<Tags><Tag>…</Tag></Tags>`), `tags` in `Specifications.json`. Before 5.0.0 these were `Labels` and `Categories`, so a committed copy of one of these files changes on the upgrade.
+
 ## Specifications.html
 
 An HTML specification file with embedded sequence diagrams for each test scenario. Features and scenarios are grouped hierarchically.
@@ -58,7 +60,9 @@ what an agent, a README, a docs site and a pull request review all read natively
 
 It carries **two things the data files drop entirely**: a scenario's `Rule`, which groups the scenarios
 written under it, and a scenario's own `Description`. Author prose is emitted as a block quote, so a line
-of somebody's Gherkin description beginning `##` cannot restructure the document around itself.
+of somebody's Gherkin description beginning `##` cannot restructure the document around itself. A
+feature's tags and each scenario's own are printed on one `Tags:` line under its heading (before 5.0.0, a
+`Labels:` line and a `Categories:` line).
 
 Since **3.5.0** the same is true of the names. Every heading below the first is a feature or scenario
 name the suite chose, and `Inline` collapsed whitespace and nothing else — so a scenario named
@@ -176,7 +180,7 @@ The top-level structure contains the test run time window and a list of features
       "name": "Order Management",
       "endpoint": "/api/orders",
       "description": "...",
-      "labels": ["api"],
+      "tags": ["api"],
       "scenarios": [
         {
           "id": "test-runtime-id",
@@ -187,8 +191,7 @@ The top-level structure contains the test run time window and a list of features
           "errorMessage": null,
           "errorStackTrace": null,
           "failureCause": null,
-          "labels": ["smoke"],
-          "categories": ["Integration"],
+          "tags": ["smoke", "Integration"],
           "steps": [
             {
               "keyword": "Given",
@@ -285,9 +288,10 @@ The top-level structure contains the test run time window and a list of features
 | `annotations` | Diagram markers carrying information found nowhere else in the file: which row of a [tabular input](Tabular-Attributes) was in flight (`kind: "Row"`), and fragments injected with `DefaultTrackingDiagramOverride.InsertPlantUml` (`kind: "Custom"`). `index` is the position in `httpInteractions` the marker preceded. Step and assertion markers are deliberately absent — those are already structured in `steps`. |
 | `backgroundSteps` | The scenario's background steps (3.0.48+), shaped exactly like `steps`. Kept as a sibling of `steps` rather than merged, preserving the `b{i}`/`{i}` split that `stepPath` addresses and interaction attribution use. Always present in JSON (an empty array when the scenario has none); the YAML and XML writers omit it when empty. Declared in both the JSON schema and the XSD. |
 | `endedAt` | When the scenario finished, millisecond UTC, as the framework recorded it (3.17.0); `null` when the adapter did not record one. A call that inherited this scenario's identity after this instant is background, not the scenario's. |
-| `attempt` | Which run of the scenario produced its result when the runner retries, 1-based: 2 is the first retry. Set by the Cucumber Messages lane and, from 4.2.0, by a tests NDJSON's `attempt` or its repeated `start` records ([Ingesting-External-Captures](Ingesting-External-Captures#retries-and-source-locations-420)); `null` where the runner reports nothing about attempts. |
+| `attempt` | Which run of the scenario produced its result when the runner retries, 1-based: 2 is the first retry. Set by the Cucumber Messages lane and, from 4.2.0, by a tests NDJSON's `attempt` or its repeated `start` records ([Ingesting-External-Captures](Ingesting-External-Captures#retries-and-source-locations-420)); `null` where the runner reports nothing about attempts. The HTML report shows a later attempt as one retry badge, `retry 2` for attempt 3 (5.0.0; the ingest lanes wrote a `retry N` label per earlier attempt before). |
 | `warmUpSeconds` | How much of the scenario's `durationSeconds` was the run's first-call warm-up (4.8.0): the time its marked calls (`warmUp`, below) cover, each instant counted once and never more than `durationSeconds`, so `durationSeconds - warmUpSeconds` is the scenario's own time. Written only on a scenario that carries such a call; `TestRunReport.xml` and `.yml` write it as `WarmUpSeconds`, and the XSD takes it as optional. |
 | `sourceFile`, `sourceLine` (scenario and feature) | Where the scenario is written: a project-relative path with forward slashes and the declaration's line. From the Gherkin document on the BDD lanes and, from 4.2.0, from a tests NDJSON `start` record's `sourceFile` and `sourceLine`; the feature's is the first one seen. `null` on the unit-test adapters. |
+| `tags` (feature and scenario) | The tags written at that level (5.0.0): a feature's own, and a scenario's own (in Gherkin, its own, its rule's and its `Examples:` block's). A scenario's tags in the report are its feature's, then these; a feature's `tags` is written before its `scenarios`. `TestRunReport.xml` and `.yml` write `Tags` (`<Tags><Tag>…</Tag></Tags>` in XML). Before 5.0.0 a feature carried `labels` and a scenario `labels` and `categories`: Kronikol.Tool 5.x reads those as tags, and a 4.x tool reads a 5.0.0 file as untagged. See [[Tags and Attributes › Tags|Tags-and-Attributes#tags]]. |
 
 #### Interaction fields
 
@@ -532,7 +536,7 @@ Both HTML reports include:
 - **Feature grouping** — Tests are grouped by feature (test class / story title / feature file).
 - **Context menu** — Right-click any diagram (SVG, flame chart, or call tree) for copy/save options including PNG, SVG, and diagram source. See [[Inline SVG Rendering]] for details.
 - **Status filter** — Toggle buttons for each `ExecutionResult` value to show/hide scenarios by status.
-- **Category filter** — When scenarios have categories, filter by category with AND/OR toggle (LightBDD, ReqNRoll).
+- **Tags filter**: when scenarios have tags, the Tags row has a chip per tag with its count, Happy Path first and Untagged for the scenarios with none, and an ANY/ALL switch. A chip cycles through has, has not and off (Alt+click or right-click for has not), and a feature's tag picks every scenario of the feature. A row of more than 30 tags starts with the 30 the most scenarios carry and an "N more" chip. Every adapter fills it from its framework's own tagging (5.0.0; before, a Categories row showed only the categories LightBDD and ReqNRoll made). See [[Tags and Attributes › Tags|Tags-and-Attributes#tags]].
 - **Pie chart** — A donut chart showing the pass/fail/skip/bypass breakdown with a pass rate percentage in the centre (TestRunReport only).
 - **Duration columns** — Feature summary table includes Duration, Avg, and Longest columns when scenario durations are available.
 - **Duration badge**: a scenario with a recorded duration shows it in its header, green under 2 s, amber under 5 s and red
@@ -565,7 +569,7 @@ Both HTML reports include:
 - **Note width control** (browser-rendered reports, 3.0.85+): hovering a note whose text wraps shows a **`↔`** button that widens it to fill the diagram, and **`→←`** takes it back. A compact **Wrap / Wide** dropdown beside the filter toggles does the same for every note, report-wide or per scenario; it read `Fit` / `Full` before 3.22.0. `Wide` changes only notes that wrap, so on a scenario of short payloads it appears to do nothing. 4.0.0 removed the opt-in monospace control that sat beside it. See [Note Appearance](PlantUML-Browser-Rendering#note-appearance-note-width).
 - **Export Filtered HTML / CSV** — Two toolbar buttons write out whatever the current filters leave visible. **Export Filtered CSV** gives one row per visible scenario (feature, scenario, status, duration). **Export Filtered HTML** writes a standalone `filtered-report.html`: the report's `<head>` (styles and every behaviour script), an `<h1>Filtered Report</h1>`, the visible `details.feature` elements, and the diagram sources those features need. It is deliberately just the features — no toolbar, timeline or [component diagram](Component-Diagrams) — so the exported file cannot be re-filtered. A default report carries no [cross-run history](Cross-Run-History#in-the-html-460) (4.6.0), so neither does its export. In a report drawn with `ShowScenarioHistory` the sparklines and verdict pills live in the scenario headers and are carried; the History section (`ShowHistorySection`) sits beside the timeline and is left behind with it (3.11.0).
   > **Diagrams in the export were blank before 3.0.83.** Under `BrowserJs` rendering a diagram element is an empty `<div class="plantuml-browser" id="puml-N">` and every source lives gzipped in a single `<script id="puml-data">` at the end of the **body**, keyed by that id. The export copied the head and the features and nothing else, so it shipped the whole render machinery with none of the data: source lookup returned null, the render queue silently dropped the element, and every diagram that had not already been drawn before the export stayed permanently blank — no error, no message, just an empty box. Measured on a real 488-diagram report: 12 of 460 diagrams drew (only the ones already rendered, serialised as inline SVG), 448 did not. The export now carries the body's data payloads, with `#puml-data` pruned to the ids the exported markup actually contains.
-- **Configurable toggle default start states** (3.0.80+) — Every toggle, radio group and stateful dropdown in both reports (Details radio, truncate lines, headers/assertions/steps/databases, note format, note width and font, feature/scenario expansion, diagram-type tab, timeline/component panels, dependency/category filter modes, and the disclosure sections) can be given a configured default start state via `ReportConfigurationOptions.TestRunReportToggleDefaults`, with `SpecificationsToggleDefaults` overriding per property for `Specifications.html` (inherit-unless-overridden). See [Report Configuration → Toggle Default Start States](Report-Configuration#toggle-default-start-states).
+- **Configurable toggle default start states** (3.0.80+) — Every toggle, radio group and stateful dropdown in both reports (Details radio, truncate lines, headers/assertions/steps/databases, note format, note width and font, feature/scenario expansion, diagram-type tab, timeline/component panels, dependency/tag filter modes, and the disclosure sections) can be given a configured default start state via `ReportConfigurationOptions.TestRunReportToggleDefaults`, with `SpecificationsToggleDefaults` overriding per property for `Specifications.html` (inherit-unless-overridden). See [Report Configuration → Toggle Default Start States](Report-Configuration#toggle-default-start-states).
 
 ### Execution Result Statuses
 
@@ -713,6 +717,13 @@ act as leaving the scenario you navigated to. Following an anchor opens every en
 rendered twice, once in the flat parameter table and once in the grouped one, the link resolves to
 whichever copy is displayed. Setting the hash on an already-open report works too — it does not need a
 reload.
+
+The Tags row writes `tags=` for the tags a scenario must have, `tagx=` for those it must not, and
+`tagmode=` when its ANY/ALL switch is not on its default. Each name is percent-encoded on its own and the
+names are joined with commas, so a tag with a comma, a quote or a space in it survives the link, and a
+value that does not decode loses only itself. A link a 4.x report wrote keeps its meaning (5.0.0): its
+`cats=` is read as `tags=`, its `catmode=` as the tag mode when the link has no `tagmode=`, and
+`__uncategorized__` as Untagged.
 
 ### Named Examples blocks
 
@@ -869,15 +880,18 @@ Two results share `skipped` and `Bypassed` has nowhere but `other` to go, so the
 as `rawStatus` and nothing is lost in the translation. Kronikol's own facts that CTRF has no field for
 travel in the schema's `extra` escape hatch: `extra.kronikolAddress` is the scenario's `sN` address, so a
 consumer that finds a failure can hand it straight to [`kronikol query`](Querying-Reports);
-`extra.stableId` and `extra.categories` sit beside it, and `environment.extra` carries `runId` and
-`runAttempt`.
+`extra.stableId` sits beside it, and `environment.extra` carries `runId` and `runAttempt`. A test's
+`tags` are its scenario's tags, its feature's first ([[Tags and Attributes › Tags|Tags-and-Attributes#tags]]).
+Before 5.0.0 `tags` held the scenario's own labels and its categories travelled in `extra.categories`,
+which is gone.
 
 Deliberately absent: per-test `start` / `stop` (a scenario records a duration and no start time, and a
 fabricated timeline is worse than an absent one), `attempts[]` (earlier attempts are folded into one
 scenario before the report is built), and `filePath` on lanes that supply only a bare file name — CTRF
-consumers place annotations with it, and a name where a path is expected annotates the wrong file. The
-`retry N` labels Kronikol generates for a folded retry are filtered out of `tags`, because `retries`
-already carries that fact.
+consumers place annotations with it, and a name where a path is expected annotates the wrong file. A
+retry is in `retries`, not in `tags`: since 5.0.0 the ingest lanes make no `retry N` label, so an author's
+own `retry 2` tag is sent like any other. Read from a 4.x report by `kronikol ctrf`, the `retry N` labels
+its ingest made are left out where the scenario's `attempt` accounts for them.
 
 `specVersion` is pinned to the CTRF revision the writer was checked against rather than tracked
 automatically, and a test lists every key the schema declares and fails on any other.

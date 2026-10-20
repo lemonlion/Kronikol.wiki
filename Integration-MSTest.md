@@ -147,7 +147,7 @@ public abstract class BaseFixture : DiagrammedComponentTest, IDisposable
 
 ## Step 5: Write Test Scenarios
 
-Tests are written as regular MSTest `[TestMethod]` methods. Use the `[Endpoint]` and `[HappyPath]` attributes to add metadata for the report.
+Tests are written as regular MSTest `[TestMethod]` methods. Use the `[Endpoint]` and `[HappyPath]` attributes to add metadata for the report. A `[TestCategory("smoke")]` on the method gives the scenario the tag `smoke`, and on the class or the assembly gives it to the feature (5.0.0; see [[Tags and Attributes › Tags|Tags-and-Attributes#tags]]).
 
 ### `Scenarios/Cake_Feature.cs`:
 

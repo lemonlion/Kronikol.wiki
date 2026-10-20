@@ -255,6 +255,7 @@ public partial class Cake_Feature : BaseFixture
 **Key points:**
 - `[Endpoint("/cake")]` — Sets the endpoint label for this feature group in the report.
 - `[HappyPath]` — Marks a scenario as a happy path (filterable in the HTML report).
+- `[Trait("Category", "smoke")]` on the method gives the scenario the tag `smoke`, and on the class gives it to the feature (5.0.0; see [[Tags and Attributes › Tags|Tags-and-Attributes#tags]]).
 - Class names are converted to feature names: underscores become spaces (e.g. `Cake_Feature` → "Cake Feature").
 - Method names are converted to scenario names in the same way.
 - Since 4.14.11 a suite that sets xUnit's `methodDisplayOptions` (such as `replaceUnderscoreWithSpace`) gets scenarios named after the test method again; from 4.11.1 until then, such a suite's scenario names kept the namespace and class. A `DisplayName` is used whole, its own dots and parentheses included, and a theory row's arguments follow the name in brackets (`Returns 404 (not found) [id: 1]`).

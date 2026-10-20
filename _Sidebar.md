@@ -112,6 +112,7 @@
 * [[Inline SVG Rendering]]
 * [[Internal Flow Tracking]]
 * [[Tags and Attributes]]
+  * [Tags](Tags-and-Attributes#tags)
   * [[Marking New and Changed Tests]]
 * [[Excluding Requests]]
 * [[Excluded Headers]]

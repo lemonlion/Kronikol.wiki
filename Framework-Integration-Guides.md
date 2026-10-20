@@ -1,4 +1,4 @@
-Each framework has a complete, step-by-step integration guide. The sections below summarise the key concepts for each; follow the links for the full walkthrough.
+Each framework has a complete, step-by-step integration guide. The sections below summarise the key concepts for each; follow the links for the full walkthrough. Where each framework's tags come from is in [[Tags and Attributes › Tags|Tags-and-Attributes#tags]].
 
 ## xUnit v3
 
@@ -11,6 +11,7 @@ The simplest integration path. Uses xUnit v3 collection fixtures to manage the t
 - `DiagrammedComponentTest` — Base class for test classes; automatically enqueues `TestContext.Current` on dispose
 - `XUnitReportGenerator.CreateStandardReportsWithDiagrams()` — Generates all three report files
 - `[HappyPath]` and `[Endpoint("/path")]` attributes for test metadata
+- Tags: `[Trait("Category", "smoke")]` on the test method or the test class
 
 ---
 
@@ -27,6 +28,7 @@ Same pattern as xUnit v3 but adapted for xUnit v2, which lacks `TestContext.Curr
 - `DiagrammedComponentTest` — Base class for test classes; applies `[TestTracking]` (a `BeforeAfterTestAttribute` that sets `AsyncLocal` identity)
 - `XUnit2ReportGenerator.CreateStandardReportsWithDiagrams()` — Generates all three report files
 - `[HappyPath]` and `[Endpoint("/path")]` attributes (using `ITraitAttribute` + `ITraitDiscoverer`)
+- Tags: `[Trait("Category", "smoke")]` on the test method, the test class or a base class
 
 ---
 
@@ -41,6 +43,7 @@ Uses NUnit 4's `[SetUpFixture]` for test lifecycle management.
 - `DiagrammedComponentTest` — Base class for test fixtures; captures `TestContext.CurrentContext` in `[TearDown]`
 - `NUnitReportGenerator.CreateStandardReportsWithDiagrams()` — Generates all three report files
 - `[HappyPath]` and `[Endpoint("/path")]` attributes (NUnit `PropertyAttribute` based)
+- Tags: `[Category("smoke")]` on the test, the fixture, a `[SetUpFixture]` or the assembly
 
 > **Important:** Use `[FixtureLifeCycle(LifeCycle.InstancePerTestCase)]` to ensure each test gets a fresh instance.
 
@@ -57,6 +60,7 @@ Uses MSTest v3's `[AssemblyInitialize]`/`[AssemblyCleanup]` for test lifecycle m
 - `DiagrammedComponentTest` — Base class for test classes; uses `AsyncLocal<TestContext>` for test identity and enqueues `MSTestScenarioInfo` on `[TestCleanup]`
 - `MSTestReportGenerator.CreateStandardReportsWithDiagrams()` — Generates all three report files
 - `[HappyPath]` and `[Endpoint("/path")]` attributes
+- Tags: `[TestCategory("smoke")]` on the test method, the test class or the assembly
 
 > **Note:** MSTest's `TestContext` is instance-based (not static like NUnit/xUnit v3), so the library uses `AsyncLocal` internally to make it available to the HTTP tracking pipeline.
 
@@ -72,7 +76,8 @@ Uses TUnit's `[Before(Test)]`/`[After(Test)]` hooks and `TestContext.Current` fo
 - `DiagrammedTestRun` — Base class for assembly-level hooks; tracks `StartRunTime`/`EndRunTime` and holds a `ConcurrentQueue<TestContext>`
 - `DiagrammedComponentTest` — Base class for test classes; uses `[After(Test)]` to enqueue `TestContext` for report collection
 - `TUnitReportGenerator.CreateStandardReportsWithDiagrams()` — Generates all three report files
-- `[HappyPath]` and `[Endpoint("/path")]` attributes (TUnit `CategoryAttribute` and `PropertyAttribute` based)
+- `[HappyPath]` and `[Endpoint("/path")]` attributes (TUnit `CategoryAttribute` and `PropertyAttribute` based); `[HappyPath]` is the category Happy Path, which sets the happy-path flag and is not a tag
+- Tags: `[Category("smoke")]` on the test method, the test class or the assembly
 
 > **Note:** TUnit test projects require `<OutputType>Exe</OutputType>` in the csproj — this is handled automatically by the TUnit meta package.
 
@@ -88,7 +93,7 @@ BDD with BDDfy's fluent API (`this.Given(...).When(...).Then(...).BDDfy()`). Dia
 - `BDDfyDiagramsConfigurator.Configure()` — Must be called before tests run; registers BDDfy processors
 - `BDDfyScenarioCollector` — Thread-safe collector for scenario metadata
 - `BDDfyReportGenerator.CreateStandardReportsWithDiagrams()` — Generates reports with BDD step details
-- Tags: `"happy-path"`, `"endpoint:/path"` passed via `.WithTags()`
+- Tags: every name passed via `.WithTags()` is a tag, apart from Kronikol's markers `"happy-path"` and `"endpoint:/path"`; the xUnit test's `Category` traits are tags too
 
 > **Note:** For xUnit v3, set `<OutputType>Exe</OutputType>` in the test project's csproj.
 
@@ -104,6 +109,7 @@ BDD with LightBDD's C# scenario runner (`Runner.RunScenarioAsync(given => ..., w
 - `ReportWritersConfiguration.CreateStandardReportsWithDiagrams()` — Fluent extension for LightBDD's report writer pipeline
 - `LightBddTestTrackingMessageHandlerOptions` — Auto-fetches test info from `ScenarioExecutionContext`
 - `LightBddDiagramsFetcher` — Wraps diagrams with LightBDD's `DiagramAsCode` type
+- Tags: `[Label("smoke")]` and `[ScenarioCategory("smoke")]` on a scenario method, `[Label]` on the feature class
 
 > **Note:** Requires `[assembly: ClassCollectionBehavior(AllowTestParallelization = false)]`.
 
@@ -120,6 +126,7 @@ BDD with LightBDD's C# scenario runner (`Runner.RunScenarioAsync(given => ..., w
 - `ReportWritersConfiguration.CreateStandardReportsWithDiagrams()` — Legacy overload; hooks into the report pipeline only (no automatic argument capture).
 - `LightBddTestTrackingMessageHandlerOptions` — Auto-fetches test info from `ScenarioExecutionContext`
 - `LightBddDiagramsFetcher` — Wraps diagrams with LightBDD's `DiagramAsCode` type
+- Tags: `[Label("smoke")]` and `[ScenarioCategory("smoke")]` on a scenario method, `[Label]` on the feature class
 
 > **Note:** Uses `[assembly: TestPipelineStartup(typeof(ConfiguredLightBddScope))]` instead of the xUnit v2 scope attribute. Requires `<OutputType>Exe</OutputType>` in the test project's csproj.
 
@@ -137,6 +144,7 @@ BDD with LightBDD's C# scenario runner (`Runner.RunScenarioAsync(given => ..., w
 - `ReportWritersConfiguration.CreateStandardReportsWithDiagrams()` — Fluent extension for LightBDD's report writer pipeline
 - `LightBddTestTrackingMessageHandlerOptions` — Auto-fetches test info from `ScenarioExecutionContext`
 - `LightBddDiagramsFetcher` — Wraps diagrams with LightBDD's `DiagramAsCode` type
+- Tags: `[Label("smoke")]` and `[ScenarioCategory("smoke")]` on a scenario method, `[Label]` on the feature class
 
 > **Note:** Uses `[assembly: ConfiguredLightBddScope]` with a custom `LightBddScopeAttribute` subclass. Requires `<OutputType>Exe</OutputType>` in the test project's csproj.
 
@@ -152,7 +160,7 @@ Gherkin-based BDD with `.feature` files and `[Binding]` step definitions.
 - `ReqNRollTrackingHooks` — Auto-registered via `reqnroll.json` binding assembly; captures scenario IDs, steps, and results
 - `ReqNRollReportGenerator.CreateStandardReportsWithDiagrams()` — Generates reports with Gherkin step details
 - `ReqNRollReportEnhancer` — Additionally enhances ReqNRoll's native HTML report with sequence diagram attachments (when the `html` formatter is enabled in `reqnroll.json`). The standard custom reports are still generated as before
-- Tags: `@happy-path`, `@endpoint:/path` in feature files
+- Tags: every Gherkin tag is a tag in the report (a `Feature:`'s on the feature, a `Rule:`'s on its scenarios), apart from Kronikol's markers `@happy-path` and `@endpoint:/path`
 
 > **Critical:** Add to `reqnroll.json`:
 > ```json

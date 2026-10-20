@@ -6,7 +6,7 @@ The report search bar supports a powerful query language for filtering scenarios
 
 ## Basic Text Search
 
-Type any word to filter scenarios by **feature name**, **feature description**, **scenario name**, **step text** (background steps included, 3.0.48+), **error messages**, **tags** (categories/labels), and **diagram source**.
+Type any word to filter scenarios by **feature name**, **feature description**, **scenario name**, **step text** (background steps included, 3.0.48+), **error messages**, **tags** (the scenario's and its feature's), and **diagram source**.
 
 ```
 order
@@ -78,14 +78,17 @@ You can mix implicit and explicit operators freely.
 
 ## Tag Filtering (`@tag`)
 
-Filter by tags (categories/labels) using the `@` prefix:
+Filter by tags using the `@` prefix:
 
 ```
 @smoke
 @api && @smoke
+@"Happy Path"
 ```
 
-Tags match against scenario categories and labels (case-insensitive).
+`@smoke` matches a scenario that carries the tag `smoke`, in any case. A scenario's tags are its feature's tags and its own, the same tags the report's Tags row shows, Happy Path included ([[Tags and Attributes › Tags|Tags-and-Attributes#tags]]). Quote a tag that has a space in it: `@"Happy Path"`, `@"two words"`. Quoting works in advanced queries and in the legacy expressions below.
+
+Before 5.0.0 `@tag` read a scenario's own labels and categories only: not its feature's tags, and not Happy Path.
 
 ### Legacy Tag Expressions
 
@@ -167,6 +170,7 @@ You can freely mix text, tags, status, and operators:
 | `$flaky` | Scenarios the cross-run ledger calls flaky, whatever their status this run (a report drawn with `ShowScenarioHistory`) |
 | `$failed && !!$flaky` | Failing scenarios that are not flaky — the regressions worth reading first (a report drawn with `ShowScenarioHistory`) |
 | `$passed && @smoke` | Passed scenarios tagged "smoke" |
+| `@"Happy Path"` | Happy path scenarios, as the Tags row's Happy Path chip picks them |
 | `@api && @smoke` | Scenarios with both "api" and "smoke" tags |
 | `(a \|\| b) && c` | Scenarios matching ("a" or "b") and "c" |
 | `@smoke and not @slow` | Legacy tag expression — "smoke" tag without "slow" tag |
@@ -183,7 +187,7 @@ Every keystroke instantly matches against:
 - **Error messages** (for failed scenarios)
 - **Parameterized example values** (3.0.70+)
 - **Diagram participant names and request URLs**
-- **Tags/categories** (via `@tag` syntax only)
+- **Tags**, the scenario's and its feature's (as text, and by name with `@tag`)
 - **Status** (via `$status` syntax only)
 
 ### Deep search — "search everything" (3.0.70+)

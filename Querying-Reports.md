@@ -266,7 +266,7 @@ not read is refused, naming the flag, the verbs that do read it, and what this o
 every flag was accepted by every verb and silently discarded, so `kronikol query failures <report>
 --service payments` printed every failure in the report under a filter that had never run — which reads
 exactly like "nothing payments did broke a test". The distinction to hold on to is that some flags filter
-**scenarios** (`--result`, `--feature`, `--label`, `--slower-than`) and others filter **calls**
+**scenarios** (`--result`, `--feature`, `--tag`, `--slower-than`) and others filter **calls**
 (`--service`, `--status`, `--method`, `--step`); `--grep` exists on both and matches a scenario name on
 one and a URI on the other.
 
@@ -388,7 +388,7 @@ Row ceilings still apply, so `total` can exceed what one page returns whatever `
 | Verb | `items` | Also |
 |---|---|---|
 | `summary` | one row per feature (`feature`, `total`, `passed`, `failed`, and from 4.7.0 `skipped` and `bypassed`; `passed` counts the scenarios that passed, 4.6.2+, where it counted every one that did not fail) | `run` (file, size, from 4.30.0 `jsonBytes`, the JSON the file holds, times, counts, `ci`), `failed` (up to ten), `failedTotal`, `slowest` (from 4.8.0 an item carries `warmUpSeconds` when it has one, and the list is ordered by `durationSeconds - warmUpSeconds`), `warmUp` (4.8.0, when the run marked any: `seconds`, `scenarios`, `calls`, and `largest` with its `address`, `warmUpSeconds` and `durationSeconds`), `diagnostics` |
-| `scenarios` | address, stableId, feature, scenario, result, failed, durationSeconds, interactions, errorMessage, attempt, labels, categories, exampleValues | — |
+| `scenarios` | address, stableId, feature, scenario, result, failed, durationSeconds, interactions, errorMessage, attempt, tags (the scenario's tags, its feature's first; `labels` and `categories` before 5.0.0), exampleValues | — |
 | `failures` | the `Failures.jsonl` shape: address, stableId, feature, scenario, exampleValues, durationSeconds, errorMessage, deepLink, sourceFile, sourceLine, `thrownAt` (`{ method, file, line }` or null), `testName`, `rerun`, `failingSteps[]` (each with its `calls[]` and, from 4.24.0, the `attachments[]` that step made; from 4.28.0 `callsTotal` and `attachmentsTotal`), attachments, and from 4.28.0 `attachmentsTotal` and `stepAttachmentsTotal` | — |
 | `attachments` (4.28.0) | name, path, step (the step's address, null for the scenario's own) | — |
 | `repro` | address, stableId, feature, scenario, result, `thrownAt`, `testName`, `rerun` (null when no frame names a test) | — |
@@ -476,7 +476,7 @@ variable, and a null is honest where a guess would not be.
 |---|---|
 | `--result Failed` | filter on execution result |
 | `--feature X` | substring match on feature name |
-| `--label L` | matches scenario labels, categories and feature labels |
+| `--tag T` | keeps the scenarios that carry a tag containing `T`, ignoring case, their feature's tags included (5.0.0). `--label` is the same flag under its name before 5.0.0, when it matched labels, categories and feature labels |
 | `--grep T` | substring match on scenario name |
 | `--slower-than 5` | seconds of the scenario's own time: from 4.8.0 a marked first-call warm-up is left out. From 4.16.3 a note counts the scenarios that took as long only with their warm-up, a marked scenario's row ends `  0.6s warm-up` (its time is wall time), and its `--json` item carries `warmUpSeconds` |
 
