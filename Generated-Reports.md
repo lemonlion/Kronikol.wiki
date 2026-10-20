@@ -23,12 +23,12 @@ After tests complete, the following files are written to the `Reports` folder in
 | `Run.json` | What this run is and what it wrote: its run id, when it ended, the suite, how many scenarios and how many failed, and the files and attachments that reached disk. Written **last**, so a directory without one is a run that did not finish. See [Earlier runs](#earlier-runs-runjson-and-runs) | No | Yes (JSON) | Yes (3.27.0) |
 | `runs/<run>/` | The runs before this one, each whole. See [Earlier runs](#earlier-runs-runjson-and-runs) | - | - | When `KeepRuns` > 0: 3 off CI, 0 on CI by default (3.27.0) |
 
-> A merged run (`kronikol merge`) writes its own `TestRunReport.html` and `TestRunReport.json` — see
+> A merged run (`kronikol merge`) writes its own `TestRunReport.html` and data file (`TestRunReport.krkl` when any input is one); see
 > [Merging Parallel Reports](Merging-Parallel-Reports).
 
 > **Data format:** `Specifications` data defaults to `.yml` (`SpecificationsDataFormat`); `TestRunReport` data defaults to `.json` (`TestRunReportDataFormat`). Set either to `DataFormat.Json`, `DataFormat.Yaml` or `DataFormat.Xml` to change it.
 
-> **File names:** All file names are configurable via `HtmlSpecificationsFileName`, `HtmlTestRunReportFileName`, and `YamlSpecificationsFileName` on `ReportConfigurationOptions`. A `kronikol query` given a folder finds a `TestRunReport.json` and nothing else, so with a custom `HtmlTestRunReportFileName` every command the run prints, and every command in `Failures.md`, names the data file itself (`kronikol query failures Checkout.json`; `Failures.md` since 4.20.6).
+> **File names:** All file names are configurable via `HtmlSpecificationsFileName`, `HtmlTestRunReportFileName`, and `YamlSpecificationsFileName` on `ReportConfigurationOptions`. A `kronikol query` given a folder finds a `.krkl` of any name, but a JSON data file only when its name ends `TestRunReport.json`, so with a custom `HtmlTestRunReportFileName` every command the run prints, and every command in `Failures.md`, names the data file itself (`kronikol query failures Checkout.krkl`; `Failures.md` since 4.20.6).
 
 ---
 
@@ -432,8 +432,8 @@ Reports/
 
 ```json
 { "runManifestVersion": 1, "run": "local:20260918T101611Z:ab12cd34", "at": "2026-09-18T10:16:11Z",
-  "suite": "Checkout", "scenarios": 396, "failed": 1, "partial": null, "kronikolVersion": "3.27.0",
-  "files": ["TestRunReport.html", "TestRunReport.json", "Failures.md", "Failures.jsonl", "History.run.json"],
+  "suite": "Checkout", "scenarios": 396, "failed": 1, "partial": null, "kronikolVersion": "5.0.0",
+  "files": ["TestRunReport.html", "TestRunReport.krkl", "Failures.md", "Failures.jsonl", "History.run.json"],
   "attachments": ["attachments/checkout_failure.png"] }
 ```
 
