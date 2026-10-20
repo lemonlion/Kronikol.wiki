@@ -78,8 +78,8 @@ and uploads them with it:
 | `TestRunReport.html` | Always generated |
 | `TestRunReport.labs.html` | When the run read history or recorded a diagnostic, unless `GenerateLabsReport = false` (4.6.0): the cross-run history and report diagnostics views a default `TestRunReport.html` leaves out |
 | `TestRunReport.json` | Always generated (`GenerateTestRunReportData`; `.xml`/`.yml` when `TestRunReportDataFormat` says so) |
-| `TestRunReport.krkl` | In place of `TestRunReport.json` when `CompressTestRunReport = true` (4.32.0): the same report, compressed. `kronikol query` reads it from the downloaded artifact as it reads the JSON |
-| `TestRunReport.schema.json` | Always generated (`GenerateTestRunReportSchema`) |
+| `TestRunReport.krkl` | In place of `TestRunReport.json` when `CompressTestRunReport = true` (4.32.0; the default from 5.0.0): the same report, compressed. An upload step that names `TestRunReport.json` finds nothing from 5.0.0: name the `.krkl`, or the folder. `kronikol query` reads it from the downloaded artifact as it reads the JSON |
+| `TestRunReport.schema.json` | With `GenerateTestRunReportSchema = true`, the default in 4.x; from 5.0.0 only when asked |
 | `Specifications.html` | Always generated |
 | `Specifications.yml` | Always generated |
 | `Failures.md`, `Failures.jsonl` | Always generated (`GenerateFailuresDigest`) — written on a green run too, so that the file's *absence* means the run did not finish rather than that nothing broke |

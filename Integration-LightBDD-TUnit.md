@@ -20,7 +20,7 @@ LightBDD is a BDD framework that lets you write scenarios as C# method calls (`g
 
 ## Prerequisites
 
-- .NET 8.0 SDK or later
+- .NET 10.0 SDK or later (4.x: .NET 8.0 or later)
 - An ASP.NET Core API project to test (your "Service Under Test")
 - Basic familiarity with LightBDD and TUnit
 

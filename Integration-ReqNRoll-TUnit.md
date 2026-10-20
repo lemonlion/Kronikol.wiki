@@ -14,7 +14,7 @@ This guide walks you through integrating **Kronikol** with [ReqNRoll](https://re
 
 ## Prerequisites
 
-- .NET 8.0 SDK or later (recommended: .NET 10.0)
+- .NET 10.0 SDK or later (4.x: .NET 8.0 or later)
 - An ASP.NET Core API project to test (your "Service Under Test")
 - Basic familiarity with ReqNRoll / SpecFlow and Gherkin syntax
 - Basic familiarity with [TUnit](https://tunit.dev/)

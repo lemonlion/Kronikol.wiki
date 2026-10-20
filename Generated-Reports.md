@@ -8,8 +8,8 @@ After tests complete, the following files are written to the `Reports` folder in
 | `Specifications.yml` | Machine-readable scenario specifications | No | Yes (YAML) | Yes |
 | `TestRunReport.html` | Full test run report with diagrams, CI metadata, failure details | Yes | No | Yes |
 | `TestRunReport.labs.html` | The views a default report leaves out while their design is worked out: the cross-run History section, every scenario's sparkline and verdict, and the run's report diagnostics. Named after the report. See [TestRunReport.labs.html](#testrunreportlabshtml) | No | No | When the run read history or recorded a diagnostic (4.6.0), unless `GenerateLabsReport = false` |
-| `TestRunReport.json` | Machine-readable test run results with PlantUML diagrams and HTTP interactions | Yes (PlantUML source) | Yes (JSON) | Yes |
-| `TestRunReport.schema.json` | JSON Schema / XSD for the test run data file, for validation and IDE auto-complete | No | Yes | Yes |
+| `TestRunReport.krkl` (`TestRunReport.json` with `CompressTestRunReport = false`) | Machine-readable test run results with PlantUML diagrams and HTTP interactions, compressed whole from 5.0.0 | Yes (PlantUML source) | Yes (JSON) | Yes |
+| `TestRunReport.schema.json` | JSON Schema / XSD for the test run data file, for validation and IDE auto-complete; written only with `GenerateTestRunReportSchema = true` from 5.0.0 | No | Yes | Yes |
 | `ComponentDiagram.html` | C4-style component diagram showing service relationships | Yes | No | When `GenerateComponentDiagram = true` |
 | `DiagnosticReport.html` | Setup troubleshooting: the configuration, log counts per service and per test, unpaired requests, orphaned test ids, scenarios with no logs and the activity sources seen. See [[Diagnostics and Debugging]] | No | No | When `DiagnosticMode = true` |
 | `CiSummary.md` | CI-friendly markdown summary with failure details | Inline PlantUML | Partially | When `WriteCiSummary = true` |
@@ -124,8 +124,8 @@ A machine-readable structured data file containing the complete test run results
 
 > **Data format:** The default format is JSON (`TestRunReportDataFormat = DataFormat.Json`). Set to `DataFormat.Yaml` or `DataFormat.Xml` to produce `.yml` or `.xml` files instead.
 
-> **Compressed (4.32.0+):** with `CompressTestRunReport = true` the run writes `TestRunReport.krkl` in place of
-> `TestRunReport.json`. It holds the JSON this page describes, written compact, with every payload as text
+> **Compressed (4.32.0+, the default from 5.0.0):** with `CompressTestRunReport = true`, the default from 5.0.0, the
+> run writes `TestRunReport.krkl` in place of `TestRunReport.json`; set it to `false` for the JSON. It holds the JSON this page describes, written compact, with every payload as text
 > (`formatVersion` 3), and a key whose value is `null`, `[]` or `{}` is left out unless the schema requires it, so a
 > reader takes a missing key as holding nothing. The whole is one zstd frame behind a 24-byte marker, about a
 > twentieth of the JSON. Only Kronikol's tools read it: `kronikol query` and every other reader from 4.30.0, and

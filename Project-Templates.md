@@ -49,8 +49,8 @@ dotnet new kronikol-xunit3 -n MyApi.Tests.Component \
   --downstreamService "PaymentGateway" \
   --downstreamPort 15060
 
-# Create a ReqNRoll project targeting .NET 9
-dotnet new kronikol-reqnroll-xunit3 -n MyApi.Tests.BDD --Framework net9.0
+# Create a ReqNRoll project
+dotnet new kronikol-reqnroll-xunit3 -n MyApi.Tests.BDD
 ```
 
 ---
@@ -64,10 +64,11 @@ All templates accept these parameters:
 | `--serviceName` | `MyApi` | Name of the service under test (used in diagram labels and report titles) |
 | `--downstreamService` | `DownstreamService` | Name of a downstream dependency (used in port-to-service mapping) |
 | `--downstreamPort` | `15050` | Port for the downstream service |
-| `--Framework` | `net10.0` | Target framework (`net8.0`, `net9.0`, or `net10.0`) |
+| `--Framework` | `net10.0` | Target framework: `net10.0` from 5.0.0 (4.x also offers `net8.0` and `net9.0`) |
 
-Since 4.14.11 a project created with `--Framework net8.0` or `net9.0` restores and runs: each takes the
-`Microsoft.AspNetCore.Mvc.Testing` version for its own framework. Before, every template referenced the .NET 10
+From 5.0.0 every package targets `net10.0` alone, so the templates offer it alone ([[Migrating to v5]]). In 4.x, from
+4.14.11, a project created with `--Framework net8.0` or `net9.0` restores and runs: each takes the
+`Microsoft.AspNetCore.Mvc.Testing` version for its own framework. Before 4.14.11, every template referenced the .NET 10
 version, which is for `net10.0` only, so those two failed to restore.
 
 ---

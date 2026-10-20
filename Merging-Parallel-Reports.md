@@ -62,6 +62,7 @@ kronikol merge ./artifacts -o TestRunReport.html -t "Nightly Build"
 | `--ci-summary` | Also write `CiSummary.md` and post it to the CI job summary — the GitHub Actions step summary, or an Azure DevOps upload (since 3.6.0). Off, a **failing** merge on CI still posts the short "Debug this run" section, exactly as a failing run does. |
 | `--publish-artifacts` | Hand the output directory to the CI artifact upload — the `reports-path` output on GitHub Actions, `artifact.upload` on Azure DevOps (since 3.6.0), with the files the merge carried into `attachments/` (4.28.1). |
 | `--history <ledger>` | Read the [cross-run history ledger](Cross-Run-History) and show what it says about the merged run (since 3.11.0): the History section, sparklines and verdicts on the labs page beside the merged report (`<output>.labs.html`, 4.6.0), the history lines in `Failures.md`, the summary in the pointer. The merged report itself carries no history; before 4.6.0 it drew the History section, sparklines and verdict pills. Never writes to the ledger — folding the shards' `History.run.json` fragments is `kronikol history record`'s job. A ledger that is not there is exit 2; one that cannot be read is exit 1. |
+| `--schema` | Also write the merged data file's schema beside it, `<name>.schema.json` (5.0.0; before it the schema was always written). |
 | `-h`, `--help` | Show usage. |
 
 ### The merged data file (3.1.0)
@@ -97,7 +98,7 @@ above — so the one shape of run that is always on CI had none of the things Kr
   merged run, with each call attributed to the step that made it from the `stepPath` the shards carry.
 - **`CLAUDE.md` and `AGENTS.md`** — the agent instruction files, naming the merged report's own file
   names. A file already in the output directory keeps its own text; the block is spliced in.
-- **`<name>.schema.json`** — the schema the merged data file validates against, named after `-o`.
+- **`<name>.schema.json`** — the schema the merged data file validates against, named after `-o`. From 5.0.0 only with `--schema`.
 - **`query.cs`** (3.32.0) — `kronikol query` with no tool installed, running the engine of the
   `Kronikol` version that did the merge: from the output directory, `dotnet run --file query.cs -- failures .`,
   or with the data file's name when it is not `TestRunReport.json` (`-- failures Combined.json`). A `query.cs`
