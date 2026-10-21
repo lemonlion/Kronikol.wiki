@@ -702,7 +702,11 @@ lists what a 4.x stylesheet, script, test or setting has to change.
   a script that reads `.features-summary-details` finds none.
 - **Sort** (TestRunReport only, 5.0.0): a Sort dropdown at the right of the Features tab's tools orders the feature
   cards and the features table alike: the report's own order, the feature's name A to Z, failures first, most
-  scenarios, and, for a run with durations, slowest total, slowest average and longest scenario.
+  scenarios, and, for a run with durations, slowest total, slowest average and longest scenario. From 5.2.1 the cards
+  show in their new order at once, placed by CSS order, and their order in the page follows within a moment, a few
+  cards at a time; Tab, screen readers, the arrow keys and Next Failure go by that one. Moving a card in the page
+  makes the browser lay out its drawn diagrams again, so until 5.2.1 a sort on 200 scenarios with all 400 diagrams
+  drawn held the page 172 to 213 ms; it now takes under a millisecond, with the next frame within 15 ms.
 - **Expand and collapse** (5.0.0): a pair of icon buttons for features and a pair for scenarios, in place of 4.x's
   Expand All buttons whose labels flipped, so what a reader opened by hand can be closed without opening everything
   first. A button with nothing to do is dimmed (and `aria-disabled`), and expanding the scenarios opens their features
