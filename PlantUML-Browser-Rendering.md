@@ -145,6 +145,17 @@ A report-level control (Databases, Events, Setup, Steps, Headers, Assertions, th
 
 On a report of 750 payload-heavy scenarios with ten of them open, switching a control back runs no task over about 130 ms and shows the diagram on screen changed within about 90 ms (up to 469 ms and 449 ms in 5.1.0).
 
+### Zoom on a diagram drawn in parts (5.2.2)
+
+A diagram taller than `BrowserFragmentMaxHeight` is drawn in parts, one picture under the other. A part that is wider than the page zooms on its own:
+
+- **Its slider** shows while the pointer is over that part, and stays shown once the part is clicked.
+- **Ctrl and the mouse wheel** zoom the part under the pointer, and **Ctrl and + or -** the part last clicked.
+- **A zoomed part pans** when dragged. A drag does not select or unselect it.
+- **A part drawn again** by a control (Headers, a note's buttons) keeps its zoom and stays selected.
+
+Before 5.2.2 every zoom on such a diagram went to its first part.
+
 ---
 
 ## Note Payload JSON ⇄ YAML Toggle (3.0.59+)

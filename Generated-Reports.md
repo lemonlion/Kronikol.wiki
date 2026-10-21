@@ -771,7 +771,8 @@ lists what a 4.x stylesheet, script, test or setting has to change.
   edges, thin lifelines and note edges, and messages centred over their arrows, and, where a browser engine draws it
   (BrowserJs and NodeJs rendering), the system's own font. A diagram drawn with a `PlantUmlTheme` leaves the look out
   and keeps the theme's. Where the page draws a diagram, every step bar is a rectangle with its label in bold, in
-  place of the black hexagon, and the drawing's parts take the theme's colours by their role. A service is drawn as
+  place of the black hexagon, and the drawing's parts take the theme's colours by their role (from 5.2.2 in a drawing
+  with one participant too, such as a scenario that made no calls, whose step bars stayed black). A service is drawn as
   a box, not a circle on a line, and databases are deep cyan (`#0E7C86`, red before), which `DependencyColors` still
   overrides.
 - **Display settings** (browser-rendered reports): the same controls act on every sequence diagram in the report from
