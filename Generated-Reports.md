@@ -778,7 +778,8 @@ lists what a 4.x stylesheet, script, test or setting has to change.
 - **Display settings** (browser-rendered reports): the same controls act on every sequence diagram in the report from
   the report bar, and on one scenario's from its settings (below). **Payloads** (5.0.0; the Details radio before) is
   Expanded, Collapsed or Truncated; its line count reads "N lines" under a "Payload length" heading and shows only
-  while Truncated is picked. **Payload format** (JSON or YAML) and **Payload width** (Wrap or Wide) are dropdowns. The
+  while Truncated is picked. Truncated cuts a note by the lines it shows, so a payload whose YAML view runs longer than
+  its JSON is cut in the YAML view too (5.2.4; until then Truncated left such a note whole). **Payload format** (JSON or YAML) and **Payload width** (Wrap or Wide) are dropdowns. The
   toggles are Headers, and where some diagram has something for them to act on, Assertions, Steps, Databases, Events
   and Setup. A toggle says its word alone and whether it is on with `aria-pressed` (5.0.0; 4.x rewrote its label, as
   in "Databases Shown"). From 5.0.0 every diagram toggle but Headers starts on, and payloads start Truncated at 10

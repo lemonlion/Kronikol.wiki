@@ -256,8 +256,11 @@ state.
 `svg { max-width: 100% }` scales a diagram wider than its container **down** rather than scrolling
 it, so past the container wider text is *smaller* text. "Full width" therefore means *fill the
 container exactly*: the target is computed from the drawn diagram's slack when you use the control,
-with one correction pass after the re-render (widening a left-anchored request note pushes the
-participants right rather than extending the canvas, so the relation is not quite linear).
+with up to two correction passes after the re-render (widening a left-anchored request note pushes the
+participants right rather than extending the canvas, so the relation is not quite linear; the second pass
+takes the slope the first one measured). Since 5.2.4 the passes measure the widest part of a diagram drawn
+in parts and wait for its drawings in flight, so a diagram in parts, and a report that starts Wide, come
+within 24 px of the container; one pass, measured on the first part, could leave them short.
 
 The `↔` glyph appears only where widening would change something — a note whose text does not wrap
 does not offer it. The dropdown cannot be gated the same way, because diagrams render lazily and a
