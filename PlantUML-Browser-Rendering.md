@@ -160,6 +160,8 @@ Before 5.2.2 every zoom on such a diagram went to its first part.
 
 A note's buttons (expanding or folding it, its format, its width) and the report's controls draw a diagram again with a new picture. A zoomed diagram, or a zoomed part, keeps the level it was zoomed to and its place across the picture. A diagram that comes back drawn in parts, because an expanded note made it that tall, gives its zoom to every part. One drawn again while it is not shown, its scenario closed or its panel hidden, gets its zoom back when it shows.
 
+Since 5.2.5 a diagram or a part drawn again to fit its box, a wide note of it folded, takes no zoom: it pans no more, and its text can be selected. A diagram drawn again in fewer parts gives the selection of a part that is gone to its last part. The Components tab's diagram keeps its zoom, level and place, when the filters draw it again.
+
 Before 5.2.3 the page kept only whether a diagram was zoomed: a diagram zoomed partway came back at full size and at its left edge, and one that came back in parts came back at its fit.
 
 ---
