@@ -912,7 +912,8 @@ skipped after failure, `?` no verdict, `.` absent, `N` not a test (3.23.0: the s
 unattributed traffic into with `FoldUnknownTestsInto`; it exists only in the runs where such traffic
 survived, so it reads no verdict and is never reported new or absent, and it keeps its position because
 a roster position is the scenario's `sN` address; a reader from before 3.23.0 takes it as it takes a
-skip) — plus attempts, durations, calls, the two
+skip; from 5.2.6 the data files carry it as `notATest`, so a report `kronikol merge` writes reads it too, where
+before the merged report lost it and its history called the scenario passing) — plus attempts, durations, calls, the two
 fingerprints, error keys (text per line, so a dropped line loses nothing else) and dependency pairs.
 Since 3.17.0 a run's distinct calls are interned too: a **shapes** line (`{"t":"shapes","hash",
 "calls":[...]}`, keyed by a content hash of the sorted list) that the run line names as `shapes`, with

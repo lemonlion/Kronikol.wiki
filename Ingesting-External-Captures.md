@@ -266,12 +266,12 @@ kronikol ingest ./captures --tests ./captures/tests.ndjson -o ./Reports -t "E2E 
 | `--no-redact`, `--redact-header <name>` | redact on | Capture-time redaction of credential headers during replay ([[Capture-Time-Redaction]]). |
 | `--allow-empty` | | Generate even when nothing was ingested. |
 | `--chronological` | off | Strict timestamp order. By default each test is ordered as a call tree — each response directly after its request, calls a service made while handling a request nested inside it, siblings by request time — so concurrent calls stay readable — and collapsible, since collapsing works on adjacent pairs. |
-| `--fold-unknown <name>` | off | Collect interactions whose `testId` is not in `--tests` (or *all* interactions when there is no tests file) into one scenario with this name — warm-ups, health probes, manual browsing, background jobs — instead of one hex-named scenario per trace. |
+| `--fold-unknown <name>` | off | Collect interactions whose `testId` is not in `--tests` (or *all* interactions when there is no tests file) into one scenario with this name — warm-ups, health probes, manual browsing, background jobs — instead of one hex-named scenario per trace. The scenario is not a test: see [The scenario that is not a test](#the-scenario-that-is-not-a-test-526). |
 | `--merge-duplicates` | off | Fold the wire and span views of the same call into one arrow — see [Merging the wire and the span views](#merging-the-wire-and-the-span-views). |
 | `--strict` | off | Fail on the first malformed capture line. By default torn lines are skipped and counted — see [Torn lines](#torn-lines-a-killed-capturer-must-not-cost-you-the-report). |
 | `--no-capitalise` | on | Leave step and assertion labels **and feature/rule/scenario titles** exactly as the producer wrote them — see [Capitalisation](#capitalisation-step-labels-read-as-sentences). |
 | `--run-window` | off | Keep only this run's traffic: drop interaction pairs whose request lies before the earliest tests record (a `testrun`/`started` marker, if the host writes one) or after the `testrun` end marker — see [The run window](#the-run-window-only-this-runs-traffic) |
-| `--run-start <iso>` / `--run-end <iso>` | — | Explicit run window bounds (UTC); each implies `--run-window` |
+| `--run-start <iso>` / `--run-end <iso>` | — | Explicit run window bounds (UTC); each implies `--run-window`. A `--run-end` before `--run-start` is refused (exit 2, 5.2.6) |
 | `--attribute-by-window [id]` | off | Attribute interactions that carry no `testId` to the test that was running at their timestamp, and print how many it attributed; the optional value is the capturer's fallback marker (`session`) — see [Attribution without a test id](#attribution-without-a-test-id). |
 | `--phase-from-steps` | off | Give interactions the phase of the `Given`/`When`/`Then` step their call started in (a response takes its request's phase): each call's `phase` in the data files and for `kronikol query`, and a line saying how many records took one. It draws nothing; the Setup partition is `--separate-setup`'s (before 4.1.0 this row said otherwise, and it never drew one) — see [Phases from steps](#phases-from-steps). |
 | `--separate-setup` | off | Draw each test's setup calls inside a `Setup` partition, as an in-process run with `SeparateSetup` does: the calls before its first `When`/`Then` step that follows a `Given` step, else before its first call phased `Action` that follows one phased `Setup`. A capture's own boundary wins. Sets `ReportConfigurationOptions.SeparateSetup` (4.1.0+) — see [The Setup partition](#the-setup-partition-410). |
@@ -296,8 +296,31 @@ documentation). From 3.27.4 the command prints one line saying so, with the coun
 two empty files were the only clue. Since 4.14.11 the line names why, failures or scenarios with no verdict
 (`… 2 of 5 scenario(s) have no verdict, only a default, …`), where it named failures only and printed nothing
 for files blanked by a default; and the scenario `--fold-unknown` adds, which is not a test, neither blanks
-them nor counts as a scenario with no verdict. `TestRunReport.html` and the data files are written in full
-either way.
+them nor counts as a scenario with no verdict, and from 5.2.6 is not in them. `TestRunReport.html` and the data
+files are written in full either way.
+
+#### The scenario that is not a test (5.2.6)
+
+The scenario `--fold-unknown` adds (`FoldUnknownTestsInto`) holds traffic, not a test: nothing ran in it and
+nothing ended. It is drawn like any scenario, with a muted **not a test** badge beside its name and its time with no
+speed colour, and it is counted as no test (`Scenario.NotATest`):
+
+- the run band, the ring, the features table, the readout the filters keep, the timeline, the duration percentiles
+  and the duration filter, the CI summary, `Failures.md`, the console summary, `Run.json`, the CTRF report and the
+  Export Filtered CSV leave it out of their counts and times; a feature that holds nothing else reads `not a test` in
+  the features table, with no time, so a sort by time puts it last;
+- the Specifications leave it out, and its result never blanks them;
+- the data files write `"notATest": true` on it (`NotATest` in XML and YAML), and only on it, so `kronikol merge` and
+  `kronikol query` keep it: `query summary` says `Ingested  1 not a test` and leaves it out of `Slowest:`, and
+  `query scenarios` marks its row `not a test`;
+- the history records it as `N`, as it has since 3.23.0;
+- its status stays `Passed`, so the status filters show it as before, and the component diagram and
+  `query services` still count its calls, which are the stack's traffic.
+
+Before 5.2.6 only the history read the flag: a run of two tests with a fold read `Scenarios 3, Passed 3`,
+`Failures.md` said "All 3 scenarios passed.", and a merged report's history called the fold passing.
+From 5.2.6 every record of the fold takes its name, so a capture whose unattributed calls already carry the fold's
+id (`session`, with `new UnknownTestFold("Traffic outside any test", "session")`) no longer draws it under the id.
 
 ### Verifying an ingest
 
@@ -522,7 +545,10 @@ began or after it ended, before attribution, and counts them as `DroppedOutsideR
   `{"event":"testrun","testId":"__run__","status":"started","timestamp":…}` before the runner starts keeps the
   runner's own set-up (a global login) inside the run; **end** = the latest `testrun` marker that is not
   `started` (a reporter's `onEnd` verdict), else **open**, so a run that died never loses its late traffic;
-- with no tests records and no explicit start nothing is dropped, and an `Other` diagnostic says why.
+- with no tests records and no explicit start nothing is dropped, and an `Other` diagnostic says why;
+- a window that ends before it starts (explicit bounds the wrong way round, or a `RunStartedAt` after the tests
+  file's end) is not applied: nothing is dropped, and an `Other` diagnostic says `the run window ends before it
+  starts` with both instants (5.2.6; before, it dropped every record, the tests' own calls with them).
 
 A pair is judged on its earliest timestamp, so a late response to an in-run request stays. Traffic inside the
 window that belongs to no test — set-up, a health probe — is untouched and still reaches `--fold-unknown` /
