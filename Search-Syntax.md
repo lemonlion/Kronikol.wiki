@@ -103,6 +103,11 @@ not @slow
 (@ui or @api) and not @slow
 ```
 
+Each side of every `and` and `or` is read, and a bracket written against a tag is a word of its own, so the last line
+works as written; a tag keeps the brackets it closes (`@issue(12)`). Before 5.2.7, a side the expression could answer
+without was left unread and the expression stopped there (`@a and @b or @c` missed a scenario tagged only `c`), and the
+brackets were read into the words beside them.
+
 > **Note:** Legacy tag expressions are only available when no advanced operators are present in the search. If you use `&&`, `||`, or `!!` anywhere in the query, use `@tag` with those operators instead.
 
 ## Status Filtering (`$status`)
@@ -188,14 +193,23 @@ A scenario with no recorded duration is never kept by `duration:`, and always ke
 
 ### How qualifiers combine
 
-- A qualifier stands on its own: at the start of the search, or after a space or `(`.
-- `!!` before a qualifier keeps the scenarios it would leave out: `!!dep:payment`, `!!is:happy`.
+- A qualifier stands on its own: at the start of the search, or after a space or `(`, and never inside quotes
+  (`"order dep:payment"` is a phrase; before 5.2.7 the qualifier inside it was read).
+- `!!` or `not` before a qualifier keeps the scenarios it would leave out: `!!dep:payment`, `not is:happy` (`not`
+  since 5.2.7; before, `not dep:payment` kept the scenarios that call payment).
 - Qualifiers always narrow. They combine with the rest of the search, and with each other, by AND, whatever operator
-  stands beside them: `order || dep:payment` keeps the scenarios that match `order` and call a payment dependency.
+  stands beside them: `order || dep:payment` keeps the scenarios that match `order` and call a payment dependency, and
+  so does `@smoke and dep:payment` in a legacy tag expression (before 5.2.7 the `and` it left behind matched nothing).
   Put the alternatives inside one qualifier instead (`dep:payment,order`).
+- A qualifier inside a group that `!!` or `not` negates, such as `!!(dep:payment)`, cannot narrow the search: it stays
+  in the search as text, and the search field's border turns amber (5.2.7; before, it was read as `dep:payment` and kept
+  the scenarios the search meant to leave out). Write `!!dep:payment` instead.
+- `dep:` compares names in every alphabet, `dep:ödeme` and `dep:支付` among them (5.2.7; before, only a to z and 0 to 9
+  were compared, so `dep:ödeme` matched `Deme Service`).
 - Only `dep:`, `dependency:`, `duration:` and `is:` are keys, in any case: `status:400` and `milk:` are text.
-- A qualifier the search cannot read, such as `duration:fast`, `is:sad` or a percentile in a report with no
-  durations, stays in the search as text, and the search field's border turns amber.
+- A qualifier the search cannot read, such as `duration:fast`, `duration:""`, `is:sad` or a percentile in a report
+  with no durations, stays in the search as text, and the search field's border turns amber (`duration:""` stopped
+  the search altogether before 5.2.7).
 - They are part of the search, so the page's link carries them in `q=`, and Clear All clears them.
 
 ## Combining Everything

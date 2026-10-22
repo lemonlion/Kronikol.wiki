@@ -437,6 +437,10 @@ Reports/
   `AGENTS.md` and `query.cs` describe the directory and never move. A differently named report a host writes into the
   same folder is left alone, and an attachment it may link to is copied rather than taken. A directory
   written before 3.27.0 has no manifest: it is rotated once, by the files this run is about to write.
+- **A data file under the other name goes** (5.2.7). Once its own data file is written, a run deletes the one of the
+  other extension, the `TestRunReport.json` a run wrote before a switch of `CompressTestRunReport` (or the other way
+  round), where no rotation took it: with no runs kept it stayed beside the new one for good, every lookup said the
+  folder held both, and a CI upload took it. Only that one name goes, never a file this process may not write.
 - **It never fails the run.** A report held open by a reader, a read-only file this process cannot write:
   the rotation is abandoned whole (the report's data file is moved first, so nothing has moved), anything
   staged is put back, a `ReportRotationFailed` diagnostic names the file, and the run overwrites as it
@@ -877,10 +881,12 @@ lists what a 4.x stylesheet, script, test or setting has to change.
 
 ### Keyboard and tooltips
 
-- **Keyboard**: `/` puts the cursor in the search, and the down and up arrows move between the scenarios shown. A
-  dropdown keeps its own arrow keys (5.0.0; the scenario keys took them from every dropdown, the payload format, width
-  and line count among them), and Enter presses the button that has the focus (5.0.0; once the arrows had picked a
-  scenario, Enter folded it wherever the focus was). The report's tabs, the Features tab's Full and Summary views and
+- **Keyboard**: `/` puts the cursor in the search, from a report tab too (5.2.7; from 5.2.0 a tab kept it), and the down
+  and up arrows move between the scenarios shown, giving the keyboard's focus to the one they pick, so Enter opens or
+  folds it (5.2.7; the focus stayed where a click had left it, and Enter folded the scenario clicked before). A dropdown
+  keeps its own arrow keys (5.0.0; the scenario keys took them from every dropdown, the payload format, width and line
+  count among them), and Enter presses the button that has the focus (5.0.0; once the arrows had picked a scenario,
+  Enter folded it wherever the focus was). The report's tabs, the Features tab's Full and Summary views and
   a scenario's diagram views move with the arrow keys, Home and End, with only the selected one in the tab order
   (5.0.0). A run of those keys across the tabs or the views is one step of Back (5.2.0), and while a tab list has the
   focus the up and down arrows leave the scenarios alone (5.2.0; on a report tab they moved the chosen scenario in the

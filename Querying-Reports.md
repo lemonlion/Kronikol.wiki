@@ -84,8 +84,9 @@ list stopped at twenty without a word).
 
 From 4.30.0 a directory lookup takes a `TestRunReport.krkl` as it takes a `TestRunReport.json`: every `*.krkl` and
 every `*TestRunReport.json` under it, `runs/` and `baseline/` left out as before. A folder holding a report written
-both ways is one report: the newer of the two is read, and a line on stderr says which
-(`Reports holds TestRunReport.krkl and TestRunReport.json: reading TestRunReport.krkl, the newer.`).
+both ways is one report: the one its `Run.json` lists (5.2.7; a copy or a download of the artifacts scrambles the
+files' times), else the newer of the two, and a line on stderr says which
+(`Reports holds TestRunReport.krkl and TestRunReport.json: reading TestRunReport.krkl, the one its Run.json lists.`).
 
 ### Compressed reports: `TestRunReport.krkl` (4.30.0)
 
@@ -476,7 +477,7 @@ variable, and a null is honest where a guess would not be.
 |---|---|
 | `--result Failed` | filter on execution result |
 | `--feature X` | substring match on feature name |
-| `--tag T` | keeps the scenarios that carry a tag containing `T`, ignoring case, their feature's tags included (5.0.0). `--label` is the same flag under its name before 5.0.0, when it matched labels, categories and feature labels |
+| `--tag T` | keeps the scenarios that carry a tag containing `T`, ignoring case, their feature's tags included (5.0.0), and Happy Path for a happy path, as the report's Tags row shows it (5.2.7; before, `--tag "Happy Path"` listed nothing on a file written by 5.0.0). A 4.x file's Happy Path label reads as the happy path, not as a tag. `--label` is the same flag under its name before 5.0.0, when it matched labels, categories and feature labels |
 | `--grep T` | substring match on scenario name |
 | `--slower-than 5` | seconds of the scenario's own time: from 4.8.0 a marked first-call warm-up is left out. From 4.16.3 a note counts the scenarios that took as long only with their warm-up, a marked scenario's row ends `  0.6s warm-up` (its time is wall time), and its `--json` item carries `warmUpSeconds` |
 
