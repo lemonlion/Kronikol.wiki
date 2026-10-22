@@ -272,6 +272,9 @@ kronikol ingest ./captures --tests ./captures/tests.ndjson -o ./Reports -t "E2E 
 | `--no-capitalise` | on | Leave step and assertion labels **and feature/rule/scenario titles** exactly as the producer wrote them — see [Capitalisation](#capitalisation-step-labels-read-as-sentences). |
 | `--run-window` | off | Keep only this run's traffic: drop interaction pairs whose request lies before the earliest tests record (a `testrun`/`started` marker, if the host writes one) or after the `testrun` end marker — see [The run window](#the-run-window-only-this-runs-traffic) |
 | `--run-start <iso>` / `--run-end <iso>` | — | Explicit run window bounds (UTC); each implies `--run-window`. A `--run-end` before `--run-start` is refused (exit 2, 5.2.6) |
+| `--setup-window <start>/<end>` | — | Keep the stack's start-up: interactions outside the run window whose call began in this window (two ISO-8601 instants, UTC, joined by `/`) are kept in one scenario that is not a test, drawn first, in the Setup phase, instead of dropped; implies `--run-window` (5.3.0). See [Two runs on one stack](#two-runs-on-one-stack-530) |
+| `--setup-name <name>` | `Stack start-up` | The setup scenario's name; needs `--setup-window` (5.3.0) |
+| `--other-run <name>=<start>/[<end>]` | — | Another run on the same stack: interactions outside the run window whose call began in its window are left to that run's report, and not counted as dropped; an empty end is a run still going. Repeatable; implies `--run-window` (5.3.0) |
 | `--attribute-by-window [id]` | off | Attribute interactions that carry no `testId` to the test that was running at their timestamp, and print how many it attributed; the optional value is the capturer's fallback marker (`session`) — see [Attribution without a test id](#attribution-without-a-test-id). |
 | `--phase-from-steps` | off | Give interactions the phase of the `Given`/`When`/`Then` step their call started in (a response takes its request's phase): each call's `phase` in the data files and for `kronikol query`, and a line saying how many records took one. It draws nothing; the Setup partition is `--separate-setup`'s (before 4.1.0 this row said otherwise, and it never drew one) — see [Phases from steps](#phases-from-steps). |
 | `--separate-setup` | off | Draw each test's setup calls inside a `Setup` partition, as an in-process run with `SeparateSetup` does: the calls before its first `When`/`Then` step that follows a `Given` step, else before its first call phased `Action` that follows one phased `Setup`. A capture's own boundary wins. Sets `ReportConfigurationOptions.SeparateSetup` (4.1.0+) — see [The Setup partition](#the-setup-partition-410). |
@@ -554,6 +557,64 @@ A pair is judged on its earliest timestamp, so a late response to an in-run requ
 window that belongs to no test — set-up, a health probe — is untouched and still reaches `--fold-unknown` /
 `DropUnattributed`.
 
+#### Two runs on one stack (5.3.0)
+
+A stack that stays up for more than one run, a browser suite and then a device suite against the same services,
+captures both runs and its own start-up in one file. Read against the browser run's tests file, `--run-window`
+used to count all of it as one figure: the start-up's seeding, the device run's calls and the browser run's own
+late calls were "26 dropped" where 4 were real losses. Only the host knows what lies outside the window, so it
+says so:
+
+- **`--setup-window <start>/<end>`** (`IngestRequest.SetupWindow`) keeps the stack's start-up: a call outside
+  the run window that began in this window is kept in one scenario, **Stack start-up** (`--setup-name`,
+  `SetupWindow.ScenarioName`), in a feature of its own drawn first. Every call in it has the phase `Setup`, it
+  is not a test (counted as none, as the fold scenario is, with the **not a test** badge), and its time is not
+  the run's. With `--separate-setup` it is drawn inside the Setup partition, so the page's Setup filter takes
+  its calls out as it takes a test's setup.
+- **`--other-run <name>=<start>/[<end>]`** (`IngestRequest.OtherRunWindows`, repeatable) leaves another run's
+  traffic to that run's report: a call outside the run window that began in its window is not kept, and not
+  counted as dropped.
+
+Each call outside the run window is judged once, on its earliest record, in this order: inside the run window,
+it is the run's (so a setup window never takes a test's calls, nor a runner's global login after the run's
+`testrun` start marker); inside another run's window, it is that run's (the first declared wins an overlap);
+inside the setup window, it is kept in the start-up; anywhere else, it is dropped and counted. A capture's step
+bars, assertion notes and phase boundaries belong to a test and are never kept in the start-up. Bounds are
+inclusive. A run with no end marker and no `--run-end` has an open window; with other runs declared, it is
+closed where the first of them that begins after it began begins, and a call that began at that instant is the
+other run's.
+
+The entry counts only what no window explains, the figures first, then how many of those records name a test of
+this run's tests file (an own call made after the run's verdict, or a clock that disagrees with the tests
+file's at the run's edges), then the window:
+
+```
+4 interaction record(s) outside the run window dropped that no other window explains: 0 before the run began, 4 after it ended (2 name a test in this run's tests file). The run window: 2026-10-21T10:00:00.0000000+00:00 → 2026-10-21T10:00:11.0000000+00:00.
+```
+
+A report whose windows explain everything outside it has no such entry. What the windows explained is the run
+doing what it was asked, so it is not a diagnostic: `IngestResult.SetupRecords` and `IngestResult.OtherRunRecords`
+carry it for a library host, and `kronikol ingest` prints it right after `Replayed`:
+
+```
+--setup-window: 16 interaction record(s) outside the run window kept in "Stack start-up".
+--other-run: 6 interaction record(s) outside the run window left to other runs: device 6.
+```
+
+A window that ends before it starts, another run with a blank name, or a setup scenario id that is the fold's
+is not applied, and an `Other` diagnostic names it; `kronikol ingest` refuses each at parse, with exit 2. With
+no run window to apply, the entry that says so says the declared windows were not applied either.
+
+Three things to get right:
+
+- **Take the windows from the clock the taps use.** The run window comes from the tests file's clock, the
+  declared windows from the host's and the records from the taps'; a skew moves records across a bound, and
+  the entry's count at the run's edges is where it shows.
+- **End the setup window where the start-up ends.** Whatever falls in it that no run claims is kept in the
+  start-up, another run's late calls among them, unless that run is declared as running up to its last call.
+- **Write the `testrun` start marker when the runner starts**, not before the stack starts: a run window that
+  starts before the start-up leaves the setup window nothing to take, and the start-up is the run's, as before.
+
 ### Phases from steps
 
 `--phase-from-steps` (`IngestRequest.PhaseFromSteps`) gives an interaction the phase of the top-level step
@@ -701,7 +762,7 @@ literals it deliberately skips, and anything a producer slipped past it — is r
 | `StepsNotStartingWithCapital` | Labels that still do not read as sentences, with examples. |
 | `UnattributedInteractions` | How many records could not be attributed to a test. What a pass did attribute is not a diagnostic (`kronikol ingest` prints the window pass's count). |
 | `DroppedUnattributed` | How many records `DropUnattributed` discarded. |
-| `DroppedOutsideRunWindow` | How many records lay before the run began or after it ended (`--run-window`), with the window. |
+| `DroppedOutsideRunWindow` | How many records lay before the run began or after it ended (`--run-window`) that no declared window explains, how many of them name a test of this run's tests file, then the window. From 5.3.0 the figures come first, so a query answer's one line keeps them, and what `--setup-window` kept and `--other-run` left to other runs is not in it. |
 | `TitlesNotStartingWithCapital` | Feature/rule/scenario titles that still start with a lower-case letter, with examples. |
 | `AttachmentFailure` | Attachments the report does not hold: not found, there when attached and gone, not copied, a path not usable here, a Cucumber body that could not be written; and files that changed after they were attached. One entry per report, count first (4.27.2). Also a file `--clean-attachments` could not delete. |
 | `CaptureDegraded` | A capture component — a tap, a sink — lost or skipped data (a decoder that gave up on a connection, an oversize payload streamed past, export payloads dropped or refused), or a tap could not carry what it was given (a forward or a connect to the real server that failed, an accept that failed), or closed a connection whose caller or peer stalled past a time limit. Raised by the **host** through `HostDiagnostics` / `--diagnostic`, never by the ingest itself. |

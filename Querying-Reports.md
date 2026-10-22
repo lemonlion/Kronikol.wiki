@@ -1517,6 +1517,13 @@ was never called — and which a degraded capture makes false with nothing on sc
 3.5.0 only `ResultDefaulted` reached the header; the other twelve kinds were recorded in the file,
 carried through a merge, listed in `summary`'s inventory, and warned nobody reading any other answer.
 
+`DroppedOutsideRunWindow` is the ingest's count of records outside the run window. From 5.3.0 it counts only what no
+window the host declared explains (a stack's start-up the ingest kept, another run's traffic it left to that
+run's report), and it gives its figures before the window, so the line keeps both and what they count:
+`! 4 interaction record(s) outside the run window dropped that no other window explains: 0 before the run began, 4
+after it ended (2 name a test in this run's tests file). The run window: …`. A report whose windows explain everything
+outside it has no such line.
+
 The two capitalisation kinds are deliberately left out: they are about how the suite writes English, they
 change no answer, and they are the two that fire in bulk on a healthy run. Both still appear in
 `summary`'s Diagnostics section, which is the full inventory.

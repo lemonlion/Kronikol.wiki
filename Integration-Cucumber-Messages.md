@@ -201,7 +201,8 @@ When both `--tests` and `--cucumber-messages` are given, **the messages win for 
   [Attachments](#attachments)), the identity, and a failure message when no Gherkin step failed (a runner-level
   timeout);
 - scenarios the messages do **not** own — plain unit tests, the `--fold-unknown` bucket — are kept untouched
-  and rendered after the Gherkin features.
+  and rendered after the Gherkin features. The stack's start-up `--setup-window` keeps is the exception: its
+  feature is drawn first (5.3.0).
 
 Step delimiter bars, assertion notes and interactions all go through the ordinary ingest machinery: the
 importer synthesises the same `start`/`step`/`end` records the tests format uses, so nothing about the diagram
