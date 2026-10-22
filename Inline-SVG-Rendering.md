@@ -106,12 +106,14 @@ For SVG-based diagrams (`plantuml`):
 - **Copy as PNG (no transparency)** — Renders SVG to a 2× canvas with the diagram's background colour filled first. Background is detected from the first `<rect>` element's `fill` attribute.
 - **Copy as SVG** — Copies the serialised SVG markup to clipboard
 - **Copy PlantUML source** — Copies the raw diagram source code
-- **Copy Highlighted Text** — Shown when text is selected. Copies the selection as the diagram draws it: the words of one line keep their spaces and each drawn line is a line of its own. The engine draws each word, and each space, as a separate `<text>`, and before 4.26.6 the browser's own reading of the selection put a line break at every one. A selection inside a note, right-clicked on that note, is copied as the note's text, so a line Kronikol's width budget broke comes back as one line.
+- **Copy Highlighted Text** — Shown when text is selected. Copies the selection as the diagram draws it: the words of one line keep their spaces and each drawn line is a line of its own. The engine draws each word, and each space, as a separate `<text>`, and before 4.26.6 the browser's own reading of the selection put a line break at every one. A selection inside a note, right-clicked on that note, is copied as the note's text, so a line Kronikol's width budget broke comes back as one line. Inside a long payload's scroll box (since 5.4.0) a drag selects the box's text, and the copy keeps the line breaks of what is selected; a selection from the note's headers into the box copies the headers and the lines of the box it takes in, never the rows drawn under the box.
 - **Save as PNG** / **Save as PNG (no transparency)** — Downloads the PNG
 - **Save as SVG** — Downloads the SVG file
 - **Open as image in new tab** — Opens the SVG in a new browser tab
 - **Open source in new tab** — Opens the raw source in a new tab
 - **Show default browser menu** — Displays a toast instruction to right-click outside the diagram
+
+From 5.4.0 a long payload the page draws with its scroll box (see [[Large Response and Diagram Handling › A Long Payload Scrolls in Its Box (5.4.0+)|Large-Response-and-Diagram-Handling#a-long-payload-scrolls-in-its-box-540]]) is capped at 40 drawn lines, and a picture shows it as the engine drew it: Copy as PNG, Copy as SVG and the Save and Open image items draw the note's first 40 lines and its `...`, never the box. Copy PlantUML source copies the source as it was before the cap.
 
 ### HTML Content Menu Items
 

@@ -796,6 +796,11 @@ lists what a 4.x stylesheet, script, test or setting has to change.
   its bold width, so switching a control moves nothing beside it, and a control being redrawn keeps its size, with a
   sweep along its bottom edge in place of 4.x's spinner. A collapsed payload's one-line preview leaves out a JSON
   body's braces, and each of a note's own buttons has a tooltip saying what a click does (5.0.0).
+  From 5.4.0 a payload longer than 40 body lines, under Expanded or at a Payload length of 50, 60, 80 or 100, is
+  drawn 40 lines tall with a scroll box over it that holds every line it would have shown, and Expanded's tooltip
+  says so, adding "a long one scrolls in its box". `ReportConfigurationOptions.PayloadScrollLines` sets the 40
+  lines, and `0` draws every payload in full, as 5.3 did; see
+  [[A long payload scrolls in its box|Large-Response-and-Diagram-Handling#a-long-payload-scrolls-in-its-box-540]].
 - **This scenario's settings** (browser-rendered reports, 5.0.0): a gear at the top right of a scenario's diagrams,
   grey until pointed at, opens that scenario's payload settings (Payloads, the format and width dropdowns and the
   toggles) on a bar that starts "This scenario:", so it reads apart from the report's own. The gear stays where it
@@ -890,7 +895,9 @@ lists what a 4.x stylesheet, script, test or setting has to change.
   a scenario's diagram views move with the arrow keys, Home and End, with only the selected one in the tab order
   (5.0.0). A run of those keys across the tabs or the views is one step of Back (5.2.0), and while a tab list has the
   focus the up and down arrows leave the scenarios alone (5.2.0; on a report tab they moved the chosen scenario in the
-  hidden Features panel).
+  hidden Features panel). From 5.4.0 a long payload's scroll box is a Tab stop that keeps its own keys: while it
+  has the focus, the arrow keys, Page Up, Page Down, Home and End scroll it, and the report's own shortcuts leave
+  it alone.
 - **Focus kept clear of the report bar** (5.0.0): Tab or Shift+Tab to a control the pinned bar covers, or a
   scenario's settings stuck under it, brings the control 12 px below them, and to one cut by the top or the foot of
   the window, 12 px inside it. For a second after, a control the page moves away, as a diagram drawn above it does,

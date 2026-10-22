@@ -69,7 +69,7 @@ Now the report page hosts the engine in **Web Workers**:
 
 **Fallback — the main-thread engine.** When Workers, `fetch`, Blob URLs or `OffscreenCanvas` are unavailable, when `BrowserRenderWorkers` is `0`, or when the engine cannot be fetched (offline with a cold browser cache, a corporate proxy, a CSP on a hosted report), the shim injects a script tag for `viz-global.js` (where WebAssembly compiles) and a module tag for the engine, then `import()`s the engine, and renders on the main thread, one diagram at a time — the pre-3.0.45 behaviour. The `import()` reuses the module the tag fetched and checked (the browser keys modules by URL), so this path runs verified bytes too, and it is written as plain `import()`, not through `new Function`, so a content security policy without `unsafe-eval` does not stop it. `window.__kronikolRender.mode` is `'main-thread'` and `fallbackReason` says why. Offline-with-cached-engine is no worse than before: the browser serves the cached CDN responses to the fetch. The main thread always draws with `plantuml.js`, even where the browser runs Wasm GC (5.0.0, see [[The Wasm engine|PlantUML-Browser-Rendering#the-wasm-engine-500]]).
 
-**Options** (`ReportConfigurationOptions`, see [[Report Configuration]]): `BrowserRenderWorkers` (default `4`; `0` = main thread), `BrowserRenderCacheMegabytes` (default `64`; `0` disables the cache), `BrowserFragmentMaxHeight` (default `12000` px, the fastest height measured on the current engine: at 4,000 px the full render took 56–66 % longer and a note toggle 41–77 % longer, on the E2E fixture and on a report of 20 diagrams of 80 steps, and every fragment seam repeats the participant boxes. The 1.2026.6 engine was faster at 4,000–6,000; this engine is not. Fragment splitting itself is covered in [[Large Response and Diagram Handling]]). Only `BrowserRenderWorkers` has a CLI equivalent (`kronikol ingest --browser-render-workers <n>`); the cache and fragment-height options are library-only.
+**Options** (`ReportConfigurationOptions`, see [[Report Configuration]]): `BrowserRenderWorkers` (default `4`; `0` = main thread), `BrowserRenderCacheMegabytes` (default `64`; `0` disables the cache), `BrowserFragmentMaxHeight` (default `12000` px, the fastest height measured on the current engine: at 4,000 px the full render took 56–66 % longer and a note toggle 41–77 % longer, on the E2E fixture and on a report of 20 diagrams of 80 steps, and every fragment seam repeats the participant boxes. The 1.2026.6 engine was faster at 4,000–6,000; this engine is not. Fragment splitting itself is covered in [[Large Response and Diagram Handling]]), `PayloadScrollLines` (default `40`, 5.4.0: the most body lines a payload draws before it scrolls in its box; `0` draws every payload in full, see [[Large Response and Diagram Handling › A Long Payload Scrolls in Its Box (5.4.0+)|Large-Response-and-Diagram-Handling#a-long-payload-scrolls-in-its-box-540]]). Only `BrowserRenderWorkers` has a CLI equivalent (`kronikol ingest --browser-render-workers <n>`); the cache, fragment-height and payload scroll options are library-only.
 
 **Measured** (headless Chromium; `tests/Kronikol.Tests.EndToEnd` large-report fixture — 6 note-dominated diagrams, 40 request/DB/reply steps each with 2–8 KB JSON notes, ~10 fragments on the biggest; and the real 20-diagram report above):
 
@@ -145,6 +145,8 @@ A report-level control (Databases, Events, Setup, Steps, Headers, Assertions, th
 
 On a report of 750 payload-heavy scenarios with ten of them open, switching a control back runs no task over about 130 ms and shows the diagram on screen changed within about 90 ms (up to 469 ms and 449 ms in 5.1.0).
 
+From 5.4.0 these drawings are smaller where payloads are long. A payload longer than `PayloadScrollLines` body lines (40 by default) is drawn that many lines tall with a scroll box over it that holds its body, so Expanded, and a Payload length of 50 or more, no longer send the engine every line of it: a test of 40 calls with every payload expanded, four of them 1,500 lines long and twelve 150, is drawn in 3 parts and 1.2 s, where in full it took 17 parts and 2.5 s (see [[Large Response and Diagram Handling › A Long Payload Scrolls in Its Box (5.4.0+)|Large-Response-and-Diagram-Handling#a-long-payload-scrolls-in-its-box-540]]).
+
 ### Zoom on a diagram drawn in parts (5.2.2)
 
 A diagram taller than `BrowserFragmentMaxHeight` is drawn in parts, one picture under the other. A part that is wider than the page zooms on its own:
@@ -155,6 +157,8 @@ A diagram taller than `BrowserFragmentMaxHeight` is drawn in parts, one picture 
 - **A part drawn again** by a control (Headers, a note's buttons) keeps its zoom and stays selected.
 
 Before 5.2.2 every zoom on such a diagram went to its first part.
+
+A long payload's scroll box (5.4.0) keeps its place in its note at every zoom, on a whole diagram as on a part. Inside the box the wheel scrolls the box, not the page; a drag selects its text and does not pan; and a click places the caret without selecting or unselecting the diagram or part (see [[Large Response and Diagram Handling › A Long Payload Scrolls in Its Box (5.4.0+)|Large-Response-and-Diagram-Handling#a-long-payload-scrolls-in-its-box-540]]).
 
 ### Zoom kept when a diagram is drawn again (5.2.3)
 
@@ -223,7 +227,7 @@ not move them, the same contract as per-note **+**/**−** not moving the Payloa
 
 A page refresh resets the dropdowns to the report's configured default, together with the notes they describe. Firefox restores form-control state across a plain reload (Chromium does not), which used to bring a scenario dropdown back reading **YAML** over notes the freshly-loaded report had rendered as JSON — and re-picking YAML on an already-YAML `<select>` fires no `change`, so the view could not be reconciled. Since 3.0.68 every report control (the format and truncate-lines dropdowns, the search box and the duration threshold) opts out of that restoration, so what a control reads is always what the report is doing. Filter state you want to keep across reloads belongs in the URL hash, which the report writes and restores itself.
 
-The context menu's copy entries follow the displayed format: on a YAML-toggled note, **Copy box text** (and **Copy full/current box text** on a truncated note) yields the YAML exactly as displayed — "full box text" means the un-truncated *current view*, not the raw JSON — and **Copy Highlighted Text** normalises the selection against the displayed YAML. Creole `~` escapes from the render source never reach the clipboard in either view (both fixed in 3.0.66; before that, Copy box text on a YAML note returned the original JSON).
+The context menu's copy entries follow the displayed format: on a YAML-toggled note, **Copy box text** (and **Copy full/current box text** on a truncated note) yields the YAML exactly as displayed — "full box text" means the un-truncated *current view*, not the raw JSON — and **Copy Highlighted Text** normalises the selection against the displayed YAML. Creole `~` escapes from the render source never reach the clipboard in either view (both fixed in 3.0.66; before that, Copy box text on a YAML note returned the original JSON). On a long payload drawn with its scroll box (5.4.0), *current* reads the box's text, in the view it shows, never the 40 rows drawn under it.
 
 ---
 
@@ -294,6 +298,11 @@ Right-click a note for **Copy box text** and **Open box text in new tab** (each 
 request payloads**. All of them hand back the payload **as it was captured**, not as it is drawn.
 Before 3.29.6 the last one was offered only with `SequenceDiagramArrowColors` off: it looked for a
 plain `caller ->` arrow, and arrows are coloured by default.
+Copying a long payload drawn with its scroll box (5.4.0) gives what it gave when the payload was drawn
+in full: *current* is what the note shows, its headers and the text its box holds, never the 40 rows
+drawn under the box. Before 5.4.0 the text of a payload drawn with `FocusFields` emphasis came back with
+Kronikol's markup in it, as in `<color:lightgray>"id": 1,</color>`, and so did a form body's fields, as in
+`a=1<font color="lightgray">&`; both now come back as they read.
 
 That distinction is the whole point of this section. Kronikol writes real line breaks into a note
 body so the diagram stays inside its width budget — `skinparam wrapWidth` only breaks at spaces, and

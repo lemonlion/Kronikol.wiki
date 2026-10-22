@@ -296,7 +296,10 @@ captured. A query's own `~` is matched as typed.
 
 Deep matches reveal the **scenario** (or parameterized group) that contains the text; pinpointing
 *which* note, row or diagram matched is not highlighted — open the scenario and use the browser's
-in-page find, or `kronikol query grep` for addressed results.
+in-page find, or `kronikol query grep` for addressed results. Since **5.4.0** a payload longer than
+40 body lines is drawn 40 lines tall with a scroll box that holds all of it (see
+[[A long payload scrolls in its box|Large-Response-and-Diagram-Handling#a-long-payload-scrolls-in-its-box-540]]); the in-page find reads
+the box once it is filled, which happens as its note comes within a window height of the window.
 
 Deep search is on by default and adds roughly 0.25–1 MB to the report; set
 `ReportConfigurationOptions.FullSearchIndex = false` to opt out (see [[Report Configuration]]).
