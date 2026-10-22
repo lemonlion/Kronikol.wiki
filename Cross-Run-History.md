@@ -380,7 +380,8 @@ a pull request build when `--branch` is not given.
 
 A run that lacks more than `HistoryPartialThreshold` (10%) of the previous run's scenarios — one test in
 the debugger, a `--filter`, a crashed half — is recorded as **partial**: nothing is reported absent from
-it. The heuristic runs when the line is appended, against the ledger, so the shards of one run do not
+it. A scenario the previous run recorded as not a test (`N`) is none a run can lack: until 5.4.2 a run without
+the fold or the start-up the run before held was partial for it, and so was every run after it. The heuristic runs when the line is appended, against the ledger, so the shards of one run do not
 each declare themselves partial. `HistoryPartialRun` overrides it either way.
 
 **What a partial run is read for (3.23.0).** Its pass or fail is a fact about the scenario. Its

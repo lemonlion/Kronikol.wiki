@@ -311,12 +311,16 @@ speed colour, and it is counted as no test (`Scenario.NotATest`):
 - the run band, the ring, the features table, the readout the filters keep, the timeline, the duration percentiles
   and the duration filter, the CI summary, `Failures.md`, the console summary, `Run.json`, the CTRF report and the
   Export Filtered CSV leave it out of their counts and times; a feature that holds nothing else reads `not a test` in
-  the features table, with no time, so a sort by time puts it last;
+  the features table, with no time, so a sort by time puts it last; a filter that hides it alone still reads as a
+  filter on, with Clear All, and a page of nothing else says when no scenario matches (5.4.2);
 - the Specifications leave it out, and its result never blanks them;
 - the data files write `"notATest": true` on it (`NotATest` in XML and YAML), and only on it, so `kronikol merge` and
   `kronikol query` keep it: `query summary` says `Ingested  1 not a test` and leaves it out of `Slowest:`, and
-  `query scenarios` marks its row `not a test`;
-- the history records it as `N`, as it has since 3.23.0;
+  `query scenarios` marks its row `not a test`; from 5.4.2 no `--result` or `--slower-than` matches it, `query repro`
+  leaves it out, and `query diff` lists no change of it (new, gone, fixed or slower) and counts it in neither run;
+- the history records it as `N`, as it has since 3.23.0; from 5.4.2 a run that lacks the one the run before had is not
+  partial for it, and the History tab's rings, duration bars and run speeds leave it out;
+- a host's `ExpectedTestCount` is compared with the tests alone (5.4.2);
 - its status stays `Passed`, so the status filters show it as before, and the component diagram and
   `query services` still count its calls, which are the stack's traffic.
 
@@ -324,6 +328,9 @@ Before 5.2.6 only the history read the flag: a run of two tests with a fold read
 `Failures.md` said "All 3 scenarios passed.", and a merged report's history called the fold passing.
 From 5.2.6 every record of the fold takes its name, so a capture whose unattributed calls already carry the fold's
 id (`session`, with `new UnknownTestFold("Traffic outside any test", "session")`) no longer draws it under the id.
+From 5.4.2 a fold whose id is a test's in the tests file is not applied, and an `Other` diagnostic says so: its traffic
+joined that test, and the test was then taken for the fold, passed and not a test, its failure gone from every count.
+`kronikol ingest`'s fold always has the id `outside-any-test`.
 
 ### Verifying an ingest
 
@@ -601,9 +608,12 @@ carry it for a library host, and `kronikol ingest` prints it right after `Replay
 --other-run: 6 interaction record(s) outside the run window left to other runs: device 6.
 ```
 
-A window that ends before it starts, another run with a blank name, or a setup scenario id that is the fold's
-is not applied, and an `Other` diagnostic names it; `kronikol ingest` refuses each at parse, with exit 2. With
-no run window to apply, the entry that says so says the declared windows were not applied either.
+A window that ends before it starts, another run with a blank name, or a setup scenario whose name or id is blank,
+or whose id is the fold's or (from 5.4.2) a test's in the tests file, is not applied, and an `Other` diagnostic names
+it; `kronikol ingest` refuses at parse, with exit 2, each its flags can give (a window the wrong way round, a blank
+name). Before 5.4.2 a setup window with a test's id was applied: the start-up's calls joined that test, which was
+then taken for the start-up, passed and not a test. With no run window to apply, the entry that says so says the
+declared windows were not applied either.
 
 Three things to get right:
 
