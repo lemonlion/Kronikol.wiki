@@ -43,7 +43,7 @@ underneath it.
 | feature tags | `Feature.Tags` (minus the conventions below) |
 | `Rule` | `Scenario.Rule` |
 | `Background` steps | `Scenario.BackgroundSteps` — **explicit**, never guessed |
-| `Pickle.name`, scenario `description` | `Scenario.DisplayName`, `Scenario.Description` |
+| `Pickle.name`, scenario `description` | `Scenario.DisplayName`, `Scenario.Description` (an outline row's name is the pickle's, its placeholders filled by Gherkin, as the Reqnroll lane names it since 5.4.3) |
 | `Pickle.astNodeIds` → outline + example row | `Scenario.OutlineId`, `ExampleValues`, `ExampleRawValues` |
 | `Pickle.tags` | `Scenario.Tags` (the pickle's tags less its feature's: the scenario's own, its rule's and its `Examples:` block's) / `Feature.Endpoint` |
 | Gherkin step `keyword` (`Given `, `And `, `But `…) | `ScenarioStep.Keyword` (as authored) |

@@ -423,6 +423,8 @@ Scenario Outline: Creating a <flavour> cake
 
 The `OutlineId` (the scenario title template) and `ExampleValues` dictionary (column→value) are captured and available in the report data.
 
+Each row is named as Gherkin names its pickle (5.4.3): the title with every `<column>` filled from the row's values, one column at a time in the order they are written. The rows above are `Creating a chocolate cake` and `Creating a vanilla cake` wherever a row is listed on its own: a failure's heading in `Failures.md`, the timeline, `kronikol query`, the CTRF report and the test identity a tracked call carries. The outline's grouped heading and `OutlineId` keep the title as written. A placeholder that names no column stays as written, and a title with no placeholder keeps its name. The name is the pickle's own, read from the Gherkin messages Reqnroll embeds in its generated code, and Gherkin's rule gives the same name where those messages are missing, as in a trimmed or AOT-published test project. A row's `stableId` still hashes the title as written with the row's values, so it is the id the row had when it was named by its title, as it was through 5.4.2, and so are its place in the report and its link.
+
 ### Step Tables
 
 Data tables attached to steps are captured as `TableText` and included in the report:

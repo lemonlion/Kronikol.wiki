@@ -200,7 +200,8 @@ so it resolves to the trace that span belongs to and says so.
 
 Ordinals are deterministic for a given file but mean nothing in another run. Across runs use
 `sid:<stableId>` (printed by `steps`) and `b:` hashes — both survive a re-run, and since Kronikol 3.0.47
-`stableId` distinguishes one row of a scenario outline from another. Since 3.1.0 it is also scoped to the
+`stableId` distinguishes one row of a scenario outline from another, and a Reqnroll row named from its values
+(5.4.3) keeps the id its title gave it. Since 3.1.0 it is also scoped to the
 test suite, so two suites that name a feature and a scenario the same way no longer mint the same id when
 their reports are combined — which also means an id recorded before 3.1.0 does not match the same
 scenario's id after it. See [Generated-Reports](Generated-Reports#key-fields).
