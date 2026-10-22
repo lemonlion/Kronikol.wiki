@@ -44,7 +44,7 @@ underneath it.
 | `Rule` | `Scenario.Rule` |
 | `Background` steps | `Scenario.BackgroundSteps` — **explicit**, never guessed |
 | `Pickle.name`, scenario `description` | `Scenario.DisplayName`, `Scenario.Description` (an outline row's name is the pickle's, its placeholders filled by Gherkin, as the Reqnroll lane names it since 5.4.3) |
-| `Pickle.astNodeIds` → outline + example row | `Scenario.OutlineId`, `ExampleValues`, `ExampleRawValues` |
+| `Pickle.astNodeIds` → outline + example row | `Scenario.OutlineId`, `ExampleValues`, `ExampleRawValues` (a column the `Examples:` table names twice keeps its leftmost value since 5.4.4, the one Gherkin fills the row's name and steps with; through 5.4.3 it kept the rightmost) |
 | `Pickle.tags` | `Scenario.Tags` (the pickle's tags less its feature's: the scenario's own, its rule's and its `Examples:` block's) / `Feature.Endpoint` |
 | Gherkin step `keyword` (`Given `, `And `, `But `…) | `ScenarioStep.Keyword` (as authored) |
 | `PickleStep.type` (`Context`/`Action`/`Outcome`) | the step's phase, in any Gherkin language (an `And` carries the type it continues) — used for phase attribution and `--separate-setup`'s boundary (4.1.0+; before, only an English keyword got a phase) |
