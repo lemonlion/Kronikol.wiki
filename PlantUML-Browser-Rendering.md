@@ -145,6 +145,14 @@ A report-level control (Databases, Events, Setup, Steps, Headers, Assertions, th
 
 On a report of 750 payload-heavy scenarios with ten of them open, switching a control back runs no task over about 130 ms and shows the diagram on screen changed within about 90 ms (up to 469 ms and 449 ms in 5.1.0).
 
+A long diagram on screen answers quickly too (5.5.1). A diagram of many payload notes holds thousands of drawn words, and the work after drawing it again used to cost more than the drawing:
+
+- **Its new picture is painted first.** Its note buttons, assertion tooltips and zoom slider follow in tasks of their own, before the next diagram's turn, and are in place by the time the control stops showing it is busy. A pointer that reaches the diagram first gets them at once.
+- **Its notes are measured once, before any button is written.** Writing each note's buttons before measuring the next made the browser lay the whole picture out again for every note.
+- **Its zoom slider reads the picture's natural width** from the width the engine writes on it, rather than drawing the picture at that size and back.
+
+On a consumer's diagram of 88 payload notes and about 7,300 words, drawn in two parts, Assertions, Steps, Databases and Setup show it changed within 73 to 258 ms (1.1 to 1.5 s in 5.5.0), with no task over 156 ms (0.9 to 1.1 s).
+
 From 5.4.0 these drawings are smaller where payloads are long. A payload longer than `PayloadScrollLines` body lines (40 by default) is drawn that many lines tall with a scroll box over it that holds its body, so Expanded, and a Payload length of 50 or more, no longer send the engine every line of it: a test of 40 calls with every payload expanded, four of them 1,500 lines long and twelve 150, is drawn in 3 parts and 1.2 s, where in full it took 17 parts and 2.5 s (see [[Large Response and Diagram Handling › A Long Payload Scrolls in Its Box (5.4.0+)|Large-Response-and-Diagram-Handling#a-long-payload-scrolls-in-its-box-540]]).
 
 ### Zoom on a diagram drawn in parts (5.2.2)
