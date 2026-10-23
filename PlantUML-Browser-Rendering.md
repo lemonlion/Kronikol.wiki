@@ -147,9 +147,9 @@ On a report of 750 payload-heavy scenarios with ten of them open, switching a co
 
 A long diagram on screen answers quickly too (5.5.1). A diagram of many payload notes holds thousands of drawn words, and the work after drawing it again used to cost more than the drawing:
 
-- **Its new picture is painted first.** Its note buttons, assertion tooltips and zoom slider follow in tasks of their own, before the next diagram's turn, and are in place by the time the control stops showing it is busy. A pointer that reaches the diagram first gets them at once.
+- **Its new picture is painted first.** Its note buttons, assertion tooltips and zoom slider follow in tasks of their own, before the next diagram's turn, and are in place by the time the control stops showing it is busy. A pointer that reaches the diagram first gets them at once. If placing them fails, the failure is reported in the browser's console and the control still finishes (5.5.3).
 - **Its notes are measured once, before any button is written.** Writing each note's buttons before measuring the next made the browser lay the whole picture out again for every note.
-- **Its zoom slider reads the picture's natural width** from the width the engine writes on it, rather than drawing the picture at that size and back.
+- **Its zoom slider reads the picture's natural width** from the width the engine writes on it, rather than drawing the picture at that size and back. A picture in a box that is not laid out (a hidden panel, or a scenario closed in Firefox) reads 0, as it measured before, so its slider is made once it shows (5.5.3).
 
 On a consumer's diagram of 88 payload notes and about 7,300 words, drawn in two parts, Assertions, Steps, Databases and Setup show it changed within 73 to 258 ms (1.1 to 1.5 s in 5.5.0), with no task over 156 ms (0.9 to 1.1 s).
 
