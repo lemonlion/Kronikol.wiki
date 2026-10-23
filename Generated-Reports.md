@@ -862,7 +862,11 @@ lists what a 4.x stylesheet, script, test or setting has to change.
   scenarios it shows, in a note that ends (5.1.0) with Clear All, which clears every filter as the button where no
   scenario is left does, and the bars are drawn to the longest one showing; with the warm-up hidden a bar and its time are
   the scenario's own. Order With warm-up keeps the bars in elapsed-time order, and Without warm-up orders them by each
-  scenario's own time.
+  scenario's own time. From 5.5.0 each row's name is a link to its scenario (`#sid-<stableId>`): it opens the Features
+  tab at the scenario, and Back returns to the timeline where the reader was, the name focused (see
+  [Back and Forward](#back-and-forward)). Under Full, the name of a scenario the filters hide opens the line that says
+  so, with the button that clears them. The name keeps its colour until it is pointed at; its title holds the whole
+  name where the row cuts it short.
 - **Components tab** (TestRunReport only, 5.0.0; a toolbar toggle before): the embedded
   [[component diagram|Component-Diagrams]], headed by its title (`ComponentDiagramOptions.Title`, under every
   renderer), which the drawing leaves out; `ComponentDiagram.html` still draws it. Where the page draws the diagram,
@@ -1074,7 +1078,7 @@ link then resolves to the first match in document order.
 
 From 5.0.0 a scenario's address goes to the Features tab first, and to its Full view where the Summary view is
 showing: on load, when the address changes, and when a link to a scenario in the page (a failure cluster's, a History
-entry's) or *Next Failure* is clicked.
+entry's, a Timeline row's name from 5.5.0) or *Next Failure* is clicked.
 
 Following a link opens every section around the scenario and puts the scenario in the middle of the screen at
 once, or its title just under the report bar when the scenario is taller than the window (5.2.0). A link to a
@@ -1145,7 +1149,7 @@ report was opened from.
 | What the reader does | Back afterwards |
 |---|---|
 | Choose a tab, or Full or Summary | the tab or view before, where the reader was in it |
-| Follow a link to a scenario (a History tab entry, a failure cluster's scenario, a scenario's link button) | the place the link was on, scrolled where it was, the link focused |
+| Follow a link to a scenario (a History tab entry, a Timeline row's name from 5.5.0, a failure cluster's scenario, a scenario's link button) | the place the link was on, scrolled where it was, the link focused |
 | Open a feature from the Summary table | the table, where it was |
 | Press *Next Failure* | the failure before, then where the reader started |
 | Use a filter (a status, a chip, a mode, Happy paths, the duration, Clear All) | the filters before. A run of changes to one control is one step: a word typed in the search, a chip clicked through its states |
@@ -1158,7 +1162,8 @@ tabs or the views is one step. Closing an image or a popup with its own button, 
 step back out, so the next Back goes where it would have gone without it. A reload, or a return to the report by Back
 from another page (a file an attachment opened), opens the same tab, view and filters, scrolled where the reader was,
 and a tab clicked again opens where the reader left it. A link clicked with Ctrl or Shift opens the scenario in a new
-tab or window, the History tab's and the failure clusters' included (until 5.2.0 those two cancelled such a click).
+tab or window, the History tab's and the failure clusters' included (until 5.2.0 those two cancelled such a click), and
+from 5.5.0 a Timeline row's name.
 
 Shown inside another page, as Jenkins' HTML Publisher and the Azure DevOps viewer extensions show it, the report's
 steps join that page's history, so Back goes through them first. Until 5.2.0 every change of the address threw an
