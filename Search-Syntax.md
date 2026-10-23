@@ -304,6 +304,11 @@ the box once it is filled, which happens as its note comes within a window heigh
 Deep search is on by default and adds roughly 0.25–1 MB to the report; set
 `ReportConfigurationOptions.FullSearchIndex = false` to opt out (see [[Report Configuration]]).
 
+Before **5.5.4** deep search added nothing in WebKit, Safari's engine, for a report opened from disk: inside a worker
+WebKit refuses every read of a `Blob` on a `file://` page, which is how the search worker read its index, so the index
+never loaded and the chip never came. Since 5.5.4 the worker reads its index another way, and deep search works in every
+engine.
+
 ### What deep search can never find
 
 Text that was truncated **at capture time** never reaches the report, so no search can find it:
