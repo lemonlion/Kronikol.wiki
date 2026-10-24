@@ -148,6 +148,8 @@ var client = factory.CreateDefaultClient(new TestTrackingMessageHandler(options)
 
 It wraps the `WebApplicationFactory`'s `HttpClient` in a `TestTrackingMessageHandler` so that all calls from the test to the SUT appear in the diagrams.
 
+**Parallel tests sharing one factory (5.6.1+).** `CreateTestTrackingClient()` makes its client under a lock of the factory's own, as every framework package's `CreateTestTrackingClient()` and the gRPC extension's `CreateTestTrackingGrpcClient()` do, so tests running in parallel can share one factory and make their clients from it at the same moment, as a Reqnroll suite's features do in their `[BeforeScenario]` hooks. `WebApplicationFactory` has no lock of its own there: before 5.6.1, the first clients made at once each started a copy of the application, and a client made at the same moment as another could be lost from the factory's list of clients or leave a null in it, so the factory's `Dispose` threw `NullReferenceException`. A client you make with the factory's own `CreateClient()` while tests run is outside that lock: start the factory before the tests run (`factory.StartServer()` in a run-start hook) and make such clients one at a time.
+
 ### Chaining with Existing DelegatingHandlers
 
 If your test suite already has custom `DelegatingHandler`s on the test-to-SUT client (e.g. a handler that waits for background processing to complete after each request), use the overload that accepts additional handlers:
@@ -436,6 +438,7 @@ services.AddSingleton<IHttpMessageHandlerBuilderFilter>(sp =>
 2. Inserts a `TestTrackingMessageHandler` as the outermost handler
 3. Auto-injects `test-tracking-current-test-name`, `test-tracking-current-test-id`, `test-tracking-trace-id` and `test-tracking-caller-name` headers into every request it tracks, each only when the request lacks it. The call is logged with the `test-tracking-trace-id` the request carries, such as one you set or a first attempt's when a retry sends the message again (4.16.1; before, it was logged with another)
 4. (v2.26.3+) Auto-resolves `IHttpContextAccessor` from DI
+5. (5.6.1+) Makes the client under a lock of the factory's own, so tests running in parallel can share the factory ([[Parallel tests sharing one factory|HTTP-Tracking-Setup#creating-a-tracking-client]])
 
 These headers are how the SUT's internal tracking (CosmosDB, Redis, Service Bus, etc.) correlates operations back to the originating test.
 

@@ -128,6 +128,8 @@ var (client, channel) = factory.CreateTestTrackingGrpcClientWithChannel<Program,
 channel.Dispose();
 ```
 
+Both reach the factory's server under the factory's lock (5.6.1+), as `CreateTestTrackingClient()` makes its client, so tests running in parallel can share one factory: before, two tests reaching a factory's server first at the same moment each started the application ([[Parallel tests sharing one factory|HTTP-Tracking-Setup#creating-a-tracking-client]]).
+
 ### Manual: `GrpcTrackingChannel.Create()`
 
 For more control (e.g. when you need a custom handler chain), use `GrpcTrackingChannel.Create()` directly. When testing against `TestServer`, wrap the handler with `GrpcResponseVersionHandler` to fix the HTTP/1.1 → HTTP/2 version mismatch:
