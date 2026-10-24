@@ -84,6 +84,8 @@ Instead of the default:
 
 The `data-diagram-type` attribute is used by `DiagramContextMenu` to locate diagram containers for right-click context menus and other interactive features.
 
+A picture the server or the local engine drew says its width and height in pixels on its `<svg>`, with `preserveAspectRatio="none"`. The page draws it with its height following its width, so it keeps its shape wherever it is drawn narrower than its own width: at the fit level of a picture wider than its box, and zoomed out (see [[PlantUML Browser Rendering › Zoom (5.7.0)|PlantUML-Browser-Rendering#zoom-570]]). Until 5.7.3 it kept its height there and was squashed across.
+
 ---
 
 ## Context Menu
@@ -102,8 +104,8 @@ Right-clicking on any diagram container with a `data-diagram-type` attribute ope
 
 For SVG-based diagrams (`plantuml`):
 
-- **Copy as PNG** — Renders SVG to a 2× canvas and copies to clipboard (transparent background)
-- **Copy as PNG (no transparency)** — Renders SVG to a 2× canvas with the diagram's background colour filled first. Background is detected from the first `<rect>` element's `fill` attribute.
+- **Copy as PNG** — Renders SVG at twice its size and copies to clipboard (transparent background). A picture too large for a browser's canvas at twice its size is drawn at the largest scale the canvas holds (5.7.0).
+- **Copy as PNG (no transparency)** — Renders SVG at twice its size, as Copy as PNG does, with the diagram's background colour filled first. Background is detected from the first `<rect>` element's `fill` attribute.
 - **Copy as SVG** — Copies the serialised SVG markup to clipboard. The SVG carries the diagram's source as the engine wrote it, a `<?plantuml-src ...?>` instruction. Through 5.4.0 a source the engine encoded with `--` made the SVG invalid XML (the page holds the instruction as a comment, where `--` may not stand), so that diagram's PNG items did nothing and its SVG file opened in no viewer; from 5.4.1 every copy and save writes it back as the instruction
 - **Copy PlantUML source** — Copies the raw diagram source code
 - **Copy Highlighted Text** — Shown when text is selected. Copies the selection as the diagram draws it: the words of one line keep their spaces and each drawn line is a line of its own. The engine draws each word, and each space, as a separate `<text>`, and before 4.26.6 the browser's own reading of the selection put a line break at every one. A selection inside a note, right-clicked on that note, is copied as the note's text, so a line Kronikol's width budget broke comes back as one line. Inside a long payload's scroll box (since 5.4.0) a drag selects the box's text, and the copy keeps the line breaks of what is selected; a selection from the note's headers into the box copies the headers and the lines of the box it takes in, never the rows drawn under the box.
