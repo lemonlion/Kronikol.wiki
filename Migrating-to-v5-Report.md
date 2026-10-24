@@ -51,6 +51,12 @@ keep the 4.x behaviour.
 
 ### Scripts and browser tests
 
+- From 5.6.0 the file is a small page that decodes the report and puts it in its place with `document.open`
+  ([[Generated Reports › The compressed page|Generated-Reports#the-compressed-page-560]]), so the file's own `load`
+  comes before the report is there. A test that opens it waits for `window.__kronikolReady === true` before it reads
+  the page, and an init script's listeners do not survive `document.open`: poll the flag, or add the listener after
+  `Document.prototype.open` runs. A test that reads the file's text reads the plain page,
+  `HtmlReportFile.ReadPlain(path)`.
 - These page functions are gone: `toggle_timeline` and `toggle_component_diagram` (click the tab,
   `button.report-tab[data-tab="timeline"]` or `[data-tab="components"]`); `toggle_expand_collapse` (the
   `button.fold-btn` pairs); `toggle_happy_paths` and `filter_happy_paths` (the `button.happy-seg` buttons);

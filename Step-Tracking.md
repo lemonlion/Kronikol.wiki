@@ -266,6 +266,10 @@ to 2 KB of HTML or more, the page holds them compressed and draws them the first
 deeply nested steps keeps a small report. A step on the way to a failure is drawn and open as before. The report's
 search box finds a word in a step nobody opened; the browser's own find (Ctrl+F) does not. Set
 `RenderCollapsedSubStepsOnExpand = false` on `ReportConfigurationOptions` to draw every step. See [[Report Configuration]].
+From 5.6.0 the report file is compressed ([[Generated Reports › The compressed page|Generated-Reports#the-compressed-page-560]]):
+such a step also opens in a browser without `DecompressionStream`, where until then it said its steps could not be
+drawn, and with the option `false` the steps' markup is inside the compressed file, so a script that reads the file's
+text finds it only in the plain page `kronikol decode` writes.
 
 ---
 

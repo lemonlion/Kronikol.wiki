@@ -23,6 +23,11 @@ After tests complete, the following files are written to the `Reports` folder in
 | `Run.json` | What this run is and what it wrote: its run id, when it ended, the suite, how many scenarios and how many failed, and the files and attachments that reached disk. Written **last**, so a directory without one is a run that did not finish. See [Earlier runs](#earlier-runs-runjson-and-runs) | No | Yes (JSON) | Yes (3.27.0) |
 | `runs/<run>/` | The runs before this one, each whole. See [Earlier runs](#earlier-runs-runjson-and-runs) | - | - | When `KeepRuns` > 0: 3 off CI, 0 on CI by default (3.27.0) |
 
+> **Compressed (5.6.0+):** `TestRunReport.html` and `Specifications.html` are each a small page that holds the report
+> as zstd frames and opens it in the browser. A text search or an HTML parser of the file finds nothing in it, and
+> `kronikol decode TestRunReport.html -o plain.html` writes the plain page. See
+> [The compressed page](#the-compressed-page-560).
+
 > A merged run (`kronikol merge`) writes its own `TestRunReport.html` and data file (`TestRunReport.krkl` when any input is one); see
 > [Merging Parallel Reports](Merging-Parallel-Reports).
 
@@ -147,6 +152,72 @@ It is written when the run read history (with `EmbedHistoryInReport` on) or reco
 listed in `Run.json` and moves with its run under `runs/` ([Earlier runs](#earlier-runs-runjson-and-runs)), and the
 run-end pointer lists it after the report. `kronikol ingest` writes it too, and `kronikol merge` writes
 `<output>.labs.html` beside the merged report.
+
+## The compressed page (5.6.0+)
+
+From 5.6.0 `TestRunReport.html` and `Specifications.html` are written compressed, by a run, `kronikol merge` and
+`kronikol ingest` alike, with no option to turn it off. Nothing a reader of the report does changes. What changes is
+for whatever reads the file itself: a text search, an HTML parser, a browser test (below). The component diagram page,
+the labs page and the diagnostic pages stay plain, and the data file (`TestRunReport.krkl`) is as it was.
+
+The file is a small loader page. Its head carries `<meta name="kronikol-page" content="frames 1" />`, and its body,
+after the loading screen:
+
+- `<script id="kron-frame-page" type="application/octet-stream" data-codec="zstd" data-length="N">`: the report page
+  as one zstd frame in base64, `N` being the length it decodes to;
+- `<script id="kron-frame-diagrams-1" data-kron-piece="1" …>`, then `-2` and on: the diagram sources, cut between
+  sources into pieces of at most 16 MB (a larger source has a piece of its own), a frame each;
+- `<script id="kron-diagram-index" type="application/json">`: each source's length, piece by piece;
+- `<script id="kron-zstd">`, the decoder, and `<script id="kron-loader">`, the loader.
+
+Each frame is zstd at level 9 with a window of 2^23 bytes (8 MB), and carries its checksum and the length it decodes
+to. Inside the page frame every item is stored as it is: each `#puml-data` value is a token pointing into the diagram
+index, `#step-data` (a held step's sub-steps) holds HTML, the `#iflow-segments` element's `z` holds the segments' JSON
+as a string, and `data-flame-z` and `data-plantuml-z` hold their text attribute-escaped. Only the deep-search index,
+`#kron-search-index`, stays gzip and base64, byte for byte what 5.5.4 writes.
+
+In the browser the loader paints a loading screen (*Opening the report…*), decodes the page frame and puts the report
+in its place with `document.open`, `write` and `close`. A diagram's source is decoded from its piece the first time the
+diagram is drawn, in a Web Worker, or on the page itself where workers are refused. The decoder is the browser's own
+`DecompressionStream('zstd')` where it has one (Firefox with the preference `dom.compression_streams.zstd.enabled`),
+else libzstd's decoder built to WebAssembly (from zstddec 0.3.4), else fzstd 0.1.1 where the page's policy refuses
+WebAssembly.
+
+- **Slow to open:** after 4 seconds the loading screen adds what to do if the report never opens, naming
+  `kronikol decode` and the file.
+- **Damaged:** a page frame that does not decode to what was written (a damaged file, a wrong checksum, a wrong length)
+  is refused. The loading screen says what failed and how to write a plain copy, and the browser's console says the
+  same, so the page is never left blank.
+- **JavaScript off:** the page says the report needs JavaScript to open, and names `kronikol decode`.
+
+### A plain copy: `kronikol decode`
+
+`kronikol decode TestRunReport.html -o plain.html` writes the plain page: the report as a page written before 5.6.0
+holds it, every item in gzip and base64 as before, which a browser opens as it is and which `grep` or an HTML parser
+reads. Without `-o` it writes to stdout. A plain page given to it is written as it is; a damaged page is one error
+(exit 1), and nothing is written; `--indent`, which is for the JSON, is refused for a page (exit 2). Given a
+directory, `kronikol decode` still reads the data file in it (`TestRunReport.krkl` or `.json`), not the page. See
+[[Querying Reports › A report page|Querying-Reports#a-report-page-560]]. Code that parses a page's markup itself, such
+as an HTML parser in a test, reads the plain page with `HtmlReportFile.ReadPlain(path)` ([[API Reference]]).
+
+Even the plain page holds the diagram sources, and the bodies their notes show, in gzip and base64, as every page
+before 5.6.0 did ([Diagram Storage Format](#diagram-storage-format)). To find text a run captured, ask the data file:
+`kronikol query grep <reports-dir> "<text>"`.
+
+### A script or a test that opens the page in a browser
+
+The file's own `load` event fires on the loader page, before the report is in place, so a script that reads the page
+once it has loaded reads the loading screen. Wait for `window.__kronikolReady === true` instead; with Playwright:
+
+```csharp
+await page.GotoAsync(reportUrl);
+await page.WaitForFunctionAsync("() => window.__kronikolReady === true");
+```
+
+The document's `kronikol:ready` event fires at the same moment, when the report's `DOMContentLoaded` fires and before
+the report's own listeners run, for a script inside the report. A listener added before the report is in place, as a
+browser automation's init script adds one, is erased by `document.open`: such a script polls `window.__kronikolReady`,
+or adds its listener after `Document.prototype.open` runs.
 
 ## TestRunReport.json (Machine-Readable Test Run Data)
 
@@ -925,7 +996,10 @@ lists what a 4.x stylesheet, script, test or setting has to change.
   CSV** gives one row per visible scenario (feature, scenario, status, duration in milliseconds). **Export Filtered
   HTML** writes a standalone `filtered-report.html`: the report's `<head>` (styles and every behaviour script), an
   `<h1>Filtered Report</h1>`, the visible `details.feature` elements, and the diagram sources those features need.
-  It is deliberately just the features (no run band, filter box, report bar or other tab), so the exported file
+  From a compressed report (5.6.0) the export is a compressed page too: that page as a gzip frame made with the
+  browser's `CompressionStream`, and only the pieces of diagram sources the exported scenarios draw, copied as they
+  are, with the report's loader and decoder ([The compressed page](#the-compressed-page-560));
+  `kronikol decode filtered-report.html -o plain.html` writes its plain page. It is deliberately just the features (no run band, filter box, report bar or other tab), so the exported file
   cannot be re-filtered. A default report's features carry no [[cross-run history|Cross-Run-History#in-the-html-460]],
   so neither does its export. In a report drawn with `ShowScenarioHistory` the sparklines and verdict pills live in
   the scenario headers and are carried; the History tab is left behind, as the History section was (3.11.0).
@@ -1377,22 +1451,34 @@ See [[CI Artifact Upload]] for full configuration and workflow examples.
 
 ## Diagram Storage Format
 
-Sequence diagrams in HTML reports are stored as **gzip-compressed base64** in `data-plantuml-z` attributes. The browser-side JavaScript decompresses and renders them dynamically. This means you cannot find diagram content by searching the HTML source with plain text — the content is opaque base64 strings.
+From 5.6.0 the HTML report is written compressed ([The compressed page](#the-compressed-page-560)), so the file holds
+no diagram source that a text search or a parser can reach: write the plain page with `kronikol decode` first, and
+read that. A page written before 5.6.0 is plain already.
+
+In the plain page the diagrams are stored as **gzip-compressed base64**. Their sources are in one
+`<script id="puml-data" type="application/json">`, a JSON map from each diagram element's id (`puml-0`, `puml-1`, …)
+to its source; an activity diagram carried inline, as in a merged report, holds its source the same way in a
+`data-plantuml-z` attribute. The browser-side JavaScript decompresses and renders them dynamically. This means you cannot find diagram content by searching the HTML source with plain text — the content is opaque base64 strings.
 
 To inspect diagram content programmatically:
 
 ```powershell
-# PowerShell: Decompress a diagram from the report
-$html = Get-Content "Reports/TestRunReport.html" -Raw
-$m = [regex]::Match($html, 'data-plantuml-z="([^"]+)"')
-$bytes = [Convert]::FromBase64String($m.Groups[1].Value)
+# PowerShell: decompress a diagram's source from the report
+kronikol decode Reports/TestRunReport.html -o plain.html    # 5.6.0+: the plain page
+$html = Get-Content "plain.html" -Raw
+$m = [regex]::Match($html, '<script id="puml-data" type="application/json">([^<]*)</script>')
+$sources = $m.Groups[1].Value | ConvertFrom-Json             # diagram id -> gzip and base64
+$bytes = [Convert]::FromBase64String($sources.'puml-0')
 $ms = [System.IO.MemoryStream]::new($bytes)
-$gz = [System.IO.Compression.GZipStream]::new($ms, 'Decompress')
+$gz = [System.IO.Compression.GZipStream]::new($ms, [System.IO.Compression.CompressionMode]::Decompress)
 $sr = [System.IO.StreamReader]::new($gz)
 $sr.ReadToEnd()  # → @startuml ... @enduml
 ```
 
-> **Tip:** Use the **Click-to-reveal PlantUML** feature in the HTML report instead — click any diagram image to see the raw PlantUML source directly in the browser.
+Before 5.6.0 this page's recipe read the first `data-plantuml-z` attribute, which only an activity diagram carried
+inline uses, and passed `'Decompress'` as a string, which PowerShell 7 cannot match to one `GZipStream` constructor.
+
+> **Tip:** Use the **Click-to-reveal PlantUML** feature in the HTML report instead — click any diagram image to see the raw PlantUML source directly in the browser. Without a browser, `kronikol query diagram <reports-dir> s3/d0 --out s3-d0.puml` writes a scenario's diagram source from the data file ([[Querying Reports]]).
 
 ---
 
@@ -1524,8 +1610,8 @@ If you are calling `RequestResponseLogger.Log()` (e.g. from a custom tracker) an
 2. **Check `TrackingIgnore`** — Entries with `TrackingIgnore = true` are excluded from diagram rendering.
 3. **Pair your Request and Response** — Each interaction needs both a `Request` and `Response` entry with matching `TraceId` and `RequestResponseId`. An unpaired entry produces an incomplete arrow.
 4. **Check timing** — Ensure logging happens before report generation. If you log entries after `CreateStandardReportsWithDiagrams()` runs, they won't appear.
-5. **Don't search HTML with plain text** — Diagrams are stored as gzip-compressed base64 in `data-plantuml-z` attributes (see [Diagram Storage Format](#diagram-storage-format) above). Plain text search for participant names or URIs will return zero results.
-6. **YAML/JSON data files don't contain diagrams** — The `Specifications.yml` and `TestRunReport.yml` files contain scenario metadata only, not PlantUML diagram content. Diagrams are only in the `.html` reports.
+5. **Don't search HTML with plain text** — From 5.6.0 the whole page is compressed, so a text search of `TestRunReport.html` finds nothing at all; in the plain page `kronikol decode` writes, as in every page before 5.6.0, diagrams are stored as gzip-compressed base64 (see [Diagram Storage Format](#diagram-storage-format) above). Plain text search for participant names or URIs will return zero results. Ask the data file instead: `kronikol query grep <reports-dir> "<text>"` finds a URI or a body, and `kronikol query services <reports-dir>` lists every service the run called.
+6. **The YAML files don't contain diagrams** — The `Specifications.yml` and `TestRunReport.yml` files contain scenario metadata only, not PlantUML diagram content. The data file (`TestRunReport.krkl`, or `TestRunReport.json`) holds every scenario's diagram sources: `kronikol query diagram <reports-dir> s3/d0 --out s3-d0.puml` writes one ([[Querying Reports]]).
 
 ---
 

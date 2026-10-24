@@ -83,6 +83,13 @@ of hits, and the command exits 0 either way, so the check compares the number. S
 its bytes hold no text to search, so a text check of them passes whatever the file holds. Check it through
 `kronikol query grep` as above, or write its JSON out with `kronikol decode` and check that.
 
+`TestRunReport.html` and `Specifications.html` are written compressed from 5.6.0
+([[Generated Reports › The compressed page|Generated-Reports#the-compressed-page-560]]), so a text search of them (a
+`grep`, a secret scan over the reports folder) finds nothing and passes whatever they hold. Check the data file with
+`kronikol query grep` as above, or write the plain page with `kronikol decode TestRunReport.html -o plain.html` and
+search that. Even the plain page holds the diagram sources, and the bodies their notes show, in gzip and base64, as
+every page before 5.6.0 did, so a search of it sees the page's own text and not those.
+
 An assertion inside a test can read the data file as text only where nothing in it is compressed: the run has to
 write `TestRunReport.json`, with payload compression off. `CompressTestRunReportPayloads`, on by default since 4.0.0,
 stores every body and diagram source of 8,192 characters or more gzipped, where a text search cannot see it. It is

@@ -92,7 +92,8 @@ of a parameterized group opens the steps that were open in the row it replaced.
 
 The browser's own find (Ctrl+F) cannot see a step nobody opened, and neither can a script or a test of yours that
 looks for a sub-step's markup in the page's HTML. Set `RenderCollapsedSubStepsOnExpand = false` to draw every step in
-the page.
+the page. From 5.6.0 the page itself is compressed, so with the option `false` such a script finds the steps' markup
+in the plain page `kronikol decode` writes, not in the file ([below](#the-html-report-is-compressed-560)).
 
 ## `kronikol ingest` and `kronikol merge`
 
@@ -101,6 +102,22 @@ the page.
 `kronikol merge` writes a `.krkl` when any input is one or `-o` names that extension, so shards from 5.0.0 runs merge
 into a `.krkl`; `--schema` writes the schema beside the merged file. See [[Ingesting External Captures]] and
 [[Merging Parallel Reports]].
+
+## The HTML report is compressed (5.6.0)
+
+From 5.6.0 `TestRunReport.html` and `Specifications.html` are written compressed, by a run, `kronikol merge` and
+`kronikol ingest`, with no option to turn it off: each is a small page that holds the report as zstd frames and opens
+it in the browser. Nothing a reader of the report does changes, and the data file is as it was. What changes is for
+a script or a test that reads the file:
+
+- **A text search or a parser of the file** (`grep`, a secret scan, an HTML parser in a test) finds nothing in it.
+  `kronikol decode TestRunReport.html -o plain.html` writes the plain page, the report as a page written before 5.6.0
+  holds it, and `HtmlReportFile.ReadPlain(path)` (namespace `Kronikol.Reports`) gives code the same. To search what a
+  run captured, `kronikol query grep` reads the data file.
+- **A browser test** that reads the page once its `load` event fires reads the loading screen: wait for
+  `window.__kronikolReady === true` first.
+
+See [[Generated Reports › The compressed page|Generated-Reports#the-compressed-page-560]].
 
 ## The report
 

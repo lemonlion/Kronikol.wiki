@@ -100,8 +100,9 @@ first bytes, whatever its name:
 - gzip, the form Kronikol4J will write;
 - JSON, with or without a UTF-8 byte order mark, as every report written so far.
 
-Anything else is refused, and the message names the forms. No run writes a `.krkl` yet: the writer comes in a later
-release behind an option of its own, so that every tool that may meet the file can read it first.
+Anything else is refused, and the message names the forms; from 5.6.0 `kronikol decode` also takes a report page
+([below](#a-report-page-560)). A run writes `TestRunReport.krkl` from 4.32.0 with `CompressTestRunReport = true`,
+the default from 5.0.0; the readers came first, so that every tool that may meet the file could read it.
 
 A compressed report is decoded once per command, as it is scanned, and every payload is read from that copy: held in
 memory up to 256 MiB of JSON, and above that in a temporary file that is deleted when the command ends. A file
@@ -1602,15 +1603,34 @@ kronikol decode ./Reports/TestRunReport.krkl -o report.json --indent
 
 | Argument / option | Meaning |
 |---|---|
-| `<report>` | A report file in any form, or the directory holding one, resolved as `query` resolves it |
-| `-o`, `--out <file>` | Write the JSON to a file instead of stdout; never over the report being decoded |
-| `--indent` | Indent the JSON, two spaces a level |
+| `<report>` | A report file in any form, or the directory holding one, resolved as `query` resolves it; from 5.6.0 also a report page ([below](#a-report-page-560)) |
+| `-o`, `--out <file>` | Write the JSON (or the plain page) to a file instead of stdout; never over the report being decoded |
+| `--indent` | Indent the JSON, two spaces a level; refused for a page (exit 2) |
 | `-h`, `--help` | Show usage |
 
 It is one forward pass, and a report is never held whole. Exit 0 when the JSON is written, 1 when the file cannot be
 read (a damaged file is the same one error `query` gives), and 2 for a command it cannot take. What it writes is a
 report like any other, as large as ever, and the rule not to open one holds for it. A text search over it sees every
 payload, which a search of a file whose payloads are stored compressed does not.
+
+### A report page (5.6.0)
+
+From 5.6.0 `TestRunReport.html` and `Specifications.html` are written compressed
+([[Generated Reports › The compressed page|Generated-Reports#the-compressed-page-560]]), and `kronikol decode` given
+one writes its plain page: the report as a page written before 5.6.0 holds it, every item in gzip and base64 as
+before, which a browser opens as it is and which `grep` or an HTML parser reads.
+
+```bash
+kronikol decode ./Reports/TestRunReport.html -o plain.html
+```
+
+Name the page: given a directory, `kronikol decode` still reads the data file in it (`TestRunReport.krkl` or `.json`),
+not the page. A plain page, one written before 5.6.0 or any other, is written as it is. The page is held whole, as a
+browser holds it, and nothing is written unless it decodes: a damaged page is one error, exit 1. `--indent` is for the
+JSON and is refused for a page, exit 2. Without `-o` the page goes to stdout. Code does the same with
+`HtmlReportFile.ToPlain` ([[API Reference]]). The plain page still holds the diagram sources, and the bodies their
+notes show, in gzip and base64, as before: to search what a run captured, [`grep`](#grep-report-4173---in----values---count)
+reads the data file.
 
 ---
 
