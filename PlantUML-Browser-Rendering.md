@@ -157,24 +157,47 @@ On a consumer's diagram of 88 payload notes and about 7,300 words, drawn in two 
 
 From 5.4.0 these drawings are smaller where payloads are long. A payload longer than `PayloadScrollLines` body lines (40 by default) is drawn that many lines tall with a scroll box over it that holds its body, so Expanded, and a Payload length of 50 or more, no longer send the engine every line of it: a test of 40 calls with every payload expanded, four of them 1,500 lines long and twelve 150, is drawn in 3 parts and 1.2 s, where in full it took 17 parts and 2.5 s (see [[Large Response and Diagram Handling › A Long Payload Scrolls in Its Box (5.4.0+)|Large-Response-and-Diagram-Handling#a-long-payload-scrolls-in-its-box-540]]).
 
-### Zoom on a diagram drawn in parts (5.2.2)
+### Zoom (5.7.0)
 
-A diagram taller than `BrowserFragmentMaxHeight` is drawn in parts, one picture under the other. A part that is wider than the page zooms on its own:
+Every drawn diagram has a zoom slider, at the top left of its box. It shows while the pointer is over the diagram and stays shown while the diagram is selected (a click selects it, a second click takes it off). Its range depends on whether the diagram fits its box:
 
-- **Its slider** shows while the pointer is over that part, and stays shown once the part is clicked.
-- **Ctrl and the mouse wheel** zoom the part under the pointer, and **Ctrl and + or -** the part last clicked.
-- **A zoomed part pans** when dragged. A drag does not select or unselect it.
-- **A part drawn again** by a control (Headers, a note's buttons) keeps its zoom and stays selected.
+| The diagram is | Its slider runs | It starts at |
+|---|---|---|
+| wider than its box's content | from its fit level, the level at which it fits, to 100% | its fit level |
+| no wider than its box's content | from 50% to 100% | 100% |
 
-Before 5.2.2 every zoom on such a diagram went to its first part.
+- **Ctrl and the mouse wheel**, or a trackpad pinch in Chromium and Firefox, over a drawn diagram zoom that diagram, and never the page, at either end of its range too. **Ctrl and + or -** zoom the selected diagram. Tab reaches a diagram's slider before the diagram's links, and the slider shows while it has the focus (the arrow keys then move it). A step is 5% of the slider's range, at least 1 point. Over the rest of the report, and through the browser's own zoom (its menu, Ctrl and 0), the page zooms as before. In Safari a pinch is a gesture of its own and zooms the page.
+- **The point under the pointer stays where it is**, across and down the page: zooming a long diagram no longer slides what is under the pointer up or down by the height the picture gains or loses above it.
+- **A diagram zoomed past its fit level** scrolls across in its box and pans when dragged, with the grab cursor over its picture. A drag does not select or unselect it.
+- **A diagram zoomed out** below 100% stands in the middle of its box at its natural size times the level. It has no scroll and no pan, and its text can be selected.
+- **The slider follows the window** down a tall diagram, below the report's bar, while the pointer is over the diagram or it is selected.
+- **Copy and Save as PNG or SVG** give the diagram at its natural size, whatever its level.
+- The internal-flow popup's activity diagrams have a slider too. The controls are hidden at 768 px wide and below.
 
-A long payload's scroll box (5.4.0) keeps its place in its note at every zoom, on a whole diagram as on a part. Inside the box the wheel scrolls the box, not the page; a drag selects its text and does not pan; and a click places the caret without selecting or unselecting the diagram or part (see [[Large Response and Diagram Handling › A Long Payload Scrolls in Its Box (5.4.0+)|Large-Response-and-Diagram-Handling#a-long-payload-scrolls-in-its-box-540]]).
+The fit is measured against the box's width less its padding, the width a picture is drawn in. Until 5.7.0 only a diagram wider than its box had a slider, and the fit was measured against the whole box, so a picture a little wider than the content was drawn smaller with no slider.
+
+### A diagram drawn in parts (5.2.2, one diagram since 5.7.0)
+
+A diagram taller than `BrowserFragmentMaxHeight` is drawn in parts, one picture under the other. Since 5.7.0 it acts as one diagram:
+
+- **One slider and one level**, on the diagram's box. It is wide when any part is wider than the box, and its fit level is then the one that lets its widest part fit, so parts drawn at full size until 5.6.1 can be drawn smaller. Its parts zoom and pan together. A notch resizes the parts within a window's height of the screen at once and the rest one a frame after, keeping the reader's place.
+- **Its parts stand in line.** The engine lays each part out on its own, so a participant stood at a different place in each part. The page first draws an outline of the whole diagram (its participants and, for each kind of message, the one with the widest label and the one with the widest note), then draws every part with one row of hidden messages after the participants, each labelled with a space exactly as wide as its gap needs, and places each part across by its first lifeline. The row draws nothing and stops the numbering around it, so every message keeps its number; each part is about 23 px taller. Once every part is drawn the page checks that their gaps agree to a pixel, and draws them again from their own gaps where they do not. A diagram lined up is as wide as the same diagram drawn whole, which can be wider than its widest part was.
+- **A click on any part** selects the whole diagram, and the ring goes round all of it.
+- **Copy, Save and Open as PNG or SVG** give the whole diagram as one picture, each part placed as the page places it, with the diagram's own source in one `<?plantuml-src ...?>`. A PNG is drawn at the largest scale up to 2 that a browser's canvas holds; a diagram too long even at its own size gives the part under the click, and its menu says so ("Copy part 3 of 15 as PNG"). Until every part is drawn these items are left out.
+- **It ends once.** Every part but the last is drawn without its footbox (the participants drawn again under its last message), and each part keeps its heads.
+- **One placeholder**: only the first part not yet drawn shows "Rendering diagram", and the parts after it take no room until drawn.
+
+The lines the page adds to draw the parts (`hide footbox`, the row) go only to the engine: the menu's Copy and Open source items, a note's current text, the search and a copied picture's source read the diagram as written. Participants declared in a `box` are declared in every part; until 5.7.0 a box ended the part's header, so every part after the first declared no participant.
+
+From 5.2.2 to 5.6.1 each part zoomed, and was selected, on its own, so one diagram could be drawn at several text sizes; before 5.2.2 every zoom on such a diagram went to its first part.
+
+A long payload's scroll box (5.4.0) keeps its place in its note at every zoom. Inside the box the wheel scrolls the box, not the page; a drag selects its text and does not pan; and a click places the caret without selecting or unselecting the diagram (see [[Large Response and Diagram Handling › A Long Payload Scrolls in Its Box (5.4.0+)|Large-Response-and-Diagram-Handling#a-long-payload-scrolls-in-its-box-540]]).
 
 ### Zoom kept when a diagram is drawn again (5.2.3)
 
-A note's buttons (expanding or folding it, its format, its width) and the report's controls draw a diagram again with a new picture. A zoomed diagram, or a zoomed part, keeps the level it was zoomed to and its place across the picture. A diagram that comes back drawn in parts, because an expanded note made it that tall, gives its zoom to every part. One drawn again while it is not shown, its scenario closed or its panel hidden, gets its zoom back when it shows.
+A note's buttons (expanding or folding it, its format, its width) and the report's controls draw a diagram again with a new picture. A zoomed diagram keeps the level it was zoomed to and its place across the picture, in its own direction (5.7.0): a level above its fit level only while its new picture is still wider than its box, and a level below 100% only while it still fits; otherwise it starts where a new diagram starts. A diagram that comes back drawn in parts, because an expanded note made it that tall, keeps its zoom and its selection on its box. One drawn again while it is not shown, its scenario closed or its panel hidden, gets its zoom back when it shows.
 
-Since 5.2.5 a diagram or a part drawn again to fit its box, a wide note of it folded, takes no zoom: it pans no more, and its text can be selected. A diagram drawn again in fewer parts gives the selection of a part that is gone to its last part. The Components tab's diagram keeps its zoom, level and place, when the filters draw it again.
+Since 5.2.5 a diagram drawn again to fit its box, a wide note of it folded, comes back at full size: it pans no more, and its text can be selected. The Components tab's diagram keeps its zoom, level and place, when the filters draw it again.
 
 Before 5.2.3 the page kept only whether a diagram was zoomed: a diagram zoomed partway came back at full size and at its left edge, and one that came back in parts came back at its fit.
 

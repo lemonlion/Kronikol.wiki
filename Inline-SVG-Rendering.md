@@ -113,6 +113,8 @@ For SVG-based diagrams (`plantuml`):
 - **Open source in new tab** — Opens the raw source in a new tab
 - **Show default browser menu** — Displays a toast instruction to right-click outside the diagram
 
+Since 5.7.0 the picture items act on the whole diagram when the page draws it in parts (a diagram taller than `BrowserFragmentMaxHeight`): the PNG and SVG hold every part, placed as the page places them, and the SVG carries one `<?plantuml-src ...?>` with the diagram's own source, never the lines the page adds to draw the parts. A PNG is drawn at the largest scale up to 2 that a browser's canvas holds, and a diagram too long even at its own size gives the part under the click, its items saying so ("Copy part 3 of 15 as PNG"). The items are left out until every part is drawn. See [[PlantUML Browser Rendering › A Diagram Drawn in Parts|PlantUML-Browser-Rendering#a-diagram-drawn-in-parts-522-one-diagram-since-570]].
+
 From 5.4.0 a long payload the page draws with its scroll box (see [[Large Response and Diagram Handling › A Long Payload Scrolls in Its Box (5.4.0+)|Large-Response-and-Diagram-Handling#a-long-payload-scrolls-in-its-box-540]]) is capped at 40 drawn lines, and a picture shows it as the engine drew it: Copy as PNG, Copy as SVG and the Save and Open image items draw the note's first 40 lines and its `...`, never the box. Copy PlantUML source copies the source as it was before the cap.
 
 ### HTML Content Menu Items
