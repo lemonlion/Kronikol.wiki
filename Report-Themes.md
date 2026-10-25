@@ -36,6 +36,12 @@ colours from the `--dg-*` tokens. A copy of a diagram (the right-click menu's Co
 or PNG) carries the look in the light theme's colours, whichever theme the page shows, so a pasted diagram reads on a
 white document.
 
+From 5.8.0 a loop (a run of identical calls collapsed into `loop ×N`) and the Setup box take the theme's colours too:
+a loop is a rounded box shaded `--dg-loop` with a thin `--dg-loop-edge` line, the tab holding the word "loop" shaded
+`--dg-loop-tab`, and the Setup box is a rounded frame shaded `--dg-setup` with a thin `--dg-setup-edge` line. A Setup
+box in a colour you name with `SetupHighlightColor` keeps that colour in both themes. A diagram drawn with your own
+`PlantUmlTheme` keeps the theme's loops.
+
 ## Restyling a report with its tokens
 
 Set the tokens again in a sheet of your own, given as `CustomCss` (see [[Report Configuration|Report-Configuration]]).
@@ -184,6 +190,11 @@ the page draws in a diagram.
 | `--dg-step-edge` | `#c4cfdf` | `#3b4a60` |
 | `--dg-step-ink` | `#2f3b4f` | `#dbe3ee` |
 | `--dg-step-table` | `#ffffff` | `#131a24` |
+| `--dg-loop` | `#f4f7fb` | `#1d2632` |
+| `--dg-loop-edge` | `#cdd5e0` | `#334052` |
+| `--dg-loop-tab` | `#e9eef6` | `#253041` |
+| `--dg-setup` | `#f6f6f6` | `#1a212b` |
+| `--dg-setup-edge` | `#d5dbe4` | `#2c3646` |
 | `--dg-flame-fill` | `58% 93%` | `26% 21%` |
 | `--dg-flame-edge` | `42% 54%` | `48% 60%` |
 | `--dg-flame-hover` | `62% 87%` | `30% 27%` |

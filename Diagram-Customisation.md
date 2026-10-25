@@ -77,6 +77,10 @@ new ReportConfigurationOptions
 | `SeparateSetup = true, HighlightSetup = true` | Setup calls wrapped in a coloured partition |
 | `SeparateSetup = true, HighlightSetup = false` | Setup calls wrapped in a plain partition (no background colour) |
 
+From 5.8.0 the partition is a rounded frame with a thin light edge. Its default background (`#F6F6F6`) follows the
+report's theme, so the dark theme draws a dark Setup box (before 5.8.0 it stayed near-white there, and the labels in it
+were hard to read). A colour set with `SetupHighlightColor` is kept as it is. See [[Report Themes|Report-Themes#diagrams]].
+
 <img width="798" height="1055" alt="Example diagram with SeparateSetup enabled" src="https://github.com/user-attachments/assets/b9981bd2-14cd-4728-a53d-4643edbf0bbf" />
 
 The boundary between setup and action is determined by:
