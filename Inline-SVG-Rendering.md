@@ -113,11 +113,39 @@ For SVG-based diagrams (`plantuml`):
 - **Save as SVG** — Downloads the SVG file
 - **Open as image in new tab** — Opens the SVG in a new browser tab
 - **Open source in new tab** — Opens the raw source in a new tab
+- **Open in PlantUML editor** (5.9.0) — Opens the diagram's whole source in a tab that draws it as one picture. See [The PlantUML Editor](#the-plantuml-editor-590).
 - **Show default browser menu** — Displays a toast instruction to right-click outside the diagram
 
 Since 5.7.0 the picture items act on the whole diagram when the page draws it in parts (a diagram taller than `BrowserFragmentMaxHeight`): the PNG and SVG hold every part, placed as the page places them, and the SVG carries one `<?plantuml-src ...?>` with the diagram's own source, never the lines the page adds to draw the parts. A PNG is drawn at the largest scale up to 2 that a browser's canvas holds, and a diagram too long even at its own size gives the part under the click, its items saying so ("Copy part 3 of 15 as PNG"). The items are left out until every part is drawn. See [[PlantUML Browser Rendering › A Diagram Drawn in Parts|PlantUML-Browser-Rendering#a-diagram-drawn-in-parts-522-one-diagram-since-570]].
 
 From 5.4.0 a long payload the page draws with its scroll box (see [[Large Response and Diagram Handling › A Long Payload Scrolls in Its Box (5.4.0+)|Large-Response-and-Diagram-Handling#a-long-payload-scrolls-in-its-box-540]]) is capped at 40 drawn lines, and a picture shows it as the engine drew it: Copy as PNG, Copy as SVG and the Save and Open image items draw the note's first 40 lines and its `...`, never the box. Copy PlantUML source copies the source as it was before the cap.
+
+### The PlantUML Editor (5.9.0)
+
+**Open in PlantUML editor** opens a tab with the diagram's source on one side and the picture on the other. It is there
+for a diagram too large to draw anywhere else. The page draws a long diagram in parts (`BrowserFragmentMaxHeight`,
+12,000 px of estimated height each), and the source the menu hands out is the whole diagram, which can be twenty parts
+and about 158,000 px long.
+Other renderers stop well short of that: Java PlantUML crops a PNG at 4,096 px unless `PLANTUML_LIMIT_SIZE` is raised,
+and the browser build's own playground draws at its default limit of 8,192 px.
+
+- The tab draws with the same pinned engine as the report, checked against the same hashes, in a worker of its own. It
+  draws at 20 times the report's size limit (1,966,080 px), so a whole diagram comes out as one picture.
+- The tab keeps drawing once the report is closed: it builds its worker from the report's own worker script when it
+  opens, and needs nothing from the report after that.
+- An edit draws the picture again after a pause in typing. A source over 200,000 characters is drawn only when asked
+  (**Render** or Ctrl+Enter), since a whole diagram of that size takes the engine a while.
+- **Parts** draws the source the way the report does, one part under another, for a diagram that is too slow or too
+  large to draw whole. It needs the report open.
+- **Save PNG** draws at the largest scale a browser's canvas holds (about 32,767 px a side) and says when that is below
+  full size. **Save SVG** has no such limit. **Save .puml** and **Copy source** take the source as it stands in the editor.
+- When the engine cannot be had (offline with nothing cached, a file whose hash does not match, no Web Workers), the tab
+  still opens with the source, which can be copied and saved, and says why it cannot draw it.
+- The tab takes the report's theme, light or dark, and its colours, a custom theme's included.
+- A tab written by the report is empty after a reload, so leaving an edited source asks first.
+
+When a note toggle has changed the diagram, the item is a submenu with the full source and the current one, as **Open
+source in new tab** is. **Open source in new tab** stays as it was: it needs no engine and no network.
 
 ### HTML Content Menu Items
 
