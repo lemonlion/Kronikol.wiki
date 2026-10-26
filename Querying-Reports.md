@@ -1025,12 +1025,12 @@ which is a question a fully passing test suite still leaves open.
 row with ` · N more path(s) in this body: body b:4bdea521 --keys`, the view of its shape; the rows, `--count` and
 the footer still count the rows printed.
 
-> **`grep` vs the report's deep search (3.0.70+):** the HTML report's own search box also searches
-> payloads and diagram text now (see [[Search Syntax]]), but the two see *different text*. `grep`
+> **`grep` vs the report's deep filtering (3.0.70+):** the HTML report's own filter field also matches
+> payloads and diagram text now (see [[Filter Syntax|Search Syntax]]), but the two see *different text*. `grep`
 > matches the **wire** payload — nulls intact, original formatting, headers as data, numeric-aware
-> matching. Deep search matches the text **as rendered** in the report — the diagram formatter strips
+> matching. Deep filtering matches the text **as rendered** in the report — the diagram formatter strips
 > `null` properties and re-indents JSON, so `"someField": null` is `grep`-findable but invisible to
-> the report. Deep search answers "find it in the report you're looking at"; `grep` answers
+> the report. Deep filtering answers "find it in the report you're looking at"; `grep` answers
 > "find it in what was captured, and where".
 
 For numbers, add `--number`: the needle and every candidate token are compared *numerically*, across

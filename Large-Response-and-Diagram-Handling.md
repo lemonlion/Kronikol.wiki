@@ -17,7 +17,7 @@ Additionally:
 
 When a split occurs, the new diagram continues with the same participants and auto-numbered steps, maintaining visual continuity.
 
-None of these line-wrapping or splitting mechanisms hide text from the report search: deep search (3.0.70+, see [[Search Syntax]]) normalizes the formatter's line breaks away, so a long token, URL or minified payload that is physically wrapped across several diagram lines is still found as one contiguous string.
+None of these line-wrapping or splitting mechanisms hide text from the report's filter: deep filtering (3.0.70+, see [[Filter Syntax|Search Syntax]]) normalizes the formatter's line breaks away, so a long token, URL or minified payload that is physically wrapped across several diagram lines is still found as one contiguous string.
 
 In browser-rendered reports a note split across fragments is still **one note**: the hover buttons (**+**/**−**, the arrows, double-click) and the `Y`/`J` format toggle on any of its chunks act on the whole note, and the right-click copy commands read the same shared state — so collapsing or converting it from the third fragment behaves exactly like doing so from the first (fixed in 3.0.67; previously buttons on continuation chunks could drive an unrelated note). From 5.4.0 fewer notes are split: a payload longer than `PayloadScrollLines` body lines (40 by default) is drawn that many lines tall with a scroll box, and the page splits a note only where what it draws is still over 15,000 characters (with the option at `0`, every note over that size, as before; see [A Long Payload Scrolls in Its Box](#a-long-payload-scrolls-in-its-box-540)).
 
@@ -75,6 +75,10 @@ Kronikol caps what it emits against the engine it ships. The caps were measured 
 `PlantUmlCreator`'s `maxUrlLength` (default 100) controls where a long URL **wraps for display**, not how long the label may get: a 5,300-character path becomes 53 display chunks joined by a literal `\n` escape plus indentation, and one 5,410-character statement. That is what this cap exists for.
 
 **Nothing is lost when a request label is truncated.** The untruncated `PathAndQuery` is appended to the note beside the arrow, under a `[Full path]` heading and chunked like every other note value, so it stays visible, searchable and copyable. Note bodies are not capped at the message limit, and the plain step-delimiter bar is the only note form that is capped low. Since v3.0.78 a bar carrying a data table, a doc string or multi-line step text switches to the styled `<<stepBody>>` form, which has no inline colour tags and therefore escapes the coloured-bar crash cap entirely — it truncates only at the 16,000-character note ceiling. A pathologically wide table under that ceiling cannot crash the engine either: past the `maxSvgSize` limit it refuses with a legible "Diagram too large" message, and hiding steps re-renders the diagram without the bar.
+
+A message from a participant whose alias is a block's or a note's keyword (a service called Group, Loop or Note) is
+capped as a message (5.9.1): the guard read `group -> svc : …` as a block's label and cut it at that limit, or as a note
+and never cut it. A block opener is read as the engine reads one, in any case, `par2` too, and after a `&`.
 
 The request label is not the only capped emitter. User-action arrow labels (a long Playwright locator is one message statement), response arrow labels, and `loop`/`partition` labels (capped at the block-opener limit) are cut the same way. Only the request label gets the `[Full path]` note preservation; the others are simply truncated with the marker. Since 4.14.5 a component diagram edge's method list is cut by whole entries and ends `…, +N more`, keeping its call and test counts (every call is still in its scenario's sequence diagram), and a `RelationshipLabelFormatter`'s label is cut at its end. A participant's name is cut at 200 characters and its alias takes a hash of the whole name, so two services whose names share their first 200 characters keep a participant each. Since 4.14.10 a name holding any character outside ASCII takes the hash too: an alias keeps only ASCII letters, digits and underscores, so two names of one length written in another script came out as the same run of underscores and drew as one participant. An activity action is cut at 600, and the note a scenario gets when its diagram cannot be produced is held to the 16,000-character note ceiling.
 
@@ -146,6 +150,11 @@ Unlike the other two triggers, the participant guard applies under `BrowserJs` a
 length and estimated height of a diagram both change with note state, which is why browser reports
 leave them to the browser to re-derive after every toggle; the number of participants a diagram
 draws does not, so splitting on it at generation time is stable.
+
+From 5.9.1 the estimate of the participant row starts again with each diagram. Until then it was kept, so once a
+test had split for width every later call started a diagram of its own, a call's request and its answer apart: a test
+touching 120 services drew 168 diagrams, and now draws four. A split that falls after the setup's last call no longer
+starts the next diagram with an empty Setup box (`SeparateSetup`): the box is opened again only for setup that follows.
 
 **Where the budget does not reach.** `DefaultTrackingDiagramOverride.InsertPlantUml` is arbitrary
 user-authored PlantUML and is unbounded by design — if you inject a very wide construct, it draws

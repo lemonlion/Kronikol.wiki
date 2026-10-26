@@ -68,7 +68,7 @@
 | `FileAttachment` | Record: `Name`, `RelativePath`. Represents a file attachment associated with a test step or scenario for inclusion in reports. Created via `Track.Attachment()` or framework-specific attachment APIs. See [[Step Tracking › File Attachments|Step-Tracking#file-attachments]]. |
 | `WholeTestFlowVisualization` | Enum: `None`, `FlameChart`, `ActivityDiagram`, `Both`. Controls whole-test-flow visualization in the HTML report. |
 | `InternalFlowHasDataBehavior` | Enum: `ShowLinkOnHover`, `ShowLink`. Controls how internal flow links appear on diagram arrows when span data exists. |
-| `StringCasing` | Static class; string casing conversions (`Titleize`, `Camelize`, `Underscore`, `Dasherize`). Ported from Humanizer for zero-dependency usage. |
+| `StringCasing` | Static class; `Titleize(input)`, its one public conversion, writes a PascalCase or spaced name as title-cased words. A word with an apostrophe keeps it, with its first letter upper-cased (`Month's`, `don't`; 5.9.1, where `Month's` became `Month S`). Ported from Humanizer for zero-dependency usage. Up to 5.9.0 this page also listed `Camelize`, which is internal, and `Underscore` and `Dasherize`, which do not exist. |
 | `Stylesheets` | Constants class; `HtmlReportStyleSheet` (the base stylesheet every HTML report carries) and `VioletThemeStyleSheet` (the violet overlay on it that is the default `HtmlSpecificationsCustomStyleSheet`). |
 | `NodeJsPlantUmlRenderer` | Static class; `Render(plantUml, format)` renders PlantUML diagrams locally via Node.js. Downloads the PlantUML JS engine on first use and shells out to `node`. Requires `node` on PATH. |
 | `RequestResponseType` | Enum: `Request`, `Response`. Distinguishes request and response entries in `RequestResponseLog`. |

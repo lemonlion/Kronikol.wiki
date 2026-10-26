@@ -66,7 +66,7 @@ keep the 4.x behaviour.
 - The timeline, the component diagram, the History section and the diagnostics are in tab panels that stay hidden
   until their tab is chosen. A test that checks one of them is visible selects its tab first.
 - On a desktop the filter rows are folded under More filters, and the filter box carries `rows-folded` while they
-  are, so a test that uses a row's control presses `button.more-filters` first. The search field sits in
+  are, so a test that uses a row's control presses `button.more-filters` first. The filter field sits in
   `span.search-field`.
 - A scenario's payload controls are behind its gear: `button.scenario-settings-gear` opens `div.scenario-settings`,
   whose bar is `div.diagram-toggle.diagram-options-bar`, and the view tabs are `div.diagram-toggle.diagram-toggle-tabs`.

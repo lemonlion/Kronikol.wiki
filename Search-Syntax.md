@@ -1,12 +1,15 @@
-# Search Syntax
+# Filter Syntax
 
-The report search bar takes a query language for filtering scenarios. You can combine text search, tag filtering,
-status filtering, the `dep:`, `duration:` and `is:happy` qualifiers (5.0.0, [below](#qualifiers-500)), and boolean
-operators.
+The filter box's text field takes a query language for filtering scenarios: it hides the scenarios that do not match,
+as the filter rows beside it do. You can combine text, tag filtering, status filtering, the `dep:`, `duration:` and
+`is:happy` qualifiers (5.0.0, [below](#qualifiers-500)), and boolean operators.
 
-> **Tip:** Press <kbd>/</kbd> anywhere in the report to focus the search bar. Click the **?** icon next to the search bar for a quick syntax reference.
+This page was called Search Syntax up to 5.9.0, when the field and its help called its filtering a search. The field
+works as it did; 5.9.1 calls it what it does. Its id is still `searchbar`, and its text is still `q=` in the page's link.
 
-## Basic Text Search
+> **Tip:** Press <kbd>/</kbd> anywhere in the report to focus the filter field. Click the **?** button next to the field for a quick syntax reference.
+
+## Basic Text Filtering
 
 Type any word to filter scenarios by **feature name**, **feature description**, **scenario name**, **step text** (background steps included, 3.0.48+), **error messages**, **tags** (the scenario's and its feature's), and **diagram source**.
 
@@ -14,7 +17,7 @@ Type any word to filter scenarios by **feature name**, **feature description**, 
 order
 ```
 
-You can also search by feature name to find all scenarios in a feature:
+You can also filter by feature name to keep all the scenarios of a feature:
 
 ```
 Pancakes Creation
@@ -38,7 +41,7 @@ This matches "Delete order fails gracefully" but not "Order was deleted".
 
 ## Advanced Operators
 
-When you use `&&`, `||`, or `!!`, the search switches to **advanced mode** with full boolean expression support.
+When you use `&&`, `||`, or `!!`, the filter switches to **advanced mode** with full boolean expression support.
 
 | Operator | Meaning | Example |
 |----------|---------|---------|
@@ -108,7 +111,7 @@ works as written; a tag keeps the brackets it closes (`@issue(12)`). Before 5.2.
 without was left unread and the expression stopped there (`@a and @b or @c` missed a scenario tagged only `c`), and the
 brackets were read into the words beside them.
 
-> **Note:** Legacy tag expressions are only available when no advanced operators are present in the search. If you use `&&`, `||`, or `!!` anywhere in the query, use `@tag` with those operators instead.
+> **Note:** Legacy tag expressions are only available when no advanced operators are present in the filter text. If you use `&&`, `||`, or `!!` anywhere in the query, use `@tag` with those operators instead.
 
 ## Status Filtering (`$status`)
 
@@ -120,6 +123,9 @@ $passed
 $skipped
 ```
 
+`$skipped` keeps the scenarios skipped after a failure too, as the summary and the ring count them (5.9.1; before, it
+missed them, and the Status row's Failed button showed them). `$skippedafterfailure` keeps those alone.
+
 Combine with other operators:
 
 ```
@@ -128,7 +134,7 @@ $passed || $skipped
 @api && $failed
 ```
 
-> **Note:** `$status` is an advanced-mode feature. It activates the advanced search engine automatically, even without explicit `&&`/`||`/`!!` operators.
+> **Note:** `$status` is an advanced-mode feature. It switches advanced mode on automatically, even without explicit `&&`/`||`/`!!` operators.
 
 ### History verdicts
 
@@ -156,7 +162,7 @@ ledger: in either, a verdict query matches nothing, without an error.
 
 ## Qualifiers (5.0.0)
 
-Three qualifiers narrow a search as the filter rows do: a key, a colon and a value, with no space after the colon.
+Three qualifiers narrow the filter as the filter rows do: a key, a colon and a value, with no space after the colon.
 
 | Qualifier | Keeps | Example |
 |-----------|-------|---------|
@@ -193,24 +199,24 @@ A scenario with no recorded duration is never kept by `duration:`, and always ke
 
 ### How qualifiers combine
 
-- A qualifier stands on its own: at the start of the search, or after a space or `(`, and never inside quotes
+- A qualifier stands on its own: at the start of the filter text, or after a space or `(`, and never inside quotes
   (`"order dep:payment"` is a phrase; before 5.2.7 the qualifier inside it was read).
 - `!!` or `not` before a qualifier keeps the scenarios it would leave out: `!!dep:payment`, `not is:happy` (`not`
   since 5.2.7; before, `not dep:payment` kept the scenarios that call payment).
-- Qualifiers always narrow. They combine with the rest of the search, and with each other, by AND, whatever operator
+- Qualifiers always narrow. They combine with the rest of the filter text, and with each other, by AND, whatever operator
   stands beside them: `order || dep:payment` keeps the scenarios that match `order` and call a payment dependency, and
   so does `@smoke and dep:payment` in a legacy tag expression (before 5.2.7 the `and` it left behind matched nothing).
   Put the alternatives inside one qualifier instead (`dep:payment,order`).
-- A qualifier inside a group that `!!` or `not` negates, such as `!!(dep:payment)`, cannot narrow the search: it stays
-  in the search as text, and the search field's border turns amber (5.2.7; before, it was read as `dep:payment` and kept
-  the scenarios the search meant to leave out). Write `!!dep:payment` instead.
+- A qualifier inside a group that `!!` or `not` negates, such as `!!(dep:payment)`, cannot narrow the filter: it stays
+  in the filter text as text, and the field's border turns amber (5.2.7; before, it was read as `dep:payment` and kept
+  the scenarios the filter meant to leave out). Write `!!dep:payment` instead.
 - `dep:` compares names in every alphabet, `dep:ödeme` and `dep:支付` among them (5.2.7; before, only a to z and 0 to 9
   were compared, so `dep:ödeme` matched `Deme Service`).
 - Only `dep:`, `dependency:`, `duration:` and `is:` are keys, in any case: `status:400` and `milk:` are text.
-- A qualifier the search cannot read, such as `duration:fast`, `duration:""`, `is:sad` or a percentile in a report
-  with no durations, stays in the search as text, and the search field's border turns amber (`duration:""` stopped
-  the search altogether before 5.2.7).
-- They are part of the search, so the page's link carries them in `q=`, and Clear All clears them.
+- A qualifier the filter cannot read, such as `duration:fast`, `duration:""`, `is:sad` or a percentile in a report
+  with no durations, stays in the filter text as text, and the field's border turns amber (`duration:""` stopped
+  the filter altogether before 5.2.7).
+- They are part of the filter text, so the page's link carries them in `q=`, and Clear All clears them.
 
 ## Combining Everything
 
@@ -244,9 +250,9 @@ $failed dep:payment duration:>1s
 | `$failed duration:>2s` | Failed scenarios whose own time is over 2 seconds (5.0.0) |
 | `!!is:happy` | Scenarios that are not happy paths (5.0.0) |
 
-## What Gets Searched
+## What Gets Matched
 
-### Instant (shallow) search
+### Instant (shallow) filtering
 
 Every keystroke instantly matches against:
 
@@ -262,24 +268,25 @@ Every keystroke instantly matches against:
 - **Dependencies and happy paths** as the filter rows pick them, with `dep:` and `is:happy` (5.0.0); a dependency's
   name also matches as text, as a participant name, and a happy path by its `Happy Path` tag
 
-### Deep search — "search everything" (3.0.70+)
+### Deep filtering, in everything the report holds (3.0.70+)
 
 Reports embed a compact full-text index over **everything the report contains**, so the same
-search box also finds text that only exists inside:
+filter field also matches text that only exists inside (up to 5.9.0 this was called deep search):
 
 - **Note payloads** — request/response bodies, headers, assertion notes
 - **Full diagram message text and SQL statements**
 - **Flame chart / whole-test-flow text** — span names, activity sources, boundary marker URLs
-- **Failure stack traces** (3.0.72+) — deep-only on purpose: frame tokens like namespaces and
-  file paths are too common for the instant search, but searching a method or class name still
+- **Failure stack traces** (3.0.72+), deep only on purpose: frame tokens like namespaces and
+  file paths are too common for the instant filter, but filtering by a method or class name still
   reveals the failed scenario
 
-Deep search runs automatically for any query with a text term of 3+ characters: shallow results
-apply instantly exactly as before, and a small status chip next to the search box reports what
-deep search added — **"+N more found in payloads & diagrams"** (or *"no additional matches"*).
-Positive queries only ever *add* results — a scenario the instant search already shows is never
-taken away. Only for negated queries (`!!`) is deep search authoritative and able to *remove*
-results (the full corpus can newly match the negated term) — the chip then reads
+Deep filtering runs automatically for any query with a text term of 3+ characters: shallow results
+apply instantly exactly as before, and a small status chip next to the filter field says *"matching payloads &
+diagrams…"* while it runs (5.9.1; *"searching payloads & diagrams…"* before) and then what it added:
+**"+N more found in payloads & diagrams"** (or *"no additional matches"*).
+Positive queries only ever *add* results: a scenario the instant filter already shows is never
+taken away. Only for negated queries (`!!`) is deep filtering authoritative and able to *remove*
+results (the full corpus can newly match the negated term), and the chip then reads
 *"results refined (+N/−M)"*. Matching is against the text **as captured**: the line breaks Kronikol
 writes into a note body to keep the diagram inside its width budget are normalized away, so a long
 token or URL the diagram displays across several lines is still found as one string.
@@ -301,32 +308,32 @@ in-page find, or `kronikol query grep` for addressed results. Since **5.4.0** a 
 [[A long payload scrolls in its box|Large-Response-and-Diagram-Handling#a-long-payload-scrolls-in-its-box-540]]); the in-page find reads
 the box once it is filled, which happens as its note comes within a window height of the window.
 
-Deep search is on by default and adds roughly 0.25–1 MB to the report; set
+Deep filtering is on by default and adds roughly 0.25–1 MB to the report; set
 `ReportConfigurationOptions.FullSearchIndex = false` to opt out (see [[Report Configuration]]).
 
-Before **5.5.4** deep search added nothing in WebKit, Safari's engine, for a report opened from disk: inside a worker
-WebKit refuses every read of a `Blob` on a `file://` page, which is how the search worker read its index, so the index
-never loaded and the chip never came. Since 5.5.4 the worker reads its index another way, and deep search works in every
-engine.
+Before **5.5.4** deep filtering added nothing in WebKit, Safari's engine, for a report opened from disk: inside a worker
+WebKit refuses every read of a `Blob` on a `file://` page, which is how the index worker read its index, so the index
+never loaded and the chip never came. Since 5.5.4 the worker reads its index another way, and deep filtering works in
+every engine.
 
-### What deep search can never find
+### What deep filtering can never find
 
-Text that was truncated **at capture time** never reaches the report, so no search can find it:
+Text that was truncated **at capture time** never reaches the report, so no filter can find it:
 
 - SQL results are captured to **10 rows / 500 characters per value** by default
   (`MaxResponseRows` / `MaxValueDisplayLength` on the SQL tracking options) — raise them for
-  more searchable text.
+  more text to filter by.
 - `RequestResponseLogger.MaxContentLength` (off by default) cuts HTTP bodies when set.
 - Assertion/closure values are captured to 100/50 characters.
 - JSON properties whose value is `null` are stripped by the diagram formatter, except in a database
-  call's note (since 4.19.6); elsewhere, searching for `"someField": null` finds nothing even though the
+  call's note (since 4.19.6); elsewhere, filtering by `"someField": null` matches nothing even though the
   wire payload contained it.
 
 To search the **wire-exact captured data** (nulls intact, original formatting, plus
 headers-as-data and numeric-aware matching), use `kronikol query grep` against the data file —
-see [[Querying Reports]]. Deep search answers "find it in the report you're looking at";
+see [[Querying Reports]]. Deep filtering answers "find it in the report you're looking at";
 `query grep` answers "find it in what was captured".
 
 ## Fallback Behaviour
 
-If the advanced search engine encounters a parse error (e.g. unmatched parentheses), it silently falls back to legacy search, which uses simple text matching with implicit AND.
+If advanced mode meets a parse error (e.g. unmatched parentheses), it silently falls back to the legacy filter, which uses simple text matching with implicit AND.

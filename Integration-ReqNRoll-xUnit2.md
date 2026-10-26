@@ -226,7 +226,7 @@ Scenario: Calling Create Cake Endpoint Without Eggs
 |-----|---------|
 | `@endpoint:/cake` | Sets the endpoint label on the feature in the report |
 | `@happy-path` | Marks the scenario as a "happy path" (highlighted in reports, filterable) |
-| any other tag, such as `@smoke` | A tag: a chip in the report's Tags row, found by `@smoke` in the search bar. On `Feature:` it is the feature's and counts for every scenario of it, on a `Rule:` it reaches that rule's scenarios, and on a scenario or its `Examples:` block it is the scenario's |
+| any other tag, such as `@smoke` | A tag: a chip in the report's Tags row, kept by `@smoke` in the filter field. On `Feature:` it is the feature's and counts for every scenario of it, on a `Rule:` it reaches that rule's scenarios, and on a scenario or its `Examples:` block it is the scenario's |
 | `@category:smoke` | The tag `smoke`: the prefix is read and dropped (a category before 5.0.0) |
 
 ---
@@ -439,7 +439,7 @@ Scenario Outline: Creating a <flavour> cake
 
 The `OutlineId` (the scenario title template) and `ExampleValues` dictionary (column→value) are captured and available in the report data.
 
-Each row is named as Gherkin names its pickle (5.4.3): the title with every `<column>` filled from the row's values, one column at a time in the order they are written. The rows above are `Creating a chocolate cake` and `Creating a vanilla cake` wherever a row is listed on its own: a failure's heading in `Failures.md`, the timeline, `kronikol query`, the CTRF report and the test identity a tracked call carries. The outline's grouped heading and `OutlineId` keep the title as written. A placeholder that names no column stays as written, and a title with no placeholder keeps its name. The name is the pickle's own, read from the Gherkin messages Reqnroll embeds in its generated code, and Gherkin's rule gives the same name where those messages are missing, as in a trimmed or AOT-published test project. A row's `stableId` still hashes the title as written with the row's values, so it is the id the row had when it was named by its title, as it was through 5.4.2, and so are its place in the report and its link.
+Each row is named as Gherkin names its pickle (5.4.3): the title with every `<column>` filled from the row's values, one column at a time in the order they are written. The rows above are `Creating a chocolate cake` and `Creating a vanilla cake` wherever a row is listed on its own: a failure's heading in `Failures.md`, the timeline, `kronikol query`, the CTRF report and the test identity a tracked call carries. The outline's grouped heading keeps the title as written, as `OutlineId` does (5.9.1; until then the heading was title-cased, #102). A feature's title is shown as written in its `.feature` file too (5.9.1: `Feature: Month's specials via gRPC` read `Month S Specials Via G RPC`), and its scenarios keep the ids, places and links they had. A placeholder that names no column stays as written, and a title with no placeholder keeps its name. The name is the pickle's own, read from the Gherkin messages Reqnroll embeds in its generated code, and Gherkin's rule gives the same name where those messages are missing, as in a trimmed or AOT-published test project. A row's `stableId` still hashes the title as written with the row's values, so it is the id the row had when it was named by its title, as it was through 5.4.2, and so are its place in the report and its link.
 
 ### Step Tables
 

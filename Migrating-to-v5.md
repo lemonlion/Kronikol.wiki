@@ -87,7 +87,7 @@ line, unless you keep the JSON file and want its payloads compressed. `kronikol 
 A composite step is drawn closed, as in 4.x. Where its sub-steps come to 2 KB of HTML or more, the page now holds them
 compressed and draws them the first time the step is opened, so a suite of deeply nested steps (LightBDD composites
 20 levels down, say) keeps a small report. A step on the way to a failure is drawn and open as before. The report's
-search box finds a word in a step nobody opened, Export Filtered HTML carries the steps its scenarios need, and a row
+filter field matches a word in a step nobody opened, Export Filtered HTML carries the steps its scenarios need, and a row
 of a parameterized group opens the steps that were open in the row it replaced.
 
 The browser's own find (Ctrl+F) cannot see a step nobody opened, and neither can a script or a test of yours that

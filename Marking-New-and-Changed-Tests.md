@@ -1,7 +1,7 @@
 If you already know which tests a pull request added and which it edited, from your own script, a test-impact tool or
 a diff of the test files, you can mark them in the Kronikol report. Give each one of two tags, `pr-new` or
-`pr-edited` here (any names work). The report then has a chip for each in its Tags row, `@pr-new` in the search bar
-finds them, and `kronikol query scenarios <reports> --tag pr-new` lists them. Nothing runs twice and no new option is
+`pr-edited` here (any names work). The report then has a chip for each in its Tags row, `@pr-new` in the filter field
+keeps them, and `kronikol query scenarios <reports> --tag pr-new` lists them. Nothing runs twice and no new option is
 needed: each route below puts the tag in something Kronikol already reads, before the report is built or rebuilt.
 
 Kronikol does not work out what changed here. What counts as new or edited, and which test each change belongs to, is
@@ -13,8 +13,8 @@ your detector's answer; this page carries it into the report.
   combines it with the tags you already have ([[Tags and Attributes › Tags|Tags-and-Attributes#tags]]). On a run
   ingested from a tests file, a tag that every test of a feature carries is also the feature's: the report draws it
   once, on the feature, and its chip still picks each of those tests.
-- In the search bar, `@pr-new` matches the tag (case-insensitively) and `@pr-new || @pr-edited` either one
-  ([[Search Syntax › Tag Filtering (@tag)|Search-Syntax#tag-filtering-tag]]).
+- In the filter field, `@pr-new` matches the tag (case-insensitively) and `@pr-new || @pr-edited` either one
+  ([[Filter Syntax › Tag Filtering (@tag)|Search-Syntax#tag-filtering-tag]]).
 - `kronikol query scenarios --tag` matches any part of a name: `--tag pr-new` lists the new tests and `--tag pr-`
   both kinds ([[Querying Reports]]). `--label`, the flag's name before 5.0.0, does the same.
 - A tag does not change which test it is. History keys a test by its suite, feature, scenario name and outline row,
