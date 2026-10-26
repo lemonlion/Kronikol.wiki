@@ -77,8 +77,9 @@ Keep text at 4.5:1 or more on the grounds it sits on (`--kron-card`, `--kron-gro
 
 From 5.11.0 the words a search result takes you to are marked in two tokens, in the page and in the diagrams it draws:
 `--kron-mark`, the ground under the matched words, and `--kron-mark-edge`, the line under them and the outline of the
-one the result named ([[Filter Syntax › The search and its results|Search-Syntax#the-search-and-its-results]]). The
-defaults keep the edge at 3:1 or more against a payload's note, an event's note, a step bar and the card, and every
+one the result named
+([[Search and Filter Syntax › The search and its results|Search-Syntax#the-search-and-its-results]]).
+The defaults keep the edge at 3:1 or more against a payload's note, an event's note, a step bar and the card, and every
 ink a marked word is drawn in at 4.5:1 on the ground, in both themes. Keep that if you set them.
 
 A sheet written against 4.x's rules or colours may no longer apply where 5.0.0 changed the markup: the features and

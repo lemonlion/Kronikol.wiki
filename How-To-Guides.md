@@ -60,7 +60,7 @@ Task-oriented guides for common Kronikol scenarios. Each entry links to the rele
 → [[Diagnostics and Debugging]]
 
 **How do I filter reports by dependency or tag?**
-→ [[Filter Syntax|Search Syntax]]; where each framework's tags come from is in [[Tags and Attributes › Tags|Tags-and-Attributes#tags]]; captured data (bodies, URIs, headers) is searched with `kronikol query grep` instead, see [[Querying Reports]]
+→ [[Search and Filter Syntax|Search Syntax]]; where each framework's tags come from is in [[Tags and Attributes › Tags|Tags-and-Attributes#tags]]; captured data (bodies, URIs, headers) is searched with `kronikol query grep` instead, see [[Querying Reports]]
 
 **How do I debug a failing test from its report data?**
 → [[Querying Reports]] (`kronikol query failures`, `steps` and `values` answer it from the command line, without opening the report file)

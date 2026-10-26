@@ -111,7 +111,7 @@ A full test run report. From 5.0.0 its parts are, from the top (each is describe
   - **Diagnostics**, when the run recorded a diagnostic, with their count on the tab
     ([[report diagnostics|Diagnostics-and-Debugging#structured-diagnostics-ingestresultdiagnostics]]).
   - **Search**, while a search is applied (5.11.0): the scenarios it matched, with the lines where each one matched
-    ([[Filter Syntax › The search and its results|Search-Syntax#the-search-and-its-results]]).
+    ([[Search and Filter Syntax › The search and its results|Search-Syntax#the-search-and-its-results]]).
 
 History and diagnostics are back in the report (5.0.0), as its History and Diagnostics tabs:
 `ShowHistorySection` and `ShowReportDiagnosticsSection` default to `true`. In 4.x both were `false`, and a default
@@ -711,9 +711,9 @@ lists what a 4.x stylesheet, script, test or setting has to change.
   query. The report hides the scenarios that do not match, as the filter rows do, and the Search tab lists those that
   do, with the lines where each one matched; a line goes to the match itself, with whatever hid it turned on and the
   words marked. The query takes words, quoted phrases, `&&`, `||`, `!!`, brackets, `@tag` or `tag:`, `$status` or
-  `status:`, and the qualifiers below. See [[Filter Syntax|Search Syntax]] for the query, and
-  [[Filter Syntax › The search and its results|Search-Syntax#the-search-and-its-results]] for the builder, the Search
-  tab and going to a match. From 5.0.0 to 5.10.x the query was typed into a field on the filter box, which ran it as it
+  `status:`, and the qualifiers below. See [[Search and Filter Syntax|Search Syntax]] for the query, and
+  [[Search and Filter Syntax › The search and its results|Search-Syntax#the-search-and-its-results]] for the builder,
+  the Search tab and going to a match. From 5.0.0 to 5.10.x the query was typed into a field on the filter box, which ran it as it
   was typed, with `?` beside it for the syntax. The applied query keeps its id (`searchbar`, now a hidden field), its
   address key (`q=`) and its functions; the field a reader types in is the builder's `#search-input`, so a script or
   test that typed into `#searchbar` types there and presses Enter, or chooses the builder's Filter row to stay on its
@@ -726,7 +726,7 @@ lists what a 4.x stylesheet, script, test or setting has to change.
   feature with `pancakes` in its name. `!!`, or from 5.11.0 a `-` right before it, negates one, and they combine with
   the rest of the search by AND. From 5.11.0 `tag:smoke` and `status:failed` are the same tests as `@smoke` and
   `$failed`, and `-tag:slow` leaves a tag out. A qualifier the search cannot read is searched as text: the builder's
-  field turns amber, and the Search tab says why. See [[Filter Syntax|Search Syntax]].
+  field turns amber, and the Search tab says why. See [[Search and Filter Syntax|Search Syntax]].
 - **The filter box** (5.0.0): from 5.11.0 hidden until the report bar's Filters opens it, at the top of the bar, with
   every row showing; until then a card on a row of its own above the bar, under the run band in TestRunReport.html.
   Its first line, Filtering, holds the readout, Clear All, the two exports and the box's close button; under it, while a
@@ -1287,7 +1287,7 @@ it is left out), `in=` (`names`, `steps`, `diagrams` or `errors`), the sort (`s=
 line writes `hit=` after the scenario's anchor: the match it went to, which Forward, a reload or a shared link goes to
 again. Each is written only where it says something, as `tab=` and `view=` are, and a link with `tab=search` and no
 `q=` opens as if it had no `tab=`
-([[Filter Syntax › The search and its results|Search-Syntax#the-search-and-its-results]]):
+([[Search and Filter Syntax › The search and its results|Search-Syntax#the-search-and-its-results]]):
 
 ```
 TestRunReport.html#tab=search&in=diagrams&s=duration&o=desc&q=pancake

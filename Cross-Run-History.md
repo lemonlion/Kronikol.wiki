@@ -647,7 +647,7 @@ The **search** of a report drawn with `ShowScenarioHistory` takes the verdicts w
 (the regressions), `$passed && $flaky` (the flaky ones that passed this time), `$stable`. An execution-result name
 (`$failed`, `$passed`, `$skipped`) always means the status and is never looked up as a verdict. In a
 default report the verdict operators match nothing, without an error. See
-[Filter Syntax](Search-Syntax#history-verdicts).
+[Search and Filter Syntax](Search-Syntax#history-verdicts).
 
 **Export Filtered HTML** of a report drawn with `ShowScenarioHistory` keeps the sparklines and pills,
 which live in the scenario headers it copies, and leaves the History tab behind on purpose, as it

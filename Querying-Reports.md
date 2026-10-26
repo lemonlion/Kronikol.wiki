@@ -1026,8 +1026,8 @@ row with ` · N more path(s) in this body: body b:4bdea521 --keys`, the view of 
 the footer still count the rows printed.
 
 > **`grep` vs the report's deep filtering (3.0.70+):** the HTML report's own search also matches
-> payloads and diagram text now (see [[Filter Syntax|Search Syntax]]), but the two see *different text*. `grep`
-> matches the **wire** payload — nulls intact, original formatting, headers as data, numeric-aware
+> payloads and diagram text now (see [[Search and Filter Syntax|Search Syntax]]), but the two see *different text*.
+> `grep` matches the **wire** payload — nulls intact, original formatting, headers as data, numeric-aware
 > matching. Deep filtering matches the text **as rendered** in the report — the diagram formatter strips
 > `null` properties and re-indents JSON, so `"someField": null` is `grep`-findable but invisible to
 > the report. Deep filtering answers "find it in the report you're looking at"; `grep` answers

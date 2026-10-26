@@ -107,7 +107,7 @@
 **Features**
 * [[Generated Reports]]
 * [[Report Themes]]
-* [[Filter Syntax|Search Syntax]]
+* [[Search and Filter Syntax|Search Syntax]]
 * [[Component Diagrams]]
 * [[PlantUML Browser Rendering]]
   * [How Rendering Runs](PlantUML-Browser-Rendering#how-rendering-runs-3045)

@@ -1,4 +1,4 @@
-# Filter Syntax
+# Search and Filter Syntax
 
 The report's search takes a query language for filtering scenarios. From 5.11.0 the search button on the title line, or
 <kbd>/</kbd>, opens a query builder, and Enter runs the query: the report hides the scenarios that do not match, as the
@@ -7,8 +7,10 @@ filter rows do, and the Search tab lists the ones that do, with the lines where 
 `feature:`, `dep:`, `duration:` and `is:happy` qualifiers ([below](#qualifiers-500)), and boolean operators.
 
 This page was called Search Syntax up to 5.9.0, when the filter box's text field and its help called its filtering a
-search; 5.9.1 called it a filter. From 5.11.0 the query is typed into the search's query builder, and the filter box has
-no text field. The applied query keeps the id `searchbar`, now a hidden field, and is still `q=` in the page's link.
+search, and Filter Syntax from 5.9.1, which called it a filter. From 5.11.0 the query is a search again, typed into
+the search's query builder, with results of its own on the Search tab, and it still filters the report as the filter
+rows do: the page is Search and Filter Syntax, at the same address. The filter box has no text field. The applied
+query keeps the id `searchbar`, now a hidden field, and is still `q=` in the page's link.
 
 > **Tip:** Press <kbd>/</kbd> anywhere in the report to open the search. **Search syntax tips** at the foot of the query builder is a quick syntax reference (until 5.11.0, the **?** button next to the filter field).
 

@@ -14,7 +14,7 @@ your detector's answer; this page carries it into the report.
   ingested from a tests file, a tag that every test of a feature carries is also the feature's: the report draws it
   once, on the feature, and its chip still picks each of those tests.
 - In the search, `@pr-new` or `tag:pr-new` matches the tag (case-insensitively) and `@pr-new || @pr-edited`
-  either one ([[Filter Syntax › Tag Filtering (@tag)|Search-Syntax#tag-filtering-tag]]).
+  either one ([[Search and Filter Syntax › Tag Filtering (@tag)|Search-Syntax#tag-filtering-tag]]).
 - `kronikol query scenarios --tag` matches any part of a name: `--tag pr-new` lists the new tests and `--tag pr-`
   both kinds ([[Querying Reports]]). `--label`, the flag's name before 5.0.0, does the same.
 - A tag does not change which test it is. History keys a test by its suite, feature, scenario name and outline row,
