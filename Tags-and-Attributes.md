@@ -62,12 +62,12 @@ A tag is a name on a feature or on a scenario, given through the framework's own
 
 ### In the report
 
-- The filter box has one **Tags** row: a chip per tag with the number of scenarios carrying it, Happy Path first, and **Untagged** for the scenarios with no tag (a happy path counts as tagged). A click cycles a chip through has, has not and off; Alt+click or right-click sets has not. The row's ANY/ALL switch says whether a scenario needs any of the chosen tags or all of them. It starts on ANY, or where `ReportToggleDefaults.TagFilterMode` sets it ([[Report Configuration › Toggle Default Start States|Report-Configuration#toggle-default-start-states]]).
+- The filter box has one **Tags** row: a chip per tag with the number of scenarios carrying it, Happy Path first, and **Untagged** for the scenarios with no tag (a happy path counts as tagged). A click turns a chip on or off; with the row's 2-WAY / 3-WAY switch on 3-WAY, it cycles through has, has not and off, and Alt+click or right-click sets has not (5.10.0; before, every row was three-way). The row's ANY/ALL switch says whether a scenario needs any of the chosen tags or all of them. It starts on ANY, or where `ReportToggleDefaults.TagFilterMode` sets it ([[Report Configuration › Toggle Default Start States|Report-Configuration#toggle-default-start-states]]).
 - Choosing a feature's tag picks every scenario of that feature.
 - A row of more than 30 tags starts with the 30 the most scenarios carry and an "N more" chip that shows the rest.
 - `@smoke` in the filter field reads the same tags as the row, Happy Path included, ignoring case, and `@"two words"` finds a tag with a space. See [[Filter Syntax › Tag Filtering (@tag)|Search-Syntax#tag-filtering-tag]].
 - Each scenario's element carries `data-tags`: its tags, each percent-encoded, joined with commas. It replaces `data-labels` and `data-categories`.
-- A link to a filtered report names the tags in `tags=` (has), `tagx=` (has not) and `tagmode=` ([[Generated Reports › Deep links|Generated-Reports#deep-links-scenario--and-sid-]]).
+- A link to a filtered report names the tags in `tags=` (has), `tagx=` (has not), `tagmode=` and, when the reader turned the row three-way, `tagstates=3` ([[Generated Reports › Deep links|Generated-Reports#deep-links-scenario--and-sid-]]).
 
 Before 5.0.0 a scenario had two lists, labels and categories. Only a category had a button in the report (in a Categories row), only LightBDD and ReqNRoll made categories, and the xUnit, NUnit, MSTest and TUnit adapters read neither. [[Migrating to v5: tags|Migrating-to-v5-Tags]] lists what the change means for code, data files and links.
 

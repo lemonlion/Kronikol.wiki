@@ -117,7 +117,9 @@ keep the 4.x behaviour.
   meant AND, and in a default 5.0.0 report it means OR. A report whose old links should keep AND sets
   `DependencyFilterMode = FilterCombinationMode.And`, or a link can say `depmode=AND`.
 - `hp=1` still opens on happy paths Only, and a link that chose `(no interactions)` opens on No dependencies.
-- 5.0.0 adds `depx=`, `hpx=1`, `tags=`, `tagx=` and `tagmode=`. The display settings are not in the link: each load
+- 5.0.0 adds `depx=`, `hpx=1`, `tags=`, `tagx=` and `tagmode=`, and 5.10.0 `tagstates=3` and `depstates=3`, a row the
+  reader turned three-way: from 5.10.0 a chip row starts two-way, a chip on or off, and a link that leaves a chip out
+  (`tagx=`, `depx=`, `hpx=1`) opens its row three-way. The display settings are not in the link: each load
   starts them from the report's settings
   ([[Generated Reports › Deep links|Generated-Reports#deep-links-scenario--and-sid-]]).
 

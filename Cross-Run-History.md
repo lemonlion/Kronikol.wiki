@@ -583,7 +583,10 @@ its tab:
 - **the trend of the last runs**: the pass rate as a ring per run, drawn like the run band's ring with the rate
   inside, never 100% while any scenario of the run did not pass, and with a fail arc for a run that failed, each ring
   keeping its run's tooltip; and the total duration as bars that carry their time (`850ms`, `44s`, `2m 26s`,
-  `1h 5m`). A window too long for its card scrolls inside it and opens on the newest run;
+  `1h 5m`). An Order control above the two cards shows both newest first, the default from 5.10.0, or oldest first,
+  as every page did before. Each card keeps its runs on one line, and a window too long for the card scrolls inside it
+  and opens on the newest run in either order. The control is two radios that the stylesheet reads, so the labs page,
+  which runs no script, orders the cards too; nothing keeps the order, so a page opens newest first;
 - **the lists**: new failures, failing since, flaky, newly fixed, slower, behaviour changed, new scenarios,
   quarantined, absent since the previous run, and new `caller>service` dependencies. Each scenario links to its place
   on the Features tab, and each kind of verdict pill has its own colour, in the light and the dark theme.

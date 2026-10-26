@@ -748,20 +748,31 @@ lists what a 4.x stylesheet, script, test or setting has to change.
   the Tags row's Happy Path chip, and a report without a happy path has neither. `#hp=1` still opens on Only.
   `.happy-path-toggle`, `.happy-path-active` and `filter_happy_paths` are gone.
 - **Tags filter**: when scenarios have tags, the Tags row has a chip per tag with its count, Happy Path first and
-  Untagged for the scenarios with none, and an ANY/ALL switch. A chip cycles through has, has not and off (Alt+click or
-  right-click for has not), and a feature's tag picks every scenario of the feature. A row of more than 30 tags starts
+  Untagged for the scenarios with none, an ANY/ALL switch and a 2-WAY / 3-WAY switch (see the ways below). A chip is on
+  or off on a two-way row, and cycles through has, has not and off on a three-way one (Alt+click or right-click for has
+  not), and a feature's tag picks every scenario of the feature. A row of more than 30 tags starts
   with the 30 the most scenarios carry and an "N more" chip. Every adapter fills it from its framework's own tagging
   (5.0.0; before, a Categories row showed only the categories LightBDD and ReqNRoll made). See
   [[Tags and Attributes › Tags|Tags-and-Attributes#tags]].
 - **Dependencies filter**: the Dependencies row has a chip for each participant the scenarios' diagrams name, a
-  No dependencies chip for the scenarios whose diagrams name none, and an ANY/ALL switch. From 5.0.0 a chip goes from
-  off to has (a scenario must call it) to has not (it must not), and back to off; Alt+click or a right-click goes
-  straight to has not. A chosen chip carries `dependency-active`, as in 4.x, and a left-out one `dependency-exclude`,
+  No dependencies chip for the scenarios whose diagrams name none, an ANY/ALL switch and a 2-WAY / 3-WAY switch. On a
+  three-way row a chip goes from off to has (a scenario must call it) to has not (it must not), and back to off, and
+  Alt+click or a right-click goes straight to has not; on a two-way row, a row's start from 5.10.0, a chip is on or off
+  (5.0.0 to 5.9.1 every row was three-way). A chosen chip carries `dependency-active`, as in 4.x, and a left-out one `dependency-exclude`,
   with `aria-pressed` `true`, `mixed` or `false`, and the row has a Clear while one of its chips is set. The switch
   starts on ANY, a scenario with any of the chosen dependencies (5.0.0; 4.x started on AND, a scenario with all of
   them): `ReportToggleDefaults.DependencyFilterMode = FilterCombinationMode.And` keeps the 4.x behaviour. A scenario
   whose diagram makes no call has no dependency and is under No dependencies (5.0.0; 4.x listed the
   `(no interactions)` participant as a dependency).
+- **A row's ways** (5.10.0): the Tags and Dependencies rows each have a switch after ANY/ALL that says **2-WAY** or
+  **3-WAY**. A row starts two-way: a click on a chip shows only its scenarios and a second shows every scenario again, so
+  no chip is red; Alt+click is a click and a right-click opens the browser's menu. Three-way, a chip goes has, has not
+  (red) and off, and Alt+click or a right-click leaves its scenarios out at once. A row is three-way while its switch
+  says so or while one of its chips is red, which only a link (`tagx=`, `depx=`, `hpx=1`) or Happy paths' Hide can make
+  on a two-way row, and two-way again once the chip goes. Turning a row two-way takes its red chips off (Happy paths back
+  to Show). Each chip's title says what a click does in its row's ways, and carries the count as `data-scenarios`. The
+  link writes a switch the reader turned on (`tagstates=3`, `depstates=3`), Clear All makes both rows two-way, and a
+  row's Clear keeps its ways.
 - **The link carries every filter** (5.0.0): the page's address carries the filter text and every filter as they change,
   so a copied link opens the same view. The Tags row writes `tags=` for the tags a scenario must have, `tagx=` for
   those it must not, and `tagmode=` when its ANY/ALL switch is not on its default. `depx=` names the dependencies left
@@ -971,8 +982,10 @@ lists what a 4.x stylesheet, script, test or setting has to change.
 - **History tab** (TestRunReport only, 5.0.0): the History section in a tab of its own, open there. The pass rate is
   a ring per run, drawn like the run band's ring with the rate inside, never 100% while any scenario of the run did
   not pass, and a run that failed has a fail arc; each ring keeps its run's tooltip. The duration bars carry their
-  time (`850ms`, `44s`, `2m 26s`, `1h 5m`), in the bar or just above a short one, and a window too long for its card
-  scrolls inside it and opens on the newest run. The section and its verdict pills take the theme, each kind in its
+  time (`850ms`, `44s`, `2m 26s`, `1h 5m`), in the bar or just above a short one. An Order control above the two
+  cards shows both newest first, the default from 5.10.0, or oldest first; each card keeps its runs on one line, and a
+  window too long for the card scrolls inside it and opens on the newest run in either order (before 5.10.0 the rings
+  wrapped onto rows, oldest first). The section and its verdict pills take the theme, each kind in its
   own colour. The `svg.history-chart-svg` chart and its `history-bar-pass`, `history-bar-fail`,
   `history-bar-duration` and `history-bar-partial` classes are gone. See
   [[cross-run history|Cross-Run-History#in-the-html-460]].

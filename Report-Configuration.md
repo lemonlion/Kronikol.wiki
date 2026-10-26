@@ -288,7 +288,8 @@ A setting whose control a given report does not emit — a different rendering m
   report forces AND on an OR-default report. A link with no `depmode` takes the report's configured mode, so a link a
   default 4.x report wrote for AND (it wrote no `depmode`) opens on OR in a default 5.0.0 report. Before 5.0.0 the
   category filter's mode was `catmode`; a link that carries it, and no `tagmode`, sets the tag mode. *Clear All*
-  resets the modes to the configured defaults, never to hard-coded AND/OR. Since 3.1.0 a `#scenario-`/`#sid-` anchor
+  resets the modes to the configured defaults, never to hard-coded AND/OR, and from 5.10.0 both rows to two-way
+  chips (`tagstates=3` and `depstates=3` in a link are a row the reader turned three-way). Since 3.1.0 a `#scenario-`/`#sid-` anchor
   may lead the hash (`#sid-<id>&status=Failed`); filter rewrites and *Clear All* both preserve it. See
   [Generated Reports › Deep links](Generated-Reports#deep-links-scenario--and-sid-).
 - **Deep search vs seeded-hidden diagram content:** the search index is generation-time and state-independent, so a

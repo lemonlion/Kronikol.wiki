@@ -13,8 +13,8 @@ The pick is the one thing a report keeps in the browser's storage, in local stor
 browser refuses the page its storage, the pick holds while the page is open, over the system's setting too, and the
 next load follows the system's setting again.
 
-The page's link holds the filters: the search (`q`), `status`, `deps`, `depx`, `depmode`, `hp`, `hpx`, `tags`,
-`tagx`, `tagmode`, `dur` and `pctl`
+The page's link holds the filters: the filter text (`q`), `status`, `deps`, `depx`, `depmode`, `depstates`, `hp`,
+`hpx`, `tags`, `tagx`, `tagmode`, `tagstates`, `dur` and `pctl`
 ([[Generated Reports › Deep links|Generated-Reports#deep-links-scenario--and-sid-]]), beside a scenario's address,
 which opens the Features tab, and from 5.2.0 the tab (`tab=`) and the Features tab's view (`view=`), each written only
 where it says something the link would not say without it. The browser's history of the page keeps where the reader
