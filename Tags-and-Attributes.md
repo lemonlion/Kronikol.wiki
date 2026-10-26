@@ -19,7 +19,7 @@ The happy-path names are `happy-path`, `happy_path`, `happypath` and, since 5.0.
 In the HTML reports, happy path scenarios are **sorted first** within each feature and display a "Happy Path" badge.
 Set the **Happy paths** filter to **Only** to show only happy path scenarios, or to **Hide** to leave them out (5.0.0;
 before, a "Happy Paths Only" toggle in the filtering toolbar). The report's Tags row starts with a Happy Path chip,
-and `@"Happy Path"` in the filter field keeps them.
+and `@"Happy Path"` in the search keeps them.
 
 ## Endpoint
 
@@ -65,7 +65,7 @@ A tag is a name on a feature or on a scenario, given through the framework's own
 - The filter box has one **Tags** row: a chip per tag with the number of scenarios carrying it, Happy Path first, and **Untagged** for the scenarios with no tag (a happy path counts as tagged). A click turns a chip on or off; with the row's 2-WAY / 3-WAY switch on 3-WAY, it cycles through has, has not and off, and Alt+click or right-click sets has not (5.10.0; before, every row was three-way). The row's ANY/ALL switch says whether a scenario needs any of the chosen tags or all of them. It starts on ANY, or where `ReportToggleDefaults.TagFilterMode` sets it ([[Report Configuration › Toggle Default Start States|Report-Configuration#toggle-default-start-states]]).
 - Choosing a feature's tag picks every scenario of that feature.
 - A row of more than 30 tags starts with the 30 the most scenarios carry and an "N more" chip that shows the rest.
-- `@smoke` in the filter field reads the same tags as the row, Happy Path included, ignoring case, and `@"two words"` finds a tag with a space. See [[Filter Syntax › Tag Filtering (@tag)|Search-Syntax#tag-filtering-tag]].
+- `@smoke` in the search, or from 5.11.0 `tag:smoke`, reads the same tags as the row, Happy Path included, ignoring case, and `@"two words"` finds a tag with a space. See [[Filter Syntax › Tag Filtering (@tag)|Search-Syntax#tag-filtering-tag]].
 - Each scenario's element carries `data-tags`: its tags, each percent-encoded, joined with commas. It replaces `data-labels` and `data-categories`.
 - A link to a filtered report names the tags in `tags=` (has), `tagx=` (has not), `tagmode=` and, when the reader turned the row three-way, `tagstates=3` ([[Generated Reports › Deep links|Generated-Reports#deep-links-scenario--and-sid-]]).
 

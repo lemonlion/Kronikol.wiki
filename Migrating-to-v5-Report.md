@@ -19,7 +19,7 @@ keep the 4.x behaviour.
 | The features table | the Features Summary disclosure above the run summary | the Summary view of the Features tab, beside the Full view of the feature cards |
 | Expand and collapse | Expand All buttons whose labels flipped | a pair of icon buttons for features and a pair for scenarios, dimmed while they have nothing to do |
 | Happy paths | a Happy Paths Only toggle | Show, Only or Hide |
-| The filter rows | always open on a desktop; OR/AND switches; a dependency button on or off | folded under More filters on a desktop; ANY/ALL switches; a chip goes off, has, has not |
+| The filter rows | always open on a desktop; OR/AND switches; a dependency button on or off | folded under More filters on a desktop (from 5.11.0 the filter box is hidden until the report bar's Filters opens it, every row showing); ANY/ALL switches; a chip goes off, has, has not |
 | A scenario's diagram toolbar | the view toggles and the payload controls on one bar | the views as tabs on a bar of their own, and the payload controls behind a gear |
 | Payload controls | the Details radio (Expand, Collapse, Truncate) and labels such as "Databases Shown" | Payloads (Expanded, Collapsed, Truncated), and toggles that say their word alone, with `aria-pressed` |
 | Start states | assertion notes hidden, payloads cut at 40 lines, the dependency filter on AND | every diagram toggle but Headers on, payloads cut at 10 lines, the dependency filter on ANY (OR) |
@@ -65,9 +65,14 @@ keep the 4.x behaviour.
   `toggle_cat_mode` and `toggle_category` went with the Categories row.
 - The timeline, the component diagram, the History section and the diagnostics are in tab panels that stay hidden
   until their tab is chosen. A test that checks one of them is visible selects its tab first.
-- On a desktop the filter rows are folded under More filters, and the filter box carries `rows-folded` while they
-  are, so a test that uses a row's control presses `button.more-filters` first. The filter field sits in
-  `span.search-field`.
+- From 5.11.0 the filter box is hidden until the report bar's Filters (`button.nav-filters-toggle`) opens it, with
+  every row showing, so a test that uses a row's control presses Filters first. From 5.0.0 to 5.10.x the rows were
+  folded under More filters on a desktop, with `rows-folded` on the box, and a test pressed `button.more-filters`;
+  both are gone.
+- From 5.11.0 the search is typed into the query builder, `#search-input`, which the search button or `/` opens, and
+  runs on Enter. `#searchbar` is a hidden field holding the search applied (what `q=` writes), so a test that typed into
+  it, or into the 5.0.0 to 5.10.x field in `span.search-field`, which ran the search as it was typed, types into the
+  builder and presses Enter, or chooses the builder's Filter row to stay on its tab.
 - A scenario's payload controls are behind its gear: `button.scenario-settings-gear` opens `div.scenario-settings`,
   whose bar is `div.diagram-toggle.diagram-options-bar`, and the view tabs are `div.diagram-toggle.diagram-toggle-tabs`.
   A section showing another view carries `diagrams-not-seq`, and a section with no sequence diagram has no payload
@@ -119,9 +124,10 @@ keep the 4.x behaviour.
 - `hp=1` still opens on happy paths Only, and a link that chose `(no interactions)` opens on No dependencies.
 - 5.0.0 adds `depx=`, `hpx=1`, `tags=`, `tagx=` and `tagmode=`, and 5.10.0 `tagstates=3` and `depstates=3`, a row the
   reader turned three-way: from 5.10.0 a chip row starts two-way, a chip on or off, and a link that leaves a chip out
-  (`tagx=`, `depx=`, `hpx=1`) opens its row three-way. The display settings are not in the link: each load
-  starts them from the report's settings
-  ([[Generated Reports › Deep links|Generated-Reports#deep-links-scenario--and-sid-]]).
+  (`tagx=`, `depx=`, `hpx=1`) opens its row three-way. 5.11.0 adds `tab=search`, `type=`, `in=`, `s=`, `o=`, `p=` and
+  `hit=`, the Search tab's state and the match a search result went to; a link with `q=` and no `tab=` opens the tab it
+  opened before, filtered as before. The display settings are not in the link: each load starts them from the report's
+  settings ([[Generated Reports › Deep links|Generated-Reports#deep-links-scenario--and-sid-]]).
 
 ### What a report shows differently
 
@@ -140,4 +146,5 @@ keep the 4.x behaviour.
 - A duration of an hour or more reads in hours (`1h 5m`, where it read `65m 0s`).
 - A run whose calls give the component diagram no connection has no Components tab, where 4.x drew the title alone.
 - `Specifications.html` is dark and violet in the dark theme, and has the report bar, with the Features and Timeline
-  tabs, whenever its scenarios carry durations.
+  tabs, whenever its scenarios carry durations; from 5.11.0 it always has the bar, with the Features tab alone where
+  they carry none.

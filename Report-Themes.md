@@ -13,21 +13,23 @@ The pick is the one thing a report keeps in the browser's storage, in local stor
 browser refuses the page its storage, the pick holds while the page is open, over the system's setting too, and the
 next load follows the system's setting again.
 
-The page's link holds the filters: the filter text (`q`), `status`, `deps`, `depx`, `depmode`, `depstates`, `hp`,
+The page's link holds the filters: the search (`q`), `status`, `deps`, `depx`, `depmode`, `depstates`, `hp`,
 `hpx`, `tags`, `tagx`, `tagmode`, `tagstates`, `dur` and `pctl`
 ([[Generated Reports › Deep links|Generated-Reports#deep-links-scenario--and-sid-]]), beside a scenario's address,
-which opens the Features tab, and from 5.2.0 the tab (`tab=`) and the Features tab's view (`view=`), each written only
-where it says something the link would not say without it. The browser's history of the page keeps where the reader
-was scrolled and what had the focus, for Back, Forward and a reload
-([[Generated Reports › Back and Forward|Generated-Reports#back-and-forward]]). Nothing else is kept: the display
-toggles, the payload controls and what is open start from the report's settings on each load
-([[Report Configuration › Toggle Default Start States|Report-Configuration#toggle-default-start-states]]).
+which opens the Features tab, from 5.2.0 the tab (`tab=`) and the Features tab's view (`view=`), and from 5.11.0 the
+Search tab's state (`type=`, `in=`, `s=`, `o=`, `p=`) and the match a search result went to (`hit=`), each written only
+where it says something the link would not say without it. The query builder lists the searches run since the page
+opened, in memory only. The browser's history of the page keeps where the reader was scrolled and what had the focus,
+for Back, Forward and a reload ([[Generated Reports › Back and Forward|Generated-Reports#back-and-forward]]).
+Nothing else is kept: the display toggles, the payload controls and what is open start from the report's settings on
+each load ([[Report Configuration › Toggle Default Start States|Report-Configuration#toggle-default-start-states]]).
 
 A copy of the page opened without its scripts still follows the system's setting, through a
 `prefers-color-scheme` block in the token sheet.
 
 The labs page (`TestRunReport.labs.html`) and the Specifications report take the theme the same way, with the same
-switch on their title line.
+switch on their title line. From 5.11.0 the search button sits left of the switch on the report and the Specifications
+report; the labs page, which has nothing to search, has none.
 
 ## Diagrams
 
@@ -72,6 +74,12 @@ in the light theme only.
 ```
 
 Keep text at 4.5:1 or more on the grounds it sits on (`--kron-card`, `--kron-ground`, `--kron-strip`), in both themes.
+
+From 5.11.0 the words a search result takes you to are marked in two tokens, in the page and in the diagrams it draws:
+`--kron-mark`, the ground under the matched words, and `--kron-mark-edge`, the line under them and the outline of the
+one the result named ([[Filter Syntax › The search and its results|Search-Syntax#the-search-and-its-results]]). The
+defaults keep the edge at 3:1 or more against a payload's note, an event's note, a step bar and the card, and every
+ink a marked word is drawn in at 4.5:1 on the ground, in both themes. Keep that if you set them.
 
 A sheet written against 4.x's rules or colours may no longer apply where 5.0.0 changed the markup: the features and
 their steps, the failure diff, the parameter table, the run band, the filter rows and the payload controls. Where it
@@ -145,6 +153,8 @@ the page draws in a diagram.
 | `--kron-warn` | `#8a5a17` | `#e5b066` |
 | `--kron-warn-soft` | `#fbf3e7` | `#2d2415` |
 | `--kron-warn-edge` | `#ecd3ae` | `#66502a` |
+| `--kron-mark` | `#fff1a8` | `#4a3800` |
+| `--kron-mark-edge` | `#9a6700` | `#d29922` |
 | `--kron-skip` | `#5b6170` | `#a9b1be` |
 | `--kron-skip-soft` | `#eef0f3` | `#262e39` |
 | `--kron-bypass` | `#285fba` | `#8ab1f6` |

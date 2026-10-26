@@ -91,13 +91,13 @@ red and run green produces identical bytes, which is what makes it safe to commi
 A full test run report. From 5.0.0 its parts are, from the top (each is described under
 [Report Features](#report-features)):
 
-- **The title line**: the report's title, and at its right the switch between the light and the dark theme (5.0.0).
-  A `CustomLogoHtml` logo sits above it.
+- **The title line**: the report's title, and at its right the search button (5.11.0) and the switch between the light
+  and the dark theme (5.0.0). A `CustomLogoHtml` logo sits above it.
 - **The run band** (5.0.0, in place of 4.x's header row and its two tables): the ring, the Test Execution Summary
   and, on CI, the CI details, on one row in a card.
-- **The filter box**, a card on a row of its own: the filter field, the filter rows, what the filters leave showing,
-  Clear All and the two exports.
-- **The report bar**, with the report's sections as tabs (5.0.0). Each tab shows a panel of its own:
+- **The report bar**, with the report's sections as tabs (5.0.0), and Filters, which opens the filter box at the bar's
+  top: the filter rows, what the filters leave showing, Clear All and the two exports (5.11.0; until then the box was a
+  card on a row of its own above the bar, with the filter field). Each tab shows a panel of its own:
   - **Features**: the failure clusters and the Background calls section, where the run has them, then every feature
     with its scenarios; the clusters show over the feature cards only, never over the Summary view's table
     (5.1.0). A scenario holds its BDD steps (ReqNRoll, BDDfy, LightBDD or [[Step Tracking]]), its failure
@@ -110,6 +110,8 @@ A full test run report. From 5.0.0 its parts are, from the top (each is describe
     ([[cross-run history|Cross-Run-History#in-the-html-460]]).
   - **Diagnostics**, when the run recorded a diagnostic, with their count on the tab
     ([[report diagnostics|Diagnostics-and-Debugging#structured-diagnostics-ingestresultdiagnostics]]).
+  - **Search**, while a search is applied (5.11.0): the scenarios it matched, with the lines where each one matched
+    ([[Filter Syntax › The search and its results|Search-Syntax#the-search-and-its-results]]).
 
 History and diagnostics are back in the report (5.0.0), as its History and Diagnostics tabs:
 `ShowHistorySection` and `ShowReportDiagnosticsSection` default to `true`. In 4.x both were `false`, and a default
@@ -671,68 +673,89 @@ lists what a 4.x stylesheet, script, test or setting has to change.
   details show the provider, the build number, branch, commit SHA, repository and a link to the pipeline run. From
   5.0.0 the labels lose their colons (`Build #:` and `42` are now `Build` and `#42`).
 - **The report bar and its tabs** (5.0.0): the report's sections are tabs of a bar that stays at the top of the
-  window on a desktop: Features; Timeline, where scenarios recorded a duration; and in TestRunReport.html only,
-  Components, History and Diagnostics, where it has them ([TestRunReport.html](#testrunreporthtml)). So
-  Specifications.html has the bar whenever its scenarios carry durations, with the Features and Timeline tabs and
-  none of the others. Each tab shows a panel of its own, and the arrow keys, Home and End move between them. Next
-  Failure, a history link or a scenario's address goes to the Features tab first
-  ([Deep links](#deep-links-scenario--and-sid-)). Right of the tabs the bar shows what the filters leave showing
-  (shortened, then left out, where the bar is narrow) and Clear All while anything is filtered. On the Features tab
-  it also carries the tab's tools and, in a browser-rendered report, the display settings, grouped: the payload details
-  first, then the payload's format and width, then the toggles. While the list scrolls under it, the bar's corners
-  square and it casts a shadow, and a Filters button brings the filter box into the bar, where it pins with the bar
-  and covers nothing; Esc, the box's close button, a phone's width or scrolling back up puts it back, and opening and
-  closing keep what was being read just below the bar. A page with nothing beside its features, such as a
-  Specifications.html whose scenarios carry no duration, has no tabs and no bar: its tools and display settings sit
-  in a toolbar row above the features. The Scenario Timeline and Component Diagram toggles of 4.x are gone, with
-  `toggle_timeline` and `toggle_component_diagram`.
+  window on a desktop: Features; Timeline, where scenarios recorded a duration; in TestRunReport.html only,
+  Components, History and Diagnostics, where it has them ([TestRunReport.html](#testrunreporthtml)); and Search,
+  last, while a search is applied (5.11.0). So Specifications.html has the Features tab, the Timeline tab where its
+  scenarios carry durations, and the Search tab, and none of the others. Each tab shows a panel of its own, and the
+  arrow keys, Home and End move between them. Next Failure, a history link or a scenario's address goes to the
+  Features tab first ([Deep links](#deep-links-scenario--and-sid-)). Right of the tabs the bar shows what the filters
+  leave showing (shortened, then left out, where the bar is narrow), Clear All while anything is filtered, and
+  Filters, which opens the filter box at the bar's top ([below](#search-and-filters)). On the Features tab it also
+  carries the tab's tools and, in a browser-rendered report, the display settings, grouped: the payload details first,
+  then the payload's format and width, then the toggles. While the list scrolls under it, the bar's corners square and
+  it casts a shadow. A page with nothing beside its features, such as a Specifications.html whose scenarios carry no
+  duration, has the bar too, with the Features tab alone, so Filters and the Search tab have a home (5.11.0; until
+  then it had no tabs and no bar, and its tools and display settings sat in a toolbar row above the features). The
+  Scenario Timeline and Component Diagram toggles of 4.x are gone, with `toggle_timeline` and
+  `toggle_component_diagram`.
 - **Feature grouping**: tests are grouped by feature (test class / story title / feature file). From 5.0.0 a feature
   is a card on a tinted ground, with its scenarios as rows inside it and a cross before a failed one, and steps line
   up on one column with their status circles, the triangles of collapsible steps in the gutter beside it.
 - **On a phone** (768 px wide or less, 5.0.0): the report bar scrolls away with the page instead of pinning, and its
-  display settings show behind a Display settings gear. The filter rows fold under the box's own Filters button, a
-  real button the keyboard reaches and a screen reader hears as open or folded, on a line of its own that also says
-  what the filters leave showing. The rows start folded from the first paint, the filter field's help opens while they are
-  folded, and rows opened or folded stay so when the window crosses the phone's width, either way. A scenario's
-  settings gear sits on its diagrams' title, the display settings and each scenario's settings are a sheet with their
-  zones (Payloads, Format, Toggle) one under another, and a filter control is 36 px tall (28 px on a desktop). At
-  every width the filter rows reflow on the filter box's own width, not the window's, and the filter box keeps a row
-  of its own (above 1160 px, 4.x set it beside the summary and the CI box). Whatever is wider than its scenario stays
+  display settings show behind a Display settings gear. The bar's Filters takes a line of its own under the tabs, with
+  what the filters leave showing, and opens the filter box with every row showing (5.11.0; until then the rows folded
+  under a Filters button of the box's own). The search button is a magnifier, and once the title line has scrolled out
+  of view a floating search button above the back-to-top button opens the search (5.11.0; until then the search
+  scrolled away with the filter box). A scenario's settings gear sits on its diagrams' title, the display settings and
+  each scenario's settings are a sheet with their zones (Payloads, Format, Toggle) one under another, and a filter
+  control is 36 px tall (28 px on a desktop). At every width the filter rows reflow on the filter box's own width, not
+  the window's, and the box opens at the top of the report bar (5.11.0; until then it kept a row of its own, and above
+  1160 px 4.x set it beside the summary and the CI box). Whatever is wider than its scenario stays
   inside it (3.29.3+): a table, a doc string, and a diagram drawn by a PlantUML server or a local jar, with its
   source, scroll sideways inside it, and a long token in text (a type name, an identifier, a URL) breaks where it
   must, there and everywhere else in the report (3.29.4+).
 
-### Filters
+### Search and filters
 
-- **The filter field**: a text field that hides the scenarios that do not match it, with boolean operators (`&&`, `||`,
-  `!!`), tag filtering (`@tag`), status filtering (`$status`), quoted phrases, and parenthesized grouping. `/` puts the
-  cursor in it and `?` beside it shows the syntax. See [[Filter Syntax|Search Syntax]] for full documentation. It
-  filters, as the rows do, and since 5.9.1 its placeholder (`Filter...`), its title, its help and the chip of its deep
-  matches say so; up to 5.9.0 they called it a search. Its id (`searchbar`), its address key (`q=`) and its functions
-  keep their names, so a stylesheet, a script or a saved link that names them works as before.
-- **Filter qualifiers** (5.0.0): `dep:`, `duration:` and `is:happy` narrow the filter text as the filter rows do. `dep:payment`
-  keeps the scenarios that call a dependency with `payment` in its name (case and spaces ignored; quotes for a name
-  with spaces, commas for any of several). `duration:>2s`, `duration:<500ms`, `duration:1s..5s` and
-  `duration:>=p90` compare a scenario's own time, the first-call warm-up left out, in ms, s or m, or against the
-  report's percentiles. `is:happy` keeps the happy paths. `!!` negates one, and they combine with the rest of the
-  filter text by AND. A qualifier the filter cannot read stays in the field as text, and the field's border says so. See
-  [[Filter Syntax|Search Syntax]].
-- **The filter box** (5.0.0): a card on a row of its own, under the run band in TestRunReport.html. Its first line,
-  Filtering, holds the readout, Clear All and the two exports. The readout says what the filters leave showing, `All 214
-  scenarios, 73 features` or `Filtered 12 of 214 scenarios, 3 of 73 features`, with a parameterized scenario counted
-  once for each of its examples. Whenever the scenarios shown change, the page raises a `kron-filter-change` event on
-  the document, with `{ shown, total }` in its `detail`. Clear All clears the filter text, with its qualifiers, and every
-  filter row. The filter field's line ends with More filters: on a desktop the filter rows (Status, Duration, Happy paths, Tags,
-  Dependencies) stay folded until it is pressed, and while they are folded it counts the filters on in them. The readout
-  and Clear All stay in view either way, and the filter field's help opens on its own. The box carries `rows-folded` while the
-  rows are folded, so a script or test that uses a row's control on a desktop opens them first. Each row's label is an
-  uppercase word in a column of its own (`Status`, where 4.x wrote `Status:`). Status, Duration and Happy paths are
-  segmented groups, which share one line only where they fit whole, decided on their measured widths (a reader's text
-  spacing and late fonts included), and otherwise each takes a line of its own; tags and dependencies are chips; every
-  control in the rows is 28 px tall. A row's switch reads ANY or ALL (4.x: OR or AND) and keeps the mode in `data-mode`,
-  which the link writes as before. When the filters leave no scenario, the page says so where the features were (on a
-  page without tabs too), with a Clear All that puts focus back in the filter field. A sheet written against the 4.x rules of
-  `.status-toggle`, `.percentile-btn`, `.dependency-toggle` or `.dep-mode-toggle` may no longer apply.
+- **The search** (5.11.0): the search button on the title line, or `/`, opens a query builder, and Enter runs the
+  query. The report hides the scenarios that do not match, as the filter rows do, and the Search tab lists those that
+  do, with the lines where each one matched; a line goes to the match itself, with whatever hid it turned on and the
+  words marked. The query takes words, quoted phrases, `&&`, `||`, `!!`, brackets, `@tag` or `tag:`, `$status` or
+  `status:`, and the qualifiers below. See [[Filter Syntax|Search Syntax]] for the query, and
+  [[Filter Syntax › The search and its results|Search-Syntax#the-search-and-its-results]] for the builder, the Search
+  tab and going to a match. From 5.0.0 to 5.10.x the query was typed into a field on the filter box, which ran it as it
+  was typed, with `?` beside it for the syntax. The applied query keeps its id (`searchbar`, now a hidden field), its
+  address key (`q=`) and its functions; the field a reader types in is the builder's `#search-input`, so a script or
+  test that typed into `#searchbar` types there and presses Enter, or chooses the builder's Filter row to stay on its
+  tab.
+- **Filter qualifiers** (5.0.0): `dep:`, `duration:` and `is:happy`, and from 5.11.0 `feature:`, narrow the search as
+  the filter rows do. `dep:payment` keeps the scenarios that call a dependency with `payment` in its name (case and
+  spaces ignored; quotes for a name with spaces, commas for any of several). `duration:>2s`, `duration:<500ms`,
+  `duration:1s..5s` and `duration:>=p90` compare a scenario's own time, the first-call warm-up left out, in ms, s or m,
+  or against the report's percentiles. `is:happy` keeps the happy paths, and `feature:pancakes` the scenarios of a
+  feature with `pancakes` in its name. `!!`, or from 5.11.0 a `-` right before it, negates one, and they combine with
+  the rest of the search by AND. From 5.11.0 `tag:smoke` and `status:failed` are the same tests as `@smoke` and
+  `$failed`, and `-tag:slow` leaves a tag out. A qualifier the search cannot read is searched as text: the builder's
+  field turns amber, and the Search tab says why. See [[Filter Syntax|Search Syntax]].
+- **The filter box** (5.0.0): from 5.11.0 hidden until the report bar's Filters opens it, at the top of the bar, with
+  every row showing; until then a card on a row of its own above the bar, under the run band in TestRunReport.html.
+  Its first line, Filtering, holds the readout, Clear All, the two exports and the box's close button; under it, while a
+  search is applied, a Search line shows the query with a clear that clears the search alone (5.11.0). The readout says
+  what the filters leave showing, `All 214 scenarios, 73 features` or `Filtered 12 of 214 scenarios, 3 of 73
+  features`, with a parameterized scenario counted once for each of its examples. Whenever the scenarios shown change,
+  the page raises a `kron-filter-change` event on the document, with `{ shown, total }` in its `detail`, and an
+  element of the bar's own tells a screen reader, whether the box is open or not (5.11.0). Clear All clears the
+  search, with its qualifiers, and every filter row.
+- **Filters** (5.11.0): the bar's Filters button shows at every width, at rest and pinned, and opens and closes the
+  filter box. It counts the filters on in the rows (each status pressed, each tag or dependency chip set either way, and
+  a duration threshold) and says so in its name ("Filters, 2 on"). The box pins with the bar and covers nothing;
+  pinned, the bar with the box in it takes at most 60% of the window, the box keeping at least 180 px, and the box
+  scrolls inside; the box stays open as the bar comes to rest. Filters, Esc in the box or on the bar's filters, and the
+  box's close button close it, putting the focus back on Filters, and opening and closing keep what was being read just
+  below the bar. From 5.0.0 to 5.10.x the filter field's line ended with More filters, which kept the rows folded on a
+  desktop and counted the filters on in them, the box carried `rows-folded`
+  while they were folded, a phone folded them under a Filters button of the box's own, and the bar's Filters showed
+  only while the bar was pinned, taking the box into the bar until Esc, the box's close button, a phone's width or
+  scrolling back up put it back. More filters, `rows-folded` and the phone's own Filters button are gone: a script or
+  test that uses a row's control presses Filters (`.nav-filters-toggle`) first.
+- **The filter rows** (5.0.0): each row's label is an uppercase word in a column of its own (`Status`, where 4.x wrote
+  `Status:`). Status, Duration and Happy paths are segmented groups, which share one line only where they fit whole,
+  decided on their measured widths (a reader's text spacing and late fonts included), and otherwise each takes a line
+  of its own; tags and dependencies are chips; every control in the rows is 28 px tall. A row's switch reads ANY or ALL
+  (4.x: OR or AND) and keeps the mode in `data-mode`, which the link writes as before. When the filters leave no
+  scenario, the page says so where the features were, with a Clear All that puts the focus on the search button
+  (5.11.0; in the filter field before). A sheet written against the 4.x rules of `.status-toggle`, `.percentile-btn`,
+  `.dependency-toggle` or `.dep-mode-toggle` may no longer apply.
 - **Status filter**: the Status row has a button for each status (Passed, Failed, Skipped, Bypassed). A pressed
   status shows only its scenarios, and statuses pressed together show them together. A scenario skipped after a
   failure is under Skipped, as the summary and the ring count it (5.9.1; before, Failed showed it). Each button says
@@ -773,7 +796,7 @@ lists what a 4.x stylesheet, script, test or setting has to change.
   to Show). Each chip's title says what a click does in its row's ways, and carries the count as `data-scenarios`. The
   link writes a switch the reader turned on (`tagstates=3`, `depstates=3`), Clear All makes both rows two-way, and a
   row's Clear keeps its ways.
-- **The link carries every filter** (5.0.0): the page's address carries the filter text and every filter as they change,
+- **The link carries every filter** (5.0.0): the page's address carries the search and every filter as they change,
   so a copied link opens the same view. The Tags row writes `tags=` for the tags a scenario must have, `tagx=` for
   those it must not, and `tagmode=` when its ANY/ALL switch is not on its default. `depx=` names the dependencies left
   out, and `hpx=1` says happy paths are hidden. A link copied from a 4.x report opens the same view (`hp=1` is still
@@ -781,8 +804,9 @@ lists what a 4.x stylesheet, script, test or setting has to change.
   means OR, the report's own mode (AND only on a report built with
   `DependencyFilterMode = FilterCombinationMode.And`). One that says `depmode=OR` still means OR, and a 5.0.0 report
   writes `depmode=AND` when AND is chosen. A 4.x link that chose `(no interactions)` opens on No dependencies. From
-  5.2.0 the link names the tab and the Features tab's view too (`tab=`, `view=`). The display settings are not in the
-  link: each load starts them from the report's settings. See [Deep links](#deep-links-scenario--and-sid-) and
+  5.2.0 the link names the tab and the Features tab's view too (`tab=`, `view=`), and from 5.11.0 the Search tab's own
+  state and the match a search result went to (`type=`, `in=`, `s=`, `o=`, `p=`, `hit=`). The display settings are not
+  in the link: each load starts them from the report's settings. See [Deep links](#deep-links-scenario--and-sid-) and
   [Back and Forward](#back-and-forward).
 
 ### The Features tab
@@ -884,11 +908,14 @@ lists what a 4.x stylesheet, script, test or setting has to change.
   in "Databases Shown"). From 5.0.0 every diagram toggle but Headers starts on, and payloads start Truncated at 10
   lines (4.x: assertion notes hidden, and 40 lines); to open a report as 4.x did, set
   `ReportToggleDefaults.AssertionsShown` to `false` and `TruncateLines` to `TruncateLineCount.Lines40`. Assertions,
-  Steps, Databases, Events and Setup share one model: a scenario's own choice holds for the diagrams it draws later,
-  and the report's choice holds everywhere, over a scenario's own. Each label sits in `span.btn-label`, which holds
-  its bold width, so switching a control moves nothing beside it, and a control being redrawn keeps its size, with a
-  sweep along its bottom edge in place of 4.x's spinner. A collapsed payload's one-line preview leaves out a JSON
-  body's braces, and each of a note's own buttons has a tooltip saying what a click does (5.0.0).
+  Steps, Databases, Events and Setup, and from 5.11.0 Payloads and Headers, share one model: a scenario's own choice
+  holds for the diagrams it draws later, and the report's choice holds everywhere, over a scenario's own (until 5.11.0
+  a diagram a scenario drew after its Payloads or Headers choice took the report's). Each label sits in
+  `span.btn-label`, which holds its bold width, so switching a control moves nothing beside it, and a control being
+  redrawn keeps its size, with a sweep along its bottom edge in place of 4.x's spinner. A collapsed payload's one-line
+  preview leaves out a JSON body's braces, and each of a note's own buttons has a tooltip saying what a click does
+  (5.0.0). The preview is cut from the form the note shows, its YAML when it is shown as YAML (5.11.0; until then it
+  was cut from the JSON).
   From 5.4.0 a payload longer than 40 body lines, under Expanded or at a Payload length of 50, 60, 80 or 100, is
   drawn 40 lines tall with a scroll box over it that holds every line it would have shown, and Expanded's tooltip
   says so, adding "a long one scrolls in its box". `ReportConfigurationOptions.PayloadScrollLines` sets the 40
@@ -996,12 +1023,16 @@ lists what a 4.x stylesheet, script, test or setting has to change.
 
 ### Keyboard and tooltips
 
-- **Keyboard**: `/` puts the cursor in the filter field, from a report tab too (5.2.7; from 5.2.0 a tab kept it), and the down
-  and up arrows move between the scenarios shown, giving the keyboard's focus to the one they pick, so Enter opens or
-  folds it (5.2.7; the focus stayed where a click had left it, and Enter folded the scenario clicked before). A dropdown
-  keeps its own arrow keys (5.0.0; the scenario keys took them from every dropdown, the payload format, width and line
-  count among them), and Enter presses the button that has the focus (5.0.0; once the arrows had picked a scenario,
-  Enter folded it wherever the focus was). The report's tabs, the Features tab's Full and Summary views and
+- **Keyboard**: `/` opens the search's query builder (5.11.0; until then it put the cursor in the filter field), from
+  a report tab too (5.2.7; from 5.2.0 a tab kept it), and never from a field. From 5.11.0 it is left to the browser on
+  an exported page, which has no search, and while an image, an internal-flow popup or the builder is open; until then
+  it was taken there too, doing nothing on an exported page and putting the focus behind an open image or popup. The
+  down and up arrows move between the scenarios shown, giving the keyboard's focus to the one they pick, so Enter
+  opens or folds it (5.2.7; the focus stayed where a click had left it, and Enter folded the scenario clicked before);
+  on the Search tab they scroll the page (5.11.0). A dropdown keeps its own arrow keys (5.0.0; the scenario keys took
+  them from every dropdown, the payload format, width and line count among them), and Enter presses the button that
+  has the focus (5.0.0; once the arrows had picked a scenario, Enter folded it wherever the focus was). The report's
+  tabs, the Features tab's Full and Summary views and
   a scenario's diagram views move with the arrow keys, Home and End, with only the selected one in the tab order
   (5.0.0). A run of those keys across the tabs or the views is one step of Back (5.2.0), and while a tab list has the
   focus the up and down arrows leave the scenarios alone (5.2.0; on a report tab they moved the chosen scenario in the
@@ -1017,7 +1048,7 @@ lists what a 4.x stylesheet, script, test or setting has to change.
 - **Tooltips** (5.0.0): each tab of the report bar, each payload control, each filter, each heading of a scenario's
   sections, each link and the page's own buttons has a tooltip saying what it does or what it holds. A payload
   control's tooltip names the diagrams it acts on: every sequence diagram in the report on the report bar, the
-  scenario's own on a scenario's bar. Clear All's names the filter text and every filter row the box has, and a chip's
+  scenario's own on a scenario's bar. Clear All's names the search and every filter row the box has, and a chip's
   gives the number of scenarios it picks out and then what a click does. A composite step's says how many steps it
   holds, given when it is first pointed at or focused. In their tabs, the History and Diagnostics headings say what
   the section is, not that a click opens it. The back-to-top button, the payload line count dropdown and the
@@ -1026,14 +1057,17 @@ lists what a 4.x stylesheet, script, test or setting has to change.
 ### Export and start states
 
 - **Export Filtered HTML / CSV**: two buttons on the filter box's Filtering line write out whatever the current
-  filters leave visible; where the box is narrow they read Export HTML and Export CSV (5.0.0). **Export Filtered
+  filters leave visible; where the box is narrow they read Export HTML and Export CSV (5.0.0). From 5.11.0 the Search
+  tab's ⋯ menu has the same two, Export results as HTML and Export results as CSV, since the box is hidden until
+  Filters opens it. They write out what the Features list shows, the search's results under the filters, whatever Show
+  and Matched in choose. The HTML export leaves a search's marks out. **Export Filtered
   CSV** gives one row per visible scenario (feature, scenario, status, duration in milliseconds). **Export Filtered
   HTML** writes a standalone `filtered-report.html`: the report's `<head>` (styles and every behaviour script), an
   `<h1>Filtered Report</h1>`, the visible `details.feature` elements, and the diagram sources those features need.
   From a compressed report (5.6.0) the export is a compressed page too: that page as a gzip frame made with the
   browser's `CompressionStream`, and only the pieces of diagram sources the exported scenarios draw, copied as they
   are, with the report's loader and decoder ([The compressed page](#the-compressed-page-560));
-  `kronikol decode filtered-report.html -o plain.html` writes its plain page. It is deliberately just the features (no run band, filter box, report bar or other tab), so the exported file
+  `kronikol decode filtered-report.html -o plain.html` writes its plain page. It is deliberately just the features (no run band, search, filter box, report bar or other tab), so the exported file
   cannot be re-filtered. A default report's features carry no [[cross-run history|Cross-Run-History#in-the-html-460]],
   so neither does its export. In a report drawn with `ShowScenarioHistory` the sparklines and verdict pills live in
   the scenario headers and are carried; the History tab is left behind, as the History section was (3.11.0).
@@ -1165,7 +1199,7 @@ Additional features on parameterized groups:
 - **Copy button** — Copies the group name to clipboard
 - **Scenario link** — Deep-linkable anchor for the group
 - **Per-row deep linking** — Each row has a `data-scenario-id` attribute. Navigating to `#scenario-test-a-1` will open the group and select the matching row. Since 3.1.0 the row also carries `data-stable-id`, so `#sid-<stableId>` reaches an individual example row — which the slug anchor cannot, because every row of an outline shares one display name.
-- **Filter highlighting**: when the filter field holds text, the matching rows within parameterized groups are marked with a bar along their left edge (blue, violet on the violet theme) and the first matching row is auto-selected.
+- **Search highlighting**: while a search is applied, the matching rows within parameterized groups are marked with a bar along their left edge (blue, violet on the violet theme) and the first matching row is selected. Clearing the search takes the bars off and selects again the row that was selected before, unless you chose another since (5.11.0; until then the bars and the selection stayed).
 
 ### Deep links (`#scenario-` and `#sid-`)
 
@@ -1194,8 +1228,8 @@ scenario the filters hide says so where the scenario would be, with a button tha
 (5.2.0; until then the link did nothing anyone could see). Before 3.31.10 the report scrolled there smoothly, and in a report longer than a few features the scroll
 ended past the scenario, at the bottom of the page: a feature the browser has not drawn yet counts as a 500 px
 placeholder (`content-visibility: auto`), and the placeholders shrank to their true size as the scroll passed
-them. On a phone it also ended above a scenario near the top, because the filter panel folds away as the
-report loads. *Next Failure* and the failure-cluster links jump the same way since 3.31.10.
+them. On a phone it also ended above a scenario near the top, because the filter panel folded away as the
+report loaded. *Next Failure* and the failure-cluster links jump the same way since 3.31.10.
 
 > **3.1.0 re-keyed every id.** The suite joined the hash, so a `#sid-` link written against an earlier
 > report — bookmarked, pasted into a ticket, stored in a baseline — resolves to nothing on a report
@@ -1224,7 +1258,7 @@ value that does not decode loses only itself. A link a 4.x report wrote keeps it
 `cats=` is read as `tags=`, its `catmode=` as the tag mode when the link has no `tagmode=`, and
 `__uncategorized__` as Untagged.
 
-The other filters write `q=` (the filter text, its qualifiers included), `status=`, `deps=` and `depx=` (the
+The other filters write `q=` (the search, its qualifiers included), `status=`, `deps=` and `depx=` (the
 dependencies chosen and left out), `depmode=` when the Dependencies switch is not on the report's default, `hp=1`
 or `hpx=1` (happy paths only, or hidden), `dur=` and `pctl=`; `depx=` and `hpx=` are new in 5.0.0. A link with
 chosen dependencies and no `depmode` takes the report's own mode, so one a default 4.x report wrote for AND opens on
@@ -1244,8 +1278,21 @@ Reading a link, the tab is `tab=` where it names a tab of the report, else the F
 scenario, else the tab the report opens on; the view likewise. A link written before 5.2.0 holds neither key and
 opens as it did, and a 4.x report ignores both. The anchor is kept while the Features tab's Full view shows and
 dropped on another tab or the Summary view, since leaving the cards is leaving the scenario it names. The display
-settings, the sort and which sections are open are not in the link: each load starts them from the report's
-settings.
+settings, the Features tab's sort and which sections are open are not in the link: each load starts them from the
+report's settings.
+
+From 5.11.0 `tab=` takes `search` too, and the link names the Search tab's own state: `type=features` (Scenarios when
+it is left out), `in=` (`names`, `steps`, `diagrams` or `errors`), the sort (`s=order`, `s=name`, `s=status`, or
+`s=duration` with `o=desc` or `o=asc`; Best match when it is left out) and `p=` from page 2. A search result's title or
+line writes `hit=` after the scenario's anchor: the match it went to, which Forward, a reload or a shared link goes to
+again. Each is written only where it says something, as `tab=` and `view=` are, and a link with `tab=search` and no
+`q=` opens as if it had no `tab=`
+([[Filter Syntax › The search and its results|Search-Syntax#the-search-and-its-results]]):
+
+```
+TestRunReport.html#tab=search&in=diagrams&s=duration&o=desc&q=pancake
+TestRunReport.html#sid-6b1f0c2d3a4b5c6d&hit=s%3A3&q=marmalade
+```
 
 ### Back and Forward
 
@@ -1258,20 +1305,27 @@ report was opened from.
 |---|---|
 | Choose a tab, or Full or Summary | the tab or view before, where the reader was in it |
 | Follow a link to a scenario (a History tab entry, a Timeline row's name from 5.5.0, a failure cluster's scenario, a scenario's link button) | the place the link was on, scrolled where it was, the link focused |
+| Choose a scenario in the query builder (5.11.0) | the place the builder was opened on, scrolled where it was, the search button focused |
 | Open a feature from the Summary table | the table, where it was |
 | Press *Next Failure* | the failure before, then where the reader started |
-| Use a filter (a status, a chip, a mode, Happy paths, the duration, Clear All) | the filters before. A run of changes to one control is one step: a word typed in the filter field, a chip clicked through its states |
-| Open an image or an internal-flow popup | the image or popup closes; Forward opens it again |
-| Open or close a section, sort, change a display setting or a scenario's view, switch the theme | nothing: these adjust what is shown and add no step |
+| Use a filter (a status, a chip, a mode, Happy paths, the duration, Clear All, the search's clear) | the filters before. A run of changes to one control is one step, such as a chip clicked through its states |
+| Run a search from the query builder (5.11.0) | the tab and the search before, in one step |
+| Choose Scenarios or Features, a Matched in place, a sort or a page on the Search tab (5.11.0) | the Search tab as it was |
+| Follow a search result's title or line (5.11.0) | the Search tab on its page and sort, scrolled where it was, the title or line followed focused; Forward goes to the match again |
+| Open an image, an internal-flow popup or, from 5.11.0, the query builder | the image, popup or builder closes; Forward opens it again |
+| Open or close a section, sort the Features tab, change a display setting or a scenario's view, switch the theme | nothing: these adjust what is shown and add no step |
 
-Going back or forward puts back the tab, the view, the filters and the image or popup, then the scroll position and
-the control that had the focus, and a status line tells a screen reader what changed. A run of arrow keys across the
-tabs or the views is one step. Closing an image or a popup with its own button, Esc or a click beside it takes its
-step back out, so the next Back goes where it would have gone without it. A reload, or a return to the report by Back
-from another page (a file an attachment opened), opens the same tab, view and filters, scrolled where the reader was,
-and a tab clicked again opens where the reader left it. A link clicked with Ctrl or Shift opens the scenario in a new
-tab or window, the History tab's and the failure clusters' included (until 5.2.0 those two cancelled such a click), and
-from 5.5.0 a Timeline row's name.
+Going back or forward puts back the tab, the view, the Search tab's page and sort, the filters and the image, popup or
+query builder, then the scroll position and the control that had the focus, and a status line tells a screen reader
+what changed. A run of arrow keys across the tabs or the views is one step. Closing an image or a popup with its own
+button, Esc or a click beside it, or the query builder with Esc or a click beside it, takes its step back out, so the
+next Back goes where it would
+have gone without it. A place inside a drawn diagram is kept as the diagram's own box, so Back returns to it after a
+diagram above it has been drawn (5.11.0; until then it could return to an arrow of another diagram). A reload, or a
+return to the report by Back from another page (a file an attachment opened), opens the same tab, view and filters,
+scrolled where the reader was, and a tab clicked again opens where the reader left it. A link clicked with Ctrl or
+Shift opens the scenario in a new tab or window, the History tab's and the failure clusters' included (until 5.2.0
+those two cancelled such a click), and from 5.5.0 a Timeline row's name.
 
 Shown inside another page, as Jenkins' HTML Publisher and the Azure DevOps viewer extensions show it, the report's
 steps join that page's history, so Back goes through them first. Until 5.2.0 every change of the address threw an

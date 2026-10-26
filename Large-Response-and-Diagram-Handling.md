@@ -17,7 +17,7 @@ Additionally:
 
 When a split occurs, the new diagram continues with the same participants and auto-numbered steps, maintaining visual continuity.
 
-None of these line-wrapping or splitting mechanisms hide text from the report's filter: deep filtering (3.0.70+, see [[Filter Syntax|Search Syntax]]) normalizes the formatter's line breaks away, so a long token, URL or minified payload that is physically wrapped across several diagram lines is still found as one contiguous string.
+None of these line-wrapping or splitting mechanisms hide text from the report's search: deep filtering (3.0.70+, see [[Filter Syntax|Search Syntax]]) normalizes the formatter's line breaks away, so a long token, URL or minified payload that is physically wrapped across several diagram lines is still found as one contiguous string.
 
 In browser-rendered reports a note split across fragments is still **one note**: the hover buttons (**+**/**−**, the arrows, double-click) and the `Y`/`J` format toggle on any of its chunks act on the whole note, and the right-click copy commands read the same shared state — so collapsing or converting it from the third fragment behaves exactly like doing so from the first (fixed in 3.0.67; previously buttons on continuation chunks could drive an unrelated note). From 5.4.0 fewer notes are split: a payload longer than `PayloadScrollLines` body lines (40 by default) is drawn that many lines tall with a scroll box, and the page splits a note only where what it draws is still over 15,000 characters (with the option at `0`, every note over that size, as before; see [A Long Payload Scrolls in Its Box](#a-long-payload-scrolls-in-its-box-540)).
 
@@ -32,12 +32,13 @@ Before 5.4.0 an expanded payload was drawn in full. The engine draws each word a
 Reading a payload in its box:
 
 - **The box is made and filled** only when its note comes within a window height of the window. Until then the note shows its 40 lines and `...`.
-- **The wheel** over the box scrolls the box, not the page, and the box keeps its place in the note at every zoom.
+- **The wheel** over the box scrolls the box, not the page, and the box keeps its place in the note at every zoom (in WebKit too from 5.11.0, which until then drew the box outside its card while the diagram was zoomed or shrunk to fit).
 - **The box is a Tab stop** named for what it holds, such as "Payload, 1,500 lines". While it has the focus, the arrow keys, Page Up, Page Down, Home and End scroll it, and the report's own keyboard shortcuts leave it alone.
 - **A drag** inside the box selects its text and a click places the caret, without panning the diagram or changing whether it is selected. The note's hover buttons show over the box as over the rest of the note.
 - **A `FocusFields` payload's emphasis** shows in the box as bold and coloured text, and a form body's grey `&` after each field and a long URL's grey "[Full path]" line show as the note draws them.
 - **A box drawn again**, by a toggle or a JSON/YAML switch, starts where the reader left it.
 - **The browser's own find** (Ctrl+F) reads the box's text once the box is filled; until then it sees only the 40 lines drawn.
+- **A search result's line** in the payload (5.11.0) builds the box if it is not built yet, scrolls it to the words and marks them there ([[Filter Syntax › The search and its results|Search-Syntax#the-search-and-its-results]]).
 
 **Copies.** Copy Highlighted Text keeps the line breaks of what is selected in the box, and a selection from the note's headers down into the box copies the headers and the lines of the box it takes in. Copy box text gives the whole payload, and Copy current box text what the note shows, its headers and the text in its box, never the rows drawn under the box. A copied or saved picture (Copy as SVG, Copy as PNG) draws the note's 40 lines and its `...`, never the box, and Copy current PlantUML source copies the source before the cap. See [[Inline SVG Rendering]] and [[PlantUML Browser Rendering › Copying Note Text (3.0.86+)|PlantUML-Browser-Rendering#copying-note-text-3086]].
 

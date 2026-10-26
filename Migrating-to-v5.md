@@ -14,7 +14,7 @@ of their own with the detail. Upgrading from 3.x? Read [[Migrating to v4]] first
 | Target frameworks | net8.0, net9.0 and net10.0 | net10.0 | None: a test project on .NET 8 or 9 stays on 4.x |
 | `CompressTestRunReportPayloads` | On by default | Obsolete (warning CS0618), and reaches only the JSON file | Set it only alongside `CompressTestRunReport = false`; v6 removes it |
 | A closed composite step's sub-steps | Drawn in the page | Drawn the first time the step opens, where they come to 2 KB of HTML or more | `RenderCollapsedSubStepsOnExpand = false` |
-| The HTML report | Toolbar toggles, panels and disclosures, one set of colours | Tabs on a report bar, a light and a dark theme on colour tokens, a run band, filter rows folded under More filters | None: a stylesheet, a script or a browser test written against 4.x's markup may need changing ([[Migrating to v5: the report|Migrating-to-v5-Report]]) |
+| The HTML report | Toolbar toggles, panels and disclosures, one set of colours | Tabs on a report bar, a light and a dark theme on colour tokens, a run band, filter rows folded under More filters (from 5.11.0 a filter box hidden until the bar's Filters opens it, and a search with a Search tab) | None: a stylesheet, a script or a browser test written against 4.x's markup may need changing ([[Migrating to v5: the report|Migrating-to-v5-Report]]) |
 | Start states | Assertion notes hidden, payloads cut at 40 lines, the dependency filter on AND | Every diagram toggle but Headers on, payloads cut at 10 lines, the dependency filter on ANY (OR) | `AssertionsShown = false`, `TruncateLines = TruncateLineCount.Lines40` and `DependencyFilterMode = FilterCombinationMode.And` on `TestRunReportToggleDefaults` (and `SpecificationsToggleDefaults`) |
 | History and diagnostics in the report | Left out by default (on the labs page from 4.6.0) | The History and Diagnostics tabs, on by default | `ShowHistorySection = false` and `ShowReportDiagnosticsSection = false`, or `kronikol ingest --no-diagnostics-section` |
 | Labels and categories | `Feature.Labels`; `Scenario.Labels` and `Scenario.Categories` | `Feature.Tags` and `Scenario.Tags`, filled by every adapter from its framework's own tagging | None: the members are gone, and code that used them moves to tags ([[Migrating to v5: tags|Migrating-to-v5-Tags]]) |
@@ -87,7 +87,7 @@ line, unless you keep the JSON file and want its payloads compressed. `kronikol 
 A composite step is drawn closed, as in 4.x. Where its sub-steps come to 2 KB of HTML or more, the page now holds them
 compressed and draws them the first time the step is opened, so a suite of deeply nested steps (LightBDD composites
 20 levels down, say) keeps a small report. A step on the way to a failure is drawn and open as before. The report's
-filter field matches a word in a step nobody opened, Export Filtered HTML carries the steps its scenarios need, and a row
+search matches a word in a step nobody opened, Export Filtered HTML carries the steps its scenarios need, and a row
 of a parameterized group opens the steps that were open in the row it replaced.
 
 The browser's own find (Ctrl+F) cannot see a step nobody opened, and neither can a script or a test of yours that

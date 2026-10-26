@@ -264,7 +264,7 @@ public void Seed_test_data() { /* ... */ }
 In the HTML report a step with sub-steps is drawn closed, and opens to show them. From 5.0.0, where its sub-steps come
 to 2 KB of HTML or more, the page holds them compressed and draws them the first time the step is opened, so a suite of
 deeply nested steps keeps a small report. A step on the way to a failure is drawn and open as before. The report's
-filter field matches a word in a step nobody opened; the browser's own find (Ctrl+F) does not. Set
+search matches a word in a step nobody opened; the browser's own find (Ctrl+F) does not. Set
 `RenderCollapsedSubStepsOnExpand = false` on `ReportConfigurationOptions` to draw every step. See [[Report Configuration]].
 From 5.6.0 the report file is compressed ([[Generated Reports › The compressed page|Generated-Reports#the-compressed-page-560]]):
 such a step also opens in a browser without `DecompressionStream`, where until then it said its steps could not be

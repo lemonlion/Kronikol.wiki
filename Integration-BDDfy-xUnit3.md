@@ -246,7 +246,7 @@ public class CakeFeature : BaseFixture
 |-----|---------|
 | `endpoint:/cake` | Sets the endpoint label on the feature in the report |
 | `happy-path` | Marks the scenario as a "happy path" (highlighted in reports, filterable) |
-| any other tag, such as `smoke` | A tag of the scenario: a chip in the report's Tags row, kept by `@smoke` in the filter field |
+| any other tag, such as `smoke` | A tag of the scenario: a chip in the report's Tags row, kept by `@smoke` in the search |
 | `category:smoke` | The tag `smoke`: the prefix is read and dropped (before 5.0.0 it stayed the label `category:smoke`) |
 
 A scenario also takes its xUnit test's `[Trait("Category", "smoke")]` traits as tags, after the ones `.WithTags` gives it. A story has no tags, so a BDDfy feature has none of its own. See [[Tags and Attributes › Tags|Tags-and-Attributes#tags]].

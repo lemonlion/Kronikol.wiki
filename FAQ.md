@@ -106,7 +106,7 @@ Yes, from 3.9.0, and without a server: every run reads an append-only ledger com
 runs, so a suite that never retries still gets a verdict). It shows in `Failures.md`, the CTRF document,
 the run-end pointer, `kronikol query history`, and on the labs page beside the report
 (`TestRunReport.labs.html`, since 4.6.0) as a sparkline and verdict for each scenario;
-`ShowScenarioHistory` puts them in the report itself, with `$flaky` in the filter field.
+`ShowScenarioHistory` puts them in the report itself, with `$flaky` in the search.
 `kronikol history gate` fails a build on what is *new* while
 tolerating what is known to flip, and `kronikol history quarantine` parks a scenario with a reason on
 file. What it does not do: re-run tests to see whether they flip (that is your runner's retry, which
