@@ -375,6 +375,7 @@ The top-level structure contains the test run time window and a list of features
 | `kronikolVersion` | The build that produced the **run**, not the one doing the writing — so a file written by `kronikol merge` names the version the tests actually ran on. |
 | `suite` | The test suite this run belongs to (3.1.0). Every `stableId` in the file is scoped to it, and it is written out so the hash input is inspectable rather than implied. Resolved from the test assembly that produced the run, or set explicitly with [`SuiteName`](Report-Configuration). `null` when it could not be resolved, in which case ids are unscoped and byte-identical to the ones Kronikol minted before 3.1.0. |
 | `background` | The interactions that belong to no scenario (3.17.0): `calls` (a request and its response count once), `afterScenarioEnd` (per scenario: `scenarioId`, `scenario`, `calls`, `lastAt`) for calls that inherited a scenario's identity after it had ended, and `interactions` in the same shape as a scenario's `httpInteractions`, each with `attributionSource: "Expired"` and `expiredFrom`. Always present; `calls` is 0 when there were none. XML writes `<Background>` and omits the two containers when empty; YAML writes `Background:`. See [Background-Thread-Correlation](Background-Thread-Correlation). |
+| `serviceId`, `parties` | Who each party is (5.14.0), written only by a run that declares something ([[Report Configuration › Parties|Report-Configuration#parties]]), before `features`: `serviceId` the service the run is about, and one row per name the calls carry, sorted by name, with `name` and `kind` (`test`, `underTest`, `real`, `double` or `unknown`), and `id`, `kindSource` (`declared`, `observed` or `inferred`) and `note` when it has them; a row whose kind is unknown has no `kindSource`. A run that declares nothing writes neither key, and its file is the same bytes as before. `TestRunReport.xml` writes them as `ServiceId` and `Parties` of `Party` elements after `Environment`, `TestRunReport.yml` as `ServiceId` and `Parties`, and a mergeable file last. |
 
 `TestRunReport.xml` and `TestRunReport.yml` open with the same three, as `FormatVersion`,
 `KronikolVersion` and `Suite`. Both omit `Suite` entirely when there is none, where JSON writes it `null`.
@@ -546,6 +547,9 @@ Reports/
   "attachments": ["attachments/checkout_failure.png"] }
 ```
 
+A run that declares its service (`ServiceId`, 5.14.0) writes `serviceId` after `attachments`; one that does not
+writes no such member.
+
 `run` is the history run id when history is on and an id minted the same way when it is off, so a run
 always has a name. `files` is what **reached disk**, collected where the bytes are written: an output
 that failed is absent, and one that fell back to `Failures2.md` is listed under that name.
@@ -609,7 +613,9 @@ contract once rather than once per record, and it is what keeps a green run's fi
 otherwise "the file is empty" and "the file was never written" would be the same bytes, and the second is
 the one that means the run did not finish. It also carries the denominator: a consumer reading only the
 failure lines can tell 3 of 4 from 3 of 4,000, which it has no other way to know. Every following line
-carries `"kind": "failure"`, so a reader dispatches on `kind` rather than on line number.
+carries `"kind": "failure"`, so a reader dispatches on `kind` rather than on line number. A run that declares its
+service (`ServiceId`, 5.14.0) adds `serviceId` to the header, so a script reading the failures of several services'
+runs can tell them apart.
 
 Fields on a failure record worth knowing about:
 
@@ -1516,6 +1522,10 @@ kronikol ctrf ./TestResults --out ctrf-report.json
 ```
 
 Both producers go through one writer, and a test asserts the two documents are byte-for-byte identical.
+
+A run that declares its service (`ServiceId`, 5.14.0) names it as `environment.appName`, from both producers and on CI
+or off it; `kronikol ctrf` reads it from the report's `serviceId`. Without one, `environment` is written on CI only, as
+before.
 See [Querying Reports](Querying-Reports) for the verb, and [CI Summary Integration](CI-Summary-Integration)
 for how this sits beside the job summary.
 

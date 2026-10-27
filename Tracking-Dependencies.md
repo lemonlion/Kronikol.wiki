@@ -79,6 +79,22 @@ The downstream services that your SUT calls **do not** need to be in-memory or f
 
 It doesn't matter where the dependent service lives — what matters is that the SUT's outgoing `HttpClient` goes through a `TestTrackingMessageHandler`. The handler intercepts the call, logs it, and then passes it through to whatever is actually listening at the target URL.
 
+The diagram draws a stub and the real service alike, as the name its calls carry, so a reader cannot tell from it
+whether `Cow Service` answered for itself. From 5.14.0 each lane can say so, and a lane that runs against WireMock and
+one that runs against the deployed service can each declare its own kinds while sharing the ids in
+`.kronikol/parties.json`:
+
+```csharp
+// the component lane, against WireMock
+Parties = [new PartyDescriptor("Cow Service") { Kind = PartyKind.Double, Note = "WireMock stub" }],
+
+// the lane against the deployed services
+Parties = [new PartyDescriptor("Cow Service") { Kind = PartyKind.Real }],
+```
+
+A declared double carries «test double» on its participant, and `kronikol query parties` lists each party with its
+kind. See [[Report Configuration › Parties|Report-Configuration#parties]].
+
 ## Tracking Two Sides of the Traffic
 
 Every integration test has two categories of HTTP traffic to track:

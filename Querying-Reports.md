@@ -313,7 +313,7 @@ Text is the default and is what to read in a terminal: the same answer as JSON c
 tokens, in keys and punctuation nobody reads. `--json` is for scripts, and for the MCP wrapper that hands
 structure to a caller who never sees the terminal.
 
-It is accepted on **`summary`, `scenarios`, `services`, `sizes`, `failures`, `repro`, `attachments`, `assertions`,
+It is accepted on **`summary`, `scenarios`, `services`, `parties`, `sizes`, `failures`, `repro`, `attachments`, `assertions`,
 `interactions`, `diff` and `history`**. Every other verb refuses it with exit 2: a step tree, a payload and a chronology are shaped for
 a reader, and an object form of them would be either an array of rendered strings or a second data model
 to keep in step with the first.
@@ -395,7 +395,8 @@ Row ceilings still apply, so `total` can exceed what one page returns whatever `
 | `failures` | the `Failures.jsonl` shape: address, stableId, feature, scenario, exampleValues, durationSeconds, errorMessage, deepLink, sourceFile, sourceLine, `thrownAt` (`{ method, file, line }` or null), `testName`, `rerun`, `failingSteps[]` (each with its `calls[]` and, from 4.24.0, the `attachments[]` that step made; from 4.28.0 `callsTotal` and `attachmentsTotal`), attachments, and from 4.28.0 `attachmentsTotal` and `stepAttachmentsTotal` | — |
 | `attachments` (4.28.0) | name, path, step (the step's address, null for the scenario's own) | — |
 | `repro` | address, stableId, feature, scenario, result, `thrownAt`, `testName`, `rerun` (null when no frame names a test) | — |
-| `services` | service, calls, errors, bytes, medianMs, maxMs, totalMs, `statuses` as a map | — |
+| `services` | service, calls, errors, bytes, medianMs, maxMs, totalMs, `statuses` as a map; `id` and `kind` on a report that declares its parties (5.14.0) | — |
+| `parties` (5.14.0) | party, id, kind, kindSource, callsMade, callsReceived, note | — |
 | `sizes` (4.27.0) | one row per part: `part`, `storedBytes`, `decodedBytes`; `emptyKeyBytes` on `steps`; `count`, `distinct` and `distinctDecodedBytes` on `bodies` | `totals` (`file`, `bytesOnDisk`, from 4.30.0 `jsonBytes`, `decodedBytes`, `formatVersion`, `compressedPayloads`; 4.27.0 to 4.29.0 wrote it as a second `report` member, beside the envelope's own, so a parser kept one or the other), `largestScenarios` (`address`, `feature`, `scenario`, `storedBytes`, `decodedBytes`), `largestScenariosTotal` (4.31.0: how many scenarios the ten are taken from) |
 | `interactions` | address, scenario, service, method, uri, summary, status, durationMs, stepPath, `request`/`response` body hash and length, and `warmUp` on a marked call (4.8.0) | — |
 | `interactions --group` | address, service, summary, count, bodyHash, bodyLength | — |
@@ -502,6 +503,53 @@ service                  calls errors     bytes      p50      max  statuses
 redis                      412      0    1.2 MB     2 ms    31 ms  OK×412
 payments                     6      1   14.2 KB   240 ms   2.1 s   OK×5 InternalServerError×1
 ```
+
+On a report that declares its parties (5.14.0, [[Report Configuration › Parties|Report-Configuration#parties]]),
+`services` gains each service's `id` and `kind` before its statuses, and a report that declares nothing prints the
+table as before, byte for byte:
+
+```
+service                  calls errors     bytes      p50      max  id                   kind       statuses
+Breakfast Provider           2      0       0 B    42 ms    42 ms  breakfast-provider   underTest  OK×2
+Cow Service                  2      0       0 B    40 ms    40 ms  -                    double     OK×2
+Pantry DB                    1      0       0 B    40 ms    40 ms  -                    real       OK×1
+```
+
+`summary` says which service the run was about, under its header: `service: breakfast-provider  under test: Breakfast
+Provider`, and `summary --json` carries it as `run.serviceId`.
+
+#### `parties <report> [s3] [--kind double]` (5.14.0)
+
+Who each party is: the test, the service under test, the real thing or a test double. One row per name the calls carry,
+with its kind, how the kind is known (`declared`, `observed` or `inferred`, see
+[[Report Configuration › Parties|Report-Configuration#parties]]), the calls it made and received, and its id and note.
+Scoped to one scenario's calls when given an address; `--kind` keeps the parties of one kind, ignoring case.
+
+```
+party                    kind       how        made received  id · note
+Breakfast Provider       underTest  inferred      3        2  breakfast-provider
+Caller                   test       inferred      2        0
+Cow Service              double     declared      0        2  WireMock stub
+Pantry DB                real       declared      0        1  Testcontainers
+4 parties
+```
+
+Ask it before reading a call as the real service's answer: a `double` answered in its place.
+
+A report that declares nothing, any report written before 5.14.0 among them, gets the table inferred from its calls,
+and the footer says so. What the inference cannot tell stays `unknown`:
+
+```
+party                    kind       how        made received  id · note
+Breakfast Provider       underTest  inferred      3        2
+Caller                   test       inferred      2        0
+Cow Service              unknown    -             0        2
+Pantry DB                unknown    -             0        1
+2 parties of unknown kind: declare them in Parties or .kronikol/parties.json · the report declares nothing, so this table is inferred from the calls
+```
+
+The checks a declaring run records as diagnostics are printed here as notes instead, so a run that declares nothing
+still hears that its service's calls carry the test's name.
 
 #### `sizes <report>` (4.27.0)
 
@@ -1726,6 +1774,7 @@ finish rather than that nothing broke. See
 | how do I re-run just this test? | `repro` - the `dotnet test --filter` line per failure, from the frame it was thrown in |
 | the number on screen is wrong | `grep "<value>" --values` then `http <addr> --path` |
 | did it even call X? | `services` |
+| was that the real service or a stub? | `parties` |
 | which example row broke? | `steps s3` and `annotations s3` |
 | what broke since yesterday? | `diff <report> --baseline`, or `diff old.json new.json` |
 | what differs between the failing run and the re-run? | `diff <reports-dir> --baseline-run last-failed` (3.28.0) |

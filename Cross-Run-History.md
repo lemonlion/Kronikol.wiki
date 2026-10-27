@@ -944,6 +944,12 @@ go in a shapes line of their own. A run made in process writes it while runs und
 and `kronikol history record` keeps it on the same terms; `verify` checks it as it checks the run's own, and
 `prune`, `compact` and both folds keep it. A tool older than 5.13.0 reads the line and ignores the bridge, and its
 `prune` or `compact` drops it.
+Since 5.14.0 a run that declares its service (`ServiceId`, [[Report Configuration › Parties|Report-Configuration#parties]])
+carries it as `serviceId`, the line's last member; a run that declares none writes no such member. It is not part of a
+stream's key, which is still the suite. Both folds keep it only when every shard or attempt has the same one, as
+`kronikol merge` does, and `kronikol query history` takes it from the report. Every released Kronikol skips a member it
+does not know, so the ledger's version does not move; a tool older than 5.14.0 drops it from the lines its `prune`,
+`compact` or `amend` writes, and the next run writes its own.
 
 Appends take an exclusive lock with a jittered retry — measured, a plain append from thirty-two
 processes silently lost a third of its lines on every file system tried — and a writer that cannot win

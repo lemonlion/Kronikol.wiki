@@ -8,6 +8,9 @@ new ReportConfigurationOptions
     TestRunReportTitle = "My Service - Test Results",  // Full override for the report page title
     SpecificationsTitle = "My API Specifications",
     SuiteName = null,                    // null resolves the suite from the test assembly; it scopes every stableId
+    ServiceId = null,                    // the service this run is about, e.g. "breakfast-provider"; see Parties below
+    Parties = [],                        // who each party is: the test, the service under test, real or a test double
+    PartiesFilePath = null,              // a parties file other than .kronikol/parties.json
     PlantUmlServerBaseUrl = "https://plantuml.com/plantuml",
     HtmlSpecificationsFileName = "Specifications",
     HtmlTestRunReportFileName = "TestRunReport",
@@ -223,6 +226,73 @@ The `SpecificationsDataFormat` controls the format of the machine-readable speci
 | `WriteRunSummaryToConsole` | `bool` | `true` | When `true`, the run prints one closing block naming the reports directory, the size of the data file, the failing scenarios and the `kronikol query failures` command that explains them. Paths, counts, `stableId`s and scenario names only — never a message, a URI or a body, because CI logs are read far more widely than artifacts. On GitHub Actions a matching `::notice` annotation follows. The console is a best-effort channel rather than a guaranteed one: measured on .NET 10, every VSTest-hosted runner under `dotnet test` swallows what a library writes from a run-end hook, at `detailed` verbosity too (xUnit v3 through its VSTest adapter, measured again on 2026-10-13), and TUnit's runner suppresses it at any verbosity. A directly run MTP host, `kronikol merge` and `kronikol ingest` own their stdout and show it. That is why `GenerateFailuresDigest` and `WriteAgentInstructions` write *files*. On GitHub Actions the job summary is a file the runner reads, so it arrives too; Azure DevOps takes its summary as a logging command on stdout, which `dotnet test` swallows. Since 3.1.0. |
 | `SetupHighlightColor` | `string` | `"#F6F6F6"` | Background colour for the setup partition when `SeparateSetup` and `HighlightSetup` are both `true`. |
 | `ExpectedTestCount` | `Func<int>?` | `null` | When set, report generation is skipped if the actual test count is less than the expected count. Guards against partial test runs overwriting complete specifications. |
+
+## Parties
+
+A report names each party by the string its calls carry (`Caller`, `Breakfast Provider`, `Cow Service`), and that string
+alone does not say whether `Cow Service` was the real service or a stub standing in for it. From 5.14.0 a run can say so.
+
+```csharp
+new ReportConfigurationOptions
+{
+    ServiceId = "breakfast-provider",
+    Parties =
+    [
+        new PartyDescriptor("Cow Service") { Kind = PartyKind.Double, Note = "WireMock stub" },
+        new PartyDescriptor("Kafka") { Kind = PartyKind.Real, Note = "Testcontainers" },
+    ],
+}
+```
+
+- `ServiceId` names the service the run is about. It goes on the service under test's row, on the history ledger's run
+  line, in `Run.json`, in `Failures.jsonl`'s header and in the CTRF document's `environment.appName`.
+- Each `PartyDescriptor` names a party by the name its calls carry, matched exactly, with any of `Id` (a stable id of
+  your own), `Kind` (`Test`, `UnderTest`, `Real`, `Double` or `Unknown`) and `Note`. `Real` means the party's own
+  software answered, a deployed instance or its real image run for the test. `Double` means anything else answered in
+  its place: a stub, a fake, a recording, a mock handler or a vendor's emulator.
+
+The same rows can live in a file shared by every suite of a repository, `.kronikol/parties.json` at its root, found as
+the history ledger is (or at the path `KRONIKOL_PARTIES` or `PartiesFilePath` names):
+
+```json
+{
+  "partiesFormatVersion": 1,
+  "parties": [
+    { "name": "Cow Service", "id": "cow-service" },
+    { "name": "Breakfast Provider", "id": "breakfast-provider" }
+  ]
+}
+```
+
+A suite's own `Parties` win over the file field by field, so the file can hold the ids and each lane its kinds: the lane
+that runs against WireMock declares `Cow Service` a `Double`, and the one against the deployed service declares it
+`Real`. A kind is read ignoring case.
+
+What nothing declares is found another way, and the report says how each kind became known:
+
+| `kindSource` | How |
+|---|---|
+| `declared` | in `Parties` or the parties file |
+| `observed` | Kronikol built the client: the tracking client `CreateTestTrackingClient` makes from a `WebApplicationFactory` is the test's, so its caller is the test and whom it calls the service under test |
+| `inferred` | from the calls: the caller no service calls is the test, and what it calls, other than a database, a cache, a queue, storage or an AI service, is the service under test |
+
+Anything else is `unknown`: Kronikol does not guess whether a party is real or a double.
+
+**Only a run that declares something writes the table.** Its report carries `serviceId` and `parties` (see
+[[TestRunReport.json's root fields|Generated-Reports#root-fields]]), a declared double carries «test double» on its participant in the sequence
+and component diagrams, and the checks below are written as diagnostics. A run that declares nothing writes the same
+report as before; `kronikol query parties` still prints the table it infers (see [[Querying Reports|Querying-Reports]]).
+
+The checks, each a diagnostic and none of them a failure:
+
+| Diagnostic | When |
+|---|---|
+| `PartyNameNearMiss` | a declared name matches no call's name, but would ignoring case or surrounding spaces |
+| `DeclaredPartyNotSeen` | a name declared in `Parties` that no call carries (a run of only some tests can cause it; the file's unseen names are silent) |
+| `PartyDeclarationConflict` | two declarations of one name disagree, or `ServiceId` differs from the id declared for the service under test (`ServiceId` wins) |
+| `TestPartyNameInsideHost` | calls a service made while serving the test's request carry the test's name as their caller: its trackers were left at the test's `CallerName` |
+| `PartiesFileUnusable`, `PartyDeclarationInvalid` | the parties file cannot be read, or a row in it has no name or a kind that is none of the five |
+| `PartyDisagreement` | `kronikol merge` was given shards that say different things of one party |
 
 ## Toggle Default Start States
 
