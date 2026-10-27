@@ -466,10 +466,13 @@ On the left:
   while its qualifier narrows the whole search, so one typed into the builder turns its row on too; one inside brackets
   or beside an `||` narrows only part of it, and leaves its row off. One result at a time: another of passed, failed,
   skipped and bypassed replaces the one on, and a history verdict such as `status:flaky` stays. A tag or a dependency
-  has an Exclude button (×) that writes `-tag:` or `-dep:`, leaving those scenarios out of the search. Each row counts
-  the results its click keeps: a dependency's counts the ones with a longer name it is inside too, as `dep:` matches
-  one. The ten most frequent show, then More tags… or More dependencies…. The filter box is not touched (until 5.12.0
-  these rows were its own buttons and chips, and a row could stick on or off).
+  that is off has an Exclude button (×) beside its count, shown while the row is hovered or holds the focus (always, on
+  a screen that cannot hover), that writes `-tag:` or `-dep:`, leaving those scenarios out of the search; a row that is
+  on, or leaves its scenarios out, is taken out by a click anywhere on it (until 5.12.1 the × stood over the count, and
+  a click there left the scenarios out). Each row counts the results its click keeps: a dependency's counts the ones
+  with a longer name it is inside too, as `dep:` matches one. The ten most frequent show, then More tags… or More
+  dependencies…. The filter box is not touched (until 5.12.0 these rows were its own buttons and chips, and a row could
+  stick on or off).
 - **Advanced**: Feature, Tag, Dependency, Status and Duration write their key into the search and open the builder at
   its values; Happy paths adds `is:happy` and runs the search. Last, Search syntax tips.
 
