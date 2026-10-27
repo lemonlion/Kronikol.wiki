@@ -583,7 +583,7 @@ Or use `TestIdentityScope.Begin()` — see [[Background Thread Correlation]].
 
 ### HTTP dependency tracked but with wrong service name
 
-**Symptom:** An outgoing HTTP call appears in the diagram but labelled as `localhost:5001` instead of a human-readable service name.
+**Symptom:** An outgoing HTTP call appears in the diagram but labelled by its host and port (`localhost:5001`, or `payments.example.com:443` for a remote host) instead of a human-readable service name.
 
 **Cause:** `ClientNamesToServiceNames` key doesn't exactly match the HttpClient name. For typed HttpClients (`services.AddHttpClient<PaymentGatewayHttpClient>(...)`), the name is the **full type name** (`"PaymentGatewayHttpClient"`).
 

@@ -455,7 +455,16 @@ changed the rule reads no behaviour verdict against the runs before it and says 
 when what a call records moves under it: 4.20.0 records a MongoDB command without the driver's fields in place of
 its bare filter, so every MongoDB call's statement head changed, and the version went to 5. In 4.20.5 a document's
 booleans, the signs of its numbers and the length of a list of scalars became data too (`{b}`, `{n}`, one element),
-so a test that generates its data no longer writes a new shape when a flag flips, and the version went to 6. Two fingerprints are
+so a test that generates its data no longer writes a new shape when a flag flips, and the version went to 6.
+In 5.13.0 a call to an unmapped remote host is named by its host and port, where it was `localhost:{port}` (see
+[[HTTP Tracking Setup]]), and the version went to 7. That move costs no quiet run: each run made in process also
+writes, on its line, its fingerprints under the rule before (`bridge`, below), and a run under 7 compares with a
+run under 6 through it. The rename reads as no change, while a real change across it still reads
+`behaviour-changed` and names the call. Across the move runs compare as rule 6 saw them: two remote hosts on one
+port still compare as one, and a new host on the port of a renamed one is not a new dependency on the first run
+across, though its scenario reads changed and names the call. A run rebuilt from a report by
+`kronikol merge --history` has no bridge, as a report does not say which names the fallback gave, so there the
+first run under 7 reads no behaviour verdict, as before. Two fingerprints are
 recorded — one over the set of *distinct* calls (the primary signal; a retry cannot move it) and one
 ordered — plus the call count. A scenario that still passes but now makes five calls where it made three
 is `behaviour-changed` once its count had been constant over `HistoryMinRuns` runs and the new count has
@@ -497,7 +506,7 @@ An ordered list of .NET regular expressions and what replaces each match (a repl
 which then see what yours left. Three things keep it safe to use:
 
 - **A rule edit costs one quiet run, not a flagged suite.** The rules have a hash, recorded on the run
-  line as `shapeRules` beside `shapeVersion`, and fingerprints made under a different pair are never
+  line as `shapeRules` beside `shapeVersion`, and fingerprints made under other rules of yours are never
   compared: the first run after an edit reads no behaviour verdict and says so.
 - **A bad expression cannot fail a test run.** A pattern that does not compile, or that runs past
   250 ms on some text, is skipped and reported as a `HistoryShapeTemplate` diagnostic.
@@ -928,6 +937,13 @@ Since 3.17.0 a run's distinct calls are interned too: a **shapes** line (`{"t":"
 `callSets` giving each position's calls as indices into it. `kronikol history verify` checks the
 hash, the reference and the indices; `prune` and `compact` drop a shapes line no surviving run
 references.
+Since 5.13.0 a run may also carry a **bridge**: its two fingerprints, call sets and dependency pairs under an
+earlier fingerprint rule, keyed by that rule (`"6"`, or `"6+<hash of your rules>"`). A member is written only
+where it differs from the run's own, so a run the rule changes nothing in writes `{}`, and the bridge's call sets
+go in a shapes line of their own. A run made in process writes it while runs under that rule are in its window,
+and `kronikol history record` keeps it on the same terms; `verify` checks it as it checks the run's own, and
+`prune`, `compact` and both folds keep it. A tool older than 5.13.0 reads the line and ignores the bridge, and its
+`prune` or `compact` drops it.
 
 Appends take an exclusive lock with a jittered retry — measured, a plain append from thirty-two
 processes silently lost a third of its lines on every file system tried — and a writer that cannot win

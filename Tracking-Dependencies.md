@@ -179,7 +179,7 @@ For a full description of all the options (`PortsToServiceNames`, `FixedNameForR
 
 ### What `PortsToServiceNames` Does
 
-When the handler intercepts a call to `http://localhost:5001/api/data`, it uses the port number (5001) to look up a human-readable name for the diagram. If port 5001 is mapped to `"Auth Service"`, the diagram will show `My API -> Auth Service: GET: /api/data`. Unmapped ports appear as `localhost:5001`.
+When the handler intercepts a call to `http://localhost:5001/api/data`, it uses the port number (5001) to look up a human-readable name for the diagram. If port 5001 is mapped to `"Auth Service"`, the diagram will show `My API -> Auth Service: GET: /api/data`. The map is looked up by the port alone, so an entry names every host on that port. A call no map names appears as its host and port: `localhost:5001` for a call to this machine, `payments.example.com:443` for one to another host (5.13.0; before it, every such call appeared as `localhost:{port}`).
 
 ---
 
@@ -226,12 +226,12 @@ services.TrackDependenciesForDiagrams(
         CallerName = "My API",
         PortsToServiceNames =
         {
-            { 80, "My API" },
-            { 443, "Payment Service" },
-            { 8080, "Auth Service" }
+            { 80, "My API" }
         }
     });
 ```
+
+Both named clients call port 443, so no port map can tell them apart: an entry for 443 names both. Left unmapped, each is named by its host, `payments.example.com:443` and `auth.example.com:443` (5.13.0; before it, both were `localhost:443`). To give them names of your own, map them by client name, as in [[Pattern 8|Tracking-Dependencies#pattern-8-ihttpmessagehandlerbuilderfilter-dynamic-per-client-configuration]].
 
 This works, but the `TestTrackingHttpClientFactory` returns plain `HttpClient` instances — it does **not** apply the named client configurations (base address, default headers, timeouts). If your SUT relies on those being pre-configured (e.g. it calls `client.GetAsync("/process")` without setting a base address because it expects the named registration to provide one), the calls will fail.
 
@@ -247,9 +247,7 @@ builder.ConfigureTestServices(services =>
         CallerName = "My API",
         PortsToServiceNames =
         {
-            { 80, "My API" },
-            { 443, "Payment Service" },
-            { 8080, "Auth Service" }
+            { 80, "My API" }
         }
     };
 
@@ -265,7 +263,7 @@ builder.ConfigureTestServices(services =>
 });
 ```
 
-`ConfigureHttpClientDefaults` applies to **every** `HttpClient` created by the factory, regardless of name. By setting `TestTrackingMessageHandler` as the primary handler, all outgoing calls are tracked while the named client configuration (base address, headers, timeouts) is preserved.
+`ConfigureHttpClientDefaults` applies to **every** `HttpClient` created by the factory, regardless of name. By setting `TestTrackingMessageHandler` as the primary handler, all outgoing calls are tracked while the named client configuration (base address, headers, timeouts) is preserved. The two clients are named by their hosts, as in Option A.
 
 **Option C: Inject the tracking handler per named client**
 
@@ -282,8 +280,7 @@ services.ConfigureHttpClientDefaults(httpClientBuilder =>
                 CallerName = "My API",
                 PortsToServiceNames =
                 {
-                    { 80, "My API" },
-                    { 443, "Payment Service" }
+                    { 80, "My API" }
                 }
             },
             sp.GetRequiredService<IHttpContextAccessor>())));
@@ -696,7 +693,7 @@ When your project has many named clients and you need to dynamically map each cl
 > builder.PrimaryHandler = new TestTrackingMessageHandler(options, httpContextAccessor, clientName: builder.Name);
 > ```
 >
-> The handler resolves the service name automatically: `FixedNameForReceivingService` > `ClientNamesToServiceNames` > `PortsToServiceNames` > `localhost:port`.
+> The handler resolves the service name automatically: `FixedNameForReceivingService` > `ClientNamesToServiceNames` > `PortsToServiceNames` > the call's host and port (`localhost:{port}` for this machine).
 
 **Manual approach (also still valid):**
 
