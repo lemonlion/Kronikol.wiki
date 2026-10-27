@@ -64,6 +64,21 @@ The default is **Detailed**. Response content is controlled by `LogResponseConte
 
 > **Note:** The `Uri` class lowercases the host/authority portion per RFC 3986, so `OrdersDb` becomes `ordersdb` in the URI.
 
+The server in the address is the connection's data source made into a host (since 5.11.1; before, a data source that is not a host failed every command with a `UriFormatException`, and every Npgsql arrow named a host called `tcp`):
+
+| Data source | Host drawn |
+|---|---|
+| `localhost,1433` | `localhost:1433` |
+| `(localdb)\MSSQLLocalDB` | `localdb-mssqllocaldb` |
+| `.\SQLEXPRESS`, `myhost\inst,1433` | `localhost-sqlexpress`, `myhost-inst:1433` |
+| `tcp:myserver,1433`, `np:\\.\pipe\sql\query` | `myserver:1433`, `localhost` |
+| `tcp://localhost:5432` (Npgsql) | `localhost:5432` |
+| `host1:5432,host2:5432` | `host1:5432` |
+| `/var/run/postgresql`, `C:\data\app.db` | `localhost` |
+| `[::1]:5432` | `[::1]:5432` |
+
+At Summarised the database stands where the host goes, made into a host the same way (`My Db` is `my-db`).
+
 ---
 
 ## Classified Operations
@@ -209,7 +224,7 @@ var optionsBuilder = new DbContextOptionsBuilder<MyDbContext>()
 | `ActionVerbosity` | `SqlTrackingVerbosity?` | `null` | Verbosity override for the Action phase. See [[Phase-Aware Tracking]] |
 | `TrackDuringSetup` | `bool` | `true` | When `false`, tracking is suppressed during Setup. See [[Phase-Aware Tracking]] |
 | `TrackDuringAction` | `bool` | `true` | When `false`, tracking is suppressed during Action. See [[Phase-Aware Tracking]] |
-| `LogResponseContent` | `bool` | `true` | Include response data in diagram arrows at all verbosity levels (v2.37.0+). Set to `false` to restore previous empty-arrow behaviour |
+| `LogResponseContent` | `bool` | `true` | Include the rows a query read and a scalar's value in the response's note, at all verbosity levels (v2.37.0+). With `false` those notes are left out; a command that changed rows still says how many, except at Summarised |
 | `MaxResponseRows` | `int` | `10` | Maximum rows to capture in response content |
 | `MaxValueDisplayLength` | `int` | `500` | Truncate individual cell values beyond this length |
 | `ResponseDetail` | `SqlResponseDetail` | *(follows verbosity)* | Level of detail for response content: `RowCountOnly`, `RowCountAndColumns`, or `FullRows`; unset = `FullRows` at Raw/Detailed, `RowCountAndColumns` at Summarised |
@@ -250,9 +265,21 @@ Response arrows in diagrams now show actual data instead of being empty. The `Re
 | `RowCountAndColumns` *(default at Summarised verbosity)* | `3 rows [Name, Preference, CreatedAt]` |
 | `FullRows` *(default at Raw/Detailed verbosity)* | JSON row preview (up to `MaxResponseRows`) |
 
-Response content is shown at **all** verbosity levels when `LogResponseContent = true` (the default). Set `LogResponseContent = false` to restore previous empty-arrow behaviour.
+Response content is shown at **all** verbosity levels when `LogResponseContent = true` (the default). With `LogResponseContent = false` a query's or a scalar's response arrow has no note, and a command that changed rows still says how many, except at Summarised verbosity.
 
 **A command that fails is drawn with its error** (since 4.4.1): EF Core reports it to the interceptor's `CommandFailed`, which records a response arrow with status `Error`, with the exception's message as its note. Before 4.4.1 a failed command left a request with no response.
+
+### When EF Core keeps the provider's reader (5.11.1)
+
+To record the rows a query reads, the interceptor hands EF Core a reader of its own that stands in for the provider's and passes every call through. Some EF Core code needs the provider's own reader type, so there the interceptor leaves the provider's reader alone and the note gives a count instead of the rows:
+
+| Command | Note |
+|---|---|
+| SaveChanges on SQL Server, SQLite, Pomelo MySQL, MySql.EntityFrameworkCore, Firebird or Oracle | the rows the batch returned, as before (`[{"Id":3}]`) |
+| SaveChanges on any other provider, Npgsql included | `N rows affected`, or no note when the provider reports no count. Npgsql's update pipeline casts the reader to `NpgsqlDataReader`, which failed every SaveChanges before 5.11.1 ([#193](https://github.com/lemonlion/Kronikol/issues/193)) |
+| Any command on a context whose model reads some value through a method of the provider's own reader (SQL Server's spatial columns, `SqlDataReader.GetSqlBytes`; Oracle's `DateTimeOffset`) | a query: `N rows`. SaveChanges: `N rows affected`, or no note on SQL Server, whose batches run with `SET NOCOUNT ON` and report no count. The run's diagnostics say so once per context type, naming the property and the method |
+
+Nothing the interceptor does while it records a command can fail the command: a failure is caught, and the run's diagnostics name the command it could not record.
 
 ### Tuning Response Output
 
