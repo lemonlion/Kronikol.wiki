@@ -1,18 +1,23 @@
 # Search and Filter Syntax
 
-The report's search takes a query language for filtering scenarios. From 5.11.0 the search button on the title line, or
-<kbd>/</kbd>, opens a query builder, and Enter runs the query: the report hides the scenarios that do not match, as the
-filter rows do, and the Search tab lists the ones that do, with the lines where each one matched
-([below](#the-search-and-its-results)). You can combine text, tag filtering, status filtering, the `tag:`, `status:`,
-`feature:`, `dep:`, `duration:` and `is:happy` qualifiers ([below](#qualifiers-500)), and boolean operators.
+One query language serves two things in a report, a search and a filter:
+
+- **The search** (5.11.0): the search button on the title line, or <kbd>/</kbd>, opens a query builder, and Enter runs
+  the query. The Search tab lists the scenarios that match, with the lines where each one matched, and a result you
+  pick takes you to it ([below](#the-search-and-its-results)). A search hides nothing.
+- **The filter field**, at the top of the filter box that the report bar's **Filters** button opens: it narrows the
+  Features list as you type, hiding the scenarios that do not match, as the filter rows hide theirs.
+
+Both take text, tags and statuses, the `tag:`, `status:`, `feature:`, `dep:`, `duration:` and `is:happy` qualifiers
+([below](#qualifiers-500)), and boolean operators.
 
 This page was called Search Syntax up to 5.9.0, when the filter box's text field and its help called its filtering a
-search, and Filter Syntax from 5.9.1, which called it a filter. From 5.11.0 the query is a search again, typed into
-the search's query builder, with results of its own on the Search tab, and it still filters the report as the filter
-rows do: the page is Search and Filter Syntax, at the same address. The filter box has no text field. The applied
-query keeps the id `searchbar`, now a hidden field, and is still `q=` in the page's link.
+search, and Filter Syntax from 5.9.1, which called it a filter. 5.11.0 added the search, and the page became Search and
+Filter Syntax, at the same address. 5.11.0 also ran the search through the filter, its query the filter's, with the
+field gone from the box. From 5.12.0 the two are apart again: the filter field is back in the box, as `#searchbar`,
+with its query in the page's link as `q=`, and the search's query is `search=`.
 
-> **Tip:** Press <kbd>/</kbd> anywhere in the report to open the search. **Search syntax tips** at the foot of the query builder is a quick syntax reference (until 5.11.0, the **?** button next to the filter field).
+> **Tip:** Press <kbd>/</kbd> anywhere in the report to open the search. **Search syntax tips** at the foot of the query builder, and the **?** beside the filter field, are a quick syntax reference.
 
 ## Basic Text Filtering
 
@@ -243,19 +248,20 @@ A scenario with no recorded duration is never kept by `duration:`, and always ke
   `and` it left behind matched nothing). Put the alternatives inside one qualifier instead (`dep:payment,order`).
   `tag:` and `status:` take part in `&&`, `||` and brackets as `@` and `$` do, so `tag:smoke || tag:api` keeps either.
 - A `feature:`, `dep:`, `duration:` or `is:` inside a group that `!!` or `not` negates, such as `!!(dep:payment)`,
-  cannot narrow the filter: it stays in the query as text, the query builder's field turns amber, and the Search tab
-  says why (5.2.7; before, it was read as `dep:payment` and kept the scenarios the filter meant to leave out). Write
+  cannot narrow the query: it stays in it as text, the field it was typed in turns amber, and for a search the Search
+  tab says why (5.2.7; before, it was read as `dep:payment` and kept the scenarios the query meant to leave out). Write
   `!!dep:payment` instead.
 - `dep:` compares names in every alphabet, `dep:ödeme` and `dep:支付` among them (5.2.7; before, only a to z and 0 to 9
   were compared, so `dep:ödeme` matched `Deme Service`).
 - The keys are `tag:`, `status:`, `feature:`, `dep:`, `dependency:`, `duration:` and `is:`, in any case; `milk:` is
   text. Before 5.11.0 `tag:`, `status:` and `feature:` were text too.
 - A qualifier the search cannot read, such as `duration:fast`, `duration:""`, `is:sad`, `status:400` or a percentile in
-  a report with no durations, stays in the query as text: the query builder's field turns amber, and a line over the
-  Search tab's results says why, as in "`duration:fast` was searched as text: a duration is a time such as 2s, a range
-  such as 1s..5s, or a percentile such as p90." (`duration:""` stopped the filter altogether before 5.2.7; until 5.11.0
-  the filter field's border turned amber.)
-- They are part of the query, so the page's link carries them in `q=`, and Clear All clears them.
+  a report with no durations, stays in the query as text: the field it was typed in turns amber, the query builder's
+  or the filter field's, and for a search a line over the Search tab's results says why, as in "`duration:fast` was
+  searched as text: a duration is a time such as 2s, a range such as 1s..5s, or a percentile such as p90."
+  (`duration:""` stopped the filter altogether before 5.2.7.)
+- They are part of the query, so the page's link carries them: in `q=` for the filter field, in `search=` for the
+  search. Clear All clears the filter field's.
 
 ## Combining Everything
 
@@ -327,12 +333,12 @@ search also matches text that only exists inside (up to 5.9.0 this was called de
   reveals the failed scenario
 
 Deep filtering runs automatically for any query with a text term of 3+ characters: shallow results
-apply at once, and while deep filtering reads, a thin bar runs along the top of the Search tab's results and its
-Diagrams and Errors counts carry "…" (5.11.0). The results it adds join after those already listed, so a page being
-read changes at its end; the next search, sort or page puts every result in its place. Until 5.11.0 a small status
-chip next to the filter field said *"matching payloads & diagrams…"* while it ran (*"searching payloads &
-diagrams…"* before 5.9.1) and then what it added: **"+N more found in payloads & diagrams"** (or *"no additional
-matches"*).
+apply at once. For the filter field, a small chip inside the field says *"matching payloads & diagrams…"* while it
+reads (*"searching payloads & diagrams…"* before 5.9.1; 5.11.0 had no field) and then what it added: **"+N more found
+in payloads & diagrams"** (or *"no additional matches"*). For a search, a thin bar runs along the top of the Search
+tab's results while it reads, and its Diagrams and Errors counts carry "…" (5.11.0). The results it adds join after
+those already listed, so a page being read changes at its end; the next search, sort or page puts every result in its
+place. The search and the filter field each have a deep pass of their own, and neither stops the other.
 Positive queries only ever *add* results: a scenario the instant filter already shows is never
 taken away. Only for negated queries (`!!`) is deep filtering authoritative and able to *remove*
 results (the full corpus can newly match the negated term); the chip then read
@@ -393,8 +399,9 @@ If advanced mode meets a parse error (e.g. unmatched parentheses), it silently f
 ## The search and its results
 
 From 5.11.0 the report has a search of its own, laid out after GitHub's: a search button, a query builder that takes
-the query, and a Search tab that lists what the query matched and takes you to each match. The query still narrows the
-rest of the report: the Features list, the timeline, the components and both exports show only what it matches.
+the query, and a Search tab that lists what the query matched and takes you to each match. A search hides nothing: the
+Features list, the timeline and the components show what the filters leave showing, whatever is searched (from 5.12.0;
+in 5.11.0 a search also hid the scenarios it did not match, as a filter does).
 
 ### The search button
 
@@ -415,8 +422,6 @@ Under the field it suggests, in this order:
 
 - the search itself;
 - inside a feature, the search in that feature alone (`feature:"Pancakes Creation" pancake`);
-- on the Features, Timeline or Components tab, a **Filter** row, "Filter the Features list: pancake", that applies the
-  query and stays on that tab, where the search itself opens the Search tab;
 - up to five scenarios and then three features whose names hold every word typed, to jump to;
 - the keys the word being typed starts: `status:`, `tag:`, `dep:`, `feature:`, `duration:`, `is:happy`;
 - after a key's colon, its values with how many scenarios carry each: the statuses and this report's history verdicts,
@@ -427,23 +432,24 @@ the keys.
 
 Down and Up move through the suggestions; Enter runs the one chosen, or with none chosen runs the search; Tab completes
 a key or a value. Escape, Back or a click outside the builder closes it, drops what was typed and puts the focus on the
-search button. A scenario chosen to jump to opens on the Features tab, and the search stays as it was; when the search
-alone hides that scenario, the jump clears the search, and the status line says so. **Search syntax tips** at the
+search button. A scenario chosen to jump to opens on the Features tab, and the search stays as it was; one the filters
+hide opens on the note that says so. **Search syntax tips** at the
 builder's foot gives the forms of this page in short, and which parts of a scenario the search reads at once and which
 only once a word has three letters.
 
-The search runs on Enter, once (until 5.11.0 the filter field ran it as it was typed, and Enter ran it a second time
-300 ms later). Enter on an empty field clears the search. The applied query is kept in `#searchbar`, a hidden field,
-and the page's link carries it as `q=`; the field you type in is `#search-input`. A script or a test that typed into
-`#searchbar` types into the builder and presses Enter, or chooses the Filter row to stay on its tab.
+The search runs on Enter, once. Enter on an empty field clears the search. The page's link carries the search as
+`search=`; the field you type in is `#search-input`, and a script reads the search applied with `search_query()`. Until
+5.12.0 the builder also had a **Filter** row that applied the query to the tab on screen, and on a phone a **Filters**
+button: filter controls inside the search, both gone. The filter field is `#searchbar`, as it was until 5.10.1, and its
+query is `q=`.
 
 ### The Search tab
 
 While a search is applied the report bar has a Search tab, last in the row, with the number of results on it. Running a
 search from the builder opens it, and clearing the search while it shows goes back to the tab the search was run from.
-Its results are the scenarios the query matches that the filter box's filters leave showing, the ones the Features list
-shows. When the filters hide some of the query's matches, a note over the results says how many, with a Clear that
-clears the filters and keeps the search.
+Its results are every scenario the search matches, whatever the filters hide (from 5.12.0; in 5.11.0 they were the ones
+the Features list showed, with a note counting the ones the filters hid). While the Search tab shows, the filter box,
+the bar's Filters, its readout and Clear All are out of sight; they come back as they were on any other tab.
 
 On the left:
 
@@ -452,16 +458,25 @@ On the left:
   values), Steps, Diagrams (requests, responses, queries, messages and the whole-test flow) and Errors (an error
   message or a stack trace), each with the number of results that matched there. A click keeps those results; a second
   click shows them all again.
-- **Status**, **Tags** and **Dependencies**: the filter box's own buttons and chips, each with the number of results it
-  would keep, so the tab and the box never disagree. A tag or a dependency has an Exclude button (×) that leaves its
-  scenarios out. The ten most frequent show, then More tags… or More dependencies….
+- **Status**, **Tags** and **Dependencies** narrow the search, as GitHub's sidebar does: a click writes
+  `status:failed`, `tag:smoke` or `dep:"Payment Service"` into the search's query, and a second click takes it out. A
+  row narrows the whole query, whatever operators it holds: a query with `||` outside its brackets goes in brackets
+  first, as in `(toast || waffle) status:failed`, a legacy tag expression's `and`, `or` and `not` become `&&`, `||` and
+  `!!`, and an operator the row would leave dangling goes with it, so a second click puts the query back. A row is on
+  while its qualifier narrows the whole search, so one typed into the builder turns its row on too; one inside brackets
+  or beside an `||` narrows only part of it, and leaves its row off. One result at a time: another of passed, failed,
+  skipped and bypassed replaces the one on, and a history verdict such as `status:flaky` stays. A tag or a dependency
+  has an Exclude button (×) that writes `-tag:` or `-dep:`, leaving those scenarios out of the search. Each row counts
+  the results its click keeps: a dependency's counts the ones with a longer name it is inside too, as `dep:` matches
+  one. The ten most frequent show, then More tags… or More dependencies…. The filter box is not touched (until 5.12.0
+  these rows were its own buttons and chips, and a row could stick on or off).
 - **Advanced**: Feature, Tag, Dependency, Status and Duration write their key into the search and open the builder at
   its values; Happy paths adds `is:happy` and runs the search. Last, Search syntax tips.
 
 On the right are the number of results and the time the search took; the sort, Best match (the default), Report order,
 Name, Longest first, Shortest first or Failed first; and a ⋯ menu with Search syntax tips, Export results as HTML and
-Export results as CSV, the filter box's two exports, which write out what the Features list shows: the search's results
-under the filters, whatever Show and Matched in choose.
+Export results as CSV, which write out the search's results whatever the filters show, and whatever Show and Matched in
+choose (5.11.0 wrote out what the Features list showed).
 Ten results a page, with Previous, the pages and Next under them. Best match ranks a result by where each word matched,
 its name first, then its tags, then its steps and its error, then the rest, a tie keeping the report's order. Longest
 first and Shortest first read the scenario's own time, as `duration:` does, and Failed first puts the failed
@@ -482,14 +497,16 @@ A qualifier the search cannot read is searched as text, and a line over the resu
 the Features tab they move between scenarios.
 
 On a phone the results take one column. The sidebar and the sort give way to a button naming what is shown, with its
-count, whose menu holds Scenarios, Features and the four places of Matched in, beside the ⋯ menu; the bar's Filters
-opens the filter box for Status, Tags and Dependencies.
+count, whose menu holds Scenarios, Features and the four places of Matched in, beside the ⋯ menu. On a phone the search
+is narrowed in the builder, whose keys and values carry their counts.
 
 ### Going to the match
 
 A result's title, or any of its lines, takes you to the match itself: the Features tab, the scenario opened, its outline
 row chosen, and then its steps opened (each composite step on the way too, its sub-steps drawn), its failure opened,
-its example's cell opened or a long value shown. For a match in a diagram:
+its example's cell opened or a long value shown. A result the filters hide opens on the line that says so, where the
+scenario would be, and the way waits there: the line's button clears the filters, shows the scenario and goes on to
+the match (5.12.0). For a match in a diagram:
 
 - the diagram's view is chosen (Sequence, Activity or Flame) and the diagram drawn, or the part of a long diagram that
   holds the match;
@@ -526,7 +543,8 @@ and the status line says "This match was not found in this report; its scenario 
 
 | Key | Means | Values |
 |---|---|---|
-| `tab=search` | The Search tab; a link with it and no `q=` opens as if it had no `tab=` | |
+| `tab=search` | The Search tab; a link with it and no `search=` opens as if it had no `tab=` | |
+| `search=` | The search's query (5.12.0) | the query as typed; a 5.11.0 link's `q=` beside `tab=search` or `hit=` is read as `search=`, as its `q=` was the search |
 | `type=` | What it shows | `features`; Scenarios when it is left out |
 | `in=` | Where the results matched | `names`, `steps`, `diagrams` or `errors` |
 | `s=`, `o=` | The sort | `s=order` Report order, `s=name` Name, `s=duration&o=desc` Longest first, `s=duration&o=asc` Shortest first, `s=status` Failed first; Best match when left out |

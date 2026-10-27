@@ -69,10 +69,11 @@ keep the 4.x behaviour.
   every row showing, so a test that uses a row's control presses Filters first. From 5.0.0 to 5.10.x the rows were
   folded under More filters on a desktop, with `rows-folded` on the box, and a test pressed `button.more-filters`;
   both are gone.
-- From 5.11.0 the search is typed into the query builder, `#search-input`, which the search button or `/` opens, and
-  runs on Enter. `#searchbar` is a hidden field holding the search applied (what `q=` writes), so a test that typed into
-  it, or into the 5.0.0 to 5.10.x field in `span.search-field`, which ran the search as it was typed, types into the
-  builder and presses Enter, or chooses the builder's Filter row to stay on its tab.
+- The filter field is `#searchbar`, in `span.search-field` on the filter box's first line, and narrows the Features
+  list as it is typed (`q=` in the link). 5.11.0 took it away and ran the search through it; from 5.12.0 it is back in
+  the box, so a test that filters presses Filters, types into `#searchbar` and presses Enter. The search is another
+  thing (5.11.0): it is typed into the query builder, `#search-input`, which the search button or `/` opens, runs on
+  Enter to the Search tab, hides nothing, and is `search=` in the link and `search_query()` in a script (5.12.0).
 - A scenario's payload controls are behind its gear: `button.scenario-settings-gear` opens `div.scenario-settings`,
   whose bar is `div.diagram-toggle.diagram-options-bar`, and the view tabs are `div.diagram-toggle.diagram-toggle-tabs`.
   A section showing another view carries `diagrams-not-seq`, and a section with no sequence diagram has no payload

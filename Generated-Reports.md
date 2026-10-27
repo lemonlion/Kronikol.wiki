@@ -96,8 +96,8 @@ A full test run report. From 5.0.0 its parts are, from the top (each is describe
 - **The run band** (5.0.0, in place of 4.x's header row and its two tables): the ring, the Test Execution Summary
   and, on CI, the CI details, on one row in a card.
 - **The report bar**, with the report's sections as tabs (5.0.0), and Filters, which opens the filter box at the bar's
-  top: the filter rows, what the filters leave showing, Clear All and the two exports (5.11.0; until then the box was a
-  card on a row of its own above the bar, with the filter field). Each tab shows a panel of its own:
+  top: the filter field, the filter rows, what the filters leave showing, Clear All and the two exports (5.11.0; until
+  then the box was a card on a row of its own above the bar). Each tab shows a panel of its own:
   - **Features**: the failure clusters and the Background calls section, where the run has them, then every feature
     with its scenarios; the clusters show over the feature cards only, never over the Summary view's table
     (5.1.0). A scenario holds its BDD steps (ReqNRoll, BDDfy, LightBDD or [[Step Tracking]]), its failure
@@ -708,37 +708,42 @@ lists what a 4.x stylesheet, script, test or setting has to change.
 ### Search and filters
 
 - **The search** (5.11.0): the search button on the title line, or `/`, opens a query builder, and Enter runs the
-  query. The report hides the scenarios that do not match, as the filter rows do, and the Search tab lists those that
-  do, with the lines where each one matched; a line goes to the match itself, with whatever hid it turned on and the
-  words marked. The query takes words, quoted phrases, `&&`, `||`, `!!`, brackets, `@tag` or `tag:`, `$status` or
-  `status:`, and the qualifiers below. See [[Search and Filter Syntax|Search Syntax]] for the query, and
+  query. The Search tab lists the scenarios that match, with the lines where each one matched; a result's title or
+  line goes to the match itself, with whatever hid it in the diagram turned on and the words marked. A search hides
+  nothing: it reads every scenario, whatever the filters hide, and the Features list stays as the filters leave it
+  (from 5.12.0; 5.11.0 ran the search through the filter, so it hid what it did not match). The query takes words,
+  quoted phrases, `&&`, `||`, `!!`, brackets, `@tag` or `tag:`, `$status` or `status:`, and the qualifiers below. Its
+  address key is `search=` (5.12.0), and a script reads it with `search_query()`. See
+  [[Search and Filter Syntax|Search Syntax]] for the query, and
   [[Search and Filter Syntax › The search and its results|Search-Syntax#the-search-and-its-results]] for the builder,
-  the Search tab and going to a match. From 5.0.0 to 5.10.x the query was typed into a field on the filter box, which ran it as it
-  was typed, with `?` beside it for the syntax. The applied query keeps its id (`searchbar`, now a hidden field), its
-  address key (`q=`) and its functions; the field a reader types in is the builder's `#search-input`, so a script or
-  test that typed into `#searchbar` types there and presses Enter, or chooses the builder's Filter row to stay on its
-  tab.
+  the Search tab and going to a match.
+- **The filter field** (5.0.0, back in 5.12.0): the first line of the filter box, `#searchbar`, takes the same query
+  and narrows the Features list as it is typed, with `?` beside it for the syntax and a chip inside it while deep
+  filtering reads. It runs on input, so a paste or a drop filters at once, and Enter runs it once (5.10.x ran it twice
+  on Enter). Its address key is `q=`. 5.11.0 took the field away and typed the query into the search's builder; a
+  5.11.0 link to the Search tab, whose `q=` was its search, opens as that search.
 - **Filter qualifiers** (5.0.0): `dep:`, `duration:` and `is:happy`, and from 5.11.0 `feature:`, narrow the search as
   the filter rows do. `dep:payment` keeps the scenarios that call a dependency with `payment` in its name (case and
   spaces ignored; quotes for a name with spaces, commas for any of several). `duration:>2s`, `duration:<500ms`,
   `duration:1s..5s` and `duration:>=p90` compare a scenario's own time, the first-call warm-up left out, in ms, s or m,
   or against the report's percentiles. `is:happy` keeps the happy paths, and `feature:pancakes` the scenarios of a
   feature with `pancakes` in its name. `!!`, or from 5.11.0 a `-` right before it, negates one, and they combine with
-  the rest of the search by AND. From 5.11.0 `tag:smoke` and `status:failed` are the same tests as `@smoke` and
-  `$failed`, and `-tag:slow` leaves a tag out. A qualifier the search cannot read is searched as text: the builder's
-  field turns amber, and the Search tab says why. See [[Search and Filter Syntax|Search Syntax]].
+  the rest of the query by AND. From 5.11.0 `tag:smoke` and `status:failed` are the same tests as `@smoke` and
+  `$failed`, and `-tag:slow` leaves a tag out. A qualifier that cannot be read is read as text: the field it was typed
+  in turns amber, and for a search the Search tab says why. See [[Search and Filter Syntax|Search Syntax]].
 - **The filter box** (5.0.0): from 5.11.0 hidden until the report bar's Filters opens it, at the top of the bar, with
   every row showing; until then a card on a row of its own above the bar, under the run band in TestRunReport.html.
-  Its first line, Filtering, holds the readout, Clear All, the two exports and the box's close button; under it, while a
-  search is applied, a Search line shows the query with a clear that clears the search alone (5.11.0). The readout says
+  Its first line, Filtering, holds the readout, Clear All, the two exports and the box's close button; under it is the
+  filter field (5.11.0 had a Search line there instead, showing the query, with a clear of its own). The readout says
   what the filters leave showing, `All 214 scenarios, 73 features` or `Filtered 12 of 214 scenarios, 3 of 73
   features`, with a parameterized scenario counted once for each of its examples. Whenever the scenarios shown change,
   the page raises a `kron-filter-change` event on the document, with `{ shown, total }` in its `detail`, and an
   element of the bar's own tells a screen reader, whether the box is open or not (5.11.0). Clear All clears the
-  search, with its qualifiers, and every filter row.
+  filter field, with its qualifiers, and every filter row, and leaves the search. While the Search tab shows, the box,
+  Filters, the readout and Clear All are out of sight, and they come back as they were on any other tab (5.12.0).
 - **Filters** (5.11.0): the bar's Filters button shows at every width, at rest and pinned, and opens and closes the
-  filter box. It counts the filters on in the rows (each status pressed, each tag or dependency chip set either way, and
-  a duration threshold) and says so in its name ("Filters, 2 on"). The box pins with the bar and covers nothing;
+  filter box. It counts the filters on (the filter field's text, each status pressed, each tag or dependency chip set
+  either way, and a duration threshold) and says so in its name ("Filters, 2 on"). The box pins with the bar and covers nothing;
   pinned, the bar with the box in it takes at most 60% of the window, the box keeping at least 180 px, and the box
   scrolls inside; the box stays open as the bar comes to rest. Filters, Esc in the box or on the bar's filters, and the
   box's close button close it, putting the focus back on Filters, and opening and closing keep what was being read just
@@ -1058,9 +1063,9 @@ lists what a 4.x stylesheet, script, test or setting has to change.
 
 - **Export Filtered HTML / CSV**: two buttons on the filter box's Filtering line write out whatever the current
   filters leave visible; where the box is narrow they read Export HTML and Export CSV (5.0.0). From 5.11.0 the Search
-  tab's ⋯ menu has the same two, Export results as HTML and Export results as CSV, since the box is hidden until
-  Filters opens it. They write out what the Features list shows, the search's results under the filters, whatever Show
-  and Matched in choose. The HTML export leaves a search's marks out. **Export Filtered
+  tab's ⋯ menu has Export results as HTML and Export results as CSV, which write out the search's results whatever the
+  filters show, and whatever Show and Matched in choose (5.12.0; 5.11.0 wrote out what the Features list showed). The
+  HTML export leaves a search's marks out. **Export Filtered
   CSV** gives one row per visible scenario (feature, scenario, status, duration in milliseconds). **Export Filtered
   HTML** writes a standalone `filtered-report.html`: the report's `<head>` (styles and every behaviour script), an
   `<h1>Filtered Report</h1>`, the visible `details.feature` elements, and the diagram sources those features need.
