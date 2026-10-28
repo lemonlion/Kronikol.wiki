@@ -391,13 +391,18 @@ One object, one line:
     "error": {
       "exitCode": 2,
       "message": "scenarios lists rows in the report's own order and cannot sort them.",
-      "hint": "Only `services --sort calls|duration|bytes|errors` and `interactions --group-by … --sort calls|duration|bytes|errors` order their rows."
+      "hint": "Only `services --sort calls|duration|bytes|errors` and `interactions --group-by … --sort calls|duration|bytes|errors` order their rows.",
+      "kind": "usage"
     }
   }
   ```
 
-  `message` is the first line of what stderr said and `hint` is everything after it — the remediation
-  half, which is the part a caller can act on. The `error` key is present only on a failure, so its
+  `message` is the refusal's first line and `hint` is everything else stderr said — the remediation
+  half, which is the part a caller can act on. Since **5.25.0** `kind` says what the refusal was, so a program
+  branches on it rather than on the prose: `usage` (the command was used wrongly), `notFound` (a well-formed name the report does not hold), `ambiguous` (a name several things answer to), `noReport` (no report where one was named, or a file that is not one), `unsupported` (the report or environment cannot answer: history off, a report written before what the verb reads), `unreadable` and `writeFailed`. Every refusal names its kind; one that names none takes its
+  exit code's, `usage` for 2 and `unreadable` for 1, and `--describe` lists them as `errorKinds`. Before 5.25.0 the
+  message was the first line stderr said, which could be a line said on the way, such as which of two reports in a
+  folder was read. The `error` key is present only on a failure, so its
   presence is the check; `report` and `kronikolVersion` are filled in when the tool got far enough to
   resolve and read the file and null when it did not. A wrapper asking for `--json` therefore parses JSON
   on both paths, which is precisely the case a machine channel exists to handle — including when the
@@ -1821,8 +1826,12 @@ that `kronikol query` opens.
 
 **`--json` does not change the codes**, and the prose on stderr is identical either way. What it changes
 is stdout: every non-zero exit also writes a failure envelope there, carrying
-`error: { exitCode, message, hint }` beside empty `items` — see [`--json`](#--json). A wrapper can parse
+`error: { exitCode, message, hint, kind }` beside empty `items` — see [`--json`](#--json). A wrapper can parse
 stdout unconditionally instead of treating silence as the failure signal.
+
+**`kind` tells apart what one exit code does not** (5.25.0): `usage`, `notFound`, `ambiguous`, `noReport` and
+`unsupported` all exit 2, and `unreadable` and `writeFailed` exit 1, except a file that is not a Kronikol report and
+`diff`'s second report, which exit 1 as they always did. The codes do not change with it.
 
 ---
 
