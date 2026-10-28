@@ -30,7 +30,10 @@ Every interaction in `TestRunReport.json` carries its `phase` (`Setup`, `Action`
 happened during setup or during the action under test was visible in the diagram and absent from the data
 file, so anything analysing a report had no way to separate the two. `kronikol query http <report> s3/i47`
 prints it, and `kronikol query interactions <report> --group-by phase` is the run-level view of
-setup-vs-action traffic — calls, errors and timings per phase, in one table.
+setup-vs-action traffic — calls, errors and timings per phase, in one table. Since 5.19.0 `--phase setup`,
+`--phase action` or `--phase unknown` (a call recorded without one) keeps the calls of one phase, on
+`interactions` and `values`, so `interactions <report> --phase setup --group-by caller,service` lists what
+the setup called and who called it.
 
 ---
 

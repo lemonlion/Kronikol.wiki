@@ -303,7 +303,11 @@ dropped before 4.6.0. Since 4.14.10 its component diagram takes `DependencyColor
 - A merge has no ledger of its own. Without `--history` the merge says nothing about earlier runs, and
   with it the verdicts (on the labs page, in `Failures.md` and in the pointer) are computed from the
   ledger as it stands when the merge runs. Record the shards' fragments first (`kronikol history record`)
-  if the merged run should read against runs that include the one it is merging.
+  if the merged run should read against runs that include the one it is merging. Since 5.19.0 the merged
+  run is fingerprinted under the shards' `HistoryShapeTemplates` (below), where it was fingerprinted under
+  none against runs recorded under them, and bridged to the patterns the window's runs were recorded under,
+  as `kronikol query history` bridges a run; and the read keeps the window and the run before it, where a
+  merged run already recorded sent the analysis back to read the whole ledger again.
 
 - The merge produces a combined **`TestRunReport.html`** — the same rich, interactive report a single combined run would generate — and, since 3.1.0, the merged **`TestRunReport.json`** beside it (`--no-json` to opt out). The only constraint is on the *input*: each runner's enriched intermediate data must be in the JSON format (`TestRunReportDataFormat = DataFormat.Json`, the default). `GenerateMergeableData` is ignored for the XML and YAML data formats, since those aren't read back by `kronikol merge`.
 
@@ -334,6 +338,14 @@ runtime such a run executed on.
 
 `kronikolVersion` works the same way and always has: the merged file reports the version that ran the
 tests, not the one merging them.
+
+The run's templating rules (`shapeTemplates`, 5.19.0) are kept the same way: when every shard records the
+same [`HistoryShapeTemplates`](Report-Configuration), the merged file carries them, so `kronikol query
+interactions --group-by route` and `merge --history` read the merged calls as the shards' runs did. When they
+differ, a shard without rules among them, the merged file carries none, and the run's `diagnostics` gains an
+entry naming which reports record which rules (`reports 1 and 3 record 1 rule (8f0c2a1d); report 2
+records none`), as `kronikol history record` blanks the fingerprints of a run whose shards were fingerprinted
+under different rules. Give every shard the same rules.
 
 `kronikol query` reads both, and prints `! mergeable-format report` when the file it was given is in the
 superset format — which marks the *format*, not a merge: every shard of a sharded build is one.

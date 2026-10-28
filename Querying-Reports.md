@@ -398,7 +398,7 @@ Row ceilings still apply, so `total` can exceed what one page returns whatever `
 | `services` | service, calls, errors, bytes, medianMs, maxMs, totalMs, `statuses` as a map; `id` and `kind` on a report that declares its parties (5.14.0) | — |
 | `parties` (5.14.0) | party, id, kind, kindSource, callsMade, callsReceived, `doubleCalls` (5.15.0), note | — |
 | `sizes` (4.27.0) | one row per part: `part`, `storedBytes`, `decodedBytes`; `emptyKeyBytes` on `steps`; `count`, `distinct` and `distinctDecodedBytes` on `bodies` | `totals` (`file`, `bytesOnDisk`, from 4.30.0 `jsonBytes`, `decodedBytes`, `formatVersion`, `compressedPayloads`; 4.27.0 to 4.29.0 wrote it as a second `report` member, beside the envelope's own, so a parser kept one or the other), `largestScenarios` (`address`, `feature`, `scenario`, `storedBytes`, `decodedBytes`), `largestScenariosTotal` (4.31.0: how many scenarios the ten are taken from) |
-| `interactions` | address, scenario, service, method, uri, summary, status, durationMs, stepPath, `request`/`response` body hash and length, and `warmUp` on a marked call (4.8.0) | — |
+| `interactions` | address, scenario, service, `caller` (5.19.0: who made the call, null when the record names nobody), method, uri, summary, status, durationMs, stepPath, `request`/`response` body hash and length, and `warmUp` on a marked call (4.8.0) | — |
 | `interactions --group` | address, service, summary, count, bodyHash, bodyLength | — |
 | `interactions --group-by` | `key` as an object of the dimensions asked for, calls, errors, medianMs, maxMs, bodies, and from 4.27.0 bytes | — |
 | `assertions` | address, scenario, path, text, passed, message, sourceFile, sourceLine | — |
@@ -859,7 +859,7 @@ $.status across 44 response bodies (7 distinct bodies)
 | Flag | Effect |
 |---|---|
 | `--path '$.x'` | required; the full path grammar applies — `--path '$.items[*].price'` counts every element of every body |
-| `--service X`, `--status 5xx`, `--method M`, `--step 2`, `--grep URI` | the same filters `interactions` takes |
+| `--service X`, `--phase setup`, `--status 5xx`, `--method M`, `--step 2`, `--grep URI` | the same filters `interactions` takes |
 | `--where '$.status = APPROVED'` | body-content predicate, same grammar as `interactions --where` |
 | `--stats` | numeric summary — count/absent/non-numeric/distinct, min/median/max/sum/mean, with the address of each extreme |
 | `--request` / `--both` | target request bodies, or both (rows tagged `req`/`resp`); the default is the response body, because that is where debugging answers live |
@@ -893,6 +893,7 @@ carries `warmUp`. On a call that waited, its `first` is the address of the call 
 | Flag | Effect |
 |---|---|
 | `--service X` | substring match |
+| `--phase setup` | only calls made in that phase of their test: `setup`, `action`, or `unknown` for a call recorded without a phase, in any case; any other value exits 2 (5.19.0). `values` takes it too, and the `next:` line carries it |
 | `--status 5xx` | a class (`4xx`, `5xx`), an exact code (`404`), or the label (`NotFound`, `Ack`) |
 | `--method GET` | |
 | `--step 2` | only calls inside that step |
@@ -920,16 +921,41 @@ payments     OK                      38       0    12 ms    80 ms       4    96.
 payments     InternalServerError      2       2   230 ms   410 ms       1     1.1 KB
 ```
 
-Generic bucketing over the index: dimensions (comma list, any order) are `service`, `method`, `status`,
-`path` (URI path, query stripped), `step`, `phase`, `category`, `kind` (metaType) and `capturedBy`.
+Generic bucketing over the index: dimensions (comma list, any order) are `service`, `caller`, `method`, `status`,
+`path` (URI path, query stripped), `route`, `step`, `phase`, `category`, `kind` (metaType) and `capturedBy`.
 `bodies` counts distinct response bodies in the bucket — 120 calls with 1 body is one fact. `bytes` (4.27.0) is
 the length of every request and response body in the bucket, decoded, as `services` counts it per service, so a
 `--group-by service` bucket carries the same figure as that service's row; since 5.17.0 it also folds service names
 that differ only in case into one bucket, as `services` does, where it split them. Status,
 duration and error classification come from the exactly-paired response and the shared error classifier,
 so a `Created` here is a success exactly as it is in `services`. Index-only unless combined with
-`--where`; composes with every filter; default sort is calls descending with `--sort errors|duration|bytes`
-(`bytes` from 4.27.0, which until then exited 2 here).
+`--where`, or grouped by `route` (below); composes with every filter; default sort is calls descending with
+`--sort errors|duration|bytes` (`bytes` from 4.27.0, which until then exited 2 here).
+
+`caller` (5.19.0) is who made the call, as its record names it. The test's own calls, its seeding of a database among
+them, carry the test client's caller name, so `--group-by caller,service` tells them apart from the calls the subject
+makes to the same dependency. Like `service`, it folds names that differ only in case into one bucket.
+
+`route` (5.19.0) is the call's operation, the key history fingerprints a call by: its path without the scheme, the host
+and the query, ids templated (`/orders/{n}`, `/colls/orders/docs/{id}`), an entity a tracker writes where a host would go
+kept as the first segment, then a statement's head (`/orders/Orders SELECT * FROM Orders WHERE Id = {n}`) or a GraphQL
+request's operation (`/graphql query GetUser`, an anonymous one by its root fields: `/graphql query { orderSummaries }`).
+So `--group-by caller,route` is an edge list in which one endpoint's operations are apart and one operation's ids are
+together. `path` keeps its meaning: the URI's path as recorded, ids and all. A dimension is named once: a repeat exits 2.
+
+- **The run's own rules.** `route` applies the HistoryShapeTemplates the run recorded in the report's `shapeTemplates`
+  block before the built-in rules, as the run applied them to its history. A pattern that does not compile is named; one
+  that runs past 250 ms on some path is dropped for the rest of the command and named once, where a run skips it only for
+  that path. A report written before 5.19.0 cannot say whether its run had rules, so `route` templates it by the
+  built-in rules and says so, once: `route: built-in templating only; this report cannot say whether its run had
+  HistoryShapeTemplates`, as it does for a Kronikol4J report, whose writer records none. From 5.19.0 a report holds
+  the block exactly when its run had rules, and nothing is said; a report that holds it has its rules applied,
+  whichever version wrote it. Under `--count` the notes go to stderr, and the answer stays one token.
+- **What it reads.** A GET's route is read from its URI, a GraphQL query string included, and every other call stays
+  index-only except a statement-shaped call and a POST, which may be GraphQL whatever its endpoint is called: their
+  request bodies are read, each distinct body once, and only when `route` is a dimension.
+- **Width.** Text output cuts a route at 80 characters, as the listing cuts a call's summary; the `--json` key holds all
+  of it.
 It is distinct from `--group`, which folds *adjacent identical* calls in sequence order — the two don't
 compose. At run scope, `step` buckets collide across scenarios (the same `stepPath` is a different step
 in each test) and the header says so; scope with `s3` for one scenario's steps. `services` remains the
@@ -1231,17 +1257,23 @@ and left out, after which the closing line claims nothing about calls.
 `diff old.json new.json --body s3/i47` resolves the address in the *old* report, matches the scenario
 into the new run by `stableId` as the run diff does, and pairs the **call by what it is**:
 
-1. The same service, the same method (ignoring case) and the same path and query. The host and port are
-   left out: a dependency in a container is reached on a port the runtime picks per run, and the service
-   name already says which dependency it is.
+1. The same service, the same method (ignoring case) and the same path and query, and since 5.19.0 the same
+   GraphQL operation or, for a statement-shaped call, the same statement head with its literals as placeholders,
+   so two operations of one GraphQL endpoint, or two statements on one table, pair by what they asked rather
+   than by their order. The host and port are left out: a dependency in a container is reached on a port the
+   runtime picks per run, and the service name already says which dependency it is.
 2. When several calls share that, the n-th of the old scenario's for the n-th of the new one's, and a note
    says so: `! Redis Set /app:x is made 3× in old.json s4 and 3× in new.json s9; this is the 2nd, matched
    in order`. Calls made concurrently need not keep their order, so if the diff reads like two different
    payloads, look at the others.
 3. When no call has that URI, the one whose URI differs only in what looks like an id, a timestamp or a
-   number, templated as the [history fingerprint](Cross-Run-History) templates it (`/orders/{id}`), among
+   number, keyed as the [history fingerprint](Cross-Run-History) keys it (`/orders/{id}`), among
    the calls step 1 left unpaired on both sides: `! no call in new.json s9 has that URI; matched on its
-   shape /orders/{id} (the URIs differ in what looks like an id)`.
+   shape /orders/{id} (the URIs differ in what looks like an id)`. Since 5.19.0 the shape applies the
+   `HistoryShapeTemplates` both reports recorded, so a key the consumer's rule names pairs across runs, and
+   the built-in rules alone when the two reports recorded different ones, since a shape under one run's rules
+   is not comparable with one under another's; a recorded rule the pairing could not apply is named
+   (`pairing: the HistoryShapeTemplates pattern ...`).
 4. A response is paired through the request it answers, so a request and its response always pair with
    the two halves of one call, whichever order the responses came back in.
 

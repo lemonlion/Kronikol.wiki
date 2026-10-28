@@ -538,6 +538,12 @@ which then see what yours left. Three things keep it safe to use:
   older one's through the newer shard's bridge; only when no rule is shared does it record the run
   without fingerprints, which costs that run its behaviour verdicts and nothing else, and says so. A shard
   with `HistoryShapes` off folds beside the others with its scenarios unfingerprinted.
+- **The report carries them too (5.19.0).** The data files record the rules as `shapeTemplates` when there
+  are some ([Generated-Reports](Generated-Reports)), so a reader of the report keys a call as the run's
+  history did: `kronikol query interactions --group-by route`, the call pairing of `diff --body` and
+  `compare`, and `kronikol merge`, which keeps them when every shard records the same ones and fingerprints
+  the merged run under them for `--history`. `kronikol ingest --shape-templates FILE` gives an ingested run
+  its own ([Ingesting-External-Captures](Ingesting-External-Captures)).
 
 Two things tell you a rule is missing or wrong. The evidence of a `behaviour-changed` verdict says
 `the calls differ only in what looks like an id (sess_ab1… → sess_zz9…): a HistoryShapeTemplates rule
@@ -933,7 +939,7 @@ All on `ReportConfigurationOptions`; see [Report Configuration](Report-Configura
 | `HistorySlowerMinMs` | `100` | the least a scenario must be over the bar, in milliseconds, before it is slower (3.16.0) |
 | `HistoryAlternatingRuns` | `10` | how far back a set of calls the scenario held counts as a known state (3.18.0) |
 | `HistoryCountRuns` | `2` | how many consecutive runs a changed call count must hold before it is behaviour; 1 is the 3.15.0 rule (3.20.0) |
-| `HistoryShapeTemplates` | none | your own templating rules: an ordered list of `(regex, placeholder)` applied before the built-in ones, to the path as the data file writes it (unescaped, 5.17.0); hashed onto the run line as `shapeRules` and, from 5.17.0, recorded as `shapeTemplates`, so an edit is bridged and costs no quiet run; a bad expression, or one that holds a `%XX` escape, is a diagnostic, never a failed run (3.25.0) |
+| `HistoryShapeTemplates` | none | your own templating rules: an ordered list of `(regex, placeholder)` applied before the built-in ones, to the path as the data file writes it (unescaped, 5.17.0); hashed onto the run line as `shapeRules` and, from 5.17.0, recorded as `shapeTemplates`, so an edit is bridged and costs no quiet run; from 5.19.0 written into the report's data files as well, for `kronikol query`'s `route`, call pairing and `kronikol merge`; a bad expression, or one that holds a `%XX` escape, is a diagnostic, never a failed run (3.25.0) |
 | `HistoryDegradedBy` | `2.0` | the pace at or above which a run is degraded: its passing scenarios took this many times their usual. Labelled everywhere, a failure inside one says so, and no `slower` is read in it or against it; `0` switches it off (3.24.0) |
 | `HistoryPartialThreshold` | `0.10` | the share of the previous run a run may lack before it is partial |
 | `HistoryPartialRun` | `null` | say outright whether the run is partial |
