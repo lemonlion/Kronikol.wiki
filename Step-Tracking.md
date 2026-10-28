@@ -182,7 +182,9 @@ The rule:
    Every other word is lower-cased, and the first word starts with a capital. A name with no lower-case letter at all
    is a sentence written in capitals, so `GIVEN_VALID_INPUT` reads "Given valid input".
 5. A word written in Pascal case cannot say it is an acronym, so `WhenMcaFundingActivates` reads "When mca funding
-   activates". Neither can two words in capitals written together: `TheUKVATRate` reads "The UKVAT rate".
+   activates". Neither can two words in capitals written together: `TheUKVATRate` reads "The UKVAT rate". A suite
+   spells such words with `ReportConfigurationOptions.TitleWords` (since 5.18.0): with `MCA` listed, the title reads
+   "When MCA funding activates". The list spells scenario and feature titles, not woven step text.
 
 Until 5.16.5 every word but the first was lower-cased, so `GetHTTPResponse` read "Get http response".
 
