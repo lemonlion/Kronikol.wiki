@@ -126,6 +126,8 @@ When the test phase is `Unknown` (the normal state for non-BDD tests) **and** at
 
 The diagram renderer then uses `StartAction()` as the boundary: entries logged before `StartAction()` render using their SetupVariant; entries logged after render using their ActionVariant.
 
+Each variant is made at its own verbosity from what the call carried: a Detailed or Raw variant of a tracker whose `Verbosity` is Summarised has the bodies, rows and messages that level shows, and a body that no level in play shows is still not read (since 5.16.1; before, most trackers made every variant from what the base `Verbosity` captured, so such a variant had no body, and the SQL trackers gave every variant the rows note formatted at one detail).
+
 This happens automatically — no additional configuration is needed. The only requirement is a call to `StartAction()` in your test to define the boundary.
 
 ### Zero Overhead
@@ -144,14 +146,14 @@ var options = new SqlTrackingInterceptorOptions
 {
     ServiceName = "OrdersDb",
     Verbosity = SqlTrackingVerbosity.Detailed,
-    SetupVerbosity = SqlTrackingVerbosity.Other,   // suppress setup SQL from diagram
+    SetupVerbosity = SqlTrackingVerbosity.Summarised, // setup SQL as its operation alone
     ActionVerbosity = SqlTrackingVerbosity.Raw      // full SQL detail during action
 };
 
 [Fact]
 public async Task Create_order_stores_in_database()
 {
-    // These SQL calls will use SetupVerbosity (suppressed)
+    // These SQL calls will use SetupVerbosity (summarised)
     await SeedTestData();
 
     TrackingDiagramOverride.StartAction();
@@ -164,7 +166,7 @@ public async Task Create_order_stores_in_database()
 
 ### Variant Skip Behaviour
 
-If a variant's verbosity resolves to a level that would normally suppress the log entry (e.g. `Other` for SQL), the variant is marked with `Skip = true`. The renderer will omit that entry entirely for that phase. This means you can use verbosity to suppress specific log entries in one phase while showing them in another.
+If a variant's verbosity is Summarised and the call is one Summarised leaves out (an `Other` operation: SQL that is no recognised statement, a storage call that is no recognised operation), the variant is marked with `Skip = true`. The renderer will omit that entry entirely for that phase. This means you can use verbosity to suppress specific log entries in one phase while showing them in another. While the tracker's own `Verbosity` is Summarised such a call is not recorded at all, so neither variant shows it. To leave every setup call out of a diagram, set `TrackDuringSetup = false`.
 
 ---
 
@@ -222,9 +224,6 @@ The following extensions support both the enable/disable toggle (`TrackDuringSet
 | Redis | `RedisTrackingDatabaseOptions` | `RedisTrackingVerbosity` |
 | Kafka | `KafkaTrackingOptions` | `KafkaTrackingVerbosity` |
 | gRPC | `GrpcTrackingOptions` | `GrpcTrackingVerbosity` |
-
-> **gRPC note:** If your gRPC calls run inside the SUT's request pipeline (SUT → downstream), phase-aware tracking will only work if test identity can be resolved. **v2.26.0+:** `AddTrackedGrpcClient<TClient>()` auto-resolves `IHttpContextAccessor` from DI. For older versions, set `HttpContextAccessor` on `GrpcTrackingOptions` manually. See [[Integration Grpc Extension › Dual-Resolution Test Identity (HttpContextAccessor)|Integration-Grpc-Extension#dual-resolution-test-identity-httpcontextaccessor]].
-
 | MassTransit | `MassTransitTrackingOptions` | `MassTransitTrackingVerbosity` |
 | MongoDB | `MongoDbTrackingOptions` | `MongoDbTrackingVerbosity` |
 | CosmosDB | `CosmosTrackingMessageHandlerOptions` | `CosmosTrackingVerbosity` |
@@ -242,6 +241,15 @@ The following extensions support both the enable/disable toggle (`TrackDuringSet
 | EventHubs | `EventHubsTrackingOptions` | `EventHubsTrackingVerbosity` |
 | PubSub | `PubSubTrackingOptions` | `PubSubTrackingVerbosity` |
 | ServiceBus | `ServiceBusTrackingOptions` | `ServiceBusTrackingVerbosity` |
+| AtlasDataApi | `AtlasDataApiTrackingMessageHandlerOptions` | `AtlasDataApiTrackingVerbosity` |
+| Bigtable | `BigtableTrackingOptions` | `BigtableTrackingVerbosity` |
+| Spanner | `SpannerTrackingOptions` | `SpannerTrackingVerbosity` |
+| SqlClient, Npgsql, MySqlConnector, Oracle, Sqlite, ClickHouse and ClickHouse.Driver | the package's options (`SqlClientTrackingOptions`, `NpgsqlTrackingOptions`, `MySqlTrackingOptions`, `OracleTrackingOptions`, `SqliteTrackingOptions`, `ClickHouseTrackingOptions`), from `SqlTrackingOptionsBase` | `SqlTrackingVerbosityLevel` |
+| Messages | `MessageTrackerOptions` | `MessageTrackerVerbosity` |
+
+> **gRPC note:** If your gRPC calls run inside the SUT's request pipeline (SUT → downstream), phase-aware tracking will only work if test identity can be resolved. **v2.26.0+:** `AddTrackedGrpcClient<TClient>()` auto-resolves `IHttpContextAccessor` from DI. For older versions, set `HttpContextAccessor` on `GrpcTrackingOptions` manually. See [[Integration Grpc Extension › Dual-Resolution Test Identity (HttpContextAccessor)|Integration-Grpc-Extension#dual-resolution-test-identity-httpcontextaccessor]].
+
+In a known phase Service Bus, Event Hubs and Pub/Sub take a message's body from the phase's own verbosity (since 5.16.1; before, the base `Verbosity` decided whether it was captured, so `ActionVerbosity = Detailed` under a Summarised `Verbosity` showed no bodies). The notes only Raw shows, Event Hubs' count of the events a read returned and Pub/Sub's message id, reply and batch bodies, show at Raw alone (before, under a Raw `Verbosity` they showed in a Detailed phase too).
 
 ---
 
