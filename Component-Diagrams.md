@@ -25,7 +25,7 @@ This feature is **enabled by default** (`GenerateComponentDiagram = true`).
   - [PlantUML Theme](#plantuml-theme)
   - [Participant Filter](#participant-filter)
   - [Custom Relationship Labels](#custom-relationship-labels)
-- [Performance Summary Table](#performance-summary-table)
+- [Relationship statistics](#relationship-statistics)
 - [Latency Distribution Bar Chart](#latency-distribution-bar-chart)
 - [Latency Variance (CV)](#latency-variance-cv)
 - [Outlier Detection](#outlier-detection)
@@ -389,24 +389,20 @@ In this example:
 
 ---
 
-## Performance Summary Table
+## Relationship statistics
 
-The component diagram HTML page includes a **System Flow** section with a sortable performance summary table showing aggregated statistics for every relationship:
+`ComponentFlowSegmentBuilder.ComputeRelationshipStats(relationships, logs)` returns a `RelationshipStats` for every
+relationship: its calls, mean and percentile latencies, error rate (status codes of 400 and up), outliers, payload
+sizes and concurrency, and `EndpointBreakdown`, the same figures for each method and path the relationship carried.
+Passed to the component diagram's generator, they label each arrow with its percentiles
+(`P50: 12ms | P95: 40ms | P99: 95ms`, and the error rate when there are errors) and drive the arrow colours and the
+dashing of a low-coverage arrow. The component diagram page draws the diagram alone: the sortable summary table this
+section used to describe is not in the report.
 
-| Column | Description |
-|--------|-------------|
-| **Relationship** | Caller → Service. Click to expand per-endpoint breakdown rows. Includes ⚠ badge for low-coverage relationships and 🔺 badge for outlier detection. |
-| **Calls** | Total number of calls across all tests |
-| **Mean** | Mean latency in milliseconds |
-| **P50** | 50th percentile (median) latency |
-| **P95** | 95th percentile latency |
-| **P99** | 99th percentile latency |
-| **CV** | Coefficient of Variation (stdDev ÷ mean). Colour-coded: green (< 0.3, consistent), orange (0.3–0.7, moderate), red (> 0.7, highly variable) |
-| **Errors** | Error rate percentage (status codes ≥ 400) |
-
-**Click any column header** to sort ascending/descending. Sorting preserves the parent-child relationship between main rows and their endpoint breakdown sub-rows.
-
-**Click a relationship row** to expand per-endpoint breakdown rows showing individual stats for each HTTP method + path combination (e.g. `GET /api/orders`, `POST /api/orders`).
+Since 5.17.0 an endpoint in `EndpointBreakdown` is read as history reads a call: ids and numbers folded as history
+folds them (`/api/orders/{n}`, and `{id}` for a GUID), where only GUIDs were folded; a GraphQL request by its
+operation (`/graphql query GetUser`); and an entity a tracker writes where a host would go as the path's first
+segment (`/orders-queue/`).
 
 ---
 
@@ -426,7 +422,7 @@ The **Coefficient of Variation** (CV = stdDev ÷ mean) measures how consistent a
 | 0.3 – 0.7 | Orange | Moderate variability |
 | > 0.7 | Red | Highly variable — investigate potential issues |
 
-A high CV often indicates intermittent performance problems such as cold starts, resource contention, or retry storms. The CV column appears in the performance summary table.
+A high CV often indicates intermittent performance problems such as cold starts, resource contention, or retry storms. The CV is `RelationshipStats.CoefficientOfVariation`, for code that reads the statistics; the report colours nothing by it.
 
 ---
 

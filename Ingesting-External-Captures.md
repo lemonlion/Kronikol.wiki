@@ -787,7 +787,7 @@ literals it deliberately skips, and anything a producer slipped past it — is r
 | `HistoryUnavailable` | Cross-run history was not read or not written: no ledger found, a newer format, a lock held past the retries, or a companion file that could not be read. The message says what to do. |
 | `HistoryPartialRun` | The run lacked more than `HistoryPartialThreshold` of the previous run's scenarios and was recorded as partial. |
 | `HistoryLedgerDamaged` | Lines of the history ledger could not be parsed and were skipped; `kronikol history verify` says which. |
-| `HistoryShapeTemplate` | A `HistoryShapeTemplates` rule did not compile, or timed out, and was skipped. |
+| `HistoryShapeTemplate` | A `HistoryShapeTemplates` rule did not compile, or timed out, and was skipped; or it holds a `%XX` escape, where the path it is matched against is unescaped (5.17.0). |
 | `ReportRotationFailed` | The previous run's files could not be moved to `runs/<run>/`, or a run past `KeepRuns` could not be removed. The message names the file. |
 | `OptionNotApplied` | An option was set that the run's configuration ignores, such as a PlantUML theme under browser or Node rendering. The message names it. |
 | `Other` | Anything without a dedicated kind yet, e.g. that no run window could be derived, so `--run-window` dropped nothing. |

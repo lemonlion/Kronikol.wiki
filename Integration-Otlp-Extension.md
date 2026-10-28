@@ -110,7 +110,7 @@ Nothing downstream changes: Grafana/Tempo see exactly what they saw before.
 |---|---|---|---|
 | Redis / Valkey | the command, e.g. `GET` (`(Hit)`/`(Miss)` only when the producer reported a result) | `redis://db{n}/{key}` | `Redis` |
 | MongoDB | `Find ← Trial`, `Insert → Trial`, `FindAndModify ↔ Trial` — the same directional arrows [[Integration MongoDB Extension]] draws | `mongodb:///{db}/{collection}` | `MongoDB` |
-| Any other `db.system` | `db.operation.name`, else the first SQL verb | `{system}://{server}/{namespace}` | `BigQuery`, `PostgreSQL`, `MySQL`, `SqlServer`, … else `Database` |
+| Any other `db.system` | `db.operation.name`, else the first SQL verb | `{system}://{server}/{namespace}`, the system in lower case with its underscores and dots as hyphens (`other-sql`; since 5.17.0, where a system holding an underscore gave `http://unknown/`) | `BigQuery`, `PostgreSQL`, `MySQL`, `SqlServer`, … else `Database` |
 | HTTP client | the HTTP method | `url.full` | none (plain HTTP service) |
 | Messaging (opt-in) | `Publish {destination}` | `{system}://{broker}/{destination}` | `MessageQueue` |
 | RPC (opt-in) | `{rpc.service}/{rpc.method}` | `{system}://{server}/{service}/{method}` | `gRPC` |

@@ -152,7 +152,7 @@ Unrecognised targets map to `EventBridgeOperation.Other`.
 ## Body Parsing
 
 For **PutEvents**, the classifier parses the JSON body to extract:
-- `EventBusName` — from top-level or first entry
+- `EventBusName` — from top-level or first entry; a bus given by its ARN (`arn:aws:events:eu-west-1:123456789012:event-bus/orders`) is named by the part after `:event-bus/` (5.17.0; before, the handler threw into the caller's `PutEvents`)
 - `DetailType` — from first entry (e.g. `"OrderCreated"`)
 - `Source` — from first entry (e.g. `"my.service"`)
 - `EntryCount` — number of entries in the batch (max 10 per API call)

@@ -80,7 +80,7 @@ append: the run appends its line to the ledger after those files are written.
 |---|---|
 | `HistoryUnavailable` | no ledger could be found, the file declares a newer format, it stayed locked past the retry budget, a companion file beside it could not be read, or the append failed; the message names what to do |
 | `HistoryPartialRun` | the run was recorded as partial by `HistoryPartialThreshold` |
-| `HistoryShapeTemplate` | a `HistoryShapeTemplates` rule did not compile or timed out, and was skipped (3.25.0) |
+| `HistoryShapeTemplate` | a `HistoryShapeTemplates` rule did not compile or timed out, and was skipped (3.25.0), or holds a `%XX` escape, where the path it is matched against is unescaped (5.17.0) |
 | `HistoryLedgerDamaged` | lines were skipped; `kronikol history verify` names them |
 
 `kronikol history doctor` prints one page on the ledger itself — where it is and what
@@ -114,7 +114,7 @@ hand.
 | `HistoryUnavailable` | Cross-run history was not read or not written: no ledger found, a newer format, a lock held past the retries, or a companion file that could not be read. The message says what to do. |
 | `HistoryPartialRun` | The run lacked more than `HistoryPartialThreshold` of the previous run's scenarios and was recorded as partial. |
 | `HistoryLedgerDamaged` | Lines of the history ledger could not be parsed and were skipped; `kronikol history verify` says which. |
-| `HistoryShapeTemplate` | A `HistoryShapeTemplates` rule did not compile, or timed out, and was skipped. |
+| `HistoryShapeTemplate` | A `HistoryShapeTemplates` rule did not compile, or timed out, and was skipped; or it holds a `%XX` escape, where the path it is matched against is unescaped (5.17.0). |
 | `ReportRotationFailed` | The previous run's files could not be moved to `runs/<run>/` before this run wrote (3.27.0): a report a reader holds open, a read-only file this process cannot write, a `runs` that is not a directory; or a kept run past `KeepRuns` could not be removed. The message names the file. The run itself is unaffected: it overwrites the previous run's files as it always did, and anything already staged was moved back. See [Generated Reports](Generated-Reports#earlier-runs-runjson-and-runs). |
 | `OptionNotApplied` | An option was set that the run's configuration ignores (3.30.0). Today that is a PlantUML theme (`PlantUmlTheme`, or `ComponentDiagramOptions.PlantUmlTheme` when the component diagram is generated) under `PlantUmlRendering.BrowserJs` or `NodeJs`: both load the engine without its theme bundle, so every diagram is drawn unthemed. The message names the option, its value and the mode, and the run also prints it as a `⚠ WARNING:` console line. The run is otherwise unaffected. And `WriteQueryScript` where the reports directory is inside a C# project's folder, outside its `bin`, its `obj` and any folder whose name starts with a dot (3.32.0): the project would compile a `query.cs` written there, so none is, and the message names the project file and both ways out (`bin` or `obj`, or a dot-folder such as `.logs/kronikol/`). |
 | `Other` | Anything without a dedicated kind yet. |

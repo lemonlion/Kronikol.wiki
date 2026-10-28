@@ -11,7 +11,10 @@ a statement's templated head for a database), the run's first call is a **first-
 least 10 times and 50 ms more than the median of the calls of its kind that started after it ended. A call that
 started while it ran and waited for it is marked too. A first call that failed with a 5xx is compared only with
 later calls that failed so. The app's own calls, events and the background are not judged, and a kind of call made
-once is not judged either.
+once is not judged either. Since 5.17.0 a kind of call is read as history reads it: a GraphQL request by its
+operation, so each operation on one endpoint is judged against its own calls, where every operation shared the
+endpoint's median and a slow query hid behind fast ones; a statement past a prologue of `SET` statements, so EF Core's
+SQL Server batches are judged by what they insert or update.
 
 - The data files carry `warmUp` on each marked call and `warmUpSeconds` on its scenario
   ([Generated Reports](Generated-Reports#interaction-fields)); `durationSeconds` is unchanged.

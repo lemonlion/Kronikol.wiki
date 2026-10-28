@@ -924,7 +924,8 @@ Generic bucketing over the index: dimensions (comma list, any order) are `servic
 `path` (URI path, query stripped), `step`, `phase`, `category`, `kind` (metaType) and `capturedBy`.
 `bodies` counts distinct response bodies in the bucket — 120 calls with 1 body is one fact. `bytes` (4.27.0) is
 the length of every request and response body in the bucket, decoded, as `services` counts it per service, so a
-`--group-by service` bucket carries the same figure as that service's row. Status,
+`--group-by service` bucket carries the same figure as that service's row; since 5.17.0 it also folds service names
+that differ only in case into one bucket, as `services` does, where it split them. Status,
 duration and error classification come from the exactly-paired response and the shared error classifier,
 so a `Created` here is a success exactly as it is in `services`. Index-only unless combined with
 `--where`; composes with every filter; default sort is calls descending with `--sort errors|duration|bytes`

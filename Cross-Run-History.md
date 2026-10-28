@@ -422,7 +422,7 @@ own line**:
 | `new` | not in any earlier run of the stream |
 | `slower` | above the window's 95th-percentile duration by `HistorySlowerBy` (1.5×) in this run *and* the previous one, and over it by at least `HistorySlowerMinMs` (100 ms); every duration is read against its run's speed — the median of the other scenarios' durations in that run — so a slow runner lifts the bar with the readings (3.16.0) |
 | `behaviour-changed` | the same status with a different **set of distinct calls** than the previous run — or the same calls made a different number of times, once the count had been constant over `HistoryMinRuns` runs and the new count has held for `HistoryCountRuns` (2) consecutive runs (3.15.0; confirmed on the second run from 3.20.0): the run that shows the new count reads it out, the next run that still holds it is the verdict and names both. A count that wobbles run to run, or reverts the next run, is read out in the evidence and never tripped on |
-| `reordered` | the same calls in a different order; only with `HistoryReordered = true`, because parallel steps reorder calls run to run |
+| `reordered` | the same calls in a different order, as many of them; only with `HistoryReordered = true`, because parallel steps reorder calls run to run. From 3.15.0 to 5.16.x it never fired, as every run counts its calls and the count's check took every such run first; it does from 5.17.0 |
 | `alternating` | back on a set of calls it held within the last `HistoryAlternatingRuns` (10) passing runs, with a different set held in between (3.18.0): two states, both its own, and which one a run sees depends on ordering. A standing state like `flaky`, never a change, and not a summary count; the first sighting of each set is still `behaviour-changed`, and a set held only beyond the memory is a change again |
 | `unstable-shape` | the set of calls is new on most runs, so behaviour verdicts are suppressed for it |
 | `quarantined` | on `.kronikol/quarantine.json` (3.10.0); additive |
@@ -464,7 +464,20 @@ run under 6 through it. The rename reads as no change, while a real change acros
 port still compare as one, and a new host on the port of a renamed one is not a new dependency on the first run
 across, though its scenario reads changed and names the call. A run rebuilt from a report by
 `kronikol merge --history` has no bridge, as a report does not say which names the fallback gave, so there the
-first run under 7 reads no behaviour verdict, as before. Two fingerprints are
+first run under 7 reads no behaviour verdict, as before. In 5.17.0 a call is read through one operation key, the one
+the first-call warm-up marks and the component diagram's endpoints read too, and the version went to 8: the path as
+the data file writes it, unescaped (`/a b/` where the request had `%20`), with an entity a tracker writes where a host
+would go kept as its first segment (a Service Bus queue or topic, an S3 bucket, an EventBridge bus, a Redis database);
+a GraphQL request's operation (`/graphql query GetUser`, an anonymous one by its sorted root fields, `query { menu }`,
+and `batch` for an array of requests), read from a POST's body or a GET's query string; and a statement's head past a
+prologue of `SET` statements, or a document's query string rather than the document. That move costs no quiet run
+either: rules 6 and 7 are kept as functions of the raw call, so a run also writes its fingerprints under each rule its
+window's runs were made by. A tracker that records a call otherwise from 5.17.0 (an SQL Server batch opening with two
+`SET` statements, EF Core's Summarised address, Redis at Raw, an OTLP span whose system holds an underscore) marks it
+with what it recorded before, so rules 6 and 7 read it as 5.16 did, and a call it did not record before is no call
+under them, and no change in the count. Across the move runs compare as rule 7 saw them: a change of GraphQL
+operation on one endpoint made before the move is not seen, as rule 7 did not see it, and one made after it reads
+`behaviour-changed` and names the operation. Two fingerprints are
 recorded — one over the set of *distinct* calls (the primary signal; a retry cannot move it) and one
 ordered — plus the call count. A scenario that still passes but now makes five calls where it made three
 is `behaviour-changed` once its count had been constant over `HistoryMinRuns` runs and the new count has
@@ -505,15 +518,26 @@ An ordered list of .NET regular expressions and what replaces each match (a repl
 `$1` keeps a group), applied to a call's path and to a statement head **before** the built-in rules,
 which then see what yours left. Three things keep it safe to use:
 
-- **A rule edit costs one quiet run, not a flagged suite.** The rules have a hash, recorded on the run
-  line as `shapeRules` beside `shapeVersion`, and fingerprints made under other rules of yours are never
-  compared: the first run after an edit reads no behaviour verdict and says so.
+- **A rule edit costs no quiet run (5.17.0).** The rules have a hash, recorded on the run line as
+  `shapeRules` beside `shapeVersion`, and since 5.17.0 their patterns too (`shapeTemplates`): a run
+  fingerprints its calls under every earlier set of patterns its window holds as well, and compares
+  through that, so editing, adding or removing a rule reads as no change. That holds in process and
+  through `kronikol history record`, which bridges the window's patterns from the run's calls as the
+  fragment carries them (`rawCalls`, below). Only an edit away from rules last used before 5.17.0, whose
+  run lines hold no patterns, costs one quiet run: the first run after it reads no behaviour verdict and
+  says so.
+- **A rule sees the path as the data file writes it (5.17.0)**: unescaped, `/a b/` where the request had
+  `%20`, as the report shows it. A pattern that holds a `%XX` escape is reported as a
+  `HistoryShapeTemplate` diagnostic naming what the path holds instead. Before 5.17.0 the rules saw the
+  escaped path; the bridge keeps reading rules 6 and 7 that way.
 - **A bad expression cannot fail a test run.** A pattern that does not compile, or that runs past
   250 ms on some text, is skipped and reported as a `HistoryShapeTemplate` diagnostic.
-- **Every shard must be given the same rules.** `kronikol history record` folds shards into one run
-  line; when shards were fingerprinted under different rules (or different Kronikol versions) it
-  records the run without fingerprints, which costs that run its behaviour verdicts and nothing else,
-  and says so, rather than writing one line that claims one rule.
+- **Shards should be given the same rules.** `kronikol history record` folds shards into one run line.
+  When shards were fingerprinted under different rules of yours, or by different Kronikol versions, it
+  records the run's fingerprints under a rule every shard reaches through its bridges (5.17.0), the
+  older one's through the newer shard's bridge; only when no rule is shared does it record the run
+  without fingerprints, which costs that run its behaviour verdicts and nothing else, and says so. A shard
+  with `HistoryShapes` off folds beside the others with its scenarios unfingerprinted.
 
 Two things tell you a rule is missing or wrong. The evidence of a `behaviour-changed` verdict says
 `the calls differ only in what looks like an id (sess_ab1… → sess_zz9…): a HistoryShapeTemplates rule
@@ -842,7 +866,9 @@ read as one deletion and one `new`. `rename <old> <new>` writes `.kronikol/alias
 recorded under the old id reads as the new one; the ledger is never rewritten. `record` notices the
 likely renames on its own — an id present only in the previous full roster whose feature and name
 match an id present only in the new one — prints them as suggestions, and `--accept-renames` writes
-them. Suggested by default, written only when asked.
+them. Suggested by default, written only when asked. Before 5.17.0 renaming more than a tenth of a suite made the
+next run read as partial, whose durations are not compared, because the partial check read the previous roster
+without the aliases; it reads it through them, as `import` does.
 
 A change in how Kronikol shows a name is no rename (5.9.1). A Gherkin feature's title shown as written, and a word with
 an apostrophe kept whole (`Month's`, where 5.9.0 wrote `Month S`), change no scenario's stable id: the id is still
@@ -907,7 +933,7 @@ All on `ReportConfigurationOptions`; see [Report Configuration](Report-Configura
 | `HistorySlowerMinMs` | `100` | the least a scenario must be over the bar, in milliseconds, before it is slower (3.16.0) |
 | `HistoryAlternatingRuns` | `10` | how far back a set of calls the scenario held counts as a known state (3.18.0) |
 | `HistoryCountRuns` | `2` | how many consecutive runs a changed call count must hold before it is behaviour; 1 is the 3.15.0 rule (3.20.0) |
-| `HistoryShapeTemplates` | none | your own templating rules: an ordered list of `(regex, placeholder)` applied before the built-in ones; hashed onto the run line as `shapeRules`, so an edit costs one quiet run; a bad expression is a diagnostic, never a failed run (3.25.0) |
+| `HistoryShapeTemplates` | none | your own templating rules: an ordered list of `(regex, placeholder)` applied before the built-in ones, to the path as the data file writes it (unescaped, 5.17.0); hashed onto the run line as `shapeRules` and, from 5.17.0, recorded as `shapeTemplates`, so an edit is bridged and costs no quiet run; a bad expression, or one that holds a `%XX` escape, is a diagnostic, never a failed run (3.25.0) |
 | `HistoryDegradedBy` | `2.0` | the pace at or above which a run is degraded: its passing scenarios took this many times their usual. Labelled everywhere, a failure inside one says so, and no `slower` is read in it or against it; `0` switches it off (3.24.0) |
 | `HistoryPartialThreshold` | `0.10` | the share of the previous run a run may lack before it is partial |
 | `HistoryPartialRun` | `null` | say outright whether the run is partial |
@@ -947,13 +973,34 @@ where it differs from the run's own, so a run the rule changes nothing in writes
 go in a shapes line of their own. A run made in process writes it while runs under that rule are in its window,
 and `kronikol history record` keeps it on the same terms; `verify` checks it as it checks the run's own, and
 `prune`, `compact` and both folds keep it. A tool older than 5.13.0 reads the line and ignores the bridge, and its
-`prune` or `compact` drops it.
+`prune` or `compact` drops it. Since 5.17.0 a bridge also holds `calls`, each position's call count under its rule,
+where that differs from the run's own, and the analyzer compares counts under one rule as it compares sets; the keys
+are `"6"`, `"7"` and, under your rules, the rule and their hash, and a run fingerprints under every earlier set of your
+patterns its window holds as well as under every earlier rule.
 Since 5.14.0 a run that declares its service (`ServiceId`, [[Report Configuration › Parties|Report-Configuration#parties]])
 carries it as `serviceId`, the line's last member; a run that declares none writes no such member. It is not part of a
 stream's key, which is still the suite. Both folds keep it only when every shard or attempt has the same one, as
 `kronikol merge` does, and `kronikol query history` takes it from the report. Every released Kronikol skips a member it
 does not know, so the ledger's version does not move; a tool older than 5.14.0 drops it from the lines its `prune`,
 `compact` or `amend` writes, and the next run writes its own.
+Since 5.17.0 a run line names the Kronikol that recorded it (`generator`), records your templating patterns beside
+their hash (`shapeTemplates`), which is what lets a later run bridge an edit of them, and may carry `aliases`: when
+Kronikol changes what a scenario's id is computed from, the run writes the ids the earlier rule gave beside the ids
+it gives, and the analyzer, `record` and `import` read them as they read `aliases.json`, so the change reads as
+neither a rename nor a partial run. No release has changed an id yet. A line of a kind this Kronikol does not know is
+read past and kept, where it was counted as damaged; `kronikol history doctor` counts such lines, `prune` and
+`compact` keep them and the header's writer, and both folds keep the run members they do not know.
+
+**The fragment.** `History.run.json` holds one run, with its roster, shapes and bridges, for `kronikol history
+record` to fold. Since 5.17.0 it also carries the run's calls before any rule (`rawCalls`: each distinct call once,
+and each position's calls as indices into them), so that `record`, `import`, `gate` and `query history`, which have
+the ledger, can bridge the patterns its window was fingerprinted under, as a run that reads its ledger does from its
+logs. `rawCalls` never reaches the ledger. It holds what a report holds less the bodies: each call's caller,
+service, method, path and query string as the request had them, GraphQL operation, status, and the first line of a
+statement, up to 2,000 characters. Measured on BreakfastProvider's lanes it adds 15% to 76% to a fragment (18 KB to
+147 KB; 2 KB to 20 KB gzipped), most of it the first lines of SQL statements. A tool older than 5.17.0 folds
+such a fragment and passes over the member, and `record` says when a fragment is newer than the tool that folds it:
+`! a fragment newer than this tool, folded as this tool reads it`, with the version to install.
 
 Appends take an exclusive lock with a jittered retry — measured, a plain append from thirty-two
 processes silently lost a third of its lines on every file system tried — and a writer that cannot win
