@@ -398,7 +398,7 @@ Row ceilings still apply, so `total` can exceed what one page returns whatever `
 | `services` | service, calls, errors, bytes, medianMs, maxMs, totalMs, `statuses` as a map; `id` and `kind` on a report that declares its parties (5.14.0) | — |
 | `parties` (5.14.0) | party, id, kind, kindSource, callsMade, callsReceived, `doubleCalls` (5.15.0), note | — |
 | `sizes` (4.27.0) | one row per part: `part`, `storedBytes`, `decodedBytes`; `emptyKeyBytes` on `steps`; `count`, `distinct` and `distinctDecodedBytes` on `bodies` | `totals` (`file`, `bytesOnDisk`, from 4.30.0 `jsonBytes`, `decodedBytes`, `formatVersion`, `compressedPayloads`; 4.27.0 to 4.29.0 wrote it as a second `report` member, beside the envelope's own, so a parser kept one or the other), `largestScenarios` (`address`, `feature`, `scenario`, `storedBytes`, `decodedBytes`), `largestScenariosTotal` (4.31.0: how many scenarios the ten are taken from) |
-| `interactions` | address, scenario, service, `caller` (5.19.0: who made the call, null when the record names nobody), method, uri, summary, status, durationMs, stepPath, `request`/`response` body hash and length, and `warmUp` on a marked call (4.8.0) | — |
+| `interactions` | address, scenario, service, `caller` (5.19.0: who made the call, null when the record names nobody), `origin` and `cause` (5.20.0: who made it as a role, and why), method, uri, summary, status, durationMs, stepPath, `request`/`response` body hash and length, and `warmUp` on a marked call (4.8.0) | — |
 | `interactions --group` | address, service, summary, count, bodyHash, bodyLength | — |
 | `interactions --group-by` | `key` as an object of the dimensions asked for, calls, errors, medianMs, maxMs, bodies, and from 4.27.0 bytes | — |
 | `assertions` | address, scenario, path, text, passed, message, sourceFile, sourceLine | — |
@@ -921,8 +921,9 @@ payments     OK                      38       0    12 ms    80 ms       4    96.
 payments     InternalServerError      2       2   230 ms   410 ms       1     1.1 KB
 ```
 
-Generic bucketing over the index: dimensions (comma list, any order) are `service`, `caller`, `method`, `status`,
-`path` (URI path, query stripped), `route`, `step`, `phase`, `category`, `kind` (metaType) and `capturedBy`.
+Generic bucketing over the index: dimensions (comma list, any order) are `service`, `caller`, `origin`, `cause`,
+`method`, `status`, `path` (URI path, query stripped), `route`, `step`, `phase`, `category`, `kind` (metaType) and
+`capturedBy`.
 `bodies` counts distinct response bodies in the bucket — 120 calls with 1 body is one fact. `bytes` (4.27.0) is
 the length of every request and response body in the bucket, decoded, as `services` counts it per service, so a
 `--group-by service` bucket carries the same figure as that service's row; since 5.17.0 it also folds service names
@@ -935,6 +936,31 @@ so a `Created` here is a success exactly as it is in `services`. Index-only unle
 `caller` (5.19.0) is who made the call, as its record names it. The test's own calls, its seeding of a database among
 them, carry the test client's caller name, so `--group-by caller,service` tells them apart from the calls the subject
 makes to the same dependency. Like `service`, it folds names that differ only in case into one bucket.
+
+`origin` (5.20.0) is who made the call as a role: `test` when its caller is a test party, `subject` when the caller is
+a party under test, and `other` for anyone else, a broker delivering a message among them. The roles are the ones
+[`parties`](#parties-report-s3---kind-double-5140) prints: the report's `parties` block as written
+when the run declared its parties, else the table the run would have inferred from its calls. Caller names are
+configuration (every tracker takes its caller from an option), which sets two limits:
+
+- **Seeding through the subject's own client reads `subject`.** A client the subject registers carries the subject's
+  name whoever uses it, so a test that seeds a database through `factory.Services` writes its calls under the
+  subject's name. Seed through a client tracked under the test's caller name to keep the seeding apart.
+- **A subject in the test's own process reads `test` until it is declared.** A test that calls handler code or a
+  service class directly makes the handler's calls itself, and nothing recorded tells the two apart. Declare the
+  handler `underTest` ([[Report Configuration › Parties|Report-Configuration#parties]]) and its calls read `subject`.
+
+`cause` (5.20.0) is why the call was made, the first of these that applies: `test` when the test made it (its caller
+is a test party), or when a subject made it on the test's context and no party is the test, the subject running in the
+test's own process; then by the record's `attributionSource`, `request` for a call that got its scenario from the
+request it served (`RequestHeader`) and `background` for one that got it any other way (a scope, a message's identity,
+the test's context reaching a hosted service or a delivery, a document's owner); and on a record with none, as the
+ingest, the taps and Kronikol4J write them, `request` when `flow` nests the call inside another (one its caller was
+serving, or the publish a delivered message came from), else `unknown`. So `--group-by origin,cause`
+parts the subject's work for the test's requests from its background work, which is real dependency work (metadata
+reads, an outbox poller), not scaffolding; a test's seeding through the subject's client reads `subject` and
+`background`. On a report whose records carry no attribution and nest nothing, as Kronikol4J's, every call the test
+did not make reads `unknown`.
 
 `route` (5.19.0) is the call's operation, the key history fingerprints a call by: its path without the scheme, the host
 and the query, ids templated (`/orders/{n}`, `/colls/orders/docs/{id}`), an entity a tracker writes where a host would go
@@ -1815,6 +1841,7 @@ finish rather than that nothing broke. See
 | the number on screen is wrong | `grep "<value>" --values` then `http <addr> --path` |
 | did it even call X? | `services` |
 | was that the real service or a stub? | `parties` |
+| did the test make these calls, or the service, and why? | `interactions --group-by origin,cause,service` (5.20.0) |
 | which example row broke? | `steps s3` and `annotations s3` |
 | what broke since yesterday? | `diff <report> --baseline`, or `diff old.json new.json` |
 | what differs between the failing run and the re-run? | `diff <reports-dir> --baseline-run last-failed` (3.28.0) |

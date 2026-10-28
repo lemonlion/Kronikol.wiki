@@ -255,6 +255,12 @@ The response line of a call MSW answered says so (`testDouble`, 5.15.0), so `kro
 every call to which MSW answered as a `double`, and counts the calls it answered for a host it only sometimes did
 ([[Querying Reports|Querying-Reports#parties-report-s3---kind-double-5140]]).
 
+A Jest test that calls handler code directly runs the subject in its own process, and the handler's calls carry the
+name its trackers were given, which nobody calls: the inference takes it for the test, so `--group-by origin` reads
+them as `test` (5.20.0). Declare the handler `underTest` in the parties file (`--parties`) and they read `subject`.
+An ingested record carries no attribution, so `cause` reads the nesting alone: a service's calls made inside a call
+the test sent it read `request`, and a declared handler's, which run inside no recorded call, read `unknown`.
+
 A failed outbound call is a response line with the error's type behind a bang as its `statusCode`
 (`"!TypeError"`) and its message in `error` ([a failed call](Ingesting-External-Captures#the-interaction-format)).
 This recipe's fakes never failed; the shape is the in-process one.
