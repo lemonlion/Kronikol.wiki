@@ -273,7 +273,7 @@ What nothing declares is found another way, and the report says how each kind be
 | `kindSource` | How |
 |---|---|
 | `declared` | in `Parties` or the parties file |
-| `observed` | Kronikol built the client: the tracking client `CreateTestTrackingClient` makes from a `WebApplicationFactory` is the test's, so its caller is the test and whom it calls the service under test. Or the capturers saw it (5.15.0): a party every call to which carries `testDouble` is a `double` |
+| `observed` | Kronikol built the client: the tracking client `CreateTestTrackingClient` makes from a `WebApplicationFactory` is the test's, so its caller is the test and whom it calls the service under test. Or the capturers saw it (5.15.0): a party every call to which carries `testDouble` is a `double`, which the tracking handler writes for a call a stub handler at the end of its chain answered (5.16.0, [[Tracking Dependencies|Tracking-Dependencies#what-about-externalfake-dependencies]]) |
 | `inferred` | from the calls: the caller no service calls is the test, and what it calls, other than a database, a cache, a queue, storage or an AI service, is the service under test |
 
 Anything else is `unknown`: Kronikol does not guess whether a party is real or a double.

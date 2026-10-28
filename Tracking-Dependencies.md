@@ -95,6 +95,21 @@ Parties = [new PartyDescriptor("Cow Service") { Kind = PartyKind.Real }],
 A declared double carries «test double» on its participant, and `kronikol query parties` lists each party with its
 kind. See [[Report Configuration › Parties|Report-Configuration#parties]].
 
+From 5.16.0 the tracking handler also sees one kind of double for itself: when the handler at the end of its chain is
+no transport, a stub of your own, a fake or a mock library's handler (`MockHttpMessageHandler`), that handler answered
+in the service's place, and the call carries its type name as `testDouble`. A service every call to which is so
+answered is a `double`, `observed`, with nothing declared. What it cannot see:
+
+- an interceptor in the middle of the chain, which answers and passes the rest on (JustEat's
+  `InterceptingHttpMessageHandler`), since the end of the chain is still a transport;
+- a stub on a socket (WireMock, a container), which a transport reaches like any service;
+- anything from a port: none is ever read as a double's.
+
+A transport is `SocketsHttpHandler`, `HttpClientHandler` and any handler built on it, a platform's handler
+(`WinHttpHandler`, the Android, Apple and browser handlers), and TestServer's, which is the service under test
+answering in process. A transport of your own at the end of the chain reads as a double; declare the party `Real` and
+the report says the declaration and the marks disagree (`PartyDeclarationConflict`).
+
 ## Tracking Two Sides of the Traffic
 
 Every integration test has two categories of HTTP traffic to track:

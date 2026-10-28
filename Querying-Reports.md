@@ -523,7 +523,9 @@ Provider`, and `summary --json` carries it as `run.serviceId`.
 Who each party is: the test, the service under test, the real thing or a test double. One row per name the calls carry,
 with its kind, how the kind is known (`declared`, `observed` or `inferred`, see
 [[Report Configuration › Parties|Report-Configuration#parties]]), the calls it made and received, and its id and note.
-Scoped to one scenario's calls when given an address; `--kind` keeps the parties of one kind, ignoring case.
+Scoped to one scenario's calls when given an address; `--kind` keeps the parties of one kind, ignoring case. At run
+scope it reads the calls made outside every scenario too, the report's `background` block, as the run did when it
+resolved the table (5.16.0; until then a party only the background called was left out).
 
 ```
 party                    kind       how        made received  id · note
