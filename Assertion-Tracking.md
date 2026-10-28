@@ -542,7 +542,7 @@ The formatter handles common FluentAssertions/AwesomeAssertions patterns:
 | `result.Count.Should().Be(3)` | Result count should be 3 |
 | `order.Status.Should().Be(OrderStatus.Shipped)` | Order status should be Shipped |
 | `items.Should().HaveCount(5)` | Items should have count 5 |
-| `response.Should().BeOfType<OrderResponse>()` | Response should be of type OrderResponse |
+| `response.Should().BeOfType<OrderResponse>()` | Response should be of type <OrderResponse> |
 | `list.Should().ContainSingle(x => x.IsAdmin)` | List should contain single [ x => x.IsAdmin ] |
 | `result.Should().NotBeNull()` | Result should not be null |
 | `result.ShouldBe(5)` | Result should be 5 |
@@ -552,25 +552,49 @@ The formatter handles common FluentAssertions/AwesomeAssertions patterns:
 | `Assert.That(result).IsEqualTo(5)` | Result is equal to 5 |
 | `actual.Colour.ToString().ShouldBe(expected.Colour.ToString())` | Actual colour should be 'Blue' |
 | `actual.Lines[0].ShouldBe(expected.Lines[0])` | Actual lines[0] should be 'x' |
+| `result.Rate.ToString(CultureInfo.InvariantCulture).ShouldBe("12.5")` | Result rate to string(CultureInfo.InvariantCulture) should be "12.5" |
+| `result.Get<Item>().Name.ShouldBe("a")` | Result get<Item>() name should be "a" |
+| `result.Currency.ShouldBe(nameof(CurrencyCode.GBP))` | Result currency should be 'GBP' |
+| `dict.Should().ContainKey("a").WhoseValue.Should().Be(1)` | Dict should contain key "a", whose value should be 1 |
+| `await Assert.That(price).IsEqualTo(10.0).Within(0.5)` | Price is equal to 10.0 within 0.5 |
 
 **Rules applied:**
 - The expression is the statement's own source text, so an assertion in a lambda reads by its body: a
   `SatisfyRespectively` condition written `first => first.Should().Be(1)` is labelled `First should be 1`
 - Only the null-forgiving `!` is removed (`order!.Name` reads `Order name`); a `!` in a literal (`"Hi!"`), in
   `!=` or in a negation stays, and so does the rest of a literal's text
-- Splits on `.Should().` — left side becomes the subject, right side becomes the predicate
-- PascalCase is split into space-separated words (`HaveCount` → `have count`)
-- Enum prefixes are stripped for simple arguments (`HttpStatusCode.OK` → `OK`)
-- Generic type arguments are preserved (`BeOfType<string>()` → `be of type string`)
-- `.And.` chains take only the first assertion
+- Splits on the first `.Should().` outside brackets and literals: the left side becomes the subject, the right side
+  the predicate (5.16.3; the first anywhere was taken, so `(await act.Should().ThrowAsync<T>()).Which.Message.Should()…`
+  was cut inside its own bracket)
+- Words are used for the subject's member names and for each call of the assertion's chain: PascalCase is split into
+  space-separated words (`HaveCount` → `have count`). Everything else is code, kept exactly as written: a link's
+  brackets and type arguments (`result.Get<Item>().Name` reads `Result get<Item>() name`,
+  `x.ToString(CultureInfo.InvariantCulture)` reads `X to string(CultureInfo.InvariantCulture)`), a first link that is
+  not a name (`new Uri(link)`, `(await GetAsync())`), and a subject that is not a member path, such as
+  `(result.Total + result.Tax)` (5.16.3, #210: the
+  subject was cut at every dot and each piece split on case, so `get< item>()` and `to string( culture info invariant
+  culture)`). A lambda subject, TUnit's `Assert.That(() => client.GetAsync(r))`, reads as its body
+- An argument list that is one `Type.Member` with no value is cut to the member (`HttpStatusCode.OK` → `OK`)
+- Generic type arguments are preserved, nested ones too (`BeOfType<List<int>>()` → `be of type <List<int>>`)
+- A chain reads link by link, each call with its own arguments: `IsEqualTo(10.0).Within(0.5)` reads `is equal to 10.0
+  within 0.5`, `.Throw<X>().Which.Code.Should().Be(456)` reads `should throw <X>, which code should be 456`, and
+  `.And.` (TUnit's `.Or.` too) reads `and …` (`or …`) with the next assertion (5.16.3, #210: a chain read as its first
+  call with its last call's arguments, and only the first assertion of an `.And.`)
 - Lambdas in arguments are preserved as-is
 - Shouldly (4.14.1): the words after `Should` are the predicate; an `Async` suffix is not read, a type argument is named without its brackets, and an action written `() => ...` and a custom message are not shown
-- TUnit (4.14.1): the subject is what `Assert.That(...)` holds, and the first assertion after it is the predicate (`IsEqualTo` reads `is equal to`); it was drawn as the raw code
+- TUnit (4.14.1): the subject is what `Assert.That(...)` holds, and the assertion's chain after it is the predicate (`IsEqualTo` reads `is equal to`); it was drawn as the raw code
 - A `.ToString()` in the subject is left out in every library (4.14.8; before, only FluentAssertions' labels left it
   out, and from the whole sentence, so a value holding the words `to string()` lost them)
 - A string or character literal in the subject is kept as written (4.14.8; `"Colour".ShouldBe(…)` read `" colour" should be`)
 - The arguments keep their code, with a value in quotes only in place of exactly the code it was read for (see
-  [Variable Value Resolution](#variable-value-resolution)); code with no value is shown as written
+  [Variable Value Resolution](#variable-value-resolution)); code with no value is shown as written, and a
+  `nameof(…)` as the string it makes, `nameof(CurrencyCode.GBP)` reading `'GBP'` (5.16.3, #210)
+- Code kept as written reads on one line: a statement's line breaks (`Track.That` passes them) and its comments are
+  not read. `Track.ThatAsync`'s `async () =>` and a block body read as the assertions the body holds, joined by `; `,
+  and an assertion inside another call (`Console.WriteLine((await Should.ThrowAsync<T>(…)).Message)`) reads as that
+  assertion (5.16.3, #210)
+- In the diagram, a label's creole is escaped as a captured payload's is, so code holding `<b>`, two `""` or two
+  URLs' `//` draws as written (5.16.3, #210); the step list shows the label as it is
 
 ---
 
