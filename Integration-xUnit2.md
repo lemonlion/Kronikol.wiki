@@ -75,7 +75,7 @@ global using Xunit;
 
 The framework also captures each test's result. It makes a test's scenario when xUnit starts the test and pairs the result with it by the test itself, not by name, so every row of a `[Theory]` and every `[Fact(DisplayName = ...)]` gets its own verdict, duration and calls, and a `DisplayName` fact is named after its display name. A test `[TestTracking]` applies to that is skipped, or that fails before its first line runs (in its constructor, `InitializeAsync`, a fixture or a constructor argument nothing provides), is reported too, with the error. From 4.11.1; before, results were matched by method name, which swapped a theory's rows and reported a failing `DisplayName` fact as passed (#123), and those early failures and skips were left out.
 
-Since 4.14.11 a suite that sets xUnit's `methodDisplayOptions` (such as `replaceUnderscoreWithSpace`) gets scenarios named after the test method again; from 4.11.1 until then, such a suite's scenario names kept the namespace and class. A `DisplayName` is used whole, its own dots and parentheses included, and a theory row's arguments follow the name in brackets (`Returns 404 (not found) [id: 1]`).
+Since 4.14.11 a suite that sets xUnit's `methodDisplayOptions` (such as `replaceUnderscoreWithSpace`) gets scenarios named after the test method again; from 4.11.1 until then, such a suite's scenario names kept the namespace and class. A `DisplayName` is used whole, its own dots and parentheses included, and a theory row's arguments follow the name in brackets (`Returns 404 (not found) [id: 1]`). Since 5.16.5 a `DisplayName` is shown as written, its capitals kept (`Order API returns 404 for v1.2`, which read `Order api returns 404 for v1.2` before), and a name xUnit made from the method reads by the rule on [[Step Tracking › Method Name Humanization|Step-Tracking#method-name-humanization]], a word in capitals kept (`GetHTTPResponse` reads `Get HTTP response`). The scenarios keep the stable ids they had.
 
 If your test assembly already names another test framework, keep it and see [[Already using another test framework|Integration-xUnit2#already-using-another-test-framework]].
 
@@ -465,7 +465,7 @@ and need none of this.
 
 If you prefer not to use the custom test framework, you can generate reports in `TestRun.Dispose()` instead. Note that with this approach:
 - No test's result reaches the report: xUnit v2 shows results only to the test framework. Every scenario is reported as Passed and marked as a default rather than a verdict, with a `ResultDefaulted` diagnostic that `Failures.md` quotes, and `Specifications.html` is written blank (from 4.11.1; before, each read as a plain pass)
-- Tests that are skipped or fail before their first line runs are not in the report, and a theory's rows are all named after the method
+- Tests that are skipped or fail before their first line runs are not in the report, and a theory's rows all take one name, their method's or its `DisplayName` (as written, 5.16.5; before, a `DisplayName` was not read on this path)
 - Report generation may be truncated if the testhost exits too quickly
 
 ```csharp

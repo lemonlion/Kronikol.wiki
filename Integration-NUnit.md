@@ -259,7 +259,7 @@ public partial class Cake_Feature : BaseFixture
 - `[HappyPath]` — Marks a scenario as a happy path (filterable in the HTML report).
 - `[Category("smoke")]` on the test gives the scenario the tag `smoke`, and on the fixture, a `[SetUpFixture]` above it or the assembly gives it to the feature (5.0.0; see [[Tags and Attributes › Tags|Tags-and-Attributes#tags]]).
 - `[TestFixture]` — Required on the partial class with steps that inherits from `BaseFixture`.
-- Class and method names are converted from underscore-separated to space-separated in reports.
+- Class and method names are converted from underscore-separated to space-separated in reports. A method's name reads as a sentence, a word written in capitals kept (5.16.5; see [[Step Tracking › Method Name Humanization|Step-Tracking#method-name-humanization]]), and a `TestName` is shown as written; their stable ids are as they were.
 
 ---
 

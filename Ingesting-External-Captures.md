@@ -737,8 +737,9 @@ it off) applies the same helper to every **feature, rule and scenario title** �
 title, so its members still group — so a Gherkin `Scenario: the overview renders` is shown as `The overview
 renders` in every view, including the living documentation. Quoted, bracketed, numeric and symbolic titles are
 left alone; example display names are never touched. `DiagnosticKind.TitlesNotStartingWithCapital` counts what
-is left. Because a scenario's `stableId` is computed from the displayed title, a title the rule changes gets a
-new `stableId` (titles that already start with a capital are unaffected).
+is left. Because a scenario's `stableId` is computed from the displayed title (or from the name recorded for it as
+`stableIdName`, 5.16.5, which the helper capitalises the same way), a title the rule changes gets a new `stableId`
+(titles that already start with a capital are unaffected).
 
 > **`stableId` changed in 3.0.47.** A scenario's example values are now part of the hash. Without them
 > every row of a scenario outline sharing a display name hashed identically — measured on the checked-in

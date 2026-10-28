@@ -257,8 +257,8 @@ public partial class Cake_Feature : BaseFixture
 - `[HappyPath]` — Marks a scenario as a happy path (filterable in the HTML report).
 - `[Trait("Category", "smoke")]` on the method gives the scenario the tag `smoke`, and on the class gives it to the feature (5.0.0; see [[Tags and Attributes › Tags|Tags-and-Attributes#tags]]).
 - Class names are converted to feature names: underscores become spaces (e.g. `Cake_Feature` → "Cake Feature").
-- Method names are converted to scenario names in the same way.
-- Since 4.14.11 a suite that sets xUnit's `methodDisplayOptions` (such as `replaceUnderscoreWithSpace`) gets scenarios named after the test method again; from 4.11.1 until then, such a suite's scenario names kept the namespace and class. A `DisplayName` is used whole, its own dots and parentheses included, and a theory row's arguments follow the name in brackets (`Returns 404 (not found) [id: 1]`).
+- Method names are converted to scenario names as sentences, a word written in capitals kept (5.16.5; see [[Step Tracking › Method Name Humanization|Step-Tracking#method-name-humanization]]).
+- Since 4.14.11 a suite that sets xUnit's `methodDisplayOptions` (such as `replaceUnderscoreWithSpace`) gets scenarios named after the test method again; from 4.11.1 until then, such a suite's scenario names kept the namespace and class. A `DisplayName` is used whole, its own dots and parentheses included, and a theory row's arguments follow the name in brackets (`Returns 404 (not found) [id: 1]`). Since 5.16.5 a `DisplayName` is shown as written, its capitals kept (`Order API returns 404 for v1.2`, which read `Order api returns 404 for v1.2` before), and a name xUnit made from the method reads by the rule on [[Step Tracking › Method Name Humanization|Step-Tracking#method-name-humanization]], a word in capitals kept (`GetHTTPResponse` reads `Get HTTP response`). The scenarios keep the stable ids they had.
 
 ---
 

@@ -305,7 +305,7 @@ tag:api status:failed -dep:payment
 
 The query, once Enter runs it (5.11.0; until then it ran as it was typed), matches at once against:
 
-- **Scenario display name** (test method name, humanized)
+- **Scenario display name** (the name the test was given, or its method's name as a sentence)
 - **Feature and scenario descriptions, feature endpoint** (3.0.72+)
 - **Step text** (Given/When/Then steps, background steps and nested sub-steps)
 - **Error messages** (for failed scenarios)

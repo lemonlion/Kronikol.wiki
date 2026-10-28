@@ -159,20 +159,32 @@ failed without seeing which step carried which message.
 
 ## Method Name Humanization
 
-Method names are converted to sentence-case prose using these rules:
+A method's name is turned into a sentence by the rule a scenario's title takes when it is made from a method's name:
 
-| Method Name | Humanized Text |
+| Method Name | Step Text |
 |------------|---------------|
 | `TheUserLogsIn` | The user logs in |
 | `A_User_Exists` | A user exists |
-| `GetHTTPResponse` | Get http response |
+| `GetHTTPResponse` | Get HTTP response |
 | `Setup_Admin_User` | Setup admin user |
+| `ParsesURLs` | Parses URLs |
+| `WhenURLIsInvalid` | When URL is invalid |
+| `Returns404WhenMissing` | Returns404 when missing |
+| `GIVEN_VALID_INPUT` | Given valid input |
 
-The algorithm:
-1. Replaces underscores with spaces
-2. Splits PascalCase at lowercase→uppercase boundaries
-3. Handles acronym sequences (e.g. "HTTP" stays together until the next word)
-4. Applies sentence case (first letter uppercase, rest lowercase)
+The rule:
+1. Underscores and whitespace part words, and so does a capital after a lower-case letter.
+2. A run of capitals is one word, up to the capital that starts the next word: `GetHTTPResponse` is `Get`, `HTTP`
+   and `Response`. A plural of capitals stays whole (`URLs`), and a following `Is` or `As` is a word of its own.
+3. A digit parts from the capitals after it only where they start a word: `Returns404WhenMissing` reads "Returns404 when
+   missing", and `Default_64MB_cache` reads "Default 64 MB cache".
+4. A word written in capitals keeps them: `HTTP`, `UK`, `ID`, and a single capital such as `X`, but not the article `A`.
+   Every other word is lower-cased, and the first word starts with a capital. A name with no lower-case letter at all
+   is a sentence written in capitals, so `GIVEN_VALID_INPUT` reads "Given valid input".
+5. A word written in Pascal case cannot say it is an acronym, so `WhenMcaFundingActivates` reads "When mca funding
+   activates". Neither can two words in capitals written together: `TheUKVATRate` reads "The UKVAT rate".
+
+Until 5.16.5 every word but the first was lower-cased, so `GetHTTPResponse` read "Get http response".
 
 ### Keyword Deduplication
 

@@ -846,7 +846,11 @@ them. Suggested by default, written only when asked.
 
 A change in how Kronikol shows a name is no rename (5.9.1). A Gherkin feature's title shown as written, and a word with
 an apostrophe kept whole (`Month's`, where 5.9.0 wrote `Month S`), change no scenario's stable id: the id is still
-computed from the name as 5.9.0 wrote it, so the history recorded before goes on under the same ids.
+computed from the name as 5.9.0 wrote it, so the history recorded before goes on under the same ids. The same holds
+for 5.16.5, where a title made from a method's name keeps its words in capitals and a name the test wrote is shown as
+written: each scenario whose name reads otherwise records the name 5.16.4 showed (`stableIdName` in the data files)
+and its id is computed from that. The ledger's list of a suite's scenarios takes the new names from the first run that
+shows them.
 
 **Doctor** prints one page: where the ledger is and what `KRONIKOL_HISTORY` says, format and
 generator, damaged lines, the suites with their runs and streams, runs recorded without a suite, the
