@@ -245,15 +245,26 @@ the whole argument, however it was computed:
 | `actual.Id.ShouldBe(flag ? expected.Id : "none")` | Actual id should be 'A1' (the branch taken) |
 | `actual.Lines.Count.ShouldBe(expected.Lines.Count + 0)` | Actual lines count should be '2' |
 | `actual.Colour.ToString().ShouldBe(Defaults.Expected.Colour.ToString())` | Actual colour should be 'Blue' (a static member) |
+| `result.Count.ShouldBe(Limits.MaxRetries)` | Result count should be '3' (a `const` field, 5.16.4) |
+| `result.Code.ShouldBe(Defaults.Code)` | Result code should be 'GBP' (an enum-typed `const`, 5.16.4) |
+| `result.Status.ShouldBe(HttpStatusCode.OK)` | Result status should be OK (an enum's own member, as written) |
 
 Nothing is read after the statement for these, so a getter with a side effect or an object changed later does not
-reach the label. Not stored: a constant (`"A1"`, `2`, `Colour.Blue`), code with nothing to evaluate (`new[] { 1, 2 }`,
-a lambda), a variable passed alone (shown by its value as above), Shouldly's custom message and FluentAssertions'
+reach the label. Not stored: a literal (`"A1"`, `2`), a constant written as an enum's own members (`Colour.Blue`,
+`Perm.Read | Perm.Write`), code with nothing to evaluate (`new[] { 1, 2 }`, a lambda), a variable passed alone (shown by its value as above), Shouldly's custom message and FluentAssertions'
 `because`. An argument passed by name, an awaited assertion (TUnit's, and FluentAssertions' `…Async` ones) and
 `Track.That` are read by the access-chain rules above, and so is an argument the statement threw before evaluating.
 Reports written before 4.16.0 keep their labels.
 
-When all assertion arguments are constants (e.g. `.Be(42)`), no variable capture is emitted — the zero-overhead `Track.AssertionPassed` path is used instead.
+Any other constant is stored as its value (5.16.4, #210), since its text names something else: a `const` field or
+local, constant arithmetic, a `nameof(…)` inside an expression and an enum-typed `const` read as their values
+(`Limits.MaxRetries` reads `'3'`, where it read `MaxRetries`, and `Currencies.Gbp` reads `'GBP'`, where it read
+`Gbp`). The weave copies a statement's values from the lowest argument it stores up; when a constant would take
+that copy across an argument no local can hold (a `ref` or `in` argument's address), the statement keeps its other
+values and the constant reads as written.
+
+When every argument is a literal or an enum's own members (e.g. `.Be(42)`), no value capture is emitted, and the
+zero-overhead `Track.AssertionPassed` path is used instead; a `const` field or any other constant is captured (5.16.4).
 
 #### Lambda Closure Captures
 
