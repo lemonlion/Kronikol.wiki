@@ -1117,9 +1117,28 @@ Step-delimiter bars are not payload notes and are skipped (before v3.0.78 a bar'
 the reader into note mode and it swallowed every note up to the next `end note`; the same release also
 fixed event notes — `note<<eventNote>> right` — never being listed at all).
 
-#### `diagram <report> s3/d0 --out FILE`
+#### `diagram <report> s3/d0 --out FILE`, `diagram <report> s3 [--out DIR]`, `diagram <report> --out DIR`
 
 The raw PlantUML. **Refuses to print to stdout** — a real one is 663 KB — and points at `flow` instead.
+
+Since **5.24.0** it also takes a scenario (`s3`, `sid:` or `id:`), so a script that checks a run's diagrams needs
+no probing (#184):
+
+- `diagram <report> s3` lists the scenario's diagrams, one row each with its address, size and note count, as
+  `note s3/d0` lists notes. A scenario that made no calls draws none and says so.
+- `diagram <report> s3 --out DIR` writes every diagram of the scenario as `DIR/s3-d0.puml`, `DIR/s3-d1.puml` and
+  so on, making `DIR`; with `s3/d0`, `--out` names a file as before, and with a scenario it names a directory, so
+  a file there is refused.
+- `diagram <report> --out DIR`, with no address, writes every diagram in the run: one process where probing
+  took one a diagram.
+- `--json` gives one item per diagram listed or written: `address`, `bytes`, `notes`, and `path` when written.
+  A large run's list of written files can pass the byte budget; `--max-bytes 0` lifts it, and the files are
+  written either way.
+
+Files are named by address, not by id: an id is free text (a JUnit id holds `/` and `:`), and `scenarios --json`
+maps each address to its id. How many diagrams a scenario holds follows the rendering: at the default,
+`BrowserJs`, the browser splits a long diagram, so the data file holds one per scenario that made calls; a
+server-side rendering (`NodeJs`, `Local` or a server) splits it before writing, so a long scenario holds several.
 
 ### Search and comparison
 
