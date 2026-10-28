@@ -126,7 +126,7 @@ var settings = new ElasticsearchClientSettings(new Uri("http://localhost:9200"))
 | `ActionVerbosity` | `ElasticsearchTrackingVerbosity?` | `null` | Verbosity override for the Action phase. See [[Phase-Aware Tracking]] |
 | `TrackDuringSetup` | `bool` | `true` | When `false`, tracking is suppressed during Setup. See [[Phase-Aware Tracking]] |
 | `TrackDuringAction` | `bool` | `true` | When `false`, tracking is suppressed during Action. See [[Phase-Aware Tracking]] |
-| `LogResponseContent` | `bool` | `true` | Include response body in diagrams at Detailed verbosity (v2.37.0+). At Raw, the response body is always included regardless. Set to `false` to restore previous behaviour where response was only shown at Raw |
+| `LogResponseContent` | `bool` | `true` | Include response body in diagrams at Detailed verbosity (v2.37.0+). At Raw, the response body is always included regardless, and at Summarised never. Set to `false` to restore previous behaviour where response was only shown at Raw (until 5.15.1, `false` left it out at Raw too) |
 
 > **v2.23.0+ Dual-Resolution:** `ElasticsearchTrackingCallbackHandler` accepts an optional `IHttpContextAccessor? httpContextAccessor` constructor parameter for resolving test identity from HTTP request headers when running inside the SUT's request pipeline. **v2.26.3+:** Set `HttpContextAccessor` on `ElasticsearchTrackingOptions` instead — the tracker reads it automatically. See [[HTTP Tracking Setup › Dual-Resolution Test Identity (v2.23.0+)|HTTP-Tracking-Setup#dual-resolution-test-identity-v2230]] for details.
 

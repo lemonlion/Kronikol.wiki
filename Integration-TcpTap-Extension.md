@@ -174,7 +174,7 @@ A wire tap has **no per-request identity**: the bytes on a Redis socket carry no
 | `ExcludedCommands` | `hello, isMaster, ismaster, saslStart, saslContinue, saslSupportedMechs, ping, buildInfo, getParameter, getLastError, killCursors, endSessions, logout, authenticate, getnonce, whatsmyuri, connectionStatus` | Commands never recorded (matches the in-process extension's `IgnoredCommands`, plus the auth family). |
 | `TrackGetMore` | `false` | Whether cursor continuations are recorded. |
 | `LogFilterText` | `true` | Include the request note at `Detailed`: the command as JSON, without its name or the driver's own fields (before 4.20.0, its `filter`). |
-| `LogResponseContent` | `true` | Include the documents a reply returns (a cursor's batch, a findAndModify's `value`, a distinct's `values`) in its note. With `false` they are left out and the rest of the reply stays. |
+| `LogResponseContent` | `true` | Include the documents a reply returns (a cursor's batch, a findAndModify's `value`, a distinct's `values`) in its note. With `false` they are left out and the rest of the reply stays, and at `Summarised` a reply has no note and a failed command's note is the server's message alone. At `Raw` the whole reply is always shown. |
 | `MaxResponseDocuments` | `10` | How many documents of a batch (`... (N more documents not shown)` after that). |
 | `MaxRequestDocuments` | `10` | How many documents or statements a request note holds (`... (N more documents not shown)`, or `... (N more)` for statements, after that; 4.20.0+). |
 | `DocumentRedaction` | `null` | `Func<string,string>` applied to every recorded command and reply text, and to the server's message a failed call carries as its error (since 4.20.5). |
