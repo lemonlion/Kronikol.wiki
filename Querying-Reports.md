@@ -396,7 +396,7 @@ Row ceilings still apply, so `total` can exceed what one page returns whatever `
 | `attachments` (4.28.0) | name, path, step (the step's address, null for the scenario's own) | — |
 | `repro` | address, stableId, feature, scenario, result, `thrownAt`, `testName`, `rerun` (null when no frame names a test) | — |
 | `services` | service, calls, errors, bytes, medianMs, maxMs, totalMs, `statuses` as a map; `id` and `kind` on a report that declares its parties (5.14.0) | — |
-| `parties` (5.14.0) | party, id, kind, kindSource, callsMade, callsReceived, note | — |
+| `parties` (5.14.0) | party, id, kind, kindSource, callsMade, callsReceived, `doubleCalls` (5.15.0), note | — |
 | `sizes` (4.27.0) | one row per part: `part`, `storedBytes`, `decodedBytes`; `emptyKeyBytes` on `steps`; `count`, `distinct` and `distinctDecodedBytes` on `bodies` | `totals` (`file`, `bytesOnDisk`, from 4.30.0 `jsonBytes`, `decodedBytes`, `formatVersion`, `compressedPayloads`; 4.27.0 to 4.29.0 wrote it as a second `report` member, beside the envelope's own, so a parser kept one or the other), `largestScenarios` (`address`, `feature`, `scenario`, `storedBytes`, `decodedBytes`), `largestScenariosTotal` (4.31.0: how many scenarios the ten are taken from) |
 | `interactions` | address, scenario, service, method, uri, summary, status, durationMs, stepPath, `request`/`response` body hash and length, and `warmUp` on a marked call (4.8.0) | — |
 | `interactions --group` | address, service, summary, count, bodyHash, bodyLength | — |
@@ -535,6 +535,11 @@ Pantry DB                real       declared      0        1  Testcontainers
 ```
 
 Ask it before reading a call as the real service's answer: a `double` answered in its place.
+
+From 5.15.0 a capturer can mark each call a test double answered (`testDouble`,
+[[Ingesting External Captures|Ingesting-External-Captures#the-interaction-format]]). A party every call to which is
+marked is a `double`, `observed`. One only some of whose calls are marked keeps its kind, and `--json` counts the
+marked calls as `doubleCalls`. Marked calls to a party declared `real` are a `PartyDeclarationConflict`.
 
 A report that declares nothing, any report written before 5.14.0 among them, gets the table inferred from its calls,
 and the footer says so. What the inference cannot tell stays `unknown`:

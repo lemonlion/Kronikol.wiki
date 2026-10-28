@@ -34,6 +34,7 @@ One line per **request** *or* **response**. The shape is the `httpInteraction` o
 | `activityTraceId` / `activitySpanId` | | W3C ids: the trace and the span the call was made under. With [spans](#spans-internal-flow-from-another-language-440) (`--spans`, 4.4.0) they join the call to the spans its internal flow is drawn from; otherwise they cross-link to Tempo or Jaeger. Read lowercased, an empty one as none (4.4.0). For a consumed message, send the producer's ids from its `traceparent`, as Kronikol's own Kafka consumes record them from 4.17.0. |
 | `trackingIgnore` | | `true` to store but not draw. |
 | `capturedBy` | | Which capture path produced the record — `wire` (a proxy/TCP tap that decoded the protocol) or `span` (an OTLP receiver). Only used by `--merge-duplicates` (see below). |
+| `testDouble` | | What answered the call in its service's place, when the capturer saw a test double answer it (5.15.0): `MSW`, `WireMock`, a mock handler's type name. Leave it out otherwise: a call without it is unknown, never the real service's. Either half may carry it, and the call takes it from whichever does. It reaches `httpInteractions[].testDouble`, and a party every call to which carries it is a `double` in `kronikol query parties` ([[Report Configuration › Parties|Report-Configuration#parties]]). Any JSON value is read, a string as it is and anything else as its JSON text. |
 | `kind` | | `ui` for a **user action** (see below); `step` / `assertion` for diagram markers emitted by an interaction capturer (the tests NDJSON is the usual source of those); `marker` for one half of a **raw diagram marker** as the in-process store held it, what `NdjsonInteractionWriter` writes for a marker (3.29.0, see below). Absent = an ordinary request/response. |
 | `durationMs` | | How long the call took, when you measured it. Use it when you send one record for a whole call rather than a request/response pair — Kronikol otherwise derives duration from the two timestamps and a lone record would have none. For `ui` records it is the interval the action owns, so calls starting inside it nest under it in the diagram. It reaches `httpInteractions[].durationMs` in the report from 3.0.47; before that it was consumed for flow nesting and then dropped, making the round trip lossy. |
 | `markerKind` | | `marker` records: what the marker stands for, a `DiagramMarkerKind` name (`Custom`, `Row`, `Step`, `Assertion`, `Phase`), the same strings `annotations[].kind` uses in `TestRunReport.json`. Absent, or anything that is not one member (an unknown name, an undefined number, a list), reads as `Custom`, the value for an unclassified marker. |
@@ -253,6 +254,9 @@ kronikol ingest ./captures --tests ./captures/tests.ndjson -o ./Reports -t "E2E 
 | `-o, --output <dir>` | `./Reports` | Output directory (absolute or relative). |
 | `--render <mode>` | `browserjs` | `browserjs` (client-side, needs internet at view time), `nodejs` (offline SVG, needs `node`), `server`. `local` is library-only: it runs the `ReportConfigurationOptions.LocalDiagramRenderer` delegate, which a command line cannot set, so the command refuses it as a usage error (exit `2`; before 3.27.4 it crashed after the `Ingesting …` lines). |
 | `-t, --title <text>` | | Report title. |
+| `--suite <name>` | | The suite the run belongs to, as `ReportConfigurationOptions.SuiteName` gives an in-process run one (5.15.0). **Every scenario's `stableId` is scoped to its suite**, so the first ingest given one starts a new history stream: its ids differ from those of every ingest before it, which had none, and the earlier runs' history does not carry over. Choose it once and keep it. Refused when blank (exit `2`). |
+| `--service-id <id>` | | The service the run is about (5.15.0), as `ReportConfigurationOptions.ServiceId` ([[Report Configuration › Parties|Report-Configuration#parties]]). Refused when blank (exit `2`). |
+| `--parties <file>` | `.kronikol/parties.json` | Who each party is (5.15.0): a parties file, as `ReportConfigurationOptions.PartiesFilePath`. Without it, the file `KRONIKOL_PARTIES` names, else `.kronikol/parties.json` at the root of the repository the ingest runs in, found as the history ledger is. A file the option names that does not exist stops the ingest (exit `1`), and one inside an input directory is not read as a capture. |
 | `--feature <name>` | `Ingested` | Feature for tests without one. |
 | `--collapse` / `--no-collapse`, `--collapse-threshold <n>` | on / 2 | Collapse consecutive identical calls into a `loop ×N` fragment. |
 | `--max-arrows <n>` | unlimited | Cap pairs per diagram (`… +N more calls omitted …`). |
@@ -749,9 +753,9 @@ new `stableId` (titles that already start with a capital are unaffected).
 > the run, and `kronikol ingest` runs in the tool's own directory, which is deliberately never treated as
 > a suite (scoping an ingested run to `Kronikol.Tool` would key every capture ever replayed to the program
 > that replayed it). So ids from `kronikol ingest` keep the pre-3.1.0 form and stay comparable with the
-> reports you already have. To scope them, run the pipeline in process and set
-> [`SuiteName`](Report-Configuration) on the `ReportConfigurationOptions` you hand to `IngestPipeline`;
-> there is no CLI flag for it.
+> reports you already have. To scope them, give the ingest `--suite <name>` (5.15.0), or run the pipeline
+> in process and set [`SuiteName`](Report-Configuration) on the `ReportConfigurationOptions` you hand to
+> `IngestPipeline`. Either way the first scoped run starts a new history stream.
 
 The rule is applied once, over the finished model, so the HTML, JSON, XML and YAML views of a step cannot
 disagree — and the diagram's step bars and ✓/✗ notes go through the same helper

@@ -226,16 +226,18 @@ function captureMsw (server, name = host => host) {
     const content = await request.clone().text()
     write({ ...call, type: 'Request', content: content || undefined, timestamp: at })
   })
-  const respond = async ({ response, requestId }) => {
+  // testDouble names what answered in the service's place: MSW, for a call it mocked. A call it let through is
+  // not marked, since what answered it there is not MSW's to say.
+  const respond = testDouble => async ({ response, requestId }) => {
     const call = calls.get(requestId)
     if (!call) return
     calls.delete(requestId)
     const at = new Date().toISOString()
     const content = await response.clone().text()
-    write({ ...call, type: 'Response', statusCode: String(response.status), content: content || undefined, timestamp: at })
+    write({ ...call, type: 'Response', statusCode: String(response.status), content: content || undefined, testDouble, timestamp: at })
   }
-  server.events.on('response:mocked', respond)
-  server.events.on('response:bypass', respond)
+  server.events.on('response:mocked', respond('MSW'))
+  server.events.on('response:bypass', respond(undefined))
 }
 
 function stopCapture () {
@@ -248,6 +250,10 @@ module.exports = { captureMsw, stopCapture }
 The response line is timed in `setImmediate`, once the service's own `onResponse` hooks have started: written in
 the hook itself, Mercurius's `onSend` and `onResponse` hook spans started after the call's end, and the ingest said
 so ("5 of a trace a call carries, which started outside the time of every call carrying it").
+
+The response line of a call MSW answered says so (`testDouble`, 5.15.0), so `kronikol query parties` shows a host
+every call to which MSW answered as a `double`, and counts the calls it answered for a host it only sometimes did
+([[Querying Reports|Querying-Reports#parties-report-s3---kind-double-5140]]).
 
 A failed outbound call is a response line with the error's type behind a bang as its `statusCode`
 (`"!TypeError"`) and its message in `error` ([a failed call](Ingesting-External-Captures#the-interaction-format)).

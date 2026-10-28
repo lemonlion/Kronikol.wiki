@@ -273,7 +273,7 @@ What nothing declares is found another way, and the report says how each kind be
 | `kindSource` | How |
 |---|---|
 | `declared` | in `Parties` or the parties file |
-| `observed` | Kronikol built the client: the tracking client `CreateTestTrackingClient` makes from a `WebApplicationFactory` is the test's, so its caller is the test and whom it calls the service under test |
+| `observed` | Kronikol built the client: the tracking client `CreateTestTrackingClient` makes from a `WebApplicationFactory` is the test's, so its caller is the test and whom it calls the service under test. Or the capturers saw it (5.15.0): a party every call to which carries `testDouble` is a `double` |
 | `inferred` | from the calls: the caller no service calls is the test, and what it calls, other than a database, a cache, a queue, storage or an AI service, is the service under test |
 
 Anything else is `unknown`: Kronikol does not guess whether a party is real or a double.
@@ -289,7 +289,7 @@ The checks, each a diagnostic and none of them a failure:
 |---|---|
 | `PartyNameNearMiss` | a declared name matches no call's name, but would ignoring case or surrounding spaces |
 | `DeclaredPartyNotSeen` | a name declared in `Parties` that no call carries (a run of only some tests can cause it; the file's unseen names are silent) |
-| `PartyDeclarationConflict` | two declarations of one name disagree, or `ServiceId` differs from the id declared for the service under test (`ServiceId` wins) |
+| `PartyDeclarationConflict` | two declarations of one name disagree, or `ServiceId` differs from the id declared for the service under test (`ServiceId` wins), or calls to a party declared `Real` carry `testDouble` (5.15.0) |
 | `TestPartyNameInsideHost` | calls a service made while serving the test's request carry the test's name as their caller: its trackers were left at the test's `CallerName` |
 | `PartiesFileUnusable`, `PartyDeclarationInvalid` | the parties file cannot be read, or a row in it has no name or a kind that is none of the five |
 | `PartyDisagreement` | `kronikol merge` was given shards that say different things of one party |
