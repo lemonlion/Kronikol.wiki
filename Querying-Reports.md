@@ -170,6 +170,7 @@ payload matters; reach for `values` when the answer is spread across many.
 | diagram | `s3/d0` | |
 | note within a diagram | `s3/d0/n12` | |
 | scenario across runs | `sid:1a2b3c4d5e6f7a8b` | its `stableId`, as `steps` prints it. Since 3.5.0 |
+| scenario by its test id | `id:0-1287` | the id its test framework or host gave it, matched exactly; unique within one run. Since 5.23.0 |
 
 Since **3.5.0** every address the tool prints is an address the tool takes, and means the same thing
 coming back as it did going out. Three things used to break that.
@@ -187,6 +188,26 @@ rather than optional: `diff` decides whether its second positional is an address
 asking this grammar, and a bare sixteen-hex form would capture hash-named artifact paths. Several
 scenarios can share one id — a repeated `[Theory]` row, the same `Examples:` row in two blocks, a retry —
 so an ambiguous one is reported with the ordinals that resolve it rather than resolved to the first.
+
+Since **5.23.0** a scenario is also addressed by **the id its test framework or host gave it**, `id:<test id>`:
+the key a host that wrote its own tests already holds, where an ordinal is known only after a listing and two
+tests with one name share a `stableId`. Everything after `id:` is the id, matched exactly, case and all, because
+ids are free text: NUnit's `0-1287`, a GUID, MSTest's `Class.Method`, or a Kronikol4J run's JUnit id such as
+`[engine:junit-jupiter]/[class:shop.OrdersTest]/[method:listsOrders()]`, which holds `/` and `:`. So `id:` has no
+child forms: a call or a diagram is reached through the `sN` every answer prints, or by giving `id:` to the verb
+that lists them (`interactions id:0-1287`). An id is unique within one run and means nothing in another (`sid:` is
+the cross-run key). A merged report is the exception: `kronikol merge` renames the later of two colliding ids to
+`<id>#N`, and the refusal for the id as the framework wrote it names the renamed ones; a scenario that ran in two
+shards keeps its id twice, and is refused with both listed. A host checks its own run's report, whose ids are as
+its framework minted them. `--json` carries the `id` on every scenario row, on `summary`'s `failed` items, on
+`failures` and `repro` items and on `Failures.jsonl`'s failure lines; it is `null` only where the report holds an
+empty one.
+
+Also since 5.23.0, **every verb that takes a scenario takes all three forms**. `services`, `parties` and `values`
+refused `sid:`, and `compare` read both of its addresses as ordinals, so a `sid:` scenario in the report was "not in
+this report" and `compare s0/i0 s1` compared `s0` with nothing said. A call, diagram or note address given to a
+verb that answers for a scenario is refused, naming the verb that reads it, where it used to be read as its
+scenario: `steps s0/i3` answered for all of `s0`.
 
 **Three listings took an address and ignored it**, so an agent that had narrowed to one scenario got the
 whole run back with nothing saying otherwise. `failures` and `scenarios` now scope to it (with a `!` line
@@ -391,12 +412,12 @@ Row ceilings still apply, so `total` can exceed what one page returns whatever `
 | Verb | `items` | Also |
 |---|---|---|
 | `summary` | one row per feature (`feature`, `total`, `passed`, `failed`, and from 4.7.0 `skipped` and `bypassed`; `passed` counts the scenarios that passed, 4.6.2+, where it counted every one that did not fail; from 5.2.6 the counts are of tests, and a feature with a scenario that is not a test adds `notATest`) | `run` (file, size, from 4.30.0 `jsonBytes`, the JSON the file holds, times, counts, `ci`), `failed` (up to ten), `failedTotal`, `slowest` (from 4.8.0 an item carries `warmUpSeconds` when it has one, and the list is ordered by `durationSeconds - warmUpSeconds`), `warmUp` (4.8.0, when the run marked any: `seconds`, `scenarios`, `calls`, and `largest` with its `address`, `warmUpSeconds` and `durationSeconds`), `diagnostics` |
-| `scenarios` | address, stableId, feature, scenario, result, failed, durationSeconds, interactions, errorMessage, attempt, tags (the scenario's tags, its feature's first; `labels` and `categories` before 5.0.0), exampleValues, and from 5.2.6 `notATest` on a scenario that is not a test | — |
-| `failures` | the `Failures.jsonl` shape: address, stableId, feature, scenario, exampleValues, durationSeconds, errorMessage, deepLink, sourceFile, sourceLine, `thrownAt` (`{ method, file, line }` or null), `testName`, `rerun`, `failingSteps[]` (each with its `calls[]` and, from 4.24.0, the `attachments[]` that step made; from 4.28.0 `callsTotal` and `attachmentsTotal`), attachments, and from 4.28.0 `attachmentsTotal` and `stepAttachmentsTotal` | — |
+| `scenarios` | address, `id` (5.23.0: the scenario's own, which `id:` takes), stableId, feature, scenario, result, failed, durationSeconds, interactions (the records, two for an answered call), errorMessage, attempt, tags (the scenario's tags, its feature's first; `labels` and `categories` before 5.0.0), exampleValues, from 5.2.6 `notATest` on a scenario that is not a test, and from 5.23.0 `calls` (requests, as the text row counts them), `diagrams` (how many the data file holds), `sourceFile`, `sourceLine`, `rule`, `isHappyPath` and `featureSourceFile`: every fact the engine holds about a scenario except its step tree, calls, notes and attachments, which their verbs list, and its stack trace, which `failures` and `repro` read as `thrownAt` | — |
+| `failures` | the `Failures.jsonl` shape: address, `id` (5.23.0), stableId, feature, scenario, exampleValues, durationSeconds, errorMessage, deepLink, sourceFile, sourceLine, `thrownAt` (`{ method, file, line }` or null), `testName`, `rerun`, `failingSteps[]` (each with its `calls[]` and, from 4.24.0, the `attachments[]` that step made; from 4.28.0 `callsTotal` and `attachmentsTotal`), attachments, and from 4.28.0 `attachmentsTotal` and `stepAttachmentsTotal` | — |
 | `attachments` (4.28.0) | name, path, step (the step's address, null for the scenario's own) | — |
-| `repro` | address, stableId, feature, scenario, result, `thrownAt`, `testName`, `rerun` (null when no frame names a test) | — |
-| `services` | service, calls, errors, bytes, medianMs, maxMs, totalMs, `statuses` as a map; `id` and `kind` on a report that declares its parties (5.14.0) | — |
-| `parties` (5.14.0) | party, id, kind, kindSource, callsMade, callsReceived, `doubleCalls` (5.15.0), note | — |
+| `repro` | address, `id` (5.23.0), stableId, feature, scenario, result, `thrownAt`, `testName`, `rerun` (null when no frame names a test) | — |
+| `services` | service, calls, errors, bytes, medianMs, maxMs, totalMs, `statuses` as a map; `id` and `kind` on a report that declares its parties (5.14.0), where `id` is the party's declared id and not a scenario's | — |
+| `parties` (5.14.0) | party, id (the party's declared id, not a scenario's), kind, kindSource, callsMade, callsReceived, `doubleCalls` (5.15.0), note | — |
 | `sizes` (4.27.0) | one row per part: `part`, `storedBytes`, `decodedBytes`; `emptyKeyBytes` on `steps`; `count`, `distinct` and `distinctDecodedBytes` on `bodies` | `totals` (`file`, `bytesOnDisk`, from 4.30.0 `jsonBytes`, `decodedBytes`, `formatVersion`, `compressedPayloads`; 4.27.0 to 4.29.0 wrote it as a second `report` member, beside the envelope's own, so a parser kept one or the other), `largestScenarios` (`address`, `feature`, `scenario`, `storedBytes`, `decodedBytes`), `largestScenariosTotal` (4.31.0: how many scenarios the ten are taken from) |
 | `interactions` | address, scenario, service, `caller` (5.19.0: who made the call, null when the record names nobody), `origin` and `cause` (5.20.0: who made it as a role, and why), method, uri, summary, status, durationMs, stepPath, `request`/`response` body hash and length, and `warmUp` on a marked call (4.8.0) | — |
 | `interactions --group` | address, service, summary, count, bodyHash, bodyLength | — |

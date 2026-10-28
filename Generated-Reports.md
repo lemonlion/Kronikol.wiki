@@ -619,7 +619,7 @@ it (see [Earlier runs](#earlier-runs-runjson-and-runs)).
 
 ```json
 {"formatVersion":1,"kind":"header","kronikolVersion":"3.1.0","suite":"Orders.Tests.Component","scenarios":905,"failures":3}
-{"kind":"failure","address":"s3","stableId":"6b1f0c2d3a4b5c6d","feature":"Orders","scenario":"Place order successfully","errorMessage":"Expected 201 but was 500", …}
+{"kind":"failure","address":"s3","id":"0-1287","stableId":"6b1f0c2d3a4b5c6d","feature":"Orders","scenario":"Place order successfully","errorMessage":"Expected 201 but was 500", …}
 ```
 
 The **header line comes first** and is always there, even when no failure line follows it. It states the
