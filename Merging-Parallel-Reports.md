@@ -7,7 +7,8 @@ This works in two steps:
 1. Each test runner produces an enriched, *mergeable* `TestRunReport.json`.
 2. A final job runs `kronikol merge` over all the JSON files to produce the combined report — the HTML,
    the merged data file beside it, and (since 3.6.0) everything else a run writes beside its report:
-   `Failures.md`, `CLAUDE.md`, the schema, the pointer in the job log, and (since 3.32.0) `query.cs`.
+   `Failures.md`, `CLAUDE.md`, the schema, the pointer in the job log, (since 3.32.0) `query.cs`, and (from 5.22.0)
+   `service.json`.
 
 ---
 
@@ -99,6 +100,9 @@ above — so the one shape of run that is always on CI had none of the things Kr
 - **`CLAUDE.md` and `AGENTS.md`** — the agent instruction files, naming the merged report's own file
   names. A file already in the output directory keeps its own text; the block is spliced in.
 - **`<name>.schema.json`** — the schema the merged data file validates against, named after `-o`. From 5.0.0 only with `--schema`.
+- **`service.json`** (5.22.0): the [service card](Service-Card) of the merged run, the card `kronikol card` writes from
+  the merged data file, so a sharded run has one card for all its shards. A merge writes no `Run.json`, so its
+  `run.id` and `run.at` are null unless a run's `Run.json` in that folder lists the merged data file.
 - **`query.cs`** (3.32.0) — `kronikol query` with no tool installed, running the engine of the
   `Kronikol` version that did the merge: from the output directory, `dotnet run --file query.cs -- failures .`,
   or with the data file's name when it is not `TestRunReport.json` (`-- failures Combined.json`). A `query.cs`

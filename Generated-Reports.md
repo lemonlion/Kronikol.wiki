@@ -19,6 +19,7 @@ After tests complete, the following files are written to the `Reports` folder in
 | `query.cs` | `kronikol query` with nothing installed and no network: `dotnet run --file query.cs -- summary .` from this directory runs the engine that wrote the report ([Querying Reports](Querying-Reports#with-nothing-installed-and-no-network-querycs-3320)) | No | No (C#) | Yes (3.32.0) — beside a JSON data file, unless `WriteQueryScript` is off or the directory is inside a C# project's folder |
 | `Specifications.md` | The specification as prose — every feature, rule, scenario and step, with no run data at all | No | Partially | When `GenerateSpecificationsMarkdown = true` (3.1.0) |
 | `ctrf-report.json` | The run in [Common Test Report Format](https://ctrf.io), for CI tooling that already speaks it | No | Yes (JSON) | When `GenerateCtrfReport = true` (3.1.0) |
+| `service.json` | The [service card](Service-Card): the run's parties, every operation between them and why each call was made, with a hash that an indexer compares across runs; the card `kronikol card` writes from this run's data file | No | Yes (JSON) | When `GenerateServiceCard = true`, the default, and the data file is JSON (5.22.0) |
 | `History.run.json` | The run's own line of cross-run history with the roster it needs — what `kronikol history record` folds into the ledger, and what `kronikol query history` reads as the run's line. See [Cross-Run History](Cross-Run-History) | No | Yes (JSON) | Yes (3.9.0) — unless `KRONIKOL_HISTORY=off` or `GenerateHistoryFragment = false` |
 | `Run.json` | What this run is and what it wrote: its run id, when it ended, the suite, how many scenarios and how many failed, and the files and attachments that reached disk. Written **last**, so a directory without one is a run that did not finish. See [Earlier runs](#earlier-runs-runjson-and-runs) | No | Yes (JSON) | Yes (3.27.0) |
 | `runs/<run>/` | The runs before this one, each whole. See [Earlier runs](#earlier-runs-runjson-and-runs) | - | - | When `KeepRuns` > 0: 3 off CI, 0 on CI by default (3.27.0) |
@@ -28,7 +29,8 @@ After tests complete, the following files are written to the `Reports` folder in
 > `kronikol decode TestRunReport.html -o plain.html` writes the plain page. See
 > [The compressed page](#the-compressed-page-560).
 
-> A merged run (`kronikol merge`) writes its own `TestRunReport.html` and data file (`TestRunReport.krkl` when any input is one); see
+> A merged run (`kronikol merge`) writes its own `TestRunReport.html` and data file (`TestRunReport.krkl` when any input is one),
+> and from 5.22.0 a `service.json` made from that data file; see
 > [Merging Parallel Reports](Merging-Parallel-Reports).
 
 > **Data format:** `Specifications` data defaults to `.yml` (`SpecificationsDataFormat`); `TestRunReport` data defaults to `.json` (`TestRunReportDataFormat`). Set either to `DataFormat.Json`, `DataFormat.Yaml` or `DataFormat.Xml` to change it.
@@ -541,7 +543,9 @@ Reports/
   <reports-dir>` says how many are kept, which is the newest failing one, and what an interrupted
   rotation left behind.
 - `kronikol merge` neither rotates nor writes a `Run.json`: its output is derived, and the shards are
-  the evidence. Every recursive sweep (`merge <dir>`, `query <parent-dir>`, `history record <dir>`)
+  the evidence. From 5.22.0 it writes a `service.json` beside the merged report, from the merged data file, so a
+  sharded run has one card for all its shards; with no `Run.json` of its own, that card's `run.id`
+  and `run.at` are null unless a run's `Run.json` in that folder lists the merged data file. Every recursive sweep (`merge <dir>`, `query <parent-dir>`, `history record <dir>`)
   skips `runs/`, as it skips `baseline/`; a kept run **named** on the command line is still read.
 
 `Run.json`:
@@ -554,7 +558,11 @@ Reports/
 ```
 
 A run that declares its service (`ServiceId`, 5.14.0) writes `serviceId` after `attachments`; one that does not
-writes no such member.
+writes no such member. A run that wrote its [service card](Service-Card) (5.22.0) writes `serviceCard` after that,
+`{"file": "service.json", "behaviourHash": "…"}`, so an indexer that keeps the last hash it read tells from `Run.json`
+alone whether the card changed; a run that wrote none, its data file off or written as XML, or its card not written,
+writes no such member. A run killed before its `Run.json` moves its card with its other files, and the manifest rebuilt
+for it names no card.
 
 `run` is the history run id when history is on and an id minted the same way when it is off, so a run
 always has a name. `files` is what **reached disk**, collected where the bytes are written: an output

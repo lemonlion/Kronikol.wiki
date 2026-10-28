@@ -88,6 +88,7 @@ and uploads them with it:
 | `CiSummary.md` | When `WriteCiSummary = true` |
 | `Specifications.md` | When `GenerateSpecificationsMarkdown = true` |
 | `ctrf-report.json` | When `GenerateCtrfReport = true` — the run in [Common Test Report Format](https://ctrf.io), which is the point of uploading it: a downstream action reads it straight out of the artifact |
+| `service.json` | When `GenerateServiceCard = true`, the default, and the data file is JSON (5.22.0): the [service card](Service-Card), which a service catalogue or an indexer reads out of the artifact without the report; `Run.json` carries its `behaviourHash` |
 | `ComponentDiagram.html` | When `GenerateComponentDiagram = true` |
 | `Run.json` | Always generated (3.27.0) — what this run is and which files it wrote; its absence means the run did not finish |
 | `History.run.json` | Always generated (`GenerateHistoryFragment`): the run's line of [cross-run history](Cross-Run-History). It rides along here too, but on GitHub Actions the [`kronikol-history` action](https://github.com/lemonlion/Kronikol/tree/main/templates/github-actions/kronikol-history)'s `save` phase uploads it **as an artifact of its own**, kept seven days, for its `record` phase to fold. Its own artifact, because this one keeps one day by default and holds the whole report: a fold re-run the next day would find nothing, and a fold that read this artifact would download every report to reach a file of about 10 KB |

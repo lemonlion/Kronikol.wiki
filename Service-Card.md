@@ -22,6 +22,23 @@ written; 2 for a command it cannot take (`--json` among them: the card is always
 
 On BreakfastProvider's lanes a card is 96 to 175 KB, where the report it is made from runs to megabytes.
 
+### Every run writes one (5.22.0)
+
+From 5.22.0 a run writes `service.json` beside its report, with `GenerateServiceCard` on, its default. It is the card
+`kronikol card` writes from the data file the run has just written, byte for byte: written after the run's other
+outputs, from that file, and before `Run.json`, which lists it and carries its hash as `serviceCard.behaviourHash`
+([[Generated Reports › Earlier runs|Generated-Reports#earlier-runs-runjson-and-runs]]). An indexer that keeps the last
+hash it read tells from `Run.json` alone whether the card changed.
+
+- A run whose data file is off (`GenerateTestRunReportData = false`) or written as XML writes no card and says
+  nothing of it: the card is made from the JSON data file.
+- A card that cannot be written (the file held open by a reader) is no card of the run's: `Run.json` names no
+  `serviceCard`, and the run warns on the console. Its bytes go to `service2.json`, as any output's do, and
+  `Run.json` lists that file under `files`. The run itself does not fail.
+- `kronikol ingest` writes one, and `kronikol merge` writes one beside a merged report, from the merged data file.
+- It costs one more pass over the data file at the run's end: about 150 ms on a run of 2,000 scenarios. Set
+  `GenerateServiceCard = false` to go without it.
+
 ### Two parts: `run` and `behaviour`
 
 The file has three members, `formatVersion`, `run` and `behaviour`, in that order:
@@ -112,7 +129,7 @@ not read them as one queue.
 `kindSource: "inferred"` on the rows it inferred and `rules.inference` naming the inference's version. A name with no
 id is listed in `behaviour.unresolved`.
 
-The card is a function of the report alone, so `kronikol card` on a kept report writes the card its run would write.
+The card is a function of the report alone, so `kronikol card` on a kept report writes the card its run wrote.
 What a run observed of its test clients and did not write reaches the card only through the parties block, which the
 run writes when it declares something.
 
