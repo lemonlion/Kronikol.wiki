@@ -1152,7 +1152,10 @@ server-side rendering (`NodeJs`, `Local` or a server) splits it before writing, 
 Returns **addresses**, not content.
 
 `--in` defaults to `bodies,uris,steps,assertions,names,errors`; add `headers` and `notes`. Bodies are
-searched once per distinct content rather than once per occurrence.
+searched once per distinct content rather than once per occurrence. Since **5.26.0**, `--count` over the default
+targets says on stderr what it did not search (`! not searched: headers, notes (--in ... widens it)`), and stdout
+stays one number (#182): a bare `0` read as proof that a credential in a header was absent. Putting headers in the
+default would change existing counts, so it waits for a major.
 
 `names` and `errors` are new in **3.5.0** and are in the default set. Until then `grep` could not see a
 scenario's name, its `errorMessage` or its `errorStackTrace` — so a value present in the report in three
@@ -1668,8 +1671,13 @@ report wrote it, capped to one line, with `×N` when several of a kind were reco
 
 ```
 ! 4 interaction(s) carry no stepPath
-! capture.ndjson line 88 could not be parsed (×3)
+! capture.ndjson line 88 could not be parsed (×3; summary --json lists all 3)
 ```
+
+Since **5.26.0** a kind recorded more than once says where the rest are, and `summary --json` lists them: each
+`diagnostics` group keeps `kind`, `count` and `message` (the first) and gains `entries`, every diagnostic of the
+kind with its `message` and, when it names a scenario, the scenario's `id` and its address as `scenario` (#183). A
+host checking its capture needs each degraded tap, and the first message stood for all of them.
 
 Every kind that appears here means the same thing: **the report holds less than the run produced**, so a
 count below it is a lower bound and an absence is not a negative. That matters most on `services`, which
