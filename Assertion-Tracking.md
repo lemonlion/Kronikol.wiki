@@ -301,8 +301,9 @@ not one.
 - **Labels** read as sentences, by rule: the words after `Should`, split on case. `result.ShouldBe(expected)`
   reads `Result should be '5'`, `name.ShouldNotBeNull()` reads `Name should not be null`,
   `order.ShouldBeOfType<Order>()` reads `Order should be of type Order`, and `Should.Throw<T>(() => ...)` reads
-  `Should throw T`. A custom message is not shown in the label (it is Shouldly's to show, in its failure), and
-  neither is an action Shouldly runs.
+  `Should throw T`, as does `var e = await Should.ThrowAsync<T>(...)` from 5.26.1 (a statement's head is not read,
+  see [Expression Formatting](#expression-formatting)). A custom message is not shown in the label (it is Shouldly's
+  to show, in its failure), and neither is an action Shouldly runs.
 - **Values** are the call's arguments after the subject, as FluentAssertions' are its assertion method's: from 4.16.0
   each one as the call received it (see [Variable Value Resolution](#variable-value-resolution)), an argument after
   the custom message included.
@@ -316,11 +317,40 @@ not one.
 
 ### Async and Awaited Assertions
 
-**Added in v2.30.32**
+**Added in v2.30.32.** From 5.26.1 a Debug build and a Release build draw the same notes for the same code (#212).
 
-The weaver fully supports assertions in async methods, including:
-- **Synchronous assertions in async methods**: `response.StatusCode.Should().Be(HttpStatusCode.OK);` — instrumented normally.
-- **Awaited assertions**: `await act.Should().ThrowAsync<InvalidOperationException>();` — the weaver detects the `GetAwaiter()`/`GetResult()` pattern and wraps the entire await expression including the merge point where the failure manifests.
+- **Synchronous assertions in async methods**: `response.StatusCode.Should().Be(HttpStatusCode.OK);` is instrumented
+  normally.
+- **Awaited assertions**: `await act.Should().ThrowAsync<InvalidOperationException>();`. The note's `try` starts where
+  the await's two paths meet, the one that found the task complete and the one that resumed after the method was
+  suspended, and ends with the statement. So the note has the assertion's outcome whatever happens to its result:
+  assigned (`var e = await …`, `InvalidOperationException e = await …`, `e = await …`, a field, the discard `_`),
+  returned (`return await …`), awaited with `ConfigureAwait(false)`, passed to another call, or fed to another
+  assertion in the same statement. That compound statement,
+  `(await act.Should().ThrowAsync<T>()).Which.Message.Should().Be("not found")`, is one note, drawn ✗ when either
+  part fails. Before 5.26.1, a Debug build drew none of these whose result was used, and a compound one was drawn ✓
+  before its second assertion had run.
+- **An assertion on an awaited value**: `(await client.GetNameAsync()).ShouldBe("order")`,
+  `(await client.GetNameAsync()).Should().Be("order")`, `actual.ShouldBe(await client.GetNameAsync())` and TUnit's
+  `await Assert.That(await client.GetNameAsync()).IsEqualTo("order")` are drawn from 5.26.1, in Debug and in
+  Release. Before, they ran as written, untracked, and the build did not say so. Such a statement's note shows the
+  values of the method's parameters and of what the statement reads after its await, the same in every build.
+- **A suite's own async `[ShouldlyMethods]` assertion**, `await client.ShouldBeKnownAsync(id)`, is drawn from
+  5.26.1; before, only a synchronous one was.
+
+Two shapes are left as written, and the build names each with its reason (see [When Nothing Is Drawn](#when-nothing-is-drawn)):
+
+- **An await after the assertion's, in the same statement**:
+  `(await Should.ThrowAsync<T>(…)).Message.ShouldBe(await GetExpectedMessageAsync())`. A method resumed after the
+  second await jumps into the statement past the assertion, and a `try` is entered only at its start. Await the
+  second value in a statement of its own. Before 5.26.1, a Release build drew it ✓ even when its trailing
+  assertion failed.
+- **A TUnit assertion a statement does not await**, such as a helper that returns `Assert.That(x).IsEqualTo(y)`.
+  TUnit runs an assertion only when it is awaited, so none has run where it is made. Make the helper `async` and
+  await the assertion in it. Before 5.26.1 it was drawn ✓ before it ran.
+
+An assertion task a statement does not await, returned by a helper that is not `async`, stored for a later `await`,
+or returned by an expression-bodied test, is drawn ✓ when the task is made, before the assertion has run.
 
 ### Assertion Scopes
 
@@ -365,7 +395,10 @@ Add the package and the attribute as the [Quick Start](#quick-start) shows.
   instruments nothing warns `KRONIKOL001` and says why: no library the weaver reads is referenced, the build writes
   no symbols, or no statement calls an assertion. `<NoWarn>KRONIKOL001</NoWarn>` silences it, and
   `dotnet build -warnaserror` makes it an error. A statement the weave cannot account for is left as the
-  compiler wrote it, and the build lists it with the reason at normal verbosity.
+  compiler wrote it, and the build lists it with the reason. From 5.26.1 the list is at high importance, which a
+  build shows at its default verbosity where its output is not a terminal, as on CI; before, only `-v:n` showed it.
+  The terminal logger, the default of `dotnet build` and `dotnet test` in an interactive terminal since .NET 9, shows
+  it only at `-v:d`; `-tl:off` shows it at the default.
   At `-v:d` the weave's own line says it too, as in `Completed in 45ms
   (no assertions found - No assertion library referenced)`.
 - **A source the weave cannot read.** From 4.21.0, a build that instruments a statement whose source the weave
@@ -395,7 +428,7 @@ Add the package and the attribute as the [Quick Start](#quick-start) shows.
 ### Limitations
 
 - **Non-supported assertion libraries**: Only `.Should()` on FluentAssertions/AwesomeAssertions types, Shouldly's `[ShouldlyMethods]` and `Assert.That()` on TUnit types are detected. For other assertion libraries, use `Track.That()` manually.
-- **Statements left as written**: from 4.14.1 the weave follows the evaluation stack through each method, so a Release build that keeps a value on the stack across statements is instrumented (on earlier versions `int result = 3; int expected = 5; result.Should().Be(expected);` threw `InvalidProgramException` in Release). A statement it still cannot account for, such as one a branch enters part-way, is left unwoven and listed in the build log.
+- **Statements left as written**: from 4.14.1 the weave follows the evaluation stack through each method, so a Release build that keeps a value on the stack across statements is instrumented (on earlier versions `int result = 3; int expected = 5; result.Should().Be(expected);` threw `InvalidProgramException` in Release). A statement it still cannot account for, such as one a branch enters part-way, or one with an await after its assertion's (see [Async and Awaited Assertions](#async-and-awaited-assertions)), is left unwoven and listed in the build log.
 - **The source a statement is read from**: the file the compiler read, found through the build's own map, or the
   source the PDB embeds. A file under a name the build mapped (`/_/…`) is taken only with the bytes the compiler read;
   one under its own name is read as it is, so in a build that does not map its paths a file rewritten between the
@@ -560,6 +593,7 @@ The formatter handles common FluentAssertions/AwesomeAssertions patterns:
 | `name.ShouldNotBeNull()` | Name should not be null |
 | `order.ShouldBeOfType<Order>()` | Order should be of type Order |
 | `Should.Throw<InvalidOperationException>(() => Run())` | Should throw InvalidOperationException |
+| `var e = await Should.ThrowAsync<InvalidOperationException>(() => RunAsync())` | Should throw InvalidOperationException |
 | `Assert.That(result).IsEqualTo(5)` | Result is equal to 5 |
 | `actual.Colour.ToString().ShouldBe(expected.Colour.ToString())` | Actual colour should be 'Blue' |
 | `actual.Lines[0].ShouldBe(expected.Lines[0])` | Actual lines[0] should be 'x' |
@@ -570,6 +604,11 @@ The formatter handles common FluentAssertions/AwesomeAssertions patterns:
 | `await Assert.That(price).IsEqualTo(10.0).Within(0.5)` | Price is equal to 10.0 within 0.5 |
 
 **Rules applied:**
+- A statement's head is not read: `return`, `await`, a declaration or an assignment (`var e = `, `T e = `,
+  `using var e = `, `e = `, `this.e = `, `items[0] = `, `_ = `), in any order, and an awaited expression's trailing
+  `.ConfigureAwait(…)` (5.26.1, #212: only `await` and then `var x = `, in that order, were taken off, so
+  `var e = await Should.ThrowAsync<T>(…)` read `Await Should.ThrowAsync<T>(…)` and `return await …` its source).
+  A plain `=` outside brackets and literals ends a head; `==`, `=>`, `<=`, `>=`, `!=` and a compound assignment are code
 - The expression is the statement's own source text, so an assertion in a lambda reads by its body: a
   `SatisfyRespectively` condition written `first => first.Should().Be(1)` is labelled `First should be 1`
 - Only the null-forgiving `!` is removed (`order!.Name` reads `Order name`); a `!` in a literal (`"Hi!"`), in
