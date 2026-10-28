@@ -91,8 +91,8 @@ files' times), else the newer of the two, and a line on stderr says which
 ### Compressed reports: `TestRunReport.krkl` (4.30.0)
 
 From 4.30.0 every reader of a report data file, `kronikol query` (its `diff` included), `kronikol ctrf`,
-`kronikol decode`, `kronikol history gate` and `history import`, and `kronikol merge`, tells the file's form from its
-first bytes, whatever its name:
+`kronikol card` (5.21.0), `kronikol decode`, `kronikol history gate` and `history import`, and `kronikol merge`,
+tells the file's form from its first bytes, whatever its name:
 
 - Kronikol's compressed report, `TestRunReport.krkl`: a 24-byte marker that names the file as Kronikol's and gives
   the length of its JSON, then one zstd frame;
@@ -1352,7 +1352,7 @@ An agent knows where the current report is; it should not have to be told where 
    the folder beside the report, where `<reports>` is the directory the current report actually resolved to. A
    `baseline` folder holding exactly one report works too, whatever it is called: one `*.json` or `*.krkl`, not
    counting a schema or the files a run writes beside its report (`Run.json`, `History.run.json`,
-   `ctrf-report.json`). Before 4.30.0 those counted, so a folder holding a copied run's `Run.json` alone was
+   `ctrf-report.json`, from 5.21.0 `service.json` and the copy a failed write of one leaves, `History.run2.json`). Before 4.30.0 those counted, so a folder holding a copied run's `Run.json` alone was
    compared against as a report, and one holding a renamed report beside them found no baseline.
 2. `$KRONIKOL_BASELINE` — a report, or a directory holding one, resolved exactly as any report path is.
 3. Otherwise exit 2, naming both the path it looked for and the variable.
@@ -1746,6 +1746,29 @@ JSON and is refused for a page, exit 2. Without `-o` the page goes to stdout. Co
 notes show, in gzip and base64, as before: to search what a run captured, [`grep`](#grep-report-4173---in----values---count)
 reads the data file.
 
+
+## Another sibling verb: `kronikol card` (5.21.0)
+
+`kronikol card` writes `service.json`, the [service card](Service-Card): the run's parties, every operation between
+them and why each call was made, in a small file a service catalogue or an indexer reads without the report. Like
+`ctrf` it writes a whole document, so it is no `query` verb.
+
+```bash
+kronikol card ./Reports                   # to stdout
+kronikol card ./Reports -o service.json   # to a file
+```
+
+| Argument / option | Meaning |
+|---|---|
+| `<report>` | A `TestRunReport.krkl` or `TestRunReport.json`, or the directory holding one, resolved as `query` resolves it |
+| `-o`, `--out <file>` | Write the card to a file instead of stdout; its folder is created |
+| `-h`, `--help` | Show usage |
+
+The card reads the report alone, so it takes no declarations: its parties are the report's parties block when the run
+declared something, else what the calls infer. Exit codes are `query`'s. What the card holds, and how an indexer
+checks its `behaviourHash`, is on [Service Card](Service-Card). Each operation carries one example address, `sN/iM`,
+that `kronikol query` opens.
+
 ---
 
 ## Exit codes
@@ -1861,3 +1884,4 @@ top of it — see [`--json`](#--json) above.
 - [Ingesting-External-Captures](Ingesting-External-Captures) — `kronikol ingest`
 - [Exporting-to-OpenTelemetry](Exporting-to-OpenTelemetry) — `kronikol export`
 - [Generated-Reports](Generated-Reports#ctrf-reportjson-optional) — `kronikol ctrf` and the CTRF document
+- [Service-Card](Service-Card): `kronikol card` and the service card

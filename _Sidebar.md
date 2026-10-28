@@ -142,6 +142,8 @@
   * [Using It from an AI Agent](Querying-Reports#using-it-from-an-ai-agent)
   * [Installing the skill (`init-agents`)](Querying-Reports#using-it-from-an-ai-agent)
   * [`kronikol ctrf` (CTRF export)](Querying-Reports#a-sibling-verb-kronikol-ctrf)
+  * [`kronikol card` (service card)](Querying-Reports#another-sibling-verb-kronikol-card-5210)
+* [[Service Card]]
 * [[Cross-Run History]]
 * [[Diagnostics and Debugging]]
 * [[CI Summary Integration]]

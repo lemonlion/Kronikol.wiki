@@ -516,7 +516,8 @@ options.HistoryShapeTemplates.Add(new(@"sess_[0-9a-z]+", "sess_{id}"));
 
 An ordered list of .NET regular expressions and what replaces each match (a replacement pattern, so
 `$1` keeps a group), applied to a call's path and to a statement head **before** the built-in rules,
-which then see what yours left. Three things keep it safe to use:
+which then see what yours left. The [service card](Service-Card)'s operations follow the same rules from 5.21.0,
+read from the report, so a card and history key a call alike. Three things keep it safe to use:
 
 - **A rule edit costs no quiet run (5.17.0).** The rules have a hash, recorded on the run line as
   `shapeRules` beside `shapeVersion`, and since 5.17.0 their patterns too (`shapeTemplates`): a run

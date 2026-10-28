@@ -39,7 +39,7 @@ These members are gone, so code that uses them does not build on 5.0.0:
 
 ### Data files and tools
 
-- **Kronikol.Tool 5.x reads a 4.x file** (`kronikol query`, `kronikol ctrf` and `kronikol merge`): its labels and categories are its tags, and a feature's labels are the feature's. The `retry N` labels a 4.x ingest generated are left out where the scenario's `attempt` accounts for them. A report Kronikol4J wrote with `labels` and `categories` reads the same way.
+- **Kronikol.Tool 5.x reads a 4.x file** (`kronikol query`, `kronikol ctrf`, `kronikol card` from 5.21.0, and `kronikol merge`): its labels and categories are its tags, and a feature's labels are the feature's. The `retry N` labels a 4.x ingest generated are left out where the scenario's `attempt` accounts for them. A report Kronikol4J wrote with `labels` and `categories` reads the same way.
 - **A 4.x tool reads a 5.0.0 file as untagged.** This change does not move `formatVersion` (it stays 3), so the file is not refused and its `tags` are skipped as a key the tool does not know: `query scenarios --label` matches nothing, `kronikol ctrf` writes no tags, and `kronikol merge` writes a merged report without them. Read 5.0.0 reports with Kronikol.Tool 5.x.
 - **History does not read tags**, so the history action and `kronikol history` work as before, whichever version of the tool reads the file.
 - **A committed `Specifications.yml`, `.json` or `.xml` changes on the upgrade**: its `Labels` and `Categories` become `Tags` (`tags` in JSON), and a suite that tags its tests through its framework gains tags it did not have.

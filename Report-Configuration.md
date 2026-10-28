@@ -287,6 +287,8 @@ Anything else is `unknown`: Kronikol does not guess whether a party is real or a
 The diagrams draw every party by its name alone: from 5.14.0 to 5.16.1 a declared double carried «test double» on its
 participant, and from 5.16.2 its kind is in the report data and the query only. A run that declares nothing writes the
 same report as before; `kronikol query parties` still prints the table it infers (see [[Querying Reports|Querying-Reports]]).
+The [[Service Card|Service-Card]] (5.21.0) takes its parties from this table when the run declared something, else
+from the same inference, so what a run declares here is what its card says of each party.
 
 The checks, each a diagnostic and none of them a failure:
 

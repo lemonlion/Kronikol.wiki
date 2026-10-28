@@ -30,6 +30,7 @@ Kronikol was published as **TestTrackingDiagrams** until 3.0.0 (May 2026); it is
 - [OTLP Extension](Integration-Otlp-Extension) — capture the OpenTelemetry spans your services already export
 - [Exporting to OpenTelemetry](Exporting-to-OpenTelemetry) — `kronikol export` pushes captured traffic to an OTLP collector as spans
 - [CTRF output](Generated-Reports#ctrf-reportjson-optional) — `GenerateCtrfReport` and `kronikol ctrf` put the run in Common Test Report Format, for CI tooling that already reads it
+- [Service Card](Service-Card): `kronikol card` writes `service.json`: a run's parties, every operation between them with why each call was made, and a hash a service catalogue or an indexer compares to tell whether that behaviour changed (5.21.0)
 - [Capture-Time Redaction](Capture-Time-Redaction) — keep secrets out of every data file
 - [CosmosDB Extension](Integration-CosmosDB-Extension)
 - [EF Core Relational Extension](Integration-EF-Core-Relational-Extension)
