@@ -92,8 +92,8 @@ Parties = [new PartyDescriptor("Cow Service") { Kind = PartyKind.Double, Note = 
 Parties = [new PartyDescriptor("Cow Service") { Kind = PartyKind.Real }],
 ```
 
-A declared double carries «test double» on its participant, and `kronikol query parties` lists each party with its
-kind. See [[Report Configuration › Parties|Report-Configuration#parties]].
+`kronikol query parties` lists each party with its kind, and the report data's `parties` block holds it; the diagrams
+draw a declared double by its name alone (5.16.2; from 5.14.0 to 5.16.1 its participant carried «test double»). See [[Report Configuration › Parties|Report-Configuration#parties]].
 
 From 5.16.0 the tracking handler also sees one kind of double for itself: when the handler at the end of its chain is
 no transport, a stub of your own, a fake or a mock library's handler (`MockHttpMessageHandler`), that handler answered

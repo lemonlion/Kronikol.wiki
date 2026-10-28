@@ -279,9 +279,10 @@ What nothing declares is found another way, and the report says how each kind be
 Anything else is `unknown`: Kronikol does not guess whether a party is real or a double.
 
 **Only a run that declares something writes the table.** Its report carries `serviceId` and `parties` (see
-[[TestRunReport.json's root fields|Generated-Reports#root-fields]]), a declared double carries «test double» on its participant in the sequence
-and component diagrams, and the checks below are written as diagnostics. A run that declares nothing writes the same
-report as before; `kronikol query parties` still prints the table it infers (see [[Querying Reports|Querying-Reports]]).
+[[TestRunReport.json's root fields|Generated-Reports#root-fields]]), and the checks below are written as diagnostics.
+The diagrams draw every party by its name alone: from 5.14.0 to 5.16.1 a declared double carried «test double» on its
+participant, and from 5.16.2 its kind is in the report data and the query only. A run that declares nothing writes the
+same report as before; `kronikol query parties` still prints the table it infers (see [[Querying Reports|Querying-Reports]]).
 
 The checks, each a diagnostic and none of them a failure:
 
