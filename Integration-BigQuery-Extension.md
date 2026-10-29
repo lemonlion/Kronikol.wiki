@@ -26,6 +26,17 @@ The package asks for `Google.Cloud.BigQuery.V2` 3.0.0 or later, so a suite can p
 ships with. The package's own suite runs on the newest 3.x, and in CI on 3.0.0 as well. A project that takes the client
 only through this package resolves 3.0.0; reference the client yourself for a newer one.
 
+### Base URIs: emulators and gateways
+
+The handler finds the API's own path wherever the client's `BaseUri` puts it, so a call is named the same against
+Google's endpoint, the emulator's root (`http://localhost:9050/`, as Testcontainers' `GetEmulatorEndpoint()` returns
+it), the emulator's `/bigquery/v2/` path or a gateway's prefix (`http://gateway.local/bq/`). Before 5.27.6 a root or a
+prefix drew every call as `Other`, and `Summarised` recorded none of them but an upload's.
+
+The emulator answers a resumable upload, which `UploadCsv` and the other load methods start, with an upload address on
+its own bind address, `0.0.0.0`, which the client cannot send to, so the load throws. The diagram draws each failed
+`PUT` with the exception's type as its status (`!HttpRequestException`) and its message as the error.
+
 ### `ExecuteQuery` and the BigQuery emulator
 
 From 3.12.0 the client runs `ExecuteQuery` and `ExecuteQueryAsync` as one `jobs.query` call
@@ -87,27 +98,34 @@ The default is **Detailed**.
 | Delete a table | `DELETE: /bigquery/v2/projects/proj/datasets/ds/tables/tbl` | `Delete: /ds/table/tbl` | `Delete: /table/tbl` |
 | Create a job (load) | `POST: /bigquery/v2/projects/proj/jobs` | `Create: /job` | `Create: /job` |
 | Cancel a job | `POST: /bigquery/v2/projects/proj/jobs/job456/cancel` | `Cancel: /job/job456` | `Cancel: /job/job456` |
-| SDK metadata | `GET: /discovery/v1/apis` | `Other: ...` | *(skipped)* |
+| Read a dataset | `GET: /bigquery/v2/projects/proj/datasets/ds` | `Read: /ds` | `Read: /dataset/ds` |
+| List projects | `GET: /bigquery/v2/projects` | `List: /project` | `List: /project` |
+| Send a load job's data | `PUT: /upload/bigquery/v2/projects/proj/jobs?uploadType=resumable&upload_id=...` | `Insert: /job` | `Insert: /job` |
+| A call the classifier cannot name | `GET: /discovery/v1/apis` | `Other: /discovery/v1/apis` | `Other: /discovery/v1/apis` |
 
 ---
 
 ## Classified Operations
 
-The classifier recognises these BigQuery operations from the SDK's HTTP traffic:
+The classifier recognises these BigQuery operations from the SDK's HTTP traffic. It reads the path from its leftmost
+`projects` segment that ends the path or is followed by `datasets`, `jobs`, `queries` or `serviceAccount`, so whatever
+base the client was built with comes before it and is passed over. A custom method (`:getIamPolicy`) is split off at
+its colon.
 
 | Operation | HTTP Pattern |
 |---|---|
 | `Query` | `POST /projects/{proj}/queries` or `GET /projects/{proj}/queries/{jobId}` |
-| `Insert` | `POST /datasets/{ds}/tables/{tbl}/insertAll` |
-| `Read` | `GET` on a specific resource (table, dataset, job, model, routine) |
-| `List` | `GET` on a collection (`/tables`, `/datasets`, `/jobs`, `/models`, `/routines`, `/tables/{tbl}/data`) |
-| `Create` | `POST` on a collection (`/datasets`, `/tables`, `/jobs`) |
-| `Delete` | `DELETE` on a specific resource, or `POST /jobs/{id}/delete` |
-| `Update` | `PUT` or `PATCH` on a specific resource |
+| `Insert` | `POST /datasets/{ds}/tables/{tbl}/insertAll`, and a load job's data (`PUT /upload/.../jobs?upload_id=...`) |
+| `Read` | `GET` on a specific resource (table, dataset, job, model, routine, row access policy), `GET /projects/{proj}/serviceAccount`, and `POST {resource}:getIamPolicy` or `:testIamPermissions` |
+| `List` | `GET` on a collection (`/projects`, `/tables`, `/datasets`, `/jobs`, `/models`, `/routines`, `/tables/{tbl}/data`, `/tables/{tbl}/rowAccessPolicies`) |
+| `Create` | `POST` on a collection (`/datasets`, `/tables`, `/jobs`, `/routines`, `/tables/{tbl}/rowAccessPolicies`), and `POST /datasets/{ds}:undelete` |
+| `Delete` | `DELETE` on a specific resource, `POST /jobs/{id}/delete`, or `POST /tables/{tbl}/rowAccessPolicies:batchDelete` |
+| `Update` | `PUT` or `PATCH` on a specific resource, and `POST {resource}:setIamPolicy` |
 | `Cancel` | `POST /jobs/{id}/cancel` |
-| `Other` | Unrecognised paths (e.g. discovery API, service account metadata) |
+| `Other` | A path none of these names. Since 5.27.6 every method the generated client declares is named |
 
-In **Summarised** mode, `Other` operations are silently skipped.
+In **Summarised** mode an `Other` call is drawn with its API path, as at `Detailed` (5.27.6; earlier releases skipped
+it, and said nothing).
 
 ### Supported Resource Types
 
@@ -122,8 +140,13 @@ The classifier extracts and tracks these resource types:
 | `job` | `/jobs/{id}` |
 | `model` | `/datasets/{ds}/models/{id}` |
 | `routine` | `/datasets/{ds}/routines/{id}` |
+| `rowAccessPolicy` | `/datasets/{ds}/tables/{tbl}/rowAccessPolicies/{id}` |
+| `iamPolicy` | `{resource}:getIamPolicy`, `:setIamPolicy`, `:testIamPermissions` on a table, routine or row access policy |
+| `project` | `/projects` |
+| `serviceAccount` | `/projects/{proj}/serviceAccount` |
 
-The upload endpoint variant (`/upload/bigquery/v2/projects/...`) is also recognised for data loading jobs.
+The upload endpoint variant (`/upload/bigquery/v2/projects/...`) is also recognised for data loading jobs: the
+request that starts the upload is `Create` of a job, and each request that sends its data is `Insert` into it.
 
 ---
 

@@ -477,7 +477,14 @@ window's runs were made by. A tracker that records a call otherwise from 5.17.0 
 with what it recorded before, so rules 6 and 7 read it as 5.16 did, and a call it did not record before is no call
 under them, and no change in the count. Across the move runs compare as rule 7 saw them: a change of GraphQL
 operation on one endpoint made before the move is not seen, as rule 7 did not see it, and one made after it reads
-`behaviour-changed` and names the operation. Two fingerprints are
+`behaviour-changed` and names the operation. In 5.27.6 the BigQuery and Cloud Storage handlers name the calls they drew
+as `Other` or misread, against an emulator or a gateway as against Google, record at `Summarised` the calls they
+dropped, and answer a send that throws ([[Integration BigQuery Extension]], [[Integration CloudStorage Extension]]), and
+the version went to 9. That move costs no quiet run either: each call those handlers now record otherwise carries what
+the release before recorded for it, so rules 6 to 8 read it as it was, a call they dropped is no call under them, and a
+failed send is unanswered under them. One note is new once, and true: a service every call to which `Summarised`
+dropped reads as a new dependency on the first run. At the first run after the move a real change is named as the
+release before drew the call, as at every bridged move. Two fingerprints are
 recorded — one over the set of *distinct* calls (the primary signal; a retry cannot move it) and one
 ordered — plus the call count. A scenario that still passes but now makes five calls where it made three
 is `behaviour-changed` once its count had been constant over `HistoryMinRuns` runs and the new count has
@@ -982,7 +989,7 @@ and `kronikol history record` keeps it on the same terms; `verify` checks it as 
 `prune`, `compact` and both folds keep it. A tool older than 5.13.0 reads the line and ignores the bridge, and its
 `prune` or `compact` drops it. Since 5.17.0 a bridge also holds `calls`, each position's call count under its rule,
 where that differs from the run's own, and the analyzer compares counts under one rule as it compares sets; the keys
-are `"6"`, `"7"` and, under your rules, the rule and their hash, and a run fingerprints under every earlier set of your
+are `"6"`, `"7"`, `"8"` and, under your rules, the rule and their hash, and a run fingerprints under every earlier set of your
 patterns its window holds as well as under every earlier rule.
 Since 5.14.0 a run that declares its service (`ServiceId`, [[Report Configuration › Parties|Report-Configuration#parties]])
 carries it as `serviceId`, the line's last member; a run that declares none writes no such member. It is not part of a

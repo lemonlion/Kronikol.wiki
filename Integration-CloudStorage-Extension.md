@@ -17,6 +17,14 @@ with. The package's own suite runs on the newest 4.x, and in CI on 4.0.0 as well
 through this package resolves 4.0.0; reference the client yourself for a newer one. Version 5 of the client is not
 yet tested with this package.
 
+### Emulators
+
+The handler reads the API's path wherever the client's base URI puts it: Google's endpoint, an emulator's
+`/storage/v1/` path (fake-gcs-server's .NET example sets `BaseUri = "http://localhost:4443/storage/v1/"`), or the
+emulator's root, which is the base the SDK's own `STORAGE_EMULATOR_HOST` support sets
+(`StorageClientBuilder.EmulatorDetection`, which the 4.0.0 floor lacks). Before 5.27.6 a root base drew every call as
+`Other`, and `Summarised` recorded only an upload's start.
+
 ## Quick Start
 
 ```csharp
@@ -29,7 +37,7 @@ var client = new StorageClientBuilder()
         ServiceName = "CloudStorage",
         CallerName = "OrdersApi",
         Verbosity = CloudStorageTrackingVerbosity.Detailed,
-        CurrentTestInfoFetcher = () => (TestContext.CurrentTestName, TestContext.CurrentTestId)
+        CurrentTestInfoFetcher = CurrentTestInfo.Fetcher
     })
     .Build();
 ```
@@ -50,13 +58,14 @@ GCS uses a JSON-based REST API with predictable URL patterns:
 | HTTP Method | Path Pattern | Operation |
 |-------------|-------------|-----------|
 | POST | `/upload/storage/v1/b/{bucket}/o` | Upload |
-| PUT | `/storage/v1/b/{bucket}/o/{object}` | Upload (simple) |
+| PUT | `/upload/storage/v1/b/{bucket}/o?upload_id=...` | Upload (a resumable upload's data) |
+| PUT | `/storage/v1/b/{bucket}/o/{object}` | UpdateMetadata |
 | GET | `/storage/v1/b/{bucket}/o/{object}?alt=media` | Download |
 | GET | `/storage/v1/b/{bucket}/o/{object}` | GetMetadata |
 | DELETE | `/storage/v1/b/{bucket}/o/{object}` | Delete |
 | GET | `/storage/v1/b/{bucket}/o` | ListObjects |
 | PATCH | `/storage/v1/b/{bucket}/o/{object}` | UpdateMetadata |
-| POST | `.../o/{object}/copyTo/...` | Copy |
+| POST | `.../o/{object}/copyTo/...`, or `.../o/{object}/rewriteTo/...`, which `CopyObject` sends | Copy |
 | POST | `.../o/{object}/compose` | Compose |
 | GET/POST/DELETE | `/storage/v1/b[/{bucket}]` | Bucket operations |
 
@@ -77,7 +86,13 @@ GCS uses a JSON-based REST API with predictable URL patterns:
 | GetBucket | `CloudStorageOperation.GetBucket` |
 | ListBuckets | `CloudStorageOperation.ListBuckets` |
 
-Unrecognised operations (e.g. API discovery requests) are classified as `CloudStorageOperation.Other`.
+The path is read from the API's own first segment (`b`, or `projects` for HMAC keys and the service account), wherever
+the base puts it, and to its end. A request none of the patterns names is `CloudStorageOperation.Other`: a bucket's or
+an object's sub-resources (ACLs, IAM, folders, managed folders, notification configs, caches, operations), HMAC keys
+and bucket updates among them. It is drawn with its API path (`gcs:///b/orders/acl/user-a%40example.com`), never as the
+bucket or the object it is on, and `GetBucket` and `DeleteBucket` hold for any bucket name. Before 5.27.6 most
+sub-resources were drawn as `GetBucket`, `DeleteBucket`, `Delete` or `Upload`, and a bucket whose name starts with `o`
+was misread.
 
 ### Download vs GetMetadata
 
@@ -94,7 +109,7 @@ Minimal output for clean diagrams:
 - **URI**: `gcs:///my-bucket`
 - **Content**: Omitted
 - **Headers**: Omitted
-- **Other operations**: Skipped entirely
+- **Other operations**: Drawn as `Other` with their API path (5.27.6; earlier releases skipped them)
 
 ### `CloudStorageTrackingVerbosity.Detailed`
 
@@ -147,7 +162,7 @@ new CloudStorageTrackingMessageHandlerOptions
 | `Verbosity` | `CloudStorageTrackingVerbosity` | `Detailed` | Verbosity level (`Raw`, `Detailed`, `Summarised`) |
 | `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Required: provides test context for log correlation |
 | `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Has no effect: nothing in the Cloud Storage package reads it (only the HTTP handler's option of the same name does). Its removal is a v6 question |
-| `HttpContextAccessor` | `IHttpContextAccessor?` | `null` | Optional — enables dual-resolution of test identity from HTTP headers. Auto-resolved by DI extensions (v2.26.3+). See [[HTTP Tracking Setup › Dual-Resolution Test Identity (v2.23.0+)|HTTP-Tracking-Setup#dual-resolution-test-identity-v2230]] |
+| `HttpContextAccessor` | `IHttpContextAccessor?` | `null` | Optional — enables dual-resolution of test identity from HTTP headers. See [[HTTP Tracking Setup › Dual-Resolution Test Identity (v2.23.0+)|HTTP-Tracking-Setup#dual-resolution-test-identity-v2230]] |
 | `ExcludedHeaders` | `HashSet<string>` | See above | Headers excluded from logging |
 | `SetupVerbosity` | `CloudStorageTrackingVerbosity?` | `null` | Verbosity override for the Setup phase. See [[Phase-Aware Tracking]] |
 | `ActionVerbosity` | `CloudStorageTrackingVerbosity?` | `null` | Verbosity override for the Action phase. See [[Phase-Aware Tracking]] |
