@@ -12,6 +12,13 @@ dotnet add package Kronikol.Extensions.Spanner
 
 ---
 
+### Client versions
+
+The package asks for `Google.Cloud.Spanner.Data` and `Google.Cloud.Spanner.V1` 5.0.0 or later, and for
+`Grpc.Core.Api` 2.66.0 or later, the least Spanner.Data 5.0.0 needs, so a suite can pin whichever 5.x its application
+ships with. The package's own suite runs on the newest 5.x, and in CI on 5.0.0 as well. A project that takes the client
+only through this package resolves 5.0.0; reference the client yourself for a newer one.
+
 ### How It Works
 
 Google Cloud Spanner has two .NET client libraries:
@@ -34,12 +41,12 @@ All paths use `SpannerOperationClassifier` to classify operations and `SpannerTr
 
 | Operation | SQL Pattern | gRPC Method |
 |-----------|------------|-------------|
-| `Query` | `SELECT ...` | `ExecuteSql`, `ExecuteStreamingSql` |
+| `Query` | `SELECT ...` | `ExecuteSql`, `ExecuteStreamingSql` carrying a SELECT, or a statement that begins with none of the other keywords (a `WITH` query, say) |
 | `Read` | — | `Read` |
 | `StreamingRead` | — | `StreamingRead` |
-| `Insert` | `INSERT INTO ...` | — |
-| `Update` | `UPDATE ...` | — |
-| `Delete` | `DELETE FROM ...` | — |
+| `Insert` | `INSERT INTO ...` | `ExecuteSql` or `ExecuteStreamingSql` carrying the statement, or a `Commit` whose first mutation inserts |
+| `Update` | `UPDATE ...` | `ExecuteSql` or `ExecuteStreamingSql` carrying the statement, or a `Commit` whose first mutation updates |
+| `Delete` | `DELETE FROM ...` | `ExecuteSql` or `ExecuteStreamingSql` carrying the statement, or a `Commit` whose first mutation deletes |
 | `InsertOrUpdate` | — | Mutation-based |
 | `Replace` | — | Mutation-based |
 | `Commit` | — | `Commit` |

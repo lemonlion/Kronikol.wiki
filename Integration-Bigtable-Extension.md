@@ -10,6 +10,12 @@ dotnet add package Kronikol.Extensions.Bigtable
 
 ---
 
+### Client versions
+
+The package asks for `Google.Cloud.Bigtable.V2` 3.0.0 or later, so a suite can pin whichever 3.x its application ships
+with. The package's own suite runs on the newest 3.x, and in CI on 3.0.0 as well. A project that takes the client only
+through this package resolves 3.0.0; reference the client yourself for a newer one.
+
 ### How It Works
 
 Google Cloud Bigtable uses gRPC internally, so `DelegatingHandler` interception is not viable. Instead, this extension uses a **tracker/classifier pattern**:

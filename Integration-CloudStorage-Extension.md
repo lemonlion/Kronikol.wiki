@@ -10,6 +10,13 @@ Track **Google Cloud Storage** operations in your test diagrams using the `Kroni
 dotnet add package Kronikol.Extensions.CloudStorage
 ```
 
+## Client versions
+
+The package asks for `Google.Cloud.Storage.V1` 4.0.0 or later, so a suite can pin whichever 4.x its application ships
+with. The package's own suite runs on the newest 4.x, and in CI on 4.0.0 as well. A project that takes the client only
+through this package resolves 4.0.0; reference the client yourself for a newer one. Version 5 of the client is not
+yet tested with this package.
+
 ## Quick Start
 
 ```csharp

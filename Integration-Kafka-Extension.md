@@ -20,6 +20,14 @@ dotnet add package Kronikol.Extensions.Kafka
 
 ---
 
+## Client versions
+
+The package asks for `Confluent.Kafka` 2.2.0 or later, so a suite can pin whichever 2.x its application ships with.
+The package's own suites run on the newest 2.x, and in CI on 2.2.0 as well. A project that takes the client only
+through this package resolves 2.2.0; reference the client yourself for a newer one. The floor is 2.2.0 because the
+`IConsumer` of 2.1.0 and 2.1.1 declares a member, `PositionTopicPartitionOffset`, that the tracking consumer does not
+implement.
+
 ## Verbosity Levels
 
 | Level | Method shown | URI shown | Message content |

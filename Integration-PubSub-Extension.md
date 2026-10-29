@@ -10,6 +10,14 @@ Track **Google Cloud Pub/Sub** operations in your test diagrams using the `Kroni
 dotnet add package Kronikol.Extensions.PubSub
 ```
 
+## Client versions
+
+The package asks for `Google.Cloud.PubSub.V1` 3.35.0 or later, so a suite can pin whichever 3.x from 3.35.0 its
+application ships with. The package's own suite runs on the newest 3.x, and in CI on 3.35.0 as well. A project that
+takes the client only through this package resolves 3.35.0; reference the client yourself for a newer one. The floor
+is 3.35.0 because that release added `SubscriberClient.StopAsync(ShutdownOptions, CancellationToken)`, which the
+tracking subscriber overrides, so that each way of stopping it stops the client it wraps.
+
 ## Quick Start
 
 ### Publisher

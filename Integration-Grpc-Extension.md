@@ -10,6 +10,13 @@ Track **gRPC client calls** in your test diagrams using the `Kronikol.Extensions
 dotnet add package Kronikol.Extensions.Grpc
 ```
 
+## Client versions
+
+The package asks for `Grpc.Net.Client` 2.45.0 or later and `Google.Protobuf` 3.19.4 or later, so a suite can pin
+whichever releases its application ships with. The package's own suite runs on the newest of each, against the newest
+`Grpc.AspNetCore` server, and in CI on the floors as well, against the 2.45.0 server. A project that takes these only
+through this package resolves the floors; reference them yourself for newer ones.
+
 ## Quick Start
 
 ### What your production code looks like
