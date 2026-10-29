@@ -10,6 +10,14 @@ Track **Azure Event Hubs** operations in your test diagrams using the `Kronikol.
 dotnet add package Kronikol.Extensions.EventHubs
 ```
 
+## Client versions
+
+The package asks for `Azure.Messaging.EventHubs` 5.6.0 or later, so a suite can pin whichever 5.x from 5.6.0 its
+application ships with. The package's own suite runs on the newest 5.x, and in CI on 5.6.0 as well. A project that
+takes the client only through this package resolves 5.6.0; reference the client yourself for a newer one. The floor is
+5.6.0 because the tracking clients take the `Identifier` of the clients they wrap, which 5.6.0 added (see Wrapper
+Classes).
+
 ## Quick Start
 
 ### DI Decoration (Recommended — Zero Prod Changes)
@@ -85,21 +93,28 @@ The `EventHubsTracker` (central logging helper) handles all request/response log
 ### TrackingEventHubProducerClient
 
 Wraps `EventHubProducerClient`:
-- `SendAsync(IEnumerable<EventData>)` — tracks single/batch sends
-- `SendAsync(IEnumerable<EventData>, SendEventOptions)` — tracks with partition key
-- `SendAsync(EventDataBatch)` — tracks batch sends
-- `CreateBatchAsync()` — delegates without tracking
-- `CloseAsync()` — delegates without tracking
+- `SendAsync(IEnumerable<EventData>)`: tracks single and batch sends
+- `SendAsync(IEnumerable<EventData>, SendEventOptions)`: tracks with the partition
+- `SendAsync(EventDataBatch)`: tracks batch sends
+- `CreateBatchAsync()`: delegates without tracking
+- `CloseAsync()` and `DisposeAsync()`: close the client it wraps, untracked
 - `Inner` property for direct access to the underlying client
 
 ### TrackingEventHubConsumerClient
 
 Wraps `EventHubConsumerClient`:
-- `ReadEventsAsync()` — logs start, yields events, logs completion
-- `ReadEventsFromPartitionAsync()` — logs with partition ID
-- `GetPartitionIdsAsync()` — delegates directly
-- `CloseAsync()` — delegates without tracking
+- `ReadEventsAsync()`, with options, or from the earliest event: logs the request when the read starts, yields the
+  events, and logs the response when the read ends, when its caller leaves it, or when it fails, with the failure's
+  message
+- `ReadEventsFromPartitionAsync()`: the same, with the partition ID
+- `GetPartitionIdsAsync()`: delegates directly
+- `CloseAsync()` and `DisposeAsync()`: close the client it wraps, untracked
 - `Inner` property for direct access
+
+The SDK clients' names, `Identifier` and `IsClosed` are not virtual. From 5.27.3 each wrapper derives from a client built
+with the names and identifier of the client it wraps, which never connects and is closed with it, so a wrapper held as
+`EventHubProducerClient` or `EventHubConsumerClient`, as dependency injection hands it out, answers as the client it
+wraps.
 
 ## Verbosity Levels
 
@@ -118,7 +133,8 @@ Wraps `EventHubConsumerClient`:
 ### `EventHubsTrackingVerbosity.Raw`
 
 - **Label**: Full details (e.g. `Send hub=telemetry partition=1 count=3`)
-- **Content**: Full event data
+- **Content**: Full event data; a read's response shows how many events it read (`Events: 3`), for a read from one
+  partition as for a read from all (from 5.27.3)
 - **URI**: `eventhubs:///hub-name/partition-id`
 
 ## Configuration Options

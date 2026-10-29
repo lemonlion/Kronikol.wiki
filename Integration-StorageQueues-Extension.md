@@ -20,6 +20,14 @@ dotnet add package Kronikol.Extensions.StorageQueues
 
 ---
 
+## Client versions
+
+The package asks for `Azure.Storage.Queues` 12.11.0 or later, so a suite can pin whichever 12.x from 12.11.0 its application
+ships with. The package's own suite runs on the newest 12.x, and in CI on 12.11.0 as well. A project that takes the
+client only through this package resolves 12.11.0; reference the client yourself for a newer one. The floor is 12.11.0
+because it is the first release past GHSA-64x4-9hc6-r2h6, a moderate advisory against client-side encryption; the
+suite passes from 12.0.0.
+
 ## Verbosity Levels
 
 The extension supports three verbosity levels that control how much detail appears in the diagrams:

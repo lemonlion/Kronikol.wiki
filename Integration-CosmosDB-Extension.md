@@ -22,6 +22,18 @@ dotnet add package Kronikol.Extensions.CosmosDB
 
 ---
 
+## Client versions
+
+The package asks for `Microsoft.Azure.Cosmos` 3.46.0 or later, so a suite can pin whichever 3.x from 3.46.0 its application
+ships with. The package's own suite runs on the newest 3.x, and in CI on 3.46.0 as well. A project that takes the
+client only through this package resolves 3.46.0; reference the client yourself for a newer one. The floor is 3.46.0
+because earlier releases ask for Newtonsoft.Json 10.0.2, under GHSA-5crp-9r3c-p9vr (high), and 3.46.0 asks for none;
+the suite passes from 3.9.0.
+
+Against the vnext-preview Linux emulator, a query on 3.46.0 fails in the client itself ("Unknown JsonNodeType:
+Unknown"), with Kronikol or without it, while 3.63.3's query works: a suite on that emulator needs a newer client than
+the floor.
+
 ## Verbosity Levels
 
 The extension supports three verbosity levels that control how much detail appears in the diagrams:

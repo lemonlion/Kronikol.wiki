@@ -22,6 +22,20 @@ dotnet add package Kronikol.Extensions.ServiceBus
 
 ---
 
+## Client versions
+
+The package asks for `Azure.Messaging.ServiceBus` 7.11.0 or later, and `Microsoft.Extensions.DependencyInjection.Abstractions`
+10.0.7 or later, so a suite can pin whichever 7.x from 7.11.0 its application ships with. The package's own suite runs
+on the newest 7.x, and in CI on 7.11.0 as well. A project that takes the client only through this package resolves
+7.11.0; reference the client yourself for a newer one. The floor is 7.11.0 because that release added the
+`DeadLetterMessageAsync` overload with properties and a reason, which the tracking receiver overrides so that it
+reaches the receiver it wraps. 10.0.7 is the least the Kronikol core allows, as its `Microsoft.AspNetCore.Mvc.Testing`
+10.0.7 asks for it.
+
+`ServiceBusClient.GetMessageSessionsAsync`, new in 7.21.0, is past the floor, so `TrackingServiceBusClient` cannot
+override it, and through the tracking client it throws `NullReferenceException`. Call it on `Inner`, the client the
+tracking client wraps; the listing is not drawn.
+
 ## Verbosity Levels
 
 The extension supports three verbosity levels that control how much detail appears in the diagrams:
@@ -178,17 +192,22 @@ ServiceBusClient (real)
 
 Each wrapper delegates all calls to the real instance and adds tracking before/after each operation. The `Inner` property on each wrapper provides escape-hatch access to the original SDK object.
 
+`TrackingServiceBusClient` hands out the processors, session processors and rule managers of the client it wraps,
+untracked; disposing it, or a tracking sender or receiver, disposes the one it wraps.
+
 ---
 
 ## Tracked Sender Operations
 
 `TrackingServiceBusSender` tracks:
-- `SendMessageAsync` — logs message body (at Raw/Detailed)
-- `SendMessagesAsync` — logs count
-- `ScheduleMessageAsync` — logs message body, response includes sequence number
-- `CancelScheduledMessageAsync` — logs sequence number
+- `SendMessageAsync`: logs the message body (at Raw and Detailed)
+- `SendMessagesAsync`: logs the count, for a list of messages and, from 5.27.3, for a `ServiceBusMessageBatch`. A
+  batch's messages carry no test identity, as the caller built the batch before the sender saw it, so a receiver in
+  another service cannot tell which test sent them; send a list where that matters
+- `ScheduleMessageAsync`: logs the message body; the response includes the sequence number
+- `CancelScheduledMessageAsync`: logs the sequence number
 
-Untracked (pass-through): `CreateMessageBatchAsync`, `CloseAsync`
+Untracked (pass-through): `CreateMessageBatchAsync`, `CloseAsync`, `DisposeAsync`
 
 ## Tracked Receiver Operations
 
@@ -198,11 +217,12 @@ Untracked (pass-through): `CreateMessageBatchAsync`, `CloseAsync`
 - `PeekMessageAsync` — logs peeked message body in response
 - `CompleteMessageAsync`
 - `AbandonMessageAsync`
-- `DeadLetterMessageAsync` — logs dead-letter reason (at Raw/Detailed)
+- `DeadLetterMessageAsync`: every overload, with a reason, with properties, or both (the last two from 5.27.3);
+  logs the dead-letter reason (at Raw and Detailed)
 - `DeferMessageAsync`
 - `RenewMessageLockAsync`
 
-Untracked (pass-through): `CloseAsync`
+Untracked (pass-through): `CloseAsync`, `DisposeAsync`
 
 ---
 
