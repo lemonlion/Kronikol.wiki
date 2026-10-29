@@ -289,7 +289,7 @@ This works for:
 - Single captured variables: `x => x.Id == expectedId`
 - Multiple captured variables: `x => x.Id == id && x.Name == name`
 - OR conditions: `x => x.Id == id1 || x.Id == id2`
-- Async method closures (variables captured across `await` boundaries)
+- Async method closures (variables captured across `await` boundaries; in a Release build from 5.27.4, #211)
 - **Instance fields in lambda predicates** *(v2.31.1)*: `l => l.EntityId == _orderId && l.Action == "Created"` — the weaver resolves `_orderId` to its runtime value for assertions that use `Expression<Func<T, bool>>` predicates (e.g., `.Contain()`, `.ContainSingle()`, `.OnlyContain()`).
 
 The weaver detects compiler-generated display class fields (`<>c__DisplayClass`), expression tree field references (`ldtoken` + `Expression.Field()`), and lambda body field access for captured variable resolution.
@@ -323,6 +323,13 @@ not one.
 ### Async and Awaited Assertions
 
 **Added in v2.30.32.** From 5.26.1 a Debug build and a Release build draw the same notes for the same code (#212).
+From 5.27.4 they draw the same values too, in both kinds of Release build a project makes (#211): xUnit v2's,
+whose props turn on the compiler's debug-plus mode, and every other framework's. Before, a Release build read an
+awaited assertion's values after the await from locals of the compiled method that the suspension had cleared: a
+closure there threw a `NullReferenceException` of the weave's own, which failed the test in place of the assertion
+(`await Should.ThrowAsync<T>(() => client.CallAsync(request))` with `request` a local, in xUnit v2), and a plain
+local drew `'null'` or zero. If reading a value ever fails, the note is drawn without values and the assertion keeps
+its own outcome. A delegate's captured values, such as `request` above, are not drawn in any build.
 
 - **Synchronous assertions in async methods**: `response.StatusCode.Should().Be(HttpStatusCode.OK);` is instrumented
   normally.
@@ -339,7 +346,8 @@ not one.
   `(await client.GetNameAsync()).Should().Be("order")`, `actual.ShouldBe(await client.GetNameAsync())` and TUnit's
   `await Assert.That(await client.GetNameAsync()).IsEqualTo("order")` are drawn from 5.26.1, in Debug and in
   Release. Before, they ran as written, untracked, and the build did not say so. Such a statement's note shows the
-  values of the method's parameters and of what the statement reads after its await, the same in every build.
+  values it reads, the same in every build; before 5.27.4 it showed only the method's parameters and what the
+  statement reads after its await.
 - **A suite's own async `[ShouldlyMethods]` assertion**, `await client.ShouldBeKnownAsync(id)`, is drawn from
   5.26.1; before, only a synchronous one was.
 - **An assertion task a statement does not await**: returned by a helper that is not `async`
