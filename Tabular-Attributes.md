@@ -170,6 +170,8 @@ If each test case needs **independent pass/fail status** (e.g. you want CI to re
 
 All `[HeadIn]` attributes live in namespace **`Kronikol.TabularAttributes`**, so a single `using` covers everything.
 
+On TUnit 1.53.0 and later, `[HeadIn]` needs `Kronikol.TUnit` 5.27.8 or later: before it, the attribute failed to load there, and every test of its class failed with a `TypeLoadException` naming `get_DeferEnumeration`.
+
 ---
 
 ## Data Types

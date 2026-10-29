@@ -58,6 +58,8 @@ Your `<ItemGroup>` should look like this:
 
 > **Note:** TUnit uses Microsoft.Testing.Platform (not `Microsoft.NET.Test.Sdk`). The TUnit meta package handles the test runner configuration automatically.
 
+> **TUnit versions:** `Kronikol.TUnit` asks for `TUnit.Core` 1.43.11 or later, and its own suite runs on 1.43.11 and on the newest 1.x. On TUnit 1.53.0 and later, `[HeadIn]` needs `Kronikol.TUnit` 5.27.8 or later: before it, a test with the attribute failed before it ran (see Troubleshooting).
+
 ---
 
 ## Step 3: Create the Test Run Setup/Teardown
@@ -393,6 +395,9 @@ If you're migrating from xUnit v3, the key changes are:
 ---
 
 ## Troubleshooting
+
+### `TypeLoadException`: `get_DeferEnumeration` in `HeadInAttribute`
+TUnit 1.53.0 added a member to the interface `[HeadIn]` implemented, so with `Kronikol.TUnit` before 5.27.8 every test of a class that uses `[HeadIn]` fails with "Method 'get_DeferEnumeration' in type 'Kronikol.TabularAttributes.HeadInAttribute' ... does not have an implementation". Update `Kronikol.TUnit` to 5.27.8 or later; its `[HeadIn]` takes the interface through TUnit's own base class, which implements what TUnit adds.
 
 ### Reports folder is empty
 - Ensure `[After(Assembly)]` calls `TUnitReportGenerator.CreateStandardReportsWithDiagrams`.
