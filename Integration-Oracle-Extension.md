@@ -90,6 +90,12 @@ All options inherit from `SqlTrackingOptionsBase`.
 | **Detailed** | `SELECT FROM Users` | `oracle://host/database/Users` |
 | **Summarised** | `SELECT` | `oracle:///database/Users` |
 
+The host and the database are the server and the service the connection's data source names, as ODP.NET reports
+no database: an EZConnect string (`127.0.0.1:1521/FREEPDB1`, `//db.example.com:1521/orcl.example.com`) or a connect
+descriptor (`(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST=dbhost)(PORT=1521))(CONNECT_DATA=(SERVICE_NAME=orcl)))`, or
+`SID`). Before 5.27.7 every call was drawn against `localhost` and a database called `unknown`; history reads a run
+made before the change and one made after as the same.
+
 > **Comments and string literals are ignored when picking the table (3.0.83+).** The table name is extracted by regular expression, and the `FROM`/`INTO` extractors match anywhere in the statement, so a comment or a literal that mentions those words used to win: a query carrying `-- rolled up from the weekly aggregate` was reported as reading a table called `the`. A statement that *opened* with a comment was worse: it classified as `Other` with no table at all, and at **Summarised** verbosity such a call was dropped from the report. `--` comments, `/* */` comments and `'…'` literals are now removed before classification. Quoted identifiers (double-quoted, bracketed and backticked) are left alone, and the SQL the report displays is unchanged — this affects classification only.
 
 

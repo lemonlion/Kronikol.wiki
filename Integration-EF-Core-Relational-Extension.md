@@ -49,7 +49,7 @@ The extension supports three verbosity levels that control how much detail appea
 |---|---|---|---|---|
 | **Raw** | SQL keyword (`SELECT`, `INSERT`, etc.) | `sql://server/database` | Full SQL text | Row counts, column names, row previews |
 | **Detailed** | Classified operation (`Select`) | `sql://server/database/TableName` | Full SQL text | Row counts, column names, row previews |
-| **Summarised** | Classified operation (`Select`) | `sql://database/TableName` | None | Row counts, column names, row previews |
+| **Summarised** | Classified operation (`Select`) | `sql:///database/TableName` | None | Row counts, column names, row previews |
 
 The default is **Detailed**. Response content is controlled by `LogResponseContent` (default: `true`) and `ResponseDetail` independently of verbosity — see [Response Payload Capture](#response-payload-capture-v2370) below.
 
@@ -57,13 +57,18 @@ The default is **Detailed**. Response content is controlled by `LogResponseConte
 
 | Operation | Raw | Detailed | Summarised |
 |---|---|---|---|
-| Select from Users | `SELECT: sql://localhost/OrdersDb` | `Select: sql://localhost/ordersdb/Users` | `Select: sql://ordersdb/Users` |
-| Insert into Orders | `INSERT: sql://localhost/OrdersDb` | `Insert: sql://localhost/ordersdb/Orders` | `Insert: sql://ordersdb/Orders` |
-| Update Products | `UPDATE: sql://localhost/OrdersDb` | `Update: sql://localhost/ordersdb/Products` | `Update: sql://ordersdb/Products` |
-| Delete from Logs | `DELETE: sql://localhost/OrdersDb` | `Delete: sql://localhost/ordersdb/Logs` | `Delete: sql://ordersdb/Logs` |
-| Upsert (ON CONFLICT) | `INSERT: sql://localhost/OrdersDb` | `Upsert: sql://localhost/ordersdb/Inventory` | `Upsert: sql://ordersdb/Inventory` |
-| MERGE statement | `MERGE: sql://localhost/OrdersDb` | `Merge: sql://localhost/ordersdb/Customers` | `Merge: sql://ordersdb/Customers` |
-| Stored procedure | `EXEC: sql://localhost/OrdersDb` | `StoredProc: sql://localhost/ordersdb/GetReport` | `StoredProc: sql://ordersdb/GetReport` |
+| Select from Users | `SELECT: sql://localhost/OrdersDb` | `Select: sql://localhost/OrdersDb/Users` | `Select: sql:///OrdersDb/Users` |
+| Insert into Orders | `INSERT: sql://localhost/OrdersDb` | `Insert: sql://localhost/OrdersDb/Orders` | `Insert: sql:///OrdersDb/Orders` |
+| Update Products | `UPDATE: sql://localhost/OrdersDb` | `Update: sql://localhost/OrdersDb/Products` | `Update: sql:///OrdersDb/Products` |
+| Delete from Logs | `DELETE: sql://localhost/OrdersDb` | `Delete: sql://localhost/OrdersDb/Logs` | `Delete: sql:///OrdersDb/Logs` |
+| Upsert (ON CONFLICT) | `INSERT: sql://localhost/OrdersDb` | `Upsert: sql://localhost/OrdersDb/Inventory` | `Upsert: sql:///OrdersDb/Inventory` |
+| MERGE statement | `MERGE: sql://localhost/OrdersDb` | `Merge: sql://localhost/OrdersDb/Customers` | `Merge: sql:///OrdersDb/Customers` |
+| Stored procedure | `EXEC: sql://localhost/OrdersDb` | `StoredProc: sql://localhost/OrdersDb/GetReport` | `StoredProc: sql:///OrdersDb/GetReport` |
+
+The database keeps its case, and at **Summarised** it is the first segment of the path, as every SQL tracker writes it
+(since 5.17.0). On Oracle the server and the database are the host, port and service the data source names, an
+EZConnect string or a connect descriptor, as ODP.NET reports no database; before 5.27.7 they were `localhost` and
+`unknown`.
 | SDK metadata / other | `TRUNCATE: sql://localhost/OrdersDb` | `Other: sql://localhost/ordersdb` | *(skipped)* |
 
 > **Note:** The `Uri` class lowercases the host/authority portion per RFC 3986, so `OrdersDb` becomes `ordersdb` in the URI.

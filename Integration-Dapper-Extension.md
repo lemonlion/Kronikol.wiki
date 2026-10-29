@@ -27,8 +27,12 @@ dotnet add package Kronikol.Extensions.Dapper
 | Level | Method shown | URI shown | SQL text | Parameters |
 |---|---|---|---|---|
 | **Raw** | Full SQL text | `sql://dataSource/database` | Yes | If `LogParameters=true` |
-| **Detailed** | `SELECT FROM Users`, `INSERT INTO Orders` | `sql://dataSource/database/table` | If `LogSqlText=true` | If `LogParameters=true` |
+| **Detailed** | `SELECT FROM Users`, `INSERT INTO Orders` | `sql:///dataSource/database/table` | If `LogSqlText=true` | If `LogParameters=true` |
 | **Summarised** | `SELECT`, `INSERT`, `DELETE` | `sql:///database/table` | No | No |
+
+At **Detailed** the data source is the path's first segment, as the connection reports it. On an `OracleConnection`,
+which reports no database, the database is the service the data source names (an EZConnect string or a connect
+descriptor), and at **Raw** the host its server; before 5.27.7 they were `unknown` and `localhost`.
 
 > **Comments and string literals are ignored when picking the table (3.0.83+).** The table name is extracted by regular expression, and the `FROM`/`INTO` extractors match anywhere in the statement, so a comment or a literal that mentions those words used to win: a query carrying `-- rolled up from the weekly aggregate` was reported as reading a table called `the`. A statement that *opened* with a comment was worse: it classified as `Other` with no table at all, and at **Summarised** verbosity such a call was dropped from the report. `--` comments, `/* */` comments and `'…'` literals are now removed before classification. Quoted identifiers (double-quoted, bracketed and backticked) are left alone, and the SQL the report displays is unchanged — this affects classification only.
 
