@@ -8,6 +8,18 @@ This uses [IKVM](https://github.com/ikvmnet/ikvm) to run the PlantUML Java libra
 dotnet add package Kronikol.PlantUml.Ikvm
 ```
 
+## IKVM versions
+
+The package asks for IKVM 8.9.0 or later (`IKVM`, `IKVM.Image`, `IKVM.Image.JDK`, `IKVM.Image.JRE` and `IKVM.MSBuild`,
+one release line), the oldest 8.x on which IKVM's Java runtime starts on .NET 10; before 5.27.13 it asked for 8.15.0. It
+carries the PlantUML assembly IKVM compiles from PlantUML's jar, compiled by 8.9.0, and its suite runs it on 8.9.0 and
+on the newest 8.x. A project that takes IKVM only through this package resolves 8.9.0; reference IKVM yourself for a
+newer one.
+
+Releases before 5.27.13 do not render from a package: they carried the renderer without the PlantUML assembly it is
+compiled against, so the first render failed with "Could not load file or assembly 'net.sourceforge.plantuml'". Use
+5.27.13 or later.
+
 ## Usage
 
 Set `PlantUmlRendering = PlantUmlRendering.Local` and `LocalDiagramRenderer = IkvmPlantUmlRenderer.Render` on `DiagramsFetcherOptions` or `ReportConfigurationOptions`:
