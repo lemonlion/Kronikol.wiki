@@ -16,6 +16,10 @@ The package takes **no client-library dependency** — no StackExchange.Redis, n
 
 ---
 
+## Client versions
+
+The package asks for `MongoDB.Bson` 2.28.0 or later, so a suite can pin whichever 2.x from 2.28.0 its application ships with. The package's own suite runs on the newest 2.x, and in CI on 2.28.0 as well. A project that takes it only through this package resolves 2.28.0; reference it yourself for a newer one. The floor is 2.28.0, the oldest release the package's suite can run on, as the suite also takes the MongoDB.V2 extension, whose driver floor is 2.28.0.
+
 ## How it works
 
 ```

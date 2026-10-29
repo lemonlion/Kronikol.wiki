@@ -12,6 +12,13 @@ dotnet add package Kronikol.Extensions.DispatchProxy
 
 ---
 
+## Client versions
+
+The package asks for `Microsoft.Extensions.DependencyInjection.Abstractions` 10.0.7 or later, so a suite can pin whichever 10.x from 10.0.7 its application ships with. The package's own suite runs on the newest 10.x, and in CI on 10.0.7 as well. A project that takes it only through this package resolves 10.0.7; reference it yourself for a newer one. The floor is 10.0.7 because the Kronikol core's `Microsoft.AspNetCore.Mvc.Testing` 10.0.7 asks for it, and NuGet refuses a lower pin as a downgrade (NU1605).
+
+From 5.27.5, `ReplaceWithTracked` replaces only the unkeyed registrations of the service. Before it, a keyed
+registration of the same type was removed with them, so replacing `IFoo` also dropped `AddKeyedSingleton<IFoo>(...)`.
+
 ## Quick Start
 
 In your test's `WebApplicationFactory` configuration:

@@ -18,6 +18,10 @@ dotnet add package Kronikol.Extensions.Sqlite
 
 ---
 
+## Client versions
+
+The package asks for `Microsoft.Data.Sqlite` 10.0.11 or later, so a suite can pin whichever 10.x from 10.0.11 its application ships with. The package's own suite runs on the newest 10.x, and in CI on 10.0.11 as well. A project that takes the client only through this package resolves 10.0.11; reference the client yourself for a newer one. The floor is 10.0.11 because it is the first release past GHSA-2m69-gcr7-jv3q, a high advisory against the SQLite build that earlier releases bring; the suite passes from 10.0.0.
+
 ## Setup
 
 ### Option A — Dependency Injection

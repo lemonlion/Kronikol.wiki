@@ -37,6 +37,10 @@ dotnet add package Kronikol.Extensions.EfCore.Relational
 
 ---
 
+## Client versions
+
+The package asks for `Microsoft.EntityFrameworkCore.Relational` 10.0.0 or later, so a suite can pin whichever 10.x from 10.0.0 its application ships with. The package's own suite runs on the newest 10.x, and in CI on 10.0.0 as well. A project that takes the client only through this package resolves 10.0.0; reference the client yourself for a newer one. The floor is 10.0.0, the first release of the major, where the suite passes with the EF Core providers of the same release.
+
 ## Verbosity Levels
 
 The extension supports three verbosity levels that control how much detail appears in the diagrams:

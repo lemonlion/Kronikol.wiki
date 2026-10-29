@@ -18,6 +18,15 @@ dotnet add package Kronikol.Extensions.Oracle
 
 ---
 
+## Client versions
+
+The package asks for `Oracle.ManagedDataAccess.Core` 23.4.0 or later, so a suite can pin whichever 23.x from 23.4.0 its application ships with. The package's own suite runs on the newest 23.x, and in CI on 23.4.0 as well. A project that takes the client only through this package resolves 23.4.0; reference the client yourself for a newer one. The floor is 23.4.0, the first of the major, where the suite passes.
+
+Every 23.x release, the newest included, asks for a `System.Security.Cryptography.Pkcs` under GHSA-846f-f764-76mx
+(high) and GHSA-2fmv-rv2c-59x7 (moderate), both published 2026-10-13, so no release of the client is past them. The
+package asks for `System.Security.Cryptography.Pkcs` 8.0.2, the first past both, so from 5.27.5 a test project that
+takes it resolves a Pkcs past them.
+
 ## Setup
 
 ### Option A — Dependency Injection

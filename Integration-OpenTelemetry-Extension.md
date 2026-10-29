@@ -11,6 +11,10 @@ see [Querying-Reports](Querying-Reports).
 
 ---
 
+## Client versions
+
+The package asks for `OpenTelemetry` 1.15.3 or later, so a suite can pin whichever 1.x from 1.15.3 its application ships with. The package's own suite runs on the newest 1.x, and in CI on 1.15.3 as well. A project that takes the client only through this package resolves 1.15.3; reference the client yourself for a newer one. It asks for `OpenTelemetry.Exporter.InMemory` at the same release, as the two are released together. The floor is 1.15.3 because it is the first release past GHSA-g94r-2vxg-569j, a moderate advisory against the `OpenTelemetry.Api` that earlier releases bring; the suite passes from 1.4.0.
+
 ## Zero-Config (Default)
 
 **No setup required.** The `TestTrackingMessageHandler` constructor auto-starts an `InternalFlowActivityListener` that subscribes to all well-known auto-instrumentation sources (ASP.NET Core, HttpClient, EF Core, Redis, Cosmos, etc.). `InternalFlowTracking` defaults to `true` on `ReportConfigurationOptions`.

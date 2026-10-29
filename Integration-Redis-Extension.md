@@ -34,6 +34,10 @@ dotnet add package Kronikol.Extensions.Redis
 
 ---
 
+## Client versions
+
+The package asks for `StackExchange.Redis` 2.6.80 or later, so a suite can pin whichever 2.x from 2.6.80 its application ships with. The package's own suite runs on the newest 2.x, and in CI on 2.6.80 as well. A project that takes the client only through this package resolves 2.6.80; reference the client yourself for a newer one. The floor is 2.6.80 because it is the first release past GHSA-rxg9-xrhp-64gj, a critical advisory against the System.Drawing.Common 5.0.0 that earlier releases bring; the suite passes from 2.2.50.
+
 ## Verbosity Levels
 
 The extension supports three verbosity levels that control how much detail appears in the diagrams:

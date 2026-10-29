@@ -508,6 +508,10 @@ dotnet add package Kronikol.Extensions.Kafka.BuildInterception
 
 > This package is **test-only** — add it to your test project, never to the production API project. The Harmony dependency is isolated in this addon and does not affect the core `Kronikol.Extensions.Kafka` package.
 
+The package asks for `Lib.Harmony` 2.4.2 or later: it is the first release that can patch on .NET 10, where every
+earlier one throws `PlatformNotSupportedException` ("CoreCLR version 10.0.x is not supported"). The package's own
+suite runs on the newest 2.x, and in CI on 2.4.2 as well.
+
 **Test setup:**
 
 ```csharp
