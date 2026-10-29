@@ -28,6 +28,22 @@ client only through this package resolves 12.13.0; reference the client yourself
 because it is the first release past GHSA-64x4-9hc6-r2h6, a moderate advisory against client-side encryption; the
 suite passes from 12.0.0.
 
+## Azurite
+
+The handler reads the container and the blob after the account, wherever the URL puts it: in the host on Azure, and
+first in the path on Azurite, `/devstoreaccount1/{container}/{blob}`, so a call reads on Azurite as it does on Azure.
+Where the account is comes from the Azure SDK's own parser, which reads it from the path on an IP address (`127.0.0.1`
+on any port) and on the emulator's ports (`azurite:10000` in docker compose). Azurite's built-in account,
+`devstoreaccount1`, which `UseDevelopmentStorage=true` and Testcontainers' Azurite module use, is read on any host.
+Before 5.27.9 every call on Azurite was drawn with the account as its container, a container's own calls as `Upload`,
+`Delete` or `Other`, and `Summarised` dropped what it drew as `Other`.
+
+On a host name with another port (`localhost:54321`, or a Docker host's name), the SDK itself reads the account as the
+container, and a blob client it makes from a container client sends `/devstoreaccount1/{blob}`, without the
+container. Such a call is drawn as sent, `Other` on a container named after the blob. Use `127.0.0.1` or the emulator's
+ports. An account of your own (`AZURITE_ACCOUNTS`) on such a host is read as the SDK reads it, its name as the
+container.
+
 ## Verbosity Levels
 
 The extension supports three verbosity levels that control how much detail appears in the diagrams:
@@ -52,7 +68,7 @@ The default is **Detailed**.
 | Create container | `PUT: /mycontainer?restype=container` | `CreateContainer: /mycontainer` | `CreateContainer: /mycontainer` |
 | Set metadata | `PUT: /mycontainer/myblob.txt?comp=metadata` | `SetMetadata: /mycontainer/myblob.txt` | `SetMetadata: /mycontainer/myblob.txt` |
 | Put block list | `PUT: /mycontainer/myblob.txt?comp=blocklist` | `PutBlockList: /mycontainer/myblob.txt` | `PutBlockList: /mycontainer/myblob.txt` |
-| SDK metadata | `GET: /mycontainer?restype=container` | `Other: /mycontainer` | *(skipped)* |
+| SDK metadata | `GET: /mycontainer?restype=container` | `Other: /mycontainer` | `Other: /mycontainer` |
 
 ---
 
@@ -77,7 +93,8 @@ The classifier recognises these Blob Storage operations from the SDK's HTTP traf
 | `ListBlobs` | `GET /{container}?restype=container&comp=list` |
 | `Other` | Unrecognised or SDK metadata requests |
 
-In **Summarised** mode, `Other` operations are silently skipped.
+In **Summarised** mode, `Other` operations are drawn as `Other` with their path (5.27.9; earlier releases skipped
+them).
 
 ---
 
@@ -164,7 +181,7 @@ builder.ConfigureTestServices(services =>
 | `Verbosity` | `BlobTrackingVerbosity` | `Detailed` | Controls how much detail appears in the diagram (`Raw`, `Detailed`, `Summarised`) |
 | `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Returns the current test's name and ID. **Required** — if `null`, requests are forwarded but not logged |
 | `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Has no effect: nothing in the Blob Storage package reads it (only the HTTP handler's option of the same name does). Its removal is a v6 question |
-| `HttpContextAccessor` | `IHttpContextAccessor?` | `null` | Optional — enables dual-resolution of test identity from HTTP headers. Auto-resolved by DI extensions (v2.26.3+). See [[HTTP Tracking Setup › Dual-Resolution Test Identity (v2.23.0+)|HTTP-Tracking-Setup#dual-resolution-test-identity-v2230]] |
+| `HttpContextAccessor` | `IHttpContextAccessor?` | `null` | Optional — enables dual-resolution of test identity from HTTP headers. See [[HTTP Tracking Setup › Dual-Resolution Test Identity (v2.23.0+)|HTTP-Tracking-Setup#dual-resolution-test-identity-v2230]] |
 | `ExcludedHeaders` | `HashSet<string>` | See below | Headers to exclude from diagrams in Raw/Detailed mode |
 | `SetupVerbosity` | `BlobTrackingVerbosity?` | `null` | Verbosity override for the Setup phase. See [[Phase-Aware Tracking]] |
 | `ActionVerbosity` | `BlobTrackingVerbosity?` | `null` | Verbosity override for the Action phase. See [[Phase-Aware Tracking]] |

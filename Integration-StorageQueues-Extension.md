@@ -28,6 +28,19 @@ client only through this package resolves 12.11.0; reference the client yourself
 because it is the first release past GHSA-64x4-9hc6-r2h6, a moderate advisory against client-side encryption; the
 suite passes from 12.0.0.
 
+## Azurite
+
+The handler reads the queue and the message after the account, wherever the URL puts it: in the host on Azure, and
+first in the path on Azurite, `/devstoreaccount1/{queue}/messages`, so a call reads on Azurite as it does on Azure.
+Where the account is comes from the Azure SDK's own parser, which reads it from the path on an IP address (`127.0.0.1`
+on any port) and on the emulator's ports (`azurite:10001` in docker compose). Azurite's built-in account,
+`devstoreaccount1`, which `UseDevelopmentStorage=true` and Testcontainers' Azurite module use, is read on any host,
+`localhost` on another port among them. Before 5.27.9 every call on Azurite was drawn as `Other`, and `Summarised`
+dropped them all.
+
+An account of your own (`AZURITE_ACCOUNTS`) on a host name with another port stays unread: the SDK reads its name as the
+queue, and the call is drawn as `Other`. Use `127.0.0.1` or the emulator's ports.
+
 ## Verbosity Levels
 
 The extension supports three verbosity levels that control how much detail appears in the diagrams:
@@ -77,7 +90,8 @@ The classifier recognises these Storage Queue operations from the SDK's HTTP tra
 | `ListQueues` | `GET /?comp=list` |
 | `Other` | Unrecognised requests |
 
-In **Summarised** mode, `Other` operations are silently skipped.
+In **Summarised** mode, `Other` operations are drawn as `Other` with their queue (5.27.9; earlier releases skipped
+them).
 
 ---
 
@@ -163,7 +177,7 @@ builder.ConfigureTestServices(services =>
 | `Verbosity` | `StorageQueueTrackingVerbosity` | `Detailed` | Controls how much detail appears in the diagram (`Raw`, `Detailed`, `Summarised`) |
 | `CurrentTestInfoFetcher` | `Func<(string Name, string Id)>?` | `null` | Returns the current test's name and ID. **Required** — if `null`, requests are forwarded but not logged |
 | `CurrentStepTypeFetcher` | `Func<string?>?` | `null` | Has no effect: nothing in the Storage Queues package reads it (only the HTTP handler's option of the same name does). Its removal is a v6 question |
-| `HttpContextAccessor` | `IHttpContextAccessor?` | `null` | Optional — enables dual-resolution of test identity from HTTP headers. Auto-resolved by DI extensions (v2.26.3+). See [[HTTP Tracking Setup › Dual-Resolution Test Identity (v2.23.0+)|HTTP-Tracking-Setup#dual-resolution-test-identity-v2230]] |
+| `HttpContextAccessor` | `IHttpContextAccessor?` | `null` | Optional — enables dual-resolution of test identity from HTTP headers. See [[HTTP Tracking Setup › Dual-Resolution Test Identity (v2.23.0+)|HTTP-Tracking-Setup#dual-resolution-test-identity-v2230]] |
 | `ExcludedHeaders` | `HashSet<string>` | See below | Headers to exclude from diagrams in Raw/Detailed mode |
 | `SetupVerbosity` | `StorageQueueTrackingVerbosity?` | `null` | Verbosity override for the Setup phase. See [[Phase-Aware Tracking]] |
 | `ActionVerbosity` | `StorageQueueTrackingVerbosity?` | `null` | Verbosity override for the Action phase. See [[Phase-Aware Tracking]] |
