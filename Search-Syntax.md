@@ -339,6 +339,13 @@ in payloads & diagrams"** (or *"no additional matches"*). For a search, a thin b
 tab's results while it reads, and its Diagrams and Errors counts carry "…" (5.11.0). The results it adds join after
 those already listed, so a page being read changes at its end; the next search, sort or page puts every result in its
 place. The search and the filter field each have a deep pass of their own, and neither stops the other.
+A run whose words are the ones its pass read last is not read again (5.27.2). The pass reads a query's words apart from
+the `tag:` and `status:` that narrow the whole of it (outside every bracket of a query with no `||` outside them), which
+are tested on each scenario as the instant filter tests them, so a row of the Search tab's sidebar, put on or taken off,
+leaves the words as they were, and so do a `dep:` typed after them and the same query run again by Back, Forward or
+Enter. What the pass found stays found, and a pass still reading goes on. Until 5.27.2 each such run read the query
+afresh, and every result only deep filtering finds dropped out until it answered, so a click on a row emptied the
+Search tab and filled it again.
 Positive queries only ever *add* results: a scenario the instant filter already shows is never
 taken away. Only for negated queries (`!!`) is deep filtering authoritative and able to *remove*
 results (the full corpus can newly match the negated term); the chip then read
