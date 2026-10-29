@@ -16,7 +16,7 @@ dotnet add package Kronikol.Playwright
 dotnet add package Microsoft.Playwright
 ```
 
-> **Playwright versions:** `Kronikol.Playwright` asks for `Microsoft.Playwright` 1.12.0 or later, so add Microsoft.Playwright yourself at the release you run: a project that takes it only through Kronikol resolves 1.12.0. The adapter's own suite runs on the newest 1.x, and in CI on 1.12.0 as well, each with the Chromium of its release.
+> **Playwright versions:** `Kronikol.Playwright` asks for `Microsoft.Playwright` 1.12.1 or later, so add Microsoft.Playwright yourself at the release you run: a project that takes it only through Kronikol resolves 1.12.1. The adapter's own suite runs on the newest 1.x, and in CI on 1.12.1 as well, on Linux and Windows, each with the Chromium of its release. Kronikol.Playwright 5.27.10 asked for 1.12.0, whose driver does not start on Linux (its macOS script has the same CRLF line ends): update to 5.27.11 or later, or reference a newer Microsoft.Playwright yourself.
 
 ---
 
