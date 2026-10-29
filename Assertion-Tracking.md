@@ -71,6 +71,11 @@ try {
 
 The `expression` parameter is read from the original source file using PDB sequence point information — so your assertion notes display the actual source text, not decompiled IL.
 
+An assertion whose task the statement does not await, such as a helper's `=> Should.ThrowAsync<T>(…)`, is handed to
+`Track.AssertionTask` (or `AssertionTaskWithValues`) where its call returns the task, and the `try` draws no pass of
+its own: the helper draws the note when the task ends (from 5.27.0, #212, see
+[Async and Awaited Assertions](#async-and-awaited-assertions)).
+
 The weave reads each statement where the compiler read it. A PDB names each source file as the compiler was told to:
 with deterministic source paths, which `ContinuousIntegrationBuild=true` turns on, every file is `/_/…`, a name no
 machine has, and a project's own `PathMap` can write any prefix. So the weave maps the name back through the build's
@@ -337,6 +342,16 @@ not one.
   values of the method's parameters and of what the statement reads after its await, the same in every build.
 - **A suite's own async `[ShouldlyMethods]` assertion**, `await client.ShouldBeKnownAsync(id)`, is drawn from
   5.26.1; before, only a synchronous one was.
+- **An assertion task a statement does not await**: returned by a helper that is not `async`
+  (`Task<InvalidOperationException> Fails(OrderRequest r) => Should.ThrowAsync<InvalidOperationException>(…)`),
+  stored for a later `await` (`var t = Should.ThrowAsync<T>(…); await t;`), or returned by an expression-bodied test.
+  From 5.27.0 the weave hands the task to `Track.AssertionTask`, which draws the note when the task ends, ✓, or ✗
+  with the failure, and hands back a task that ends the same way, with the same result or exception object, so the
+  code that awaits it runs as written. The note is drawn before that code resumes, in the step running when the task
+  ends, with the values the statement read when it made the task. A statement that waits for the task itself
+  (`.GetAwaiter().GetResult()`, `.Wait()`) is drawn as a synchronous assertion is. Before 5.27.0 such a task was
+  drawn ✓ when it was made, before the assertion had run, and a project whose Kronikol core is older than 5.27.0
+  is still woven that way.
 
 Two shapes are left as written, and the build names each with its reason (see [When Nothing Is Drawn](#when-nothing-is-drawn)):
 
@@ -348,9 +363,6 @@ Two shapes are left as written, and the build names each with its reason (see [W
 - **A TUnit assertion a statement does not await**, such as a helper that returns `Assert.That(x).IsEqualTo(y)`.
   TUnit runs an assertion only when it is awaited, so none has run where it is made. Make the helper `async` and
   await the assertion in it. Before 5.26.1 it was drawn ✓ before it ran.
-
-An assertion task a statement does not await, returned by a helper that is not `async`, stored for a later `await`,
-or returned by an expression-bodied test, is drawn ✓ when the task is made, before the assertion has run.
 
 ### Assertion Scopes
 
@@ -395,10 +407,12 @@ Add the package and the attribute as the [Quick Start](#quick-start) shows.
   instruments nothing warns `KRONIKOL001` and says why: no library the weaver reads is referenced, the build writes
   no symbols, or no statement calls an assertion. `<NoWarn>KRONIKOL001</NoWarn>` silences it, and
   `dotnet build -warnaserror` makes it an error. A statement the weave cannot account for is left as the
-  compiler wrote it, and the build lists it with the reason. From 5.26.1 the list is at high importance, which a
-  build shows at its default verbosity where its output is not a terminal, as on CI; before, only `-v:n` showed it.
-  The terminal logger, the default of `dotnet build` and `dotnet test` in an interactive terminal since .NET 9, shows
-  it only at `-v:d`; `-tl:off` shows it at the default.
+  compiler wrote it. From 5.27.0 the build warns `KRONIKOL003` once: how many statements, and the first one's file,
+  line, method and reason. Every logger shows a warning, the terminal logger too (`dotnet build` and `dotnet test`
+  in an interactive terminal since .NET 9), which hides a message below `-v:d`. `<NoWarn>KRONIKOL003</NoWarn>`
+  silences it, and it fails a build only under `-warnaserror` or a `<WarningsAsErrors>` that names it. At `-v:n` the
+  build lists each statement with its reason. 5.26.1 logged that list at high importance, which a CI build shows and
+  the terminal logger hides; before 5.26.1 only `-v:n` showed it.
   At `-v:d` the weave's own line says it too, as in `Completed in 45ms
   (no assertions found - No assertion library referenced)`.
 - **A source the weave cannot read.** From 4.21.0, a build that instruments a statement whose source the weave
@@ -609,6 +623,9 @@ The formatter handles common FluentAssertions/AwesomeAssertions patterns:
   `.ConfigureAwait(…)` (5.26.1, #212: only `await` and then `var x = `, in that order, were taken off, so
   `var e = await Should.ThrowAsync<T>(…)` read `Await Should.ThrowAsync<T>(…)` and `return await …` its source).
   A plain `=` outside brackets and literals ends a head; `==`, `=>`, `<=`, `>=`, `!=` and a compound assignment are code
+- A statement that waits for its assertion's task itself reads as the assertion: a trailing `.GetAwaiter().GetResult()`,
+  `.Wait(…)` or `.Result` is not read (5.27.0, #212). An awaited expression keeps such a tail, which is part of
+  what it awaits
 - The expression is the statement's own source text, so an assertion in a lambda reads by its body: a
   `SatisfyRespectively` condition written `first => first.Should().Be(1)` is labelled `First should be 1`
 - Only the null-forgiving `!` is removed (`order!.Name` reads `Order name`); a `!` in a literal (`"Hi!"`), in
