@@ -8,6 +8,14 @@ Track Amazon EventBridge operations in your test diagrams. This extension interc
 
 > **Using a shared library or abstraction layer?** If your code doesn't use the EventBridge SDK directly — e.g. it goes through a shared event-routing library, wrapper, or custom abstraction — this extension won't be able to intercept the underlying calls. See [[Tracking Custom Dependencies]] for alternative approaches including `MessageTracker` and `TrackingProxy<T>`.
 
+## Client versions
+
+The package asks for `AWSSDK.EventBridge` 4.0.5.7 or later, so a suite can pin whichever 4.x from 4.0.5.7 its
+application ships with. The package's own suite runs on the newest 4.x, and in CI on 4.0.5.7 as well. A project that
+takes the client only through this package resolves 4.0.5.7; reference the client yourself for a newer one. The floor is
+4.0.5.7, the first release that asks for an `AWSSDK.Core` past GHSA-9cvc-h2w8-phrp (low); the suite passes from 4.0.0.
+Before 5.27.12 the package asked for 4.0.5.29.
+
 ## Quick Start
 
 ```csharp

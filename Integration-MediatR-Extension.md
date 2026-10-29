@@ -20,6 +20,8 @@ Requires [MediatR](https://www.nuget.org/packages/MediatR) 12.x or later.
 
 The package asks for `Microsoft.Extensions.DependencyInjection.Abstractions` 10.0.0 or later, so a suite can pin whichever 10.x its application ships with. The package's own suite runs on the newest 10.x, and in CI on 10.0.0 as well. A project that takes it only through this package resolves 10.0.0; reference it yourself for a newer one. The floor is 10.0.0, the first release of the major, where the suite passes; before 5.27.10 it was 10.0.7, which the Kronikol core's `Microsoft.AspNetCore.Mvc.Testing` asked for.
 
+It asks for `MediatR` 14.0.0 or later, the first release of the major, where the suite passes, and the suite runs on the newest 14.x, and in CI on 14.0.0 as well. Before 5.27.12 it asked for 14.1.0.
+
 ## Quick Start
 
 In your test's `WebApplicationFactory` configuration:

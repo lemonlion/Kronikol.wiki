@@ -20,6 +20,13 @@ dotnet add package Kronikol.Extensions.Npgsql
 
 ---
 
+## Client versions
+
+The package asks for `Npgsql` 10.0.0 or later, so a suite can pin whichever 10.x from 10.0.0 its application ships with.
+The package's own suite runs on the newest 10.x, and in CI on 10.0.0 as well. A project that takes the client only
+through this package resolves 10.0.0; reference the client yourself for a newer one. The floor is 10.0.0, the first of
+the major, where the suite passes. Before 5.27.12 the package asked for 10.0.2.
+
 ## Setup
 
 ### Option A — Dependency Injection

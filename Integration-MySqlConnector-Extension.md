@@ -23,7 +23,8 @@ dotnet add package Kronikol.Extensions.MySqlConnector
 The package asks for `MySqlConnector` 2.6.1 or later, the first release past GHSA-473q-m89c-ghf8, under which an
 older client in zero-configuration TLS mode sends the account password before it has verified the server's
 certificate. A project that takes the client only through this package resolves 2.6.1; reference the client
-yourself for a newer one.
+yourself for a newer one. The package's own suite runs on the newest 2.x, and in CI on 2.6.1 as well; it passes
+from 2.0.0, so the floor is the advisory's.
 
 ## Setup
 

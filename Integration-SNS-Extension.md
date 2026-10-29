@@ -10,6 +10,14 @@ Track **Amazon SNS** operations in your test diagrams using the `Kronikol.Extens
 dotnet add package Kronikol.Extensions.SNS
 ```
 
+## Client versions
+
+The package asks for `AWSSDK.SimpleNotificationService` 4.0.2.7 or later, so a suite can pin whichever 4.x from 4.0.2.7
+its application ships with. The package's own suite runs on the newest 4.x, and in CI on 4.0.2.7 as well. A project that
+takes the client only through this package resolves 4.0.2.7; reference the client yourself for a newer one. The floor is
+4.0.2.7, the first release that asks for an `AWSSDK.Core` past GHSA-9cvc-h2w8-phrp (low); the suite passes from 4.0.0.
+Before 5.27.12 the package asked for 4.0.2.30.
+
 ## Quick Start
 
 ```csharp

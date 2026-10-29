@@ -46,6 +46,16 @@ Each pairing package brings in `Kronikol.Extensions.ClickHouse` (the driver-agno
 
 ---
 
+## Client versions
+
+The packages ask for `ClickHouse.Driver` 1.3.0, `ClickHouse.Client` 7.7.0 and `Octonica.ClickHouseClient` 3.1.1 or
+later, so a suite can pin whichever release of its client's major from there its application ships with. Each package's
+suite runs on the newest of the major, and in CI on the floor as well, the ClickHouse.Driver facts against a real
+server. A project that takes a client only through its package resolves the floor; reference the client yourself for a
+newer one. ClickHouse.Driver's floor is the oldest release the package builds on, as it wraps client members 1.3.0
+added; ClickHouse.Client's is the oldest the suite builds on, so the package itself may run on an older 7.x; Octonica's
+is the first of the major. Before 5.27.12 the packages asked for 1.4.0, 7.14.0 and 3.1.10.
+
 ## Setup
 
 ### Option A — Dependency Injection

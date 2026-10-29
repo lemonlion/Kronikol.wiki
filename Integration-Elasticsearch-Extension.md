@@ -20,6 +20,13 @@ dotnet add package Kronikol.Extensions.Elasticsearch
 
 ---
 
+## Client versions
+
+The package asks for `Elastic.Clients.Elasticsearch` 9.0.0 or later, so a suite can pin whichever 9.x from 9.0.0 its
+application ships with. The package's own suite runs on the newest 9.x, and in CI on 9.0.0 as well. A project that takes
+the client only through this package resolves 9.0.0; reference the client yourself for a newer one. The floor is 9.0.0,
+the first of the major, where the suite passes. Before 5.27.12 the package asked for 9.4.0.
+
 ## Verbosity Levels
 
 | Level | Method shown | URI shown | Request body | Response body |
