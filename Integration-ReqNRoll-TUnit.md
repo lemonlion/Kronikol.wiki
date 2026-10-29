@@ -72,6 +72,8 @@ Your `<ItemGroup>` should look like this:
 </ItemGroup>
 ```
 
+> **Reqnroll versions:** Kronikol's Reqnroll adapters ask for `Reqnroll` 3.0.1 or later, through `Kronikol.ReqNRoll.Core`, so a suite can pin whichever Reqnroll 3.x from 3.0.1 it runs on. The core suite's Reqnroll facts run on the newest 3.x, and in CI on 3.0.1 as well.
+
 ---
 
 ## Step 3: Add the reqnroll.json Configuration File (Critical)

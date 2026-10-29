@@ -73,6 +73,8 @@ Your `<ItemGroup>` should look like this:
 </ItemGroup>
 ```
 
+> **BDDfy versions:** `Kronikol.BDDfy.xUnit3` asks for `TestStack.BDDfy` 8.0.1.3 or later. The core suite's BDDfy facts run on the newest 8.x, and in CI on 8.0.1.3 as well. On 8.0.11 and later, from 5.27.10, the adapter takes a title made by the humaniser you set (`Configurator.Humanizer`) for one BDDfy made, whenever you set it; before it, it read the humaniser set when it first checked a title, so once you set or changed one after that, it took the titles it made for ones the test wrote, which the title word list (`TitleWords`) left alone.
+
 ---
 
 ## Step 3: Create the Assembly Fixture

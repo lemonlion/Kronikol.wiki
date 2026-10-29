@@ -58,7 +58,7 @@ Your `<ItemGroup>` should look like this:
 
 > **Note:** TUnit uses Microsoft.Testing.Platform (not `Microsoft.NET.Test.Sdk`). The TUnit meta package handles the test runner configuration automatically.
 
-> **TUnit versions:** `Kronikol.TUnit` asks for `TUnit.Core` 1.43.11 or later, and its own suite runs on 1.43.11 and on the newest 1.x. On TUnit 1.53.0 and later, `[HeadIn]` needs `Kronikol.TUnit` 5.27.8 or later: before it, a test with the attribute failed before it ran (see Troubleshooting).
+> **TUnit versions:** `Kronikol.TUnit` asks for `TUnit.Core` 1.40.0 or later: TUnit writes the adapter's hooks into it at its build, and written by an older release they do not load on the releases after it. The adapter's own suite runs on the newest 1.x, and in CI on 1.40.0 as well. On TUnit 1.53.0 and later, `[HeadIn]` needs `Kronikol.TUnit` 5.27.8 or later: before it, a test with the attribute failed before it ran (see Troubleshooting).
 
 ---
 

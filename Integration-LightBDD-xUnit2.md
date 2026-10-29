@@ -59,6 +59,10 @@ Your `<ItemGroup>` should look like this:
 </ItemGroup>
 ```
 
+> **LightBDD versions:** `Kronikol.LightBDD.xUnit2` asks for `LightBDD.XUnit2` 3.10.0 or later and `xunit` 2.4.2 or later, the least LightBDD.XUnit2 3.10.0 asks for. Its own suite runs on the newest of each, and in CI on those floors as well.
+>
+> From 5.27.10 a scenario with `[MemberData]` or `[ClassData]` counts as a test for each row its data gives. Before it, each counted one more, so a whole run looked partial and wrote no Specifications report.
+
 ---
 
 ## Step 3: Create the LightBDD Scope Configuration

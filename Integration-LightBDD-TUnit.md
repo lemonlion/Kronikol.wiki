@@ -65,6 +65,8 @@ Your `<ItemGroup>` should look like this:
 
 > **Important:** use `LightBDD.TUnit` **3.12.1 or later**. 3.12.0 was compiled against the pre-1.x TUnit API and crashes at test-assembly load (`MissingFieldException: TUnit.Core.Sources.AfterClassHooks`) when combined with the modern TUnit line that `Kronikol.LightBDD.TUnit` 3.0.61+ resolves.
 
+> **LightBDD versions:** `Kronikol.LightBDD.TUnit` asks for `LightBDD.TUnit` 3.12.1 or later. 3.12.0 and older were built on TUnit 1.0.0, and their hook registrations fail to load on later TUnit.Core releases (`MissingFieldException` on `TUnit.Core.Sources.AfterClassHooks`).
+
 ---
 
 ## Step 3: Create the LightBDD Scope Configuration

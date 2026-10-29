@@ -39,6 +39,8 @@ dotnet add package Microsoft.NET.Test.Sdk
 dotnet add package MSTest
 ```
 
+> **MSTest versions:** `Kronikol.MSTest` asks for `MSTest.TestFramework` 4.0.0 or later, so a suite can pin whichever MSTest 4.x it runs on. Its own suite runs on the newest 4.x, and in CI on 4.0.0 as well.
+
 ---
 
 ## Step 3: Create the Test Run Setup/Teardown

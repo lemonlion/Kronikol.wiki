@@ -77,6 +77,8 @@ Your `<ItemGroup>` should look like this:
 
 > **Note:** `Reqnroll.xUnit` is the xUnit v2 runner. Do **not** use `Reqnroll.xunit.v3` — that is for xUnit v3.
 
+> **Reqnroll versions:** Kronikol's Reqnroll adapters ask for `Reqnroll` 3.0.1 or later, through `Kronikol.ReqNRoll.Core`, so a suite can pin whichever Reqnroll 3.x from 3.0.1 it runs on. The core suite's Reqnroll facts run on the newest 3.x, and in CI on 3.0.1 as well.
+
 ---
 
 ## Step 3: Add the reqnroll.json Configuration File (Critical)

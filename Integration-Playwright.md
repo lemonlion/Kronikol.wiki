@@ -13,7 +13,10 @@ The `Kronikol.Playwright` package is the browser-driven end-to-end client for Kr
 
 ```bash
 dotnet add package Kronikol.Playwright
+dotnet add package Microsoft.Playwright
 ```
+
+> **Playwright versions:** `Kronikol.Playwright` asks for `Microsoft.Playwright` 1.12.0 or later, so add Microsoft.Playwright yourself at the release you run: a project that takes it only through Kronikol resolves 1.12.0. The adapter's own suite runs on the newest 1.x, and in CI on 1.12.0 as well, each with the Chromium of its release.
 
 ---
 

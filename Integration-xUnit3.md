@@ -57,6 +57,8 @@ Your `<ItemGroup>` should look like this:
 </ItemGroup>
 ```
 
+> **xUnit versions:** `Kronikol.xUnit3` asks for `xunit.v3.extensibility.core` 3.0.0 or later, so a suite can pin whichever xunit.v3 3.x it runs on. Its own suite runs on the newest 3.x, and in CI on 3.0.0 as well.
+
 ---
 
 ## Step 3: Create the Test Run Collection Fixture

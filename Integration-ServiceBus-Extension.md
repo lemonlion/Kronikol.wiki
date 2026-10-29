@@ -25,12 +25,12 @@ dotnet add package Kronikol.Extensions.ServiceBus
 ## Client versions
 
 The package asks for `Azure.Messaging.ServiceBus` 7.11.0 or later, and `Microsoft.Extensions.DependencyInjection.Abstractions`
-10.0.7 or later, so a suite can pin whichever 7.x from 7.11.0 its application ships with. The package's own suite runs
+10.0.0 or later, so a suite can pin whichever 7.x from 7.11.0 its application ships with. The package's own suite runs
 on the newest 7.x, and in CI on 7.11.0 as well. A project that takes the client only through this package resolves
 7.11.0; reference the client yourself for a newer one. The floor is 7.11.0 because that release added the
 `DeadLetterMessageAsync` overload with properties and a reason, which the tracking receiver overrides so that it
-reaches the receiver it wraps. 10.0.7 is the least the Kronikol core allows, as its `Microsoft.AspNetCore.Mvc.Testing`
-10.0.7 asks for it.
+reaches the receiver it wraps. The DI abstractions' floor is 10.0.0, the first release of the major, where the
+suite passes; before 5.27.10 it was 10.0.7, which the Kronikol core's `Microsoft.AspNetCore.Mvc.Testing` asked for.
 
 `ServiceBusClient.GetMessageSessionsAsync`, new in 7.21.0, is past the floor, so `TrackingServiceBusClient` cannot
 override it, and through the tracking client it throws `NullReferenceException`. Call it on `Inner`, the client the

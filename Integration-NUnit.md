@@ -60,6 +60,8 @@ Your `<ItemGroup>` should look like this:
 </ItemGroup>
 ```
 
+> **NUnit versions:** `Kronikol.NUnit4` asks for `NUnit` 4.6.0 or later, the first release whose internal result tree it reads as it does. Its own suite runs on 4.6.0, and the floor search passed on 4.6.1, the newest when 5.27.10 shipped.
+
 ---
 
 ## Step 3: Add a Global Usings File

@@ -57,6 +57,8 @@ Your `<ItemGroup>` should look like this:
 </ItemGroup>
 ```
 
+> **xUnit versions:** `Kronikol.xUnit2` asks for `xunit.extensibility.execution` 2.4.0 or later, so a suite can pin whichever xunit 2.x from 2.4.0 it runs on. Its own suite runs on the newest 2.x, and in CI on 2.4.0 as well.
+
 ---
 
 ## Step 3: Register the Custom Test Framework
