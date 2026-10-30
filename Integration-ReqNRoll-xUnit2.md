@@ -316,6 +316,23 @@ The ReqNRoll adapter produces richer reports than the XUnit/NUnit adapters becau
 
 ---
 
+## Sub-Steps (Composite Steps)
+
+A Gherkin step can be drawn with sub-steps, as LightBDD draws a composite step. Install `Kronikol.StepTracking` beside this adapter, add `[assembly: TrackSteps]` to the test project, and put `[Step]` on the methods your step definitions call:
+
+```csharp
+[Given("a registered customer with a full basket")]
+public async Task GivenARegisteredCustomerWithAFullBasket()
+{
+    await shop.A_customer_is_registered("Alice");   // [Step] methods on a class of your own
+    await shop.AddItems(3);
+}
+```
+
+Each `[Step]` method that runs in a step definition is drawn under its Gherkin step, with its parameters, duration and result, and with the assertions made in it when [[Assertion Tracking]] is installed. A `[Step]` method it calls is drawn a level further in. The setup in full, what the report shows, and the rules (`[Step]` rather than `[GivenStep]` for a sub-step, none in hooks, none that returns a value other than `Task` or `Task<T>`) are in [[Step Tracking › Sub-Steps in Reqnroll Steps|Step-Tracking#sub-steps-in-reqnroll-steps]].
+
+---
+
 ## Customisation Options
 
 ### ReportConfigurationOptions

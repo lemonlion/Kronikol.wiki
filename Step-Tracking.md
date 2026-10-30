@@ -252,7 +252,7 @@ This requires both `Kronikol.StepTracking` and `Kronikol.AssertionTracking` pack
 From 3.0.47 a failing assertion sub-step also carries `failureMessage`, `sourceFile` and `sourceLine` in
 the data file — see [Assertion-Tracking](Assertion-Tracking#where-a-failed-assertions-detail-ends-up).
 
-> **Other adapters**: Assertion sub-steps also work inside **ReqNRoll** step definitions (v2.33.22+), **LightBDD** steps (v2.33.39+), and **BDDfy** steps (v2.33.23+) — any framework that brackets steps with `StepCollector.StartStep/CompleteStep`.
+> **Other adapters**: Assertion sub-steps also work inside **ReqNRoll** step definitions (v2.33.22+), **LightBDD** steps (v2.33.39+), and **BDDfy** steps (v2.33.23+) — any framework that brackets steps with `StepCollector.StartStep/CompleteStep`. In ReqNRoll, the step methods a step definition calls are drawn as its Gherkin step's sub-steps as well: see [Sub-Steps in Reqnroll Steps](#sub-steps-in-reqnroll-steps).
 
 ---
 
@@ -275,6 +275,8 @@ public void Setup_database() { /* ... */ }
 public void Seed_test_data() { /* ... */ }
 ```
 
+The inner steps become sub-steps of the outer step in the report. A Reqnroll step definition's step methods nest under its Gherkin step the same way: see [Sub-Steps in Reqnroll Steps](#sub-steps-in-reqnroll-steps).
+
 In the HTML report a step with sub-steps is drawn closed, and opens to show them. From 5.0.0, where its sub-steps come
 to 2 KB of HTML or more, the page holds them compressed and draws them the first time the step is opened, so a suite of
 deeply nested steps keeps a small report. A step on the way to a failure is drawn and open as before. The report's
@@ -284,6 +286,122 @@ From 5.6.0 the report file is compressed ([[Generated Reports › The compressed
 such a step also opens in a browser without `DecompressionStream`, where until then it said its steps could not be
 drawn, and with the option `false` the steps' markup is inside the compressed file, so a script that reads the file's
 text finds it only in the plain page `kronikol decode` writes.
+
+---
+
+## Sub-Steps in Reqnroll Steps
+
+Reqnroll has no composite steps of its own, as LightBDD has, but step tracking gives it the same: a `[Step]` method that a step definition calls is drawn as a sub-step of that Gherkin step. The Reqnroll adapter opens each Gherkin step on `StepCollector` before its step definition runs and closes it afterwards (since 2.33.22), and a woven step that starts while one is open nests under it, as it does under any other step. The adapter also points `Track.TestIdResolver`, which tells a woven step its scenario, at the running Reqnroll scenario, unless the suite has set a resolver of its own.
+
+### Setup
+
+1. Install `Kronikol.StepTracking` beside the Reqnroll adapter (`Kronikol.ReqNRoll.xUnit2`, `Kronikol.ReqNRoll.xUnit3` or `Kronikol.ReqNRoll.TUnit`):
+
+```xml
+<PackageReference Include="Kronikol.StepTracking" Version="5.0.0" PrivateAssets="all" />
+```
+
+2. Opt the test project in, anywhere in it:
+
+```csharp
+using Kronikol.Tracking;
+
+[assembly: TrackSteps]
+```
+
+3. Put `[Step]` on the methods your step definitions call. Here they are on a driver class, which Reqnroll's container builds for each scenario with the tracked `HttpClient` that your setup hooks register:
+
+```csharp
+[Binding]
+public class OrderSteps(ShopDriver shop)
+{
+    [Given("a registered customer with a full basket")]
+    public async Task GivenARegisteredCustomerWithAFullBasket()
+    {
+        await shop.A_customer_is_registered("Alice");
+        await shop.AddItems(3);
+    }
+
+    [When("the customer pays with a declined card")]
+    public Task WhenTheCustomerPaysWithADeclinedCard() => shop.The_payment_is_authorised(99.99m, "declined");
+}
+
+public class ShopDriver(HttpClient client)
+{
+    [Step]
+    public async Task A_customer_is_registered(string name)
+    {
+        (await client.PostAsJsonAsync("customers", new { name })).EnsureSuccessStatusCode();
+        await Their_address_is_verified(name);
+    }
+
+    [Step]
+    public async Task Their_address_is_verified(string name)
+    {
+        var response = await client.GetAsync($"customers/{name}/address-check");
+        response.IsSuccessStatusCode.ShouldBeTrue();
+    }
+
+    [Step(Description = "Items are added to the basket")]
+    public async Task AddItems(int count)
+    {
+        for (var i = 0; i < count; i++)
+            (await client.PutAsJsonAsync($"basket/items/{i}", new { sku = $"SKU-{i}" })).EnsureSuccessStatusCode();
+    }
+
+    [Step]
+    public async Task The_payment_is_authorised(decimal amount, string card)
+    {
+        var response = await client.PostAsJsonAsync("payments", new { amount, card });
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+}
+```
+
+### What the Report Shows
+
+For a scenario of these two steps, `kronikol query steps` gives this, with [[Assertion Tracking]] installed as well for the assertion lines:
+
+```
+  0     Given a registered customer with a full basket  0.03s  [i0-i8] 5 calls
+    0.0   A customer is registered  0.02s
+        · name
+        · Alice
+      0.0.0 Their address is verified  0.01s
+          · name
+          · Alice
+      · 0.0.0.0 Response is success status code should be true
+    0.1   Items are added to the basket
+        · count
+        · 3
+✗ 1     When the customer pays with a declined card  0.01s  [i10]
+  ✗ 1.0   The payment is authorised  0.01s
+        response.StatusCode should be HttpStatusCode.OK but was HttpStatusCode.PaymentRequired
+        · amount
+        · 99.99
+        · card
+        · declined
+    ✗ 1.0.0 Response status code should be OK
+          response.StatusCode should be HttpStatusCode.OK but was HttpStatusCode.PaymentRequired   at ShopDriver.cs:35
+```
+
+- **Nesting** — a `[Step]` method called from another is drawn one level further in, to any depth.
+- **Parameters, durations and results** — each sub-step carries its method's parameters, its own duration and its result. A failed one carries its exception's message, and its Gherkin step fails with it.
+- **Assertions** — with [[Assertion Tracking]], an assertion is drawn under the innermost step open when it runs, so a failed one shows the sub-step it failed in, and the line.
+- **The HTML reports** — a Gherkin step with sub-steps is drawn closed and opens to show them, and it is drawn open when something under it failed (see [Nested Steps](#nested-steps)). Specifications numbers them `1.1`, `1.2`, and so does the test run report with `TestRunReportShowStepNumbers`. LightBDD's composite steps are drawn the same way.
+- **Calls** — a call made in a sub-step belongs to its Gherkin step: the diagram draws a bar for each Gherkin step and none for a sub-step, and the call's `stepPath` is the Gherkin step's (#225).
+
+### Rules
+
+- **`[Step]` goes on the methods a step definition calls, not on the step definition.** On a step definition it opens a step inside the Gherkin step that the adapter has already opened, so the step is drawn twice: `Given a registered customer`, and `A registered customer` under it.
+- **Use `[Step]` for a sub-step, not `[GivenStep]`, `[WhenStep]` or `[ThenStep]`.** A keyword attribute sets the phase ([Phase Transitions](#phase-transitions)), and a sub-step's change outlasts it: a `[GivenStep]` inside a When step has the rest of that When step's calls recorded as Setup (#224). Name a `[Step]` with `Description` where its method's name doesn't read well.
+- **A `[Step]` method returns `void`, `Task` or `Task<T>`.** One that returns anything else, a `ValueTask` or a sync method's value, throws `InvalidProgramException` when it's called (#226).
+- **Call `[Step]` methods from step definitions, not from hooks.** One that runs in a `[BeforeScenario]` hook becomes a step of the scenario's own, the Gherkin steps' sub-steps are then drawn one step down, and no call of the scenario gets a `stepPath` (#223).
+- **Run sub-steps one after another.** `StepCollector` keeps one stack of open steps for each scenario, so two sub-steps started together (`Task.WhenAll`) are drawn one inside the other.
+
+### Scenarios That Share Their First Steps
+
+Where a feature's scenarios share their first steps and part at a `Then`, `And` or `But`, the shared steps are drawn as [Background Steps](#background-steps). Until #222 is fixed, every scenario is then drawn with the first scenario's copy of them: its sub-steps and their parameters, its tables and its results. A Scenario Outline whose placeholders are only in a table or a doc string is such a feature.
 
 ---
 
@@ -430,8 +548,6 @@ new FileAttachment("screenshot-end.png", path, "image/png");
 The `Kronikol.ReqNRoll.Core` package includes an `AttachmentCapturingPlugin` that automatically intercepts calls to `IReqnrollOutputHelper.AddAttachment(filePath)`. Any attachment added via the Reqnroll output helper is automatically captured by `Track.Attachment()` — no manual `Track.Attachment()` call needed.
 
 This plugin is registered automatically via `[assembly: RuntimePlugin]` and requires no configuration.
-
-The inner steps become sub-steps of the outer step in the report.
 
 ---
 
@@ -642,6 +758,7 @@ Step tracking works with all supported test frameworks:
 - **TUnit** — Same collection mechanism
 - **NUnit 4** — Same collection mechanism
 - **BDDfy** — `StepCollector` steps are used when BDDfy's own Steps collection is empty (for inline tests)
+- **ReqNRoll** — Each Gherkin step is a step, and the step methods its step definition calls are drawn as its sub-steps: see [Sub-Steps in Reqnroll Steps](#sub-steps-in-reqnroll-steps)
 - **LightBDD** — LightBDD has its own step system; use that instead of this package
 
 The step data flows into the [[Generated Reports]] HTML alongside the sequence diagrams.
