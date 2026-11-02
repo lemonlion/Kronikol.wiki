@@ -306,8 +306,13 @@ dropped before 4.6.0. Since 4.14.10 its component diagram takes `DependencyColor
 
 - A merge has no ledger of its own. Without `--history` the merge says nothing about earlier runs, and
   with it the verdicts (on the labs page, in `Failures.md` and in the pointer) are computed from the
-  ledger as it stands when the merge runs. Record the shards' fragments first (`kronikol history record`)
-  if the merged run should read against runs that include the one it is merging. Since 5.19.0 the merged
+  ledger as it stands when the merge runs. Merge before you record: the run has then not been recorded and
+  reads against the runs before it, as its own report did. On GitHub Actions and Azure DevOps, in the run's own
+  environment and with no `HistoryRunId` of yours, the merged run has the id the run recorded itself under, so a
+  merge reads the same after `kronikol history record`. Off CI, on a provider Kronikol does not detect, or with a
+  `HistoryRunId` of your own, it has not, so a run recorded first counts as an earlier run. A pull request's merge
+  outside that environment, with no `GITHUB_BASE_REF`, reads its own stream. Since 5.27.14 a merge keeps each method as the run wrote it, so a label such as `Delete` no
+  longer reads as a changed call against the `Delete` the run recorded. Since 5.19.0 the merged
   run is fingerprinted under the shards' `HistoryShapeTemplates` (below), where it was fingerprinted under
   none against runs recorded under them, and bridged to the patterns the window's runs were recorded under,
   as `kronikol query history` bridges a run; and the read keeps the window and the run before it, where a

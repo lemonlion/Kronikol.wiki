@@ -413,7 +413,7 @@ Everything the sequence diagram knows about a call travels with it in the data f
 | Field | Description |
 |---|---|
 | `statusCode`, `statusText` | The outcome, as a number and as a label (3.1.0). `statusCode` is an integer or `null`; `statusText` is the label or `null`. An HTTP response carries both (`400` + `"BadRequest"`); a broker acknowledgement or a cache hit carries text only (`null` + `"Ack"`, `null` + `"Hit"`); the request half of a pair carries neither. **Before 3.1.0 there was one field** holding the .NET enum *name* when one existed (`"OK"`, `"BadRequest"`) and raw text otherwise, so its type depended on whether .NET happened to name the code — which is why `kronikol query --status 5xx` matched nothing on any HTTP call. `kronikol query` reads both shapes, so a report written before 3.1.0 still answers. |
-| `metaType` | `Default` for a request/response exchange, `Event` for a fire-and-forget publish. See [Event-Annotations](Event-Annotations). |
+| `metaType` | `Default` for a call: a database query, an HTTP or gRPC call, settling a message, managing a topic or a queue. `Event` for an operation that moves a message: it hands one to a broker, reads one from it or delivers one to a consumer, whatever came back. See [Event-Annotations](Event-Annotations). |
 | `dependencyCategory`, `callerDependencyCategory` | What kind of thing each end is — database, cache, queue — which drives participant shape and arrow colour in the diagram. |
 | `phase` | `Setup`, `Action`, or `Unknown` when phase detection is off. See [Phase-Aware-Tracking](Phase-Aware-Tracking). |
 | `isUserAction` | A UI interaction (click, navigate) rather than a dependency call. |

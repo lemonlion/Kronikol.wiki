@@ -10,8 +10,8 @@ Service Bus tracking uses the `MessageTracker` class registered via `TrackMessag
 
 | Pattern | Use When |
 |---------|----------|
-| `TrackSendEvent()` | You want event-styled arrows (light blue, "Responded" label) — standard for fire-and-forget publishes |
-| `TrackMessageRequest()` + `TrackMessageResponse()` | You want standard-styled arrows (white, status labels) — useful when the publish is a synchronous side effect of an HTTP request |
+| `TrackSendEvent()` | You want the request and its response in one call (the event card, "Responded" label) — standard for a publish |
+| `TrackMessageRequest()` + `TrackMessageResponse()` | You want the two logged apart, each on the event card — useful when the publish is a synchronous side effect of an HTTP request |
 
 See [[Event & Message Tracking#When to Use MessageTracker vs TestTrackingMessageHandler|Event-Annotations#when-to-use-messagetracker-vs-testtrackingmessagehandler]] for a visual comparison of the arrow styles.
 
@@ -94,7 +94,7 @@ public class ServiceBusMessageTrackingHandler
 
 #### Simpler Alternative: AfterPublish Only
 
-If you prefer event-styled arrows and want simpler code, track only in `AfterPublish`:
+If you want simpler code, track only in `AfterPublish`:
 
 ```csharp
 public void Attach(IMessageSender sender)

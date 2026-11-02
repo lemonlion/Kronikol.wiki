@@ -764,7 +764,9 @@ merged report has the History tab, as a run's report does; from 4.6.0 to 4.x it 
 4.6.0 it drew the History section, sparklines and pills. It
 never writes to the ledger: folding the shards'
 `History.run.json` fragments is `kronikol history record`'s job, because a merge is a render and a
-render that recorded would count every re-render as a run. See
+render that recorded would count every re-render as a run. Until 5.27.14 a merge read a label that is a verb in
+another casing as the verb, so `Delete` came out as `DELETE`, and identical runs read as `behaviour-changed`
+against the `Delete` the run had recorded. See
 [Merging Parallel Reports](Merging-Parallel-Reports#arguments).
 
 ## Maintenance: `kronikol history`

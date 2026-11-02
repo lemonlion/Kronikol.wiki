@@ -10,7 +10,7 @@ The Azure Service Bus SDK (`Azure.Messaging.ServiceBus`) uses AMQP by default, w
 
 Because it logs to the same `RequestResponseLogger` as the standard `TestTrackingMessageHandler`, Service Bus operations appear alongside your HTTP API calls in the same sequence diagram — showing the complete flow from test → API → Service Bus.
 
-Messaging operations (Send, Receive, Schedule, Peek) are tagged with `MetaType.Event` for blue async-messaging rendering in PlantUML diagrams.
+Messaging operations (Send, Receive, Schedule, Peek) are tagged with `MetaType.Event`, so their notes are drawn on the event card.
 
 ---
 

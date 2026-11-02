@@ -1100,7 +1100,7 @@ The `ClientNamesToServiceNames` resolver will match Refit v9 assembly-qualified 
 
 ## Faking Dependencies: Getting Proper HTTP Tracking
 
-One of the most common mistakes when integrating Kronikol is **faking downstream HTTP dependencies using mocks or stubs that bypass the HTTP pipeline**, and then using `MessageTracker` to manually log those interactions. This produces event-style arrows (blue notes) instead of proper HTTP-style arrows — even though the underlying interactions are HTTP calls.
+One of the most common mistakes when integrating Kronikol is **faking downstream HTTP dependencies using mocks or stubs that bypass the HTTP pipeline**, and then using `MessageTracker` to manually log those interactions. This produces event-style arrows (notes on the event card) instead of proper HTTP-style arrows — even though the underlying interactions are HTTP calls.
 
 > **Rule of thumb:** If the real production interaction is HTTP, keep it as HTTP in your tests. Route the traffic through `TestTrackingMessageHandler` so diagrams show proper HTTP method labels (GET, POST, etc.), status codes, headers, and response bodies. Reserve `MessageTracker` for genuinely non-HTTP interactions like Kafka events, RabbitMQ messages, or EventGrid notifications.
 
@@ -1141,7 +1141,7 @@ This produces diagram output like:
 
 ```
 customerDomainAPI -> singleCustomerViewAPI: HTTP: /v2/identifiers?ssoId=sub
-note<<eventNote>> left    ← blue event-style note, NOT an HTTP arrow
+note<<eventNote>> left    ← the event card, NOT an HTTP arrow
 "sub"
 end note
 ```
@@ -1217,7 +1217,7 @@ singleCustomerViewAPI --> customerDomainAPI: Responded    ← no status code, no
 
 **What's wrong with this:**
 - The arrow label says `HTTP:` as a text prefix rather than showing the actual HTTP method (`GET:`, `POST:`, etc.)
-- The note has a **blue background with rounded corners** (event styling), not the standard white HTTP note
+- The note is on the **event card, with rounded corners** (event styling), not the standard HTTP note
 - The response shows `"Responded"` instead of a real HTTP status code (`200 OK`, `404 Not Found`, etc.)
 - **No response headers or response body** are captured
 - **No request headers** are captured

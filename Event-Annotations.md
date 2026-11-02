@@ -1,16 +1,20 @@
-Requests can be marked with `RequestResponseMetaType.Event` to give them special styling in diagrams. Event-annotated notes are rendered with:
+`RequestResponseMetaType.Event` means **the call moves a message**: its operation hands one to a broker, reads one from it or delivers one to a consumer, whatever came back. An empty receive and a failed send are events too. `Default` is everything else: a database query, an HTTP or gRPC call, settling a message, managing a topic or a queue. Whether an answer comes back has no say: a Pub/Sub publish returns a message id and is an event, and a database write that returns nothing is a call.
 
-- A **light blue background** (`#cfecf7`)
+An event's note is drawn on the event card, with:
+
+- **The event colour:** the theme's `--dg-event` on the page (`#eee1f7` in the light theme, `#2a2140` in the dark), and `#cfecf7` in the PlantUML source
 - **Smaller font size** (11px)
 - **Rounded corners**
+
+Since 5.27.14, Spanner, `BigQueryTracker` and `BigtableTracker` log `Default`, as every other database does. SQS, SNS, EventBridge and Storage Queues still log a publish as `Default`, and Pub/Sub, Event Hubs, Kafka and MassTransit still log settling, management and faults as `Event`: those follow the rule in a later release.
 
 > **Deprecation (v2.28.1):** `CallingServiceName` has been renamed to `CallerName` on `MessageTrackerOptions` and all extension options classes. The old property still works but produces a compile warning.
 
 > **Testing event-driven architectures?** If your SUT is triggered entirely by consuming messages from a broker (no direct HTTP calls from the test), see [[Event-Driven Architecture Testing]] for the complete end-to-end pattern including identity propagation, parallel execution, and troubleshooting.
 
-This is useful for distinguishing **genuinely asynchronous or non-HTTP interactions** — such as Kafka events, EventGrid notifications, RabbitMQ messages, SNS/SQS, or webhooks — from standard HTTP request/response flows.
+This is useful for distinguishing **messages** — such as Kafka events, EventGrid notifications, RabbitMQ messages, SNS/SQS, or webhooks — from calls.
 
-> **⚠️ Important: Do NOT use `MessageTracker` for HTTP-based dependencies.** If the real production interaction between your SUT and a dependency is HTTP, you must route it through `TestTrackingMessageHandler` instead. Using `MessageTracker` for HTTP calls produces event-style diagram arrows (blue notes, no HTTP method, no status code, no headers) that are misleading and inconsistent with the rest of the diagram. See [[Tracking Dependencies › Faking Dependencies: Getting Proper HTTP Tracking|Tracking-Dependencies#faking-dependencies-getting-proper-http-tracking]] for the correct approaches to faking HTTP dependencies (WireMock, JustEat HttpClient Interception, in-memory fake APIs, etc.).
+> **⚠️ Important: Do NOT use `MessageTracker` for HTTP-based dependencies.** If the real production interaction between your SUT and a dependency is HTTP, you must route it through `TestTrackingMessageHandler` instead. Using `MessageTracker` for HTTP calls produces event-style diagram arrows (notes on the event card, no HTTP method, no status code, no headers) that are misleading and inconsistent with the rest of the diagram. See [[Tracking Dependencies › Faking Dependencies: Getting Proper HTTP Tracking|Tracking-Dependencies#faking-dependencies-getting-proper-http-tracking]] for the correct approaches to faking HTTP dependencies (WireMock, JustEat HttpClient Interception, in-memory fake APIs, etc.).
 
 ## MessageTracker
 
@@ -119,9 +123,9 @@ This registers `MessageTracker` as a singleton in DI, along with `IHttpContextAc
 
 Inject `MessageTracker` into any fake or stub that simulates publishing or sending messages.
 
-#### Fire-and-Forget With TrackSendEvent (Recommended)
+#### One Call With TrackSendEvent (Recommended)
 
-> **Added in v2.21.0.** For simple fire-and-forget event publishing, `TrackSendEvent()` logs both the request and response in a single call:
+> **Added in v2.21.0.** For a publish with nothing to log from its answer, `TrackSendEvent()` logs both the request and response in a single call:
 
 ```csharp
 public class FakeEventPublisher : IEventPublisher
@@ -255,13 +259,13 @@ Consumption (TrackConsumeEvent):
 
 The `DependencyCategory` property on `MessageTrackerOptions` determines the PlantUML participant shape for the **`ServiceName`** participant. The `CallerDependencyCategory` property controls the shape of the **`CallerName`** participant.
 
-Both values, and the `metaType` that distinguishes an event from a request/response exchange, are also
+Both values, and the `metaType` that distinguishes a message operation from a call, are also
 written to `TestRunReport.json` on each interaction from 3.0.47 — so tooling reading the data file can
 tell a cache from a database from a queue, and an event from a call, the same way the diagram does. See
 [Generated-Reports](Generated-Reports#interaction-fields) and
 [Querying-Reports](Querying-Reports). Previously an event was indistinguishable from a plain request
 outside the diagram. `kronikol query interactions <report> --group-by kind` buckets a run by that
-`metaType`, splitting events from request/response traffic in one table.
+`metaType`, splitting message operations from calls in one table.
 
 > **⚠️ Important:** `DependencyCategory` is applied to the `ServiceName` participant, NOT to `CallerName` or the per-call `destinationName`. If your `ServiceName` is the SUT (e.g. in consumption), setting `DependencyCategory = "MessageQueue"` will cause the SUT to render as a `queue`. Use `CallerDependencyCategory` instead when the broker is the caller.
 
@@ -462,12 +466,12 @@ This is one of the most common sources of confusion. The two mechanisms produce 
 
 ```
 caller -> scvApi: GET: /v2/identifiers?ssoId=sub
-note left                          ← white background, standard note
+note left                          ← the plain note
 [Accept=application/json]
 
 end note
 scvApi --> caller: 200 OK
-note right                         ← white background, status code visible
+note right                         ← the plain note, status code visible
 [Content-Type=application/json]
 
 { "customerId": "custNbr123" }
@@ -478,13 +482,13 @@ end note
 - Response shows the **HTTP status code** (`200 OK`, `404 Not Found`, etc.)
 - **Request and response headers** are captured
 - **Request and response bodies** are captured
-- Notes have a **white background** (standard styling)
+- Notes are on the **plain note** (standard styling)
 
 **Event tracking (via `MessageTracker`) produces:**
 
 ```
 caller -> scvApi: HTTP: /v2/identifiers?ssoId=sub
-note<<eventNote>> left             ← BLUE background, rounded corners
+note<<eventNote>> left             ← the event card, rounded corners
 "sub"
 end note
 scvApi --> caller: Responded       ← no status code
@@ -494,7 +498,7 @@ scvApi --> caller: Responded       ← no status code
 - Response always shows **`"Responded"`** — no HTTP status code
 - **No headers** are captured
 - Only the **payload you explicitly pass** appears in the note
-- Notes have a **light blue background with rounded corners** (event styling)
+- Notes are on the **event card, with rounded corners** (event styling)
 
 ### Decision Guide
 
@@ -504,8 +508,8 @@ scvApi --> caller: Responded       ← no status code
 | Cosmos DB | `CosmosTrackingMessageHandler` | Pre-built extension; uses `RequestResponseLogger.Log()` internally |
 | EF Core / relational database | `SqlTrackingInterceptor` | Pre-built extension; intercepts `DbCommand` |
 | Redis (StackExchange.Redis) | `RedisTrackingDatabase` | Pre-built extension; decorates `IDatabase` |
-| Kafka event / message | `MessageTracker` | No HTTP involved; protocol is Kafka |
-| RabbitMQ / SNS / SQS message | `MessageTracker` | No HTTP involved; protocol is the message broker |
+| Kafka event / message | `MessageTracker` | It moves a message; protocol is Kafka |
+| RabbitMQ / SNS / SQS message | `MessageTracker` | It moves a message; protocol is the message broker |
 | EventGrid / Azure Service Bus notification | `MessageTracker` | Asynchronous messaging, not request/response HTTP |
 | Synchronous SDK fake (Blob Storage, Key Vault, etc.) | `RequestResponseLogger.Log()` | No HTTP pipeline; creates standard call-and-return arrows. See [[Tracking Custom Dependencies]] |
 | Webhook (your SUT sends an HTTP call to a callback URL) | `TestTrackingMessageHandler` | It's still HTTP — track it properly through the pipeline |
@@ -516,7 +520,7 @@ scvApi --> caller: Responded       ← no status code
 A common pattern that leads to incorrect diagrams is mocking a service client interface and then wrapping the mock to manually log calls via `MessageTracker`:
 
 ```csharp
-// ❌ WRONG — produces event-style (blue) arrows for what is actually an HTTP call
+// ❌ WRONG — produces event-style arrows, on the event card, for what is actually an HTTP call
 public class TrackingScvProvider : IScvProvider
 {
     private readonly IScvProvider _mock;       // NSubstitute mock

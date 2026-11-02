@@ -33,7 +33,7 @@ This extension provides two interception paths:
 
 `SpannerTracker` provides direct `LogRequest`/`LogResponse` pairing for manual logging when needed.
 
-All paths use `SpannerOperationClassifier` to classify operations and `SpannerTracker` to log to `RequestResponseLogger` with `RequestResponseMetaType.Event` and `DependencyCategory: "Spanner"`.
+All paths use `SpannerOperationClassifier` to classify operations and `SpannerTracker` to log to `RequestResponseLogger` with `DependencyCategory: "Spanner"`. A statement is a call, so it logs `RequestResponseMetaType.Default` (it logged `Event` before 5.27.14).
 
 ---
 

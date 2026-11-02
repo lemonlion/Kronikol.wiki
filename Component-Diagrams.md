@@ -184,8 +184,9 @@ Examples:
 - `CosmosDB: Query, Upsert - 5 calls across 3 tests`
 
 The protocol is determined automatically:
-- **HTTP** — For standard HTTP requests (`MetaType == Default`). The distinct HTTP method names (GET, POST, PUT, etc.) are listed.
-- **Event/Custom** — For non-HTTP interactions (`MetaType == Event`), the protocol is the string value of the `Method` property on `RequestResponseLog` (e.g. `"Publish"`, `"CosmosDB"`, `"SQL"`).
+- **A dependency category** — A call with a `DependencyCategory` takes it as its protocol, whatever its kind (e.g. `"CosmosDB"`, `"SQL"`, `"ServiceBus"`).
+- **Event** — With no category, a call with `MetaType == Event` takes the string value of the `Method` property on `RequestResponseLog` (e.g. `"Publish"`).
+- **HTTP** — With no category, any other call is `"HTTP"`. The distinct HTTP method names (GET, POST, PUT, etc.) are listed.
 
 ### Stats-Driven Labels
 
@@ -587,7 +588,7 @@ The component diagram feature has **negligible performance impact**:
 
 1. **Request-only aggregation** — Only request logs are counted. Response logs are excluded to avoid double-counting (a request and its response represent a single interaction).
 
-2. **Protocol detection** — HTTP interactions (`MetaType == Default`) are grouped under the `"HTTP"` protocol. Event/message interactions (`MetaType == Event`) use the `Method` value as the protocol name. If multiple event types share the same method name but different service names, they are tracked as separate relationships.
+2. **Protocol detection** — A call's `DependencyCategory` is its protocol. With none, a call with `MetaType == Event` uses the `Method` value as the protocol name, and any other is grouped under the `"HTTP"` protocol. If multiple event types share the same method name but different service names, they are tracked as separate relationships.
 
 3. **Override and action markers** — `IsOverrideStart`, `IsOverrideEnd`, and `IsActionStart` log entries are excluded from aggregation, consistent with how they're handled in sequence diagrams.
 

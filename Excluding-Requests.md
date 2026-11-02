@@ -35,7 +35,7 @@ Tracked interactions have a `RequestResponseMetaType` that controls how they app
 
 | Meta type | Visual | When used |
 |---|---|---|
-| `Default` | Standard sequence diagram arrow | HTTP requests tracked by `TestTrackingMessageHandler` |
-| `Event` | Blue note-style annotation | Non-HTTP events tracked by `MessageTracker` (Kafka, Service Bus, etc.) |
+| `Default` | Standard sequence diagram arrow and plain note | A call: HTTP, a database, gRPC, settling a message, managing a topic or a queue |
+| `Event` | Note on the event card | An operation that moves a message, as `MessageTracker` logs (Kafka, Service Bus, etc.) |
 
 See [[Event Annotations]] for details on tracking non-HTTP interactions.

@@ -390,7 +390,7 @@ After tests complete, the native ReqNRoll report will be at `bin/Debug/net10.0/r
 
 ## Faking Downstream Dependencies (Correctly)
 
-When your SUT calls downstream HTTP services, those calls must flow through `TestTrackingMessageHandler` to produce proper HTTP-style diagram arrows (with method, status code, headers, body). **Do not** mock service client interfaces and use `MessageTracker` to manually log HTTP interactions — this produces event-style (blue) arrows that are misleading.
+When your SUT calls downstream HTTP services, those calls must flow through `TestTrackingMessageHandler` to produce proper HTTP-style diagram arrows (with method, status code, headers, body). **Do not** mock service client interfaces and use `MessageTracker` to manually log HTTP interactions — this produces event-style arrows that are misleading.
 
 Recommended approaches:
 - **In-memory fake APIs** — `WebApplicationFactory` instances that serve canned responses (see [[Example Project]])

@@ -15,7 +15,7 @@ Kronikol provides several tracking APIs, each suited to a different type of depe
 | gRPC service (outgoing or incoming) | `GrpcTrackingInterceptor` / `AddTrackedGrpcClient<T>()` | Pre-built extension; intercepts `CallInvoker`, deserializes protobuf, classifies operations. **v2.26.0+:** `AddTrackedGrpcClient<T>()` auto-resolves `IHttpContextAccessor` from DI. See [[Integration Grpc Extension]] |
 | Any interface-based dependency (SDK fakes, gateways) | `TrackingProxy<T>` / `ReplaceWithTracked<T>()` | Zero-code tracking via DispatchProxy; see [[Integration DispatchProxy Extension]] |
 | MediatR / CQRS handlers | `TrackMediatorForDiagrams()` | **Optional.** In-process dispatch — not needed for most projects. Only use when you want CQRS commands/queries as separate diagram arrows. See [[Integration MediatR Extension]] |
-| An async message broker (Service Bus, Kafka, RabbitMQ) | `MessageTracker` | Designed for fire-and-forget or pub/sub messaging; produces event-styled arrows |
+| An async message broker (Service Bus, Kafka, RabbitMQ) | `MessageTracker` | Designed for operations that move a message; draws each note on the event card |
 | An event published through an outbox pattern (e.g. EventGrid via Cosmos outbox) | `MessageTracker` with `UseHttpContextCorrelation = true` | Tracks the write inside the HTTP request context where test headers are available; see [Tracking Outbox Event Publishing](#tracking-outbox-event-publishing) |
 | A synchronous dependency with no HTTP (Blob Storage, SDK fakes) | `RequestResponseLogger.LogPair()` or `Log()` | Creates synchronous call-and-return arrows in diagrams |
 
@@ -23,7 +23,7 @@ Use `RequestResponseLogger.Log()` when your dependency is faked at the SDK level
 
 > **Simpler alternative:** If you have both request and response data available at once, use `RequestResponseLogger.LogPair()` instead of two separate `Log()` calls. See [[Diagnostics and Debugging › RequestResponseLogger.LogPair()|Diagnostics-and-Debugging#requestresponseloggerlogpair]] for details.
 
-> **Why not `MessageTracker`?** `MessageTracker` marks entries with `RequestResponseMetaType.Event`, which produces event-styled diagram arrows (light blue background, rounded corners, "Responded" instead of status codes). This is semantically incorrect for synchronous request/response dependencies like blob storage. `RequestResponseLogger.Log()` produces standard-styled arrows (white background, HTTP method/status labels) — matching what `TestTrackingMessageHandler` produces for HTTP dependencies. See [[Event & Message Tracking|Event-Annotations#when-to-use-messagetracker-vs-testtrackingmessagehandler]] for a visual comparison.
+> **Why not `MessageTracker`?** `MessageTracker` marks entries with `RequestResponseMetaType.Event`, which draws the note on the event card (rounded corners, "Responded" instead of status codes). This is semantically incorrect for synchronous request/response dependencies like blob storage. `RequestResponseLogger.Log()` produces standard-styled arrows (the plain note, HTTP method/status labels) — matching what `TestTrackingMessageHandler` produces for HTTP dependencies. See [[Event & Message Tracking|Event-Annotations#when-to-use-messagetracker-vs-testtrackingmessagehandler]] for a visual comparison.
 
 ---
 
@@ -310,7 +310,7 @@ RequestResponseLog(
     Guid RequestResponseId,                   // Unique ID for this request/response pair
     bool TrackingIgnore,                      // Whether to exclude from diagram rendering
     OneOf<HttpStatusCode, string>? StatusCode = null,  // Status (only for Response type)
-    RequestResponseMetaType MetaType = default // Default = standard styling, Event = blue event styling
+    RequestResponseMetaType MetaType = default // Default = a call, Event = the call moves a message (the event card)
 )
 ```
 
@@ -328,7 +328,7 @@ RequestResponseLog(
 | `RequestResponseId` | Use the same `Guid` for a paired request and response. Identifies the specific pair. |
 | `TrackingIgnore` | Set to `true` to exclude this entry from diagrams (useful for health checks, etc.). Typically `false`. |
 | `StatusCode` | Pass an `HttpStatusCode` or a custom `string` status. Only meaningful for `Response` entries. |
-| `MetaType` | Leave as default for standard styling. Only set to `Event` if using `MessageTracker`-style event annotations. |
+| `MetaType` | Leave as default for a call. Set to `Event` only if the call moves a message: it hands one to a broker, reads one from it or delivers one to a consumer. See [Event-Annotations](Event-Annotations). |
 
 ### Additional Properties
 
@@ -445,7 +445,7 @@ builder.ConfigureTestServices(services =>
 |---|---|
 | **Test identity** | `UseHttpContextCorrelation = true` reads `test-tracking-current-test-name` / `test-tracking-current-test-id` headers from the current `HttpContext`, which are present because `TestTrackingMessageHandler` injected them when the test client sent the request. |
 | **Correct timing** | `IOutboxWriter.WriteAsync()` runs inside the HTTP request pipeline — `HttpContext` is guaranteed available. The background `OutboxProcessor` runs later with no `HttpContext`. |
-| **Event styling** | `MessageTracker` automatically marks entries with `RequestResponseMetaType.Event`, producing the light-blue event-styled diagram arrows. |
+| **Event styling** | `MessageTracker` automatically marks entries with `RequestResponseMetaType.Event`, so each note is drawn on the event card. |
 | **Phase-aware** | If [[Phase-Aware Tracking]] is enabled, `MessageTracker` respects `TrackDuringSetup` / `TrackDuringAction` settings. |
 
 ---

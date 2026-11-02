@@ -20,7 +20,7 @@ through this package resolves 3.0.0; reference the client yourself for a newer o
 
 Google Cloud Bigtable uses gRPC internally, so `DelegatingHandler` interception is not viable. Instead, this extension uses a **tracker/classifier pattern**:
 
-- `BigtableTracker` implements `ITrackingComponent` and handles request/response logging with `RequestResponseMetaType.Event` and `DependencyCategory: "Bigtable"`
+- `BigtableTracker` implements `ITrackingComponent` and handles request/response logging with `DependencyCategory: "Bigtable"`, and logs `RequestResponseMetaType.Default` (it logged `Event` before 5.27.14)
 - `BigtableOperationClassifier` classifies method calls into operation types and generates diagram labels
 
 ---
