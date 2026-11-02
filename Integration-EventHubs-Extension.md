@@ -70,7 +70,7 @@ await producer.SendAsync(new[] { new EventData("order-created") });
 
 Azure Event Hubs uses AMQP internally and does **not** expose an HTTP `DelegatingHandler` pipeline. Like the Service Bus and Pub/Sub extensions, this extension uses the **wrapper/decorator pattern** — standalone classes that wrap the SDK client and intercept method calls.
 
-The `EventHubsTracker` (central logging helper) handles all request/response logging with `RequestResponseMetaType.Event` for async messaging notation in PlantUML diagrams.
+The `EventHubsTracker` (central logging helper) logs a send, a read and a delivery as `RequestResponseMetaType.Event`, and every other call as `Default`. See [Event-Annotations](Event-Annotations).
 
 ## Supported Operations
 
@@ -78,15 +78,15 @@ The `EventHubsTracker` (central logging helper) handles all request/response log
 |-----------|-----------|--------|
 | Send | `EventHubsOperation.Send` | Single event via `SendAsync` |
 | SendBatch | `EventHubsOperation.SendBatch` | Multiple events via `SendAsync` |
-| CreateBatch | `EventHubsOperation.CreateBatch` | `CreateBatchAsync` |
+| CreateBatch | `EventHubsOperation.CreateBatch` | No wrapper logs it: `CreateBatchAsync` delegates untracked. Call `EventHubsTracker` by hand |
 | ReadEvents | `EventHubsOperation.ReadEvents` | `ReadEventsAsync` |
 | ReadEventsFromPartition | `EventHubsOperation.ReadEventsFromPartition` | `ReadEventsFromPartitionAsync` |
-| GetPartitionIds | `EventHubsOperation.GetPartitionIds` | `GetPartitionIdsAsync` |
-| GetEventHubProperties | `EventHubsOperation.GetEventHubProperties` | `GetEventHubPropertiesAsync` |
-| GetPartitionProperties | `EventHubsOperation.GetPartitionProperties` | `GetPartitionPropertiesAsync` |
-| StartProcessing | `EventHubsOperation.StartProcessing` | `StartProcessingAsync` |
-| StopProcessing | `EventHubsOperation.StopProcessing` | `StopProcessingAsync` |
-| ProcessEvent | `EventHubsOperation.ProcessEvent` | Event handler callback |
+| GetPartitionIds | `EventHubsOperation.GetPartitionIds` | No wrapper logs it: `GetPartitionIdsAsync` delegates untracked. Call `EventHubsTracker` by hand |
+| GetEventHubProperties | `EventHubsOperation.GetEventHubProperties` | No wrapper logs it: call `EventHubsTracker` by hand |
+| GetPartitionProperties | `EventHubsOperation.GetPartitionProperties` | No wrapper logs it: call `EventHubsTracker` by hand |
+| StartProcessing | `EventHubsOperation.StartProcessing` | No wrapper logs it: call `EventHubsTracker` by hand |
+| StopProcessing | `EventHubsOperation.StopProcessing` | No wrapper logs it: call `EventHubsTracker` by hand |
+| ProcessEvent | `EventHubsOperation.ProcessEvent` | No wrapper logs it: call `EventHubsTracker` by hand from an event handler |
 
 ## Wrapper Classes
 

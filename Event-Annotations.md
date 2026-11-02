@@ -6,7 +6,21 @@ An event's note is drawn on the event card, with:
 - **Smaller font size** (11px)
 - **Rounded corners**
 
-Since 5.27.14, Spanner, `BigQueryTracker` and `BigtableTracker` log `Default`, as every other database does. SQS, SNS, EventBridge and Storage Queues still log a publish as `Default`, and Pub/Sub, Event Hubs, Kafka and MassTransit still log settling, management and faults as `Event`: those follow the rule in a later release.
+What each package logs, since 5.28.1 (5.27.14 for the databases). A response carries its request's kind, and an operation a classifier could not name (`Other`) is `Default`:
+
+| Package | `Event` | `Default` |
+|---|---|---|
+| Service Bus | `Send`, `SendBatch`, `Schedule`, `Receive`, `ReceiveBatch`, `Peek` | Settling a message, `CancelSchedule`, lock and session calls, the processor's start and stop |
+| Pub/Sub | `Publish`, `PublishBatch`, `Pull`, `Receive` | `Acknowledge`, `ModifyAckDeadline`, the subscriber's start and stop |
+| Event Hubs | `Send`, `SendBatch`, `ReadEvents`, `ReadEventsFromPartition`, `ProcessEvent` | `CreateBatch`, `GetPartitionIds`, a hub's or a partition's properties, the processor's start and stop |
+| Kafka | `Produce`, `ProduceAsync`, `Consume` | `Subscribe`, `Unsubscribe`, `Commit`, `Flush`, transaction calls |
+| MassTransit | `Send`, `Publish`, `Consume` | A fault record, which holds an exception and no message: `SendFault`, `PublishFault`, `ConsumeFault`. So a failed MassTransit send leaves no event |
+| SQS | `SendMessage`, `SendMessageBatch`, `ReceiveMessage` | Deleting a message, changing its visibility, managing a queue |
+| SNS | `Publish`, `PublishBatch` | Managing a topic or a subscription |
+| EventBridge | `PutEvents`, `PutPartnerEvents` | Everything else: managing a bus, a rule, a target, an archive, a destination or a tag, `StartReplay`, `TestEventPattern` |
+| Storage Queues | `SendMessage`, `ReceiveMessages`, `PeekMessages` | `DeleteMessage`, `UpdateMessage`, `ClearMessages`, managing a queue |
+| `MessageTracker` | Every method: each moves a message | |
+| Every database, HTTP, gRPC, MediatR (in process, with no broker) | | Every call, among them Redis's `Publish`, which its tracker logs with the rest of its commands |
 
 > **Deprecation (v2.28.1):** `CallingServiceName` has been renamed to `CallerName` on `MessageTrackerOptions` and all extension options classes. The old property still works but produces a compile warning.
 

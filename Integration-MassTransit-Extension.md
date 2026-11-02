@@ -8,7 +8,7 @@ Because MassTransit is transport-agnostic, this single extension covers **Rabbit
 
 ## How It Works
 
-MassTransit provides observer interfaces (`ISendObserver`, `IPublishObserver`, `IConsumeObserver`) that fire on every message operation. The extension implements these observers to capture and classify each operation, then logs it to `RequestResponseLogger` with `MetaType.Event`.
+MassTransit provides observer interfaces (`ISendObserver`, `IPublishObserver`, `IConsumeObserver`) that fire on every message operation. The extension implements these observers to capture and classify each operation, then logs it to `RequestResponseLogger`: a send, a publish and a consume with `MetaType.Event`, and a fault with `MetaType.Default`, as it holds an exception and no message (since 5.28.1).
 
 A central `MassTransitTracker` (implementing `ITrackingComponent`) handles all logging. The three observer classes are thin adapters that extract context properties and delegate to the tracker.
 
@@ -170,7 +170,7 @@ services.AddMassTransit(cfg =>
 | `TrackPublish` | `bool` | `true` | Whether to track `IPublishObserver` events |
 | `TrackConsume` | `bool` | `true` | Whether to track `IConsumeObserver` events |
 | `LogMessageBody` | `bool` | `true` | Whether to serialize and include message bodies in diagrams |
-| `LogFaults` | `bool` | `true` | Whether to log fault (exception) events |
+| `LogFaults` | `bool` | `true` | Whether to log a fault record (an exception), which is a call, not an event. On a failed send it is the only record |
 | `SetupVerbosity` | `MassTransitTrackingVerbosity?` | `null` | Verbosity override for the Setup phase. See [[Phase-Aware Tracking]] |
 | `ActionVerbosity` | `MassTransitTrackingVerbosity?` | `null` | Verbosity override for the Action phase. See [[Phase-Aware Tracking]] |
 | `TrackDuringSetup` | `bool` | `true` | When `false`, tracking is suppressed during Setup. See [[Phase-Aware Tracking]] |
@@ -189,7 +189,7 @@ new MassTransitTrackingOptions
     TrackSend = true,
     TrackPublish = true,
     TrackConsume = false,  // Don't track consumer side
-    LogFaults = false       // Don't log fault events
+    LogFaults = false       // Don't log fault records
 }
 ```
 

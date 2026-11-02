@@ -10,8 +10,8 @@ For each kind of call a test makes (its service, its method and its path with id
 a statement's templated head for a database), the run's first call is a **first-call warm-up** when it took at
 least 10 times and 50 ms more than the median of the calls of its kind that started after it ended. A call that
 started while it ran and waited for it is marked too. A first call that failed with a 5xx is compared only with
-later calls that failed so. The app's own calls, events and the background are not judged, and a kind of call made
-once is not judged either. Since 5.17.0 a kind of call is read as history reads it: a GraphQL request by its
+later calls that failed so. The app's own calls, a message a broker delivered or the test took from it, and the background are not judged, and a kind of call made
+once is not judged either. A publish the test makes is judged (since 5.28.1). Since 5.17.0 a kind of call is read as history reads it: a GraphQL request by its
 operation, so each operation on one endpoint is judged against its own calls, where every operation shared the
 endpoint's median and a slow query hid behind fast ones; a statement past a prologue of `SET` statements, so EF Core's
 SQL Server batches are judged by what they insert or update.
@@ -37,6 +37,8 @@ On BreakfastProvider's CI run the rule marked 10 calls in 7 of 212 scenarios (xU
 - **A first call whose later calls all overlapped it.** No call ran warm after it.
 - **An event-driven wait.** A scenario that polls for an event waits on the app's consumer, whose first message
   pays the warm-up; the test's own calls are not slow.
+- **A publish no table can read.** At `Raw` a broker's label is the HTTP verb, or holds Kafka's offset, and `MessageTracker` writes a
+  scheme of its own, so those are not judged.
 - **A second host.** A test that builds its own host pays part of the warm-up again. Only the run's first call of
   each kind is judged, and nothing records which host served a call.
 - **Parallel lanes.** Only a call that overlaps the first is judged a waiter, so a later call that is still slow is

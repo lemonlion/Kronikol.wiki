@@ -63,7 +63,7 @@ Google Cloud Pub/Sub uses gRPC internally, so `DelegatingHandler` interception i
 
 ### PubSubTracker
 
-Both wrappers use `PubSubTracker` as a central logging helper. It implements `ITrackingComponent` and handles request/response logging with `RequestResponseMetaType.Event` for messaging semantics.
+Both wrappers use `PubSubTracker` as a central logging helper. It implements `ITrackingComponent` and logs a publish, a pull and a delivery as `RequestResponseMetaType.Event`, and settling a message or managing the subscriber as `Default`. See [Event-Annotations](Event-Annotations).
 
 ## Supported Operations
 
@@ -72,11 +72,11 @@ Both wrappers use `PubSubTracker` as a central logging helper. It implements `IT
 | Publish (single) | `PubSubOperation.Publish` | `TrackingPublisherClient` |
 | Publish (batch) | `PubSubOperation.PublishBatch` | `TrackingPublisherClient` |
 | Receive | `PubSubOperation.Receive` | `TrackingSubscriberClient` callback |
-| Pull | `PubSubOperation.Pull` | Low-level API |
-| Acknowledge | `PubSubOperation.Acknowledge` | Low-level API |
-| ModifyAckDeadline | `PubSubOperation.ModifyAckDeadline` | Low-level API |
-| StartSubscriber | `PubSubOperation.StartSubscriber` | Lifecycle |
-| StopSubscriber | `PubSubOperation.StopSubscriber` | Lifecycle |
+| Pull | `PubSubOperation.Pull` | No wrapper logs it: call `PubSubTracker` by hand |
+| Acknowledge | `PubSubOperation.Acknowledge` | No wrapper logs it: call `PubSubTracker` by hand |
+| ModifyAckDeadline | `PubSubOperation.ModifyAckDeadline` | No wrapper logs it: call `PubSubTracker` by hand |
+| StartSubscriber | `PubSubOperation.StartSubscriber` | No wrapper logs it: call `PubSubTracker` by hand |
+| StopSubscriber | `PubSubOperation.StopSubscriber` | No wrapper logs it: call `PubSubTracker` by hand |
 
 ## Resource Name Extraction
 

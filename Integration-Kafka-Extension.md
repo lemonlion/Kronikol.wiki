@@ -6,7 +6,7 @@ The `Kronikol.Extensions.Kafka` package adds Apache Kafka produce and consume tr
 
 ## How It Works
 
-The extension provides wrapper classes around Confluent.Kafka's `IProducer<TKey,TValue>` and `IConsumer<TKey,TValue>` interfaces. The wrappers intercept produce and consume calls, classify the operation, and log it to `RequestResponseLogger` with `MetaType.Event`.
+The extension provides wrapper classes around Confluent.Kafka's `IProducer<TKey,TValue>` and `IConsumer<TKey,TValue>` interfaces. The wrappers intercept produce and consume calls, classify the operation, and log it to `RequestResponseLogger`: a produce and a consume with `MetaType.Event`, and a subscription, a commit, a flush or a transaction call, which move no message, with `MetaType.Default` (since 5.28.1; see [Event-Annotations](Event-Annotations)).
 
 A central `KafkaTracker` (implementing `ITrackingComponent`) handles all logging. The two wrapper classes extract topic, partition, and offset details and delegate to the tracker.
 
@@ -232,8 +232,8 @@ new KafkaTrackingOptions
 {
     TrackProduce = true,
     TrackConsume = true,
-    TrackSubscribe = true,       // Also show subscribe events
-    TrackUnsubscribe = true,     // Also show unsubscribe events
+    TrackSubscribe = true,       // Also show subscribe calls
+    TrackUnsubscribe = true,     // Also show unsubscribe calls
     TrackCommit = true,          // Show offset commits
     TrackFlush = false,          // Don't track producer flushes
     TrackTransactions = true,    // Show exactly-once transaction lifecycle
