@@ -105,6 +105,7 @@ Nothing downstream changes: Grafana/Tempo see exactly what they saw before.
 | `http.request.method` | `http.method` |
 | `url.full` | `http.url` |
 | `http.response.status_code` | `http.status_code` |
+| `messaging.operation.type` | `messaging.operation` |
 
 | Span | Arrow label (`Method`) | `Uri` | `DependencyCategory` |
 |---|---|---|---|
@@ -112,7 +113,7 @@ Nothing downstream changes: Grafana/Tempo see exactly what they saw before.
 | MongoDB | `Find ← Trial`, `Insert → Trial`, `FindAndModify ↔ Trial` — the same directional arrows [[Integration MongoDB Extension]] draws | `mongodb:///{db}/{collection}` | `MongoDB` |
 | Any other `db.system` | `db.operation.name`, else the first SQL verb | `{system}://{server}/{namespace}`, the system in lower case with its underscores and dots as hyphens (`other-sql`; since 5.17.0, where a system holding an underscore gave `http://unknown/`) | `BigQuery`, `PostgreSQL`, `MySQL`, `SqlServer`, … else `Database` |
 | HTTP client | the HTTP method | `url.full` | none (plain HTTP service) |
-| Messaging (opt-in) | `Publish {destination}` | `{system}://{broker}/{destination}` | `MessageQueue` |
+| Messaging (opt-in) | `{operation} {destination}` | `{system}://{broker}/{destination}` | `MessageQueue`, and since 5.28.0 `MetaType: Event` when the call moves a message: by `messaging.operation.type` where it has one (`settle` is a call), else by the span's kind being `PRODUCER` or `CONSUMER` |
 | RPC (opt-in) | `{rpc.service}/{rpc.method}` | `{system}://{server}/{service}/{method}` | `gRPC` |
 
 - `Content` on the request is the statement/query, capped at `ContentCapBytes` — **null when the producer does not capture command text**, which is common (several vendor Mongo instrumentations expose no switch for it). That is the fidelity gap the wire tap fills.

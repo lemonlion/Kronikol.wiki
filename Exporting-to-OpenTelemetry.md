@@ -23,15 +23,19 @@ One request/response pair becomes **one span**: the request supplies the start t
 
 | Span field / attribute | Source |
 |---|---|
-| resource `service.name` | `CallerName` (one `resourceSpans` entry per caller) |
+| resource `service.name` | `CallerName` (one `resourceSpans` entry per caller); on a delivery logged as the broker's arrow into the consumer, the consumer, `ServiceName` |
 | scope | `Kronikol` + the assembly version |
 | span `name` | the Kronikol method label (`GET`, `Find ← Trial`); `CALL` when the record carries no method |
-| `kind` | `CLIENT`, or `PRODUCER` when the pair is an event (`MetaType: Event`) |
+| `kind` | By OpenTelemetry's tables since 5.28.0: `CLIENT`, `CONSUMER` for a delivery and `PRODUCER` for Kafka's produce. See [Span kinds](#span-kinds) |
 | `url.full` | `Uri` |
-| `http.request.method` | `Method`, when it is an HTTP verb |
+| `http.request.method` | `Method`, when it is an HTTP verb on an `http` or `https` address |
 | `http.response.status_code` | the numeric `StatusCode`; span status `ERROR` when ≥ 400 (the client-span semconv rule), when the status is the string form of a failure (`Error`, `Failed`, `Timeout`…), or when it is a call that threw, the exception's type behind a bang (`!HttpRequestException`; for Kafka, 4.16.2+, Confluent's error code, `!Local_MsgTimedOut`), whose status message is then the call's `error` (4.3.0+; before, such a span was exported `UNSET` with no message) |
 | `db.system.name` | the reverse of the receiver's category mapping (the full list is below the table); omitted for non-database calls |
-| `peer.service` | `ServiceName` |
+| `messaging.system` | what the address's scheme names, on a span on a broker's address: OpenTelemetry's value where it has one (`aws_sqs`, `gcp_pubsub`, `aws.sns`), else the scheme (`kafka`, `servicebus`, `eventhubs`, `storagequeue`, `masstransit`, `eventbridge`). Since 5.28.0 |
+| `messaging.operation.name` | the label's first word where it names an operation (`Publish`, `SendMessage`, `Complete`), or two where the operation has two (`ConsumeFault`, `SendOffsets`), else the operation's type. Since 5.28.0 |
+| `messaging.operation.type` | `send`, `receive` or `process`, where the record says which. A settlement carries none, as Kronikol does not separate it from management. Since 5.28.0 |
+| `messaging.destination.name` | what the address names: the queue or the topic, or the message type where MassTransit's `Summarised` writes that. Since 5.28.0 |
+| `peer.service` | `ServiceName`; on a delivery logged as the broker's arrow into the consumer, the broker, `CallerName` |
 | `kronikol.test.id` / `kronikol.test.name` | `TestId` / `TestName` |
 | `kronikol.test.result` | the test's verdict (`Passed`, `Failed`, `Skipped`, `Bypassed`, `SkippedAfterFailure`), **only** when `TestResult` can answer for the test — see [below](#the-verdict-is-not-in-the-capture) |
 | `kronikol.phase` | `Phase`, when not `Unknown` |
@@ -57,9 +61,38 @@ Return `null` — the default for every id — and the attribute is left off. Th
 
 **The streaming sink cannot carry it.** `OtlpExportSink` POSTs on a flush interval while the test is still running, so there is no verdict to look up and the attribute is absent. That is deliberate: holding spans back until one existed would break the rule the sink is built on, that capture never blocks. A run that needs the verdict exports in batch at the end, or through the CLI with `--tests`.
 
-Every database `DependencyCategories` value has a `db.system.name`, and each round-trips through the receiver's mapper: `Redis` → `redis`, `MongoDB` → `mongodb`, `BigQuery` → `bigquery`, `PostgreSQL` → `postgresql`, `MySQL` → `mysql`, `SqlServer` → `mssql`, `SQLite` → `sqlite`, `Oracle` → `oracle`, `Elasticsearch` → `elasticsearch`, `CosmosDB` → `cosmosdb`, `DynamoDB` → `dynamodb`, `Spanner` → `spanner`, `Bigtable` → `bigtable`, `ClickHouse` → `clickhouse`. The generic `Database` and `SQL` categories export as semconv `other_sql`.
+Every database `DependencyCategories` value has a `db.system.name`, and each round-trips through the receiver's mapper: `Redis` → `redis`, `MongoDB` → `mongodb`, `BigQuery` → `bigquery`, `PostgreSQL` → `postgresql`, `MySQL` → `mysql`, `SqlServer` → `microsoft.sql_server`, `SQLite` → `sqlite`, `Oracle` → `oracle.db`, `Elasticsearch` → `elasticsearch`, `CosmosDB` → `azure.cosmosdb`, `DynamoDB` → `aws.dynamodb`, `Spanner` → `gcp.spanner`, `Bigtable` → `bigtable`, `ClickHouse` → `clickhouse`. The generic `Database` and `SQL` categories export as semconv `other_sql`. These are the registry's values at semantic conventions v1.44.0, since 5.28.0, where `SqlServer`, `Oracle`, `CosmosDB`, `DynamoDB` and `Spanner` exported `mssql`, `oracle`, `cosmosdb`, `dynamodb` and `spanner`. The registry names neither BigQuery nor Bigtable, so each keeps a name of its own.
 
 **Timestamps are never a reason to drop a record**: a request with no timestamp borrows its response's; a pair with none at all is stamped with the export time and marked `kronikol.times.synthetic = true`.
+
+### Span kinds
+
+Since 5.28.0 a span's kind follows OpenTelemetry's tables (semantic conventions v1.44.0, whose messaging page is at status `Development`). A record's own `MetaType` is unchanged: `Event` means the call moves a message, and this is the exporter's reading of it. In order, and the first that answers wins:
+
+| A record that is | Span kind | Why |
+|---|---|---|
+| Not an `Event`: a database query, an HTTP or gRPC call, settling a message, managing a topic or a queue | `CLIENT` | |
+| An `Event` on a database's category (a consumer's own, or a capture from before 5.27.14) | `CLIENT`, with no `messaging.*` | A database span "SHOULD be CLIENT" |
+| An `Event` with an HTTP verb on an `http` or `https` address | `CLIENT` | An HTTP span "MUST be CLIENT" |
+| A delivery: `TrackConsumeEvent`, Kafka's and MassTransit's `Consume`, Pub/Sub's `Receive`, Event Hubs' `Process` | `CONSUMER` | "Not initiated by the application code" |
+| A pull: `Receive`, `Peek`, `ReceiveMessage`, `ReadEvents`, Pub/Sub's `Pull` | `CLIENT` | OTel's `receive` |
+| Kafka's produce | `PRODUCER` | Its tracker injects `traceparent`, so the send's context is the message's creation context |
+| Any other send | `CLIENT` | OTel's `send` is `PRODUCER` only "if the context of the Send span is used as creation context", and no other tracker injects one |
+
+Two Kafka routes inject nothing and still read `PRODUCER`: `PropagateTraceContext` off, and `LogProduce` by hand. Kafka's `Consume` reads as a delivery on every route, though with `TraceMessageProcessing` off, its default, `TrackingKafkaConsumer.Consume` is a poll the application makes, which OTel's table calls `CLIENT` and `receive`, as a record does not say which route wrote it. A dashboard that filtered on `PRODUCER` to find messages should filter on `messaging.operation.type`, which a span that moves a message carries.
+
+**What a backend draws** (measured on hand-written OTLP payloads; Kronikol's spans are flat, with no parent and no links):
+
+| Span | Collector 0.164.0 | Tempo 2.10.10 | Jaeger 2.22.0 |
+|---|---|---|---|
+| Flat `CLIENT`, peer | app to peer | app to peer | none |
+| Flat `PRODUCER`, with or without `messaging.*` | none | app to peer | none |
+| Flat `CONSUMER`, service the consumer | none | broker to app | none |
+| Parent and child | `messaging_system` edge | `messaging_system` edge | producer to consumer |
+
+So a send other than Kafka's draws an edge on the Collector's service graph, where a `PRODUCER` drew none, and on Tempo a delivery logged from the consumer (Pub/Sub's `Receive`, Event Hubs' `ProcessEvent`) now reads broker to app, where it read backwards. A Kafka produce and its consume in one POST draw both edges on Tempo, where they drew one. Tempo's service-graph generator discards a span that ended over 30 seconds before it arrives, so a later `kronikol export`, and an end-of-run batch for the spans older than that, draw no Tempo graph at any kind.
+
+**What a span keeps through NDJSON.** A record read back from a file has no mark of how it was logged, so its label is all that says what it is: `Consume`, `Process` or `Deliver` is a delivery, and `Receive`, `Pull`, `Poll` or `Peek` a pull. A tracker's own record keeps its kind. A hand-logged `TrackSendEvent("Process order", ...)` reads `CONSUMER` through NDJSON, where it reads as a send in process.
 
 ### Trace identity — one test, one trace
 
