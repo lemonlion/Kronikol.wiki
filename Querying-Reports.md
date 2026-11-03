@@ -83,7 +83,7 @@ Past twenty reports it lists the first twenty and says how many more there are (
 list stopped at twenty without a word).
 
 From 4.30.0 a directory lookup takes a `TestRunReport.krkl` as it takes a `TestRunReport.json`: every `*.krkl` and
-every `*TestRunReport.json` under it, `runs/` and `baseline/` left out as before. A folder holding a report written
+every `*TestRunReport.json` under it, `runs/`, `baseline/` and (since 5.28.2) `attachments/` left out. A folder holding a report written
 both ways is one report: the one its `Run.json` lists (5.2.7; a copy or a download of the artifacts scrambles the
 files' times), else the newer of the two, and a line on stderr says which
 (`Reports holds TestRunReport.krkl and TestRunReport.json: reading TestRunReport.krkl, the one its Run.json lists.`).

@@ -96,7 +96,7 @@ written, in the middle of its body, or before a failed forward was answered kept
 disposed (#172). Windows (http.sys) drops such a request itself.
 
 - A request that never arrives whole, because its caller hung up mid-body, is not forwarded, not recorded and not
-  counted. A caller still listening is answered `400 Bad Request`, as http.sys answers it on Windows. One that stops
+  counted. A caller still listening is answered `400 Bad Request`, on Windows too (since 5.28.2: an abort there writes nothing, so a failed body read reset the caller). One that stops
   sending without hanging up is cut after `CallerStallTimeout` (4.23.0; see [A caller that stalls](#a-caller-that-stalls)).
 - A caller that hangs up while its answer is being written: the exchange is still recorded and counted as handled.
 - A forward that fails is answered `502 Bad Gateway` and counted in `ForwardFailures`, whether or not its caller is still
