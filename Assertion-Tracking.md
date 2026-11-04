@@ -361,7 +361,7 @@ its own outcome. A delegate's captured values, such as `request` above, are not 
   drawn ✓ when it was made, before the assertion had run, and a project whose Kronikol core is older than 5.27.0
   is still woven that way.
 
-Two shapes are left as written, and the build names each with its reason (see [When Nothing Is Drawn](#when-nothing-is-drawn)):
+Three shapes are left as written, and the build names each with its reason (see [When Nothing Is Drawn](#when-nothing-is-drawn)):
 
 - **An await after the assertion's, in the same statement**:
   `(await Should.ThrowAsync<T>(…)).Message.ShouldBe(await GetExpectedMessageAsync())`. A method resumed after the
@@ -371,6 +371,9 @@ Two shapes are left as written, and the build names each with its reason (see [W
 - **A TUnit assertion a statement does not await**, such as a helper that returns `Assert.That(x).IsEqualTo(y)`.
   TUnit runs an assertion only when it is awaited, so none has run where it is made. Make the helper `async` and
   await the assertion in it. Before 5.26.1 it was drawn ✓ before it ran.
+- **An awaited assertion whose result a condition or a `switch` uses**, such as
+  `if ((await Should.ThrowAsync<T>(…)).Message == "x")`, in every build. Await it in a statement of its own and test the
+  result in the next. Before 5.28.3 such a statement took the wrong way, with no word.
 
 ### Assertion Scopes
 
@@ -450,7 +453,7 @@ Add the package and the attribute as the [Quick Start](#quick-start) shows.
 ### Limitations
 
 - **Non-supported assertion libraries**: Only `.Should()` on FluentAssertions/AwesomeAssertions types, Shouldly's `[ShouldlyMethods]` and `Assert.That()` on TUnit types are detected. For other assertion libraries, use `Track.That()` manually.
-- **Statements left as written**: from 4.14.1 the weave follows the evaluation stack through each method, so a Release build that keeps a value on the stack across statements is instrumented (on earlier versions `int result = 3; int expected = 5; result.Should().Be(expected);` threw `InvalidProgramException` in Release). A statement it still cannot account for, such as one a branch enters part-way, or one with an await after its assertion's (see [Async and Awaited Assertions](#async-and-awaited-assertions)), is left unwoven and listed in the build log.
+- **Statements left as written**: from 4.14.1 the weave follows the evaluation stack through each method, so a Release build that keeps a value on the stack across statements is instrumented (on earlier versions `int result = 3; int expected = 5; result.Should().Be(expected);` threw `InvalidProgramException` in Release). A statement it still cannot account for, such as one a branch enters part-way, or one with an await after its assertion's (see [Async and Awaited Assertions](#async-and-awaited-assertions)), is left unwoven and listed in the build log. From 5.28.3 so is one whose assertion's result a condition or a `switch` uses, as `if (s.ShouldNotBeNull().Length > 5)` is in Release, and one in an exception filter: on earlier versions the first took the wrong way with no word, a `while` over it ran the wrong number of times or never ended, and the other two threw `InvalidProgramException`. To keep the note, put the assertion on a line of its own: `var checkedValue = s.ShouldNotBeNull(); if (checkedValue.Length > 5)`. A synchronous one keeps its note in Debug, where the condition's branch sits outside the statement.
 - **The source a statement is read from**: the file the compiler read, found through the build's own map, or the
   source the PDB embeds. A file under a name the build mapped (`/_/…`) is taken only with the bytes the compiler read;
   one under its own name is read as it is, so in a build that does not map its paths a file rewritten between the
