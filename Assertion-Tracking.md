@@ -418,7 +418,9 @@ Add the package and the attribute as the [Quick Start](#quick-start) shows.
   instruments nothing warns `KRONIKOL001` and says why: no library the weaver reads is referenced, the build writes
   no symbols, or no statement calls an assertion. `<NoWarn>KRONIKOL001</NoWarn>` silences it, and
   `dotnet build -warnaserror` makes it an error. A statement the weave cannot account for is left as the
-  compiler wrote it. From 5.27.0 the build warns `KRONIKOL003` once: how many statements, and the first one's file,
+  compiler wrote it. From 5.29.0 that takes in a statement that ends by throwing, or has no way on from its assertion
+  but a throw, such as `throw new E(s.ShouldNotBeNull());` as a method's last line, which threw
+  `InvalidProgramException` before. From 5.27.0 the build warns `KRONIKOL003` once: how many statements, and the first one's file,
   line, method and reason. Every logger shows a warning, the terminal logger too (`dotnet build` and `dotnet test`
   in an interactive terminal since .NET 9), which hides a message below `-v:d`. `<NoWarn>KRONIKOL003</NoWarn>`
   silences it, and it fails a build only under `-warnaserror` or a `<WarningsAsErrors>` that names it. At `-v:n` the
@@ -439,7 +441,8 @@ Add the package and the attribute as the [Quick Start](#quick-start) shows.
   symbols, where the weave finds it without the file; `<NoWarn>KRONIKOL002</NoWarn>` silences the warning.
 - **Symbols.** The weaver finds each statement through the build's symbols: a portable PDB beside the assembly,
   or one embedded in it (`<DebugType>embedded</DebugType>`, read since 4.12.3). A build with
-  `<DebugType>none</DebugType>` has no statements to find and is left as it is.
+  `<DebugType>none</DebugType>` has no statements to find and is left as it is. A step needs no symbols, so from 5.29.0
+  such a project's `[Step]` methods are woven all the same.
 - **The library.** Only the libraries listed under Requirements are instrumented. For any other, use
   [`Track.That()`](#manual-tracking-trackthat).
 - **A test identity.** A note is drawn only for an assertion that runs inside a test Kronikol can name: see

@@ -143,7 +143,10 @@ The report shows:
 |---------|------|-----------|
 | Given | A user with name and age | name="Alice", age="30" |
 
-Both value types and reference types are captured. Value types are boxed for display.
+Both value types and reference types are captured. Value types are boxed for display. A `ref`, `in` or `ref readonly`
+parameter reads as its value as the step starts, and an `out` parameter is not captured, as it has no value yet. What
+cannot be boxed (a span, a `ref struct`, a pointer) reads as its type, such as `[Span<Int32>]`. A parameter whose
+`ToString` throws, or a table whose rows throw, reads as its type too, and the step goes on.
 
 Captured parameters — inline values, data tables with their columns and rows, and tree values — are in
 `TestRunReport.json` as well as the HTML from 3.0.47, so a parameterised failure shows the inputs that
@@ -395,7 +398,7 @@ For a scenario of these two steps, `kronikol query steps` gives this, with [[Ass
 
 - **`[Step]` goes on the methods a step definition calls, not on the step definition.** On a step definition it opens a step inside the Gherkin step that the adapter has already opened, so the step is drawn twice: `Given a registered customer`, and `A registered customer` under it.
 - **Use `[Step]` for a sub-step, not `[GivenStep]`, `[WhenStep]` or `[ThenStep]`.** A keyword attribute sets the phase ([Phase Transitions](#phase-transitions)), and a sub-step's change outlasts it: a `[GivenStep]` inside a When step has the rest of that When step's calls recorded as Setup (#224). Name a `[Step]` with `Description` where its method's name doesn't read well.
-- **A `[Step]` method returns `void`, `Task` or `Task<T>`.** One that returns anything else, a `ValueTask` or a sync method's value, throws `InvalidProgramException` when it's called (#226).
+- **A `[Step]` method can return what it likes.** A `void` or a value closes its step when it returns, and a `Task`, `Task<T>`, `ValueTask` or `ValueTask<T>` when the task ends. An iterator, an `async void` and any other type a caller can await run without a step, and the build says so ([Methods Left as Written](#methods-left-as-written)). Before 5.29.0 a value and a `ValueTask` threw `InvalidProgramException` when called (#226).
 - **Call `[Step]` methods from step definitions, not from hooks.** One that runs in a `[BeforeScenario]` hook becomes a step of the scenario's own, the Gherkin steps' sub-steps are then drawn one step down, and no call of the scenario gets a `stepPath` (#223).
 - **Run sub-steps one after another.** `StepCollector` keeps one stack of open steps for each scenario, so two sub-steps started together (`Task.WhenAll`) are drawn one inside the other.
 
@@ -593,9 +596,10 @@ public class PaymentTests : TestBase
 
 ### Behavior
 
-- When `SkipIf` evaluates to `true`: the step is recorded as `Bypassed` (not `Passed` or `Failed`), the method body does not execute, and async methods return `Task.CompletedTask`.
+- When `SkipIf` evaluates to `true`: the step is recorded as `Bypassed` (not `Passed` or `Failed`), the method body does not execute, and the method hands back nothing for a `void`, `Task.CompletedTask` for a `Task`, and otherwise its type's default: a value, a completed `Task<T>`, or a completed `ValueTask` or `ValueTask<T>`. An `out` parameter is set to its default first.
 - When `SkipIf` evaluates to `false`: the step executes normally as if `SkipIf` were not set.
-- When the named member does not exist or is not `bool`: a build warning is emitted and the step executes normally (no bypass logic injected).
+- When the named member does not exist, is not `bool`, or the step cannot read it (an instance member on a static step, a member a derived type cannot reach, an indexer, a static abstract member), or when the step has a `ref` return, for which no default exists: the build warns `KRONIKOL005` and the step executes normally (no bypass logic injected). `<NoWarn>KRONIKOL005</NoWarn>` silences it.
+- When the getter throws: the step fails with that exception, and it closes.
 
 ### Report Rendering
 
@@ -644,10 +648,28 @@ For each method decorated with a step attribute, the weaver:
 1. Builds `string[]` and `object[]` arrays from the method's parameters
 2. Injects a call to `StepCollector.StartStep(keyword, text, paramNames, paramValues)` at method entry
 3. Wraps the original method body in a `try/catch`:
-   - **Success path**: calls `StepCollector.CompleteStep(true, null)`
-   - **Exception path**: calls `StepCollector.CompleteStep(false, ex.Message)` then rethrows
+   - **Success path**: a `void` or a value calls `StepCollector.CompleteStep(true, null)` as it returns, and a task goes through `StepCollector.CompleteStepAsync`, which closes the step when the task ends
+   - **Exception path**: calls `StepCollector.CompleteStep(false, message)` then rethrows what the method threw, with no message if reading the exception's `Message` throws
 
-The weaving is guarded against double-application via a sentinel module attribute (`__StepTrackingWeaved__`).
+The weaving is guarded against double-application via a sentinel module attribute (`__StepTrackingWeaved__`). A step needs no symbols, so from 5.29.0 a project with `<DebugType>embedded</DebugType>` or `none`, or a `PdbFile` elsewhere, is woven as well, keeping its line numbers where it has any.
+
+### Methods Left as Written
+
+From 5.29.0, a step method the weave cannot bracket is left as the compiler wrote it. It runs, without a step, and the build warns once, with how many and the first:
+
+```
+warning KRONIKOL004: Kronikol.StepTracking: 2 step method(s) were left as written, so they run without a step. First: Program.cs, line 77, in ShopDriver.An_iterator: it is an iterator, whose body runs while its caller enumerates it, after the method has returned. The build lists each one at normal verbosity (-v:n).
+```
+
+| A step method that is | Why it is left |
+|---|---|
+| An iterator or an async iterator | Its body runs while its caller enumerates it, after the method has returned |
+| `async void` | Nothing can wait for it, so its step would close at its first `await`. With a `SkipIf`, which a refusal would ignore, it is woven, and its step closes there |
+| Any other type a caller can await | The weaver cannot wait for it, so its step would close when the method returns |
+
+The warning also says how many of them carry a `SkipIf` that is not read, whose bodies run whatever it says. `<NoWarn>KRONIKOL004</NoWarn>` silences it, and `dotnet build -warnaserror` or `<WarningsAsErrors>KRONIKOL004</WarningsAsErrors>` makes it an error.
+
+A method with a step attribute and no body (abstract, an interface's, `extern`) is not in that list, since nothing about it is wrong: an override that wants a step carries the attribute itself. `-v:n` prints a line for each. A tool that calls the weaver reads both lists from `WeaveResult.UnwovenSteps` and `WeaveResult.StepsWithNoBody`.
 
 ---
 
@@ -783,6 +805,9 @@ The step data flows into the [[Generated Reports]] HTML alongside the sequence d
 ## Limitations
 
 - **Single test assembly**: The `[assembly: TrackSteps]` attribute must be present in each test assembly that uses step attributes.
+- **Coverage**: a coverage tool reads a woven step as it reads the method with no weave. In an optimised build a step's first line reads one more hit, as the weave gives its first instruction a sequence point, so that a fault the JIT raises out of line, an array's bounds or an overflow, keeps its frame's file and line. No line changes between covered and not. A step with a `SkipIf` gets no such point, and neither does any step in a build that is not optimised.
+- **Partial methods**: the compiler writes no state-machine attribute on a partial method, so `[Step] partial IEnumerable<int> M()` reads as a value, whose step closes before its body runs, and `async partial void M()` reads as a `void`.
+- **Runtime async** (`<Features>runtime-async=on</Features>`): the step is drawn, with its failure, its bypass and its sub-steps, and it ends when its work does. A keyword step moves the [phase](#phase-transitions) inside itself and not for its caller, as nothing runs after its frame to carry the change.
 
 ---
 
