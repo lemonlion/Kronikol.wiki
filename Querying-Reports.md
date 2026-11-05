@@ -1020,8 +1020,9 @@ together. `path` keeps its meaning: the URI's path as recorded, ids and all. A d
 - **Width.** Text output cuts a route at 80 characters, as the listing cuts a call's summary; the `--json` key holds all
   of it.
 It is distinct from `--group`, which folds *adjacent identical* calls in sequence order — the two don't
-compose. At run scope, `step` buckets collide across scenarios (the same `stepPath` is a different step
-in each test) and the header says so; scope with `s3` for one scenario's steps. `services` remains the
+compose. `step` groups by the raw `stepPath`, so a parent and its sub-step are two buckets (since 5.30.0). At run scope,
+`step` buckets collide across scenarios (the same `stepPath` is a different step in each test) and the header says so; scope with
+`s3` for one scenario's steps. `services` remains the
 curated view and the only answerer of negative questions; `--group-by` is the general form.
 
 ##### `--where`

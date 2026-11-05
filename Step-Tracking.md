@@ -392,7 +392,7 @@ For a scenario of these two steps, `kronikol query steps` gives this, with [[Ass
 - **Parameters, durations and results** — each sub-step carries its method's parameters, its own duration and its result. A failed one carries its exception's message, and its Gherkin step fails with it.
 - **Assertions**: with [[Assertion Tracking]], an assertion is drawn under the step it ran in, so a failed one shows the sub-step it failed in, and the line. One from a flow whose step has ended is drawn under the step open then.
 - **The HTML reports** — a Gherkin step with sub-steps is drawn closed and opens to show them, and it is drawn open when something under it failed (see [Nested Steps](#nested-steps)). Specifications numbers them `1.1`, `1.2`, and so does the test run report with `TestRunReportShowStepNumbers`. LightBDD's composite steps are drawn the same way.
-- **Calls** — a call made in a sub-step belongs to its Gherkin step: the diagram draws a bar for each Gherkin step and none for a sub-step, and the call's `stepPath` is the Gherkin step's (#225).
+- **Calls**: a call made in a sub-step reads that sub-step: its `stepPath` is `0.1`, and `kronikol query flow s4/0.1` returns it (since 5.30.0). The diagram still draws a bar for each Gherkin step and none for a sub-step. A call from `kronikol ingest` reads the top-level step, as a capture has no flow to read.
 
 ### Rules
 
@@ -764,7 +764,7 @@ Step delimiters are emitted by **all step-aware integrations**:
 - **LightBDD adapter** (v2.33.23+) — automatically via `StepTrackingStepDecorator`
 - **Ingested captures** (v3.0.44+) — `kronikol ingest` / `IngestPipeline` draws the same bar for every top-level `step` event in the tests NDJSON (e.g. a Playwright `test.step`, via the Playwright reporter) — see [[Ingesting External Captures|Ingesting-External-Captures]]
 
-Delimiters are only injected for top-level steps; nested sub-steps do not produce additional delimiters.
+Delimiters are only injected for top-level steps; nested sub-steps do not produce additional delimiters. A call made in a sub-step still reads that sub-step's `stepPath`.
 
 ### Capitalisation
 
