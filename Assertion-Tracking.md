@@ -233,6 +233,12 @@ not store (see **Argument values** below). A quoted value is always the value of
 - A value that does not print (its `ToString()` is its type name) leaves its code as written, and a variable's value
   never stands in for a longer chain: `expected.Plain` stays `expected.Plain` rather than showing the whole `expected`.
 - Code with no value (a static member, or a chain whose root was not captured) is shown as written.
+- A value the weave cannot hold is shown as written, and the assertion runs as the compiler wrote it: a `ref` local, a
+  pointer, a `Span<T>` or another `ref struct`. *Changed in 5.29.2:* these, a tuple's item in an `async` method and
+  another object's field could throw, or end the test process.
+- A sequence with no count of its own, a query or an iterator, is shown as written and is not run for its items, as
+  running it again could change what the program sees, or never end. An array, a list and any other collection read as
+  they did. *Changed in 5.29.2.*
 
 *Changed in 4.14.8* (#163): chains were read only up to three members, a method's name was read as a member, so
 `expected.Colour.ToString()` read `'null'()` whatever the value, a failure to read showed `'null'`, and a path with no
