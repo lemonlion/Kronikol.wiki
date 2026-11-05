@@ -333,7 +333,7 @@ public async Task GivenARegisteredCustomerWithAFullBasket()
 }
 ```
 
-Each `[Step]` method that runs in a step definition is drawn under its Gherkin step, with its parameters, duration and result, and with the assertions made in it when [[Assertion Tracking]] is installed. A `[Step]` method it calls is drawn a level further in. The setup in full, what the report shows, and the rules (`[Step]` rather than `[GivenStep]` for a sub-step, none in hooks, none that returns a value other than `Task` or `Task<T>`) are in [[Step Tracking › Sub-Steps in Reqnroll Steps|Step-Tracking#sub-steps-in-reqnroll-steps]].
+Each `[Step]` method that runs in a step definition is drawn under its Gherkin step, with its parameters, duration and result, and with the assertions made in it when [[Assertion Tracking]] is installed. A `[Step]` method it calls is drawn a level further in. The setup in full, what the report shows, and the rules (`[Step]` rather than `[GivenStep]` for a sub-step, none in hooks, none that returns a value other than `Task` or `Task<T>`) are in [[Step Tracking › Sub-Steps in Reqnroll Steps|Step-Tracking#sub-steps-in-reqnroll-steps]]. One that runs in a hook with no Gherkin step open is a step of the scenario's own: see [[Step Tracking|Step-Tracking#step-methods-outside-a-framework-step]].
 
 ---
 

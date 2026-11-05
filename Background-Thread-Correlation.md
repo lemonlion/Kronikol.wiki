@@ -118,7 +118,7 @@ that wrote a scenario's document keeps that scenario for what it does next, with
 
 **Held until confirmed.** What the window answers for is not recorded when it is captured:
 `RequestResponseLogger` holds a `DocumentFlow` entry on the flow, the next operation on the owner's
-document releases it into the store in its original place and with its original timestamp, and a foreign
+document releases it into the store in its original place, with its original timestamp and under the step open when it was logged, and a foreign
 operation or a query drops it (kept under `(no scenario)` when `CaptureBackground` is on; whatever is
 still held at report time is settled as nobody's). A call is therefore attributed only when the same
 document closes it out with nothing else between: two workers that share one flow and interleave drop

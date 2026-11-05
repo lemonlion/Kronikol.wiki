@@ -399,12 +399,56 @@ For a scenario of these two steps, `kronikol query steps` gives this, with [[Ass
 - **`[Step]` goes on the methods a step definition calls, not on the step definition.** On a step definition it opens a step inside the Gherkin step that the adapter has already opened, so the step is drawn twice: `Given a registered customer`, and `A registered customer` under it.
 - **Use `[Step]` for a sub-step, not `[GivenStep]`, `[WhenStep]` or `[ThenStep]`.** A keyword attribute sets the phase ([Phase Transitions](#phase-transitions)), and a sub-step's change outlasts it: a `[GivenStep]` inside a When step has the rest of that When step's calls recorded as Setup (#224). Name a `[Step]` with `Description` where its method's name doesn't read well.
 - **A `[Step]` method can return what it likes.** A `void` or a value closes its step when it returns, and a `Task`, `Task<T>`, `ValueTask` or `ValueTask<T>` when the task ends. An iterator, an `async void` and any other type a caller can await run without a step, and the build says so ([Methods Left as Written](#methods-left-as-written)). Before 5.29.0 a value and a `ValueTask` threw `InvalidProgramException` when called (#226).
-- **Call `[Step]` methods from step definitions, not from hooks.** One that runs in a `[BeforeScenario]` hook becomes a step of the scenario's own, the Gherkin steps' sub-steps are then drawn one step down, and no call of the scenario gets a `stepPath` (#223).
+- **A `[Step]` method in a `[BeforeScenario]` hook is a step of the scenario's own, not a sub-step.** It is listed where it ran, and nothing else moves but the addresses after it: see [Step Methods Outside a Framework Step](#step-methods-outside-a-framework-step).
 - **Run sub-steps one after another.** `StepCollector` keeps one stack of open steps for each scenario, so two sub-steps started together (`Task.WhenAll`) are drawn one inside the other.
 
 ### Scenarios That Share Their First Steps
 
 Scenarios that share their first steps each keep their own: their sub-steps and parameters, tables, doc strings and results. A Reqnroll run draws them as [Background Steps](#background-steps) only where the feature file wrote them in a `Background:` (5.28.6). What is left of the older reading is a guess for a producer with no source to read, under [How It Works](#how-it-works).
+
+---
+
+## Step Methods Outside a Framework Step
+
+A `[Step]` method that runs with no framework step open is a step of the scenario's own. In Reqnroll that is a `[BeforeScenario]` or `[AfterScenario]` hook, a block hook or a step argument transformation. In BDDfy it is code before or after `.BDDfy()` or in the class's constructor, and in LightBDD a composite step's own method, before it returns its steps. It is listed in the order it ran, with no keyword unless it declares one, and it draws its own bar:
+
+```
+  0     Reference data is seeded  [i0]
+  1     Given a registered customer  [i2]
+    1.0   A customer is registered
+  2     When the customer places the order  [i4]
+    2.0   An order is submitted
+```
+
+- **Every other step keeps its own.** Each framework step pairs with the step it opened, so its sub-steps, attachments and calls stay with it whatever ran around it. Its address moves by the steps before it, in that scenario alone: the `Given` above is `s1/1`.
+- **A call names the step open when it was logged**, so it reads that step whether or not bars are drawn. A call made with no step open reads the step before it, as it always has: a plain call in an `[AfterScenario]` hook reads the last step (#147).
+- **In a `[BeforeStep]` or `[AfterStep]` hook** a step method finds the Gherkin step open, and is its sub-step.
+- **A plain call in a hook lists nothing**, as Kronikol shows the steps the author named. Before the first step it reads no step.
+- **With a Background**, such a row reads after the Background's rows, though it ran before them.
+
+### A Step Method Left Running
+
+A step method that is not awaited can still be running when its framework step ends. It keeps its place under that step and reads as passed with no duration until it finishes, and every later step keeps its own row. A call it makes later reads the step open by then, and two sub-steps that overlap can swap their end times and outcomes (#225).
+
+### A Gherkin Step That Runs Another
+
+A Gherkin step that runs another through `ITestRunner` lists it as a sub-step, with its table, doc string and inline values, and reads failed over a failed one.
+
+### Limits
+
+- A `[BeforeScenario]` hook at `Order = int.MinValue` ties with Kronikol's own and ran first, before the scenario has an identity, so a step method in it records nothing and its call is dropped.
+- A throw that leaves the scenario's generated method leaves the steps after it unlisted, as nothing runs them: a throwing block hook, or `StopAtFirstError`.
+- A BDDfy test run more than once under one test id (an example table, a retry, a second `.BDDfy()`) lists its first run, and the calls of the later runs read no step.
+- A LightBDD retry written as a scenario decorator runs the steps again with no step decorators, so a step method in the second run reads as a row of its own.
+- A hook that runs a Gherkin step through `ITestRunner` ahead of a written Background leaves that scenario's Background steps among its own, as a row that disagrees with the document ends the Background.
+- A Gherkin step that starts another through `ITestRunner` without awaiting it leaves the next step under it, as the inner step's hooks close first.
+- A `[Step]` method that skips a TUnit test reads failed, on a scenario that reads skipped, as all a step method hands on is the exception's message. Under xUnit v3 it reads skipped.
+- A BDDfy step that is `async void`, or any async step with `Configurator.AsyncVoidSupportEnabled` off, closes when BDDfy's call returns, at its first `await`, as there is no task to wait on. What it opens after that reads as a row of its own.
+
+### Rows and Files
+
+- A file attached in a BDDfy step the report does not list (a tear down, a hidden `Setup`, a later row of an example table) goes on the scenario. Where no step of the scenario ran, as when a hidden `Setup` throws, the rows pair by position and the first holds it, as they always did.
+- A consumer that rebuilds a row with `new` before writing the reports leaves the scenario's rows paired by position and its calls read against the bars, as they always were. Rebuilding one with `with` keeps its identity. A row removed from the list stays removed.
 
 ---
 
@@ -772,6 +816,8 @@ StepCollector.Options = new StepTrackingOptions
 };
 ```
 
+A call made inside a step keeps its `stepPath` with the bars hidden, as it names the step itself. A call made between steps reads the step before it, and with no bar to say a step with no calls ran, that can be an earlier step than with the bars drawn.
+
 ---
 
 ## Framework Compatibility
@@ -781,7 +827,7 @@ Step tracking works with all supported test frameworks:
 - **xUnit v3** — Steps are collected via `StepCollector` and populated on the `Scenario` object
 - **TUnit** — Same collection mechanism
 - **NUnit 4** — Same collection mechanism
-- **BDDfy** — `StepCollector` steps are used when BDDfy's own Steps collection is empty (for inline tests)
+- **BDDfy** — Each BDDfy step is a step, and a step method that runs outside one stands as itself: see [Step Methods Outside a Framework Step](#step-methods-outside-a-framework-step). `StepCollector` steps are used alone when BDDfy's own Steps collection is empty (for inline tests)
 - **ReqNRoll** — Each Gherkin step is a step, and the step methods its step definition calls are drawn as its sub-steps: see [Sub-Steps in Reqnroll Steps](#sub-steps-in-reqnroll-steps)
 - **LightBDD** — LightBDD has its own step system; use that instead of this package
 

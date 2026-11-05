@@ -348,6 +348,8 @@ Until [#122](https://github.com/lemonlion/Kronikol/issues/122) is fixed, BDDfy t
 (`warmUpSeconds`, see [Why is my first scenario slow?](Why-Is-My-First-Scenario-Slow)) is capped at that duration, so the time
 left is never negative, but it can read as zero.
 
+Kronikol keeps an async step open until its task ends (5.29.3), so what it opens or asserts after its first `await` is under it, at any depth. An `async void` step, or any async step with `Configurator.AsyncVoidSupportEnabled` off, closes at its first `await`, as there is no task to wait on. An async step under an executor of your own that does not hand BDDfy its task (one that stops waiting at a time limit, say) closes when the next step starts, or when the report reads the scenario.
+
 ### 4. Feature names derived from class names
 BDDfy converts your class name to a readable title. `CakeFeature` becomes "Cake feature". Use the `[Story(Title = "...")]` attribute to customize.
 
