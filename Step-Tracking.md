@@ -390,7 +390,7 @@ For a scenario of these two steps, `kronikol query steps` gives this, with [[Ass
 
 - **Nesting** — a `[Step]` method called from another is drawn one level further in, to any depth.
 - **Parameters, durations and results** — each sub-step carries its method's parameters, its own duration and its result. A failed one carries its exception's message, and its Gherkin step fails with it.
-- **Assertions** — with [[Assertion Tracking]], an assertion is drawn under the innermost step open when it runs, so a failed one shows the sub-step it failed in, and the line.
+- **Assertions**: with [[Assertion Tracking]], an assertion is drawn under the step it ran in, so a failed one shows the sub-step it failed in, and the line. One from a flow whose step has ended is drawn under the step open then.
 - **The HTML reports** — a Gherkin step with sub-steps is drawn closed and opens to show them, and it is drawn open when something under it failed (see [Nested Steps](#nested-steps)). Specifications numbers them `1.1`, `1.2`, and so does the test run report with `TestRunReportShowStepNumbers`. LightBDD's composite steps are drawn the same way.
 - **Calls** — a call made in a sub-step belongs to its Gherkin step: the diagram draws a bar for each Gherkin step and none for a sub-step, and the call's `stepPath` is the Gherkin step's (#225).
 
@@ -400,7 +400,7 @@ For a scenario of these two steps, `kronikol query steps` gives this, with [[Ass
 - **Use `[Step]` for a sub-step, not `[GivenStep]`, `[WhenStep]` or `[ThenStep]`.** A keyword attribute sets the phase ([Phase Transitions](#phase-transitions)), and a sub-step's change outlasts it: a `[GivenStep]` inside a When step has the rest of that When step's calls recorded as Setup (#224). Name a `[Step]` with `Description` where its method's name doesn't read well.
 - **A `[Step]` method can return what it likes.** A `void` or a value closes its step when it returns, and a `Task`, `Task<T>`, `ValueTask` or `ValueTask<T>` when the task ends. An iterator, an `async void` and any other type a caller can await run without a step, and the build says so ([Methods Left as Written](#methods-left-as-written)). Before 5.29.0 a value and a `ValueTask` threw `InvalidProgramException` when called (#226).
 - **A `[Step]` method in a `[BeforeScenario]` hook is a step of the scenario's own, not a sub-step.** It is listed where it ran, and nothing else moves but the addresses after it: see [Step Methods Outside a Framework Step](#step-methods-outside-a-framework-step).
-- **Run sub-steps one after another.** `StepCollector` keeps one stack of open steps for each scenario, so two sub-steps started together (`Task.WhenAll`) are drawn one inside the other.
+- **Sub-steps can run at once.** Each flow of execution knows its own step, so two sub-steps started together (`Task.WhenAll`) are listed side by side in the order they began, each with its own result, duration, assertions and attachments (since 5.29.4). A step still running when the report is drawn is listed with no result. `CompleteStep(testId, ...)` closes the step last opened by hand on that test, so steps opened by id on two branches at once pair last in, first out.
 
 ### Scenarios That Share Their First Steps
 
@@ -421,14 +421,14 @@ A `[Step]` method that runs with no framework step open is a step of the scenari
 ```
 
 - **Every other step keeps its own.** Each framework step pairs with the step it opened, so its sub-steps, attachments and calls stay with it whatever ran around it. Its address moves by the steps before it, in that scenario alone: the `Given` above is `s1/1`.
-- **A call names the step open when it was logged**, so it reads that step whether or not bars are drawn. A call made with no step open reads the step before it, as it always has: a plain call in an `[AfterScenario]` hook reads the last step (#147).
+- **A call names the step its flow was in when it was logged**, so it reads that step whether or not bars are drawn. A call made with no step open reads the step before it, as it always has: a plain call in an `[AfterScenario]` hook reads the last step (#147).
 - **In a `[BeforeStep]` or `[AfterStep]` hook** a step method finds the Gherkin step open, and is its sub-step.
 - **A plain call in a hook lists nothing**, as Kronikol shows the steps the author named. Before the first step it reads no step.
 - **With a Background**, such a row reads after the Background's rows, though it ran before them.
 
 ### A Step Method Left Running
 
-A step method that is not awaited can still be running when its framework step ends. It keeps its place under that step and reads as passed with no duration until it finishes, and every later step keeps its own row. A call it makes later reads the step open by then, and two sub-steps that overlap can swap their end times and outcomes (#225).
+A step method that is not awaited can still be running when its framework step ends. It keeps its place under that step, is listed with no result until it finishes, and every later step keeps its own row. A call it makes reads the step it is in, and two sub-steps that overlap keep their own end times and outcomes (since 5.29.4, #225).
 
 ### A Gherkin Step That Runs Another
 
@@ -807,7 +807,7 @@ When any test in the report contains step delimiters, a **"Hide Steps" / "Show S
 
 ### Disabling Delimiters
 
-Set `ShowStepDelimiters = false` to suppress delimiter injection while keeping step tracking active:
+Set `ShowStepDelimiters = false` to suppress delimiter injection while keeping step tracking active. A call keeps its step with the delimiters off, in a step or between two, where it stays with the step above it:
 
 ```csharp
 StepCollector.Options = new StepTrackingOptions
@@ -816,7 +816,7 @@ StepCollector.Options = new StepTrackingOptions
 };
 ```
 
-A call made inside a step keeps its `stepPath` with the bars hidden, as it names the step itself. A call made between steps reads the step before it, and with no bar to say a step with no calls ran, that can be an earlier step than with the bars drawn.
+A call made inside a step keeps its `stepPath` with the bars hidden, as it names the step itself. A call made between steps reads the step before it, with the bars hidden or drawn, and since 5.29.4 whether or not that step made a call.
 
 ---
 

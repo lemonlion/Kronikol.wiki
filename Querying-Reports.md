@@ -418,7 +418,7 @@ Row ceilings still apply, so `total` can exceed what one page returns whatever `
 |---|---|---|
 | `summary` | one row per feature (`feature`, `total`, `passed`, `failed`, and from 4.7.0 `skipped` and `bypassed`; `passed` counts the scenarios that passed, 4.6.2+, where it counted every one that did not fail; from 5.2.6 the counts are of tests, and a feature with a scenario that is not a test adds `notATest`) | `run` (file, size, from 4.30.0 `jsonBytes`, the JSON the file holds, times, counts, `ci`), `failed` (up to ten), `failedTotal`, `slowest` (from 4.8.0 an item carries `warmUpSeconds` when it has one, and the list is ordered by `durationSeconds - warmUpSeconds`), `warmUp` (4.8.0, when the run marked any: `seconds`, `scenarios`, `calls`, and `largest` with its `address`, `warmUpSeconds` and `durationSeconds`), `diagnostics` |
 | `scenarios` | address, `id` (5.23.0: the scenario's own, which `id:` takes), stableId, feature, scenario, result, failed, durationSeconds, interactions (the records, two for an answered call), errorMessage, attempt, tags (the scenario's tags, its feature's first; `labels` and `categories` before 5.0.0), exampleValues, from 5.2.6 `notATest` on a scenario that is not a test, and from 5.23.0 `calls` (requests, as the text row counts them), `diagrams` (how many the data file holds), `sourceFile`, `sourceLine`, `rule`, `isHappyPath` and `featureSourceFile`: every fact the engine holds about a scenario except its step tree, calls, notes and attachments, which their verbs list, and its stack trace, which `failures` and `repro` read as `thrownAt` | — |
-| `failures` | the `Failures.jsonl` shape: address, `id` (5.23.0), stableId, feature, scenario, exampleValues, durationSeconds, errorMessage, deepLink, sourceFile, sourceLine, `thrownAt` (`{ method, file, line }` or null), `testName`, `rerun`, `failingSteps[]` (each with its `calls[]` and, from 4.24.0, the `attachments[]` that step made; from 4.28.0 `callsTotal` and `attachmentsTotal`), attachments, and from 4.28.0 `attachmentsTotal` and `stepAttachmentsTotal` | — |
+| `failures` | the `Failures.jsonl` shape: address, `id` (5.23.0), stableId, feature, scenario, exampleValues, durationSeconds, errorMessage, deepLink, sourceFile, sourceLine, `thrownAt` (`{ method, file, line }` or null), `testName`, `rerun`, `failingSteps[]` (each with its `calls[]` and, from 4.24.0, the `attachments[]` that step made; from 4.28.0 `callsTotal` and `attachmentsTotal`; from 5.29.4 `stillRunning`), attachments, and from 4.28.0 `attachmentsTotal` and `stepAttachmentsTotal` | — |
 | `attachments` (4.28.0) | name, path, step (the step's address, null for the scenario's own) | — |
 | `repro` | address, `id` (5.23.0), stableId, feature, scenario, result, `thrownAt`, `testName`, `rerun` (null when no frame names a test) | — |
 | `services` | service, calls, errors, bytes, medianMs, maxMs, totalMs, `statuses` as a map; `id` and `kind` on a report that declares its parties (5.14.0), where `id` is the party's declared id and not a scenario's | — |
@@ -668,6 +668,12 @@ and from 4.26.4 a failing step's kept its first six with a line naming `steps`. 
 prints, with a total beside each capped list (`attachmentsTotal`, `stepAttachmentsTotal`, and on a failing step
 `attachmentsTotal` and `callsTotal`).
 
+From 5.29.4, where a scenario failed and no step is marked failed, `failures` and `Failures.md` list a step with no
+result in place of a failing step, `? s3/1  name  (no result: still running when the report was written)`, and
+`**Still running when the report was written**` in the digest. In `--json` and `Failures.jsonl` each entry of
+`failingSteps` says which it is, in `stillRunning`. Where none of a failed scenario's steps has a result, as a capture
+need not say, it reads `no step is marked failed: none of its steps carries a result`.
+
 ```
 s12  Orders › Checkout fails on a wrong total
   thrown at Orders.Tests.CheckoutTests.Fails_on_a_wrong_total() — C:\src\Orders.Tests\CheckoutTests.cs:142
@@ -749,6 +755,9 @@ From 4.31.0 the tree cuts two lists, each with a line that says what it left out
 it: a step's parameters past eight (`… 4 more parameter(s): steps s3/2`; a step's own tree prints them all), and a
 step's attachments, which it printed whole before, cut as `failures` cuts them: the first and the last five around
 `… N more attachment(s) (names): attachments s3/2`.
+
+From 5.29.4 a step with no result, one still running when the report was written, is marked `?` beside a step of the
+scenario that has a result. A capture need not say how its steps ended, so where none has a result, none is marked.
 
 #### `attachments <report> s3`
 
@@ -849,6 +858,8 @@ and `flow s59 --errors-only` shows a failing call with the failure inside it:
   s59/i0    Caller → Breakfast Provider  GET /goat-milk  BadGateway  48 ms
     s59/i1    Breakfast Provider → Goat Service  GET /goat-milk  ServiceUnavailable  22 ms
 ```
+
+From 5.29.4 `── no step` stands above a call that reads no step, where that call was printed under the step above it.
 
 The footer adds `indented calls ran inside the call above them` when a line is indented. A request that
 never got an answer says `no response` where the status goes; a call answered without a status still shows
