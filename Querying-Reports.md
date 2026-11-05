@@ -744,7 +744,7 @@ flag (`--filter-method` for xUnit v3, `--treenode-filter` for TUnit).
 
 #### `steps <report> s3`
 
-The step and assertion tree with statuses, durations, parameters, doc strings, bypass reasons and
+The step and assertion tree with marks, statuses, durations, parameters, doc strings, bypass reasons and
 attachments, plus an `[i12-i39]` range on each step saying which calls happened inside it. Also prints the
 scenario's `stableId` and example values, and from 4.28.0, when the scenario holds attachments, one line such as
 `attachments: 6 of its own, 4 on its steps · attachments s3`. The tree prints what each step attached; the

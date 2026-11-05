@@ -426,6 +426,10 @@ A `[Step]` method that runs with no framework step open is a step of the scenari
 - **A plain call in a hook lists nothing**, as Kronikol shows the steps the author named. Before the first step it reads no step.
 - **With a Background**, such a row reads after the Background's rows, though it ran before them.
 
+### Steps That Did Not Run
+
+A Reqnroll scenario lists every step it has, as LightBDD and the Cucumber lane do. A step skipped after a failure, or undefined, reads as skipped where the scenario lists it, with no bar, and a skipped step a Gherkin step was running stays under that step. So a scenario that fails in its first step still shows the rest of what it would have done. An ambiguous or badly bound step that is the scenario's first failure reads failed.
+
 ### A Step Method Left Running
 
 A step method that is not awaited can still be running when its framework step ends. It keeps its place under that step, is listed with no result until it finishes, and every later step keeps its own row. A call it makes reads the step it is in, and two sub-steps that overlap keep their own end times and outcomes (since 5.29.4, #225).
@@ -437,7 +441,9 @@ A Gherkin step that runs another through `ITestRunner` lists it as a sub-step, w
 ### Limits
 
 - A `[BeforeScenario]` hook at `Order = int.MinValue` ties with Kronikol's own and ran first, before the scenario has an identity, so a step method in it records nothing and its call is dropped.
-- A throw that leaves the scenario's generated method leaves the steps after it unlisted, as nothing runs them: a throwing block hook, or `StopAtFirstError`.
+- A throw that leaves the scenario's generated method leaves the steps after it unlisted, as nothing runs them and no event names them: a throwing block hook, a throwing `AfterStep` hook, or `StopAtFirstError`.
+- An undefined or pending step fails the run and reads as skipped in the report, as it always has.
+- A Gherkin step that another scenario's step left to start later through `ITestRunner`, and that starts during a scenario that has already failed, reads as a row of that scenario, as Reqnroll reports it there.
 - A BDDfy test run more than once under one test id (an example table, a retry, a second `.BDDfy()`) lists its first run, and the calls of the later runs read no step.
 - A LightBDD retry written as a scenario decorator runs the steps again with no step decorators, so a step method in the second run reads as a row of its own.
 - A hook that runs a Gherkin step through `ITestRunner` ahead of a written Background leaves that scenario's Background steps among its own, as a row that disagrees with the document ends the Background.
