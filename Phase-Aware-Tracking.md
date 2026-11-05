@@ -17,11 +17,25 @@ However, **verbosity overrides still work for non-BDD users** via a deferred var
 
 | Source | How phase is set |
 |---|---|
-| **BDDfy** | Automatically from `ExecutionOrder` — `SetupState`/`ConsecutiveSetupState`/`Assertion` → Setup; others → Action |
-| **LightBDD** | Automatically from `GetTopLevelStepType()` — Given/And/But → Setup; When/Then → Action |
-| **ReqNRoll** | Automatically in `BeforeStep` hook — Given/And/But → Setup; When/Then → Action |
+| **BDDfy** | Automatically from `ExecutionOrder`: `SetupState`/`ConsecutiveSetupState` → Setup; `Transition`/`ConsecutiveTransition`/`Assertion`/`ConsecutiveAssertion` → Action. A `TearDownWith` step, and a `Setup` method before any step has said anything, have no keyword and read `Unknown` |
+| **LightBDD** | Automatically from the step type: `given` and `setup` → Setup; `when` and `then` → Action; `and`, and a suite's own `but`, continue the step before. A step with no type reads `Unknown` |
+| **ReqNRoll** | Automatically in `BeforeStep`, from the type Reqnroll resolves: `Given` → Setup; `When` and `Then` → Action. `And`, `But` and `*` read as the step they continue |
 | **StepTracking** | Automatically from step attributes — `[GivenStep]`/`[ButStep]` → Setup; `[WhenStep]`/`[ThenStep]` → Action (see [[Step Tracking]]) |
 | **Non-BDD** | Call `TrackingDiagramOverride.StartAction()` to define the boundary. `StartSetup()` is also available but optional. Verbosity overrides work via deferred variants when only `StartAction()` is used. |
+
+### What moves a phase
+
+A step's keyword does two jobs: it is a label, and it can move the test's phase. Since 5.30.3 only one step at a time does the second:
+
+> A test's phase is moved by the outermost step open in its flow that says anything about phases. A keyword under it is a label. A step on a flow that is not the test's own keeps its phase to itself.
+
+> A call reads what its flow holds.
+
+So a `[GivenStep]` inside a When step leaves the rest of the When reading Action, and its own calls too, and a `[WhenStep]` inside a Given leaves the Given reading Setup. A step with no keyword says nothing, so a `[Step]` that wraps a `[GivenStep]` and a `[WhenStep]` still has them move the phase. A Given left running, as in `Task.WhenAll(Given(), When())`, is not above the When, which decides for itself.
+
+A word the rule does not know says nothing either, so a LightBDD step type of a suite's own leaves the decision to the typed steps under it.
+
+A keyword step you start by hand and leave open stays above what follows, so with `TrackDuringSetup = false` a Given left open costs the report the calls after it, with no message. Close the step, or give a step around a whole test no keyword. A keyword step opened by hand in a `[BeforeScenario]` hook and still open makes the scenario's first step a label, and the next one decides.
 
 ### Phase in the data file
 
@@ -76,7 +90,7 @@ services.TrackDependenciesForDiagrams(
 
 ### Non-BDD: Explicit phase boundaries
 
-For non-BDD tests, you only need `StartAction()` to define the boundary between setup and action. Everything before that call is treated as setup; everything after is treated as action.
+For non-BDD tests, you only need `StartAction()` to define the boundary between setup and action. In the diagram, everything before that call is setup and everything after it is action. A call's recorded phase is what its own flow holds, so a `StartAction()` inside an async helper holds until that helper returns.
 
 ```csharp
 [Fact]
@@ -288,9 +302,10 @@ Each `RequestResponseLog` entry now includes a `Phase` property (`TestPhase` enu
 ```
 Test Step Executes
     │
-    ├── BDD adapter (BDDfy/LightBDD/ReqNRoll)
-    │   └── Calls PhaseConfiguration.ResolvePhaseFromStepType("Given")
-    │       └── Sets TestPhaseContext.Current = Setup
+    ├── A step starts: a step attribute, or a BDD adapter (BDDfy/LightBDD/ReqNRoll)
+    │   └── Calls StepCollector.StartStep, with the word for the step's phase
+    │       └── If no step open above it in this flow says a phase, it decides:
+    │           sets TestPhaseContext.Current in this flow, and the test's own phase
     │
     ├── OR: Non-BDD test
     │   └── Optionally calls TrackingDiagramOverride.StartSetup()
@@ -334,11 +349,15 @@ Renderer (PlantUmlCreator) processes log entries
 
 | Step Keyword | Phase |
 |---|---|
-| `Given`, `And`, `But` | `Setup` |
+| `Given`, and LightBDD's `setup` | `Setup` |
 | `When`, `Then` | `Action` |
-| `null` / unrecognised | `Unknown` |
+| `And`, and a framework's `But` | The phase of the step they continue |
+| `[ButStep]` | `Setup`, as it is the Setup flavour. `[ButWhenStep]` is the Action one |
+| `null` / unrecognised | Says nothing: the phase stays, and a keyword under it decides |
 
-> **Note:** `And` and `But` always map to `Setup` because in BDD conventions they typically continue the Given context. If your `And`/`But` steps follow a `When` or `Then`, you can override by calling `TrackingDiagramOverride.StartAction()` explicitly.
+A step attribute, or a step made by hand through the public `StepCollector.StartStep` overloads, is read by exact word: `Given`, `But`, `When`, `Then` and `ButWhen`.
+
+`PhaseConfiguration.ResolvePhaseFromStepType` reads one word with nothing before it, so it still reads `And` and `But` as `Setup`. A test's steps do not go through it.
 
 ---
 

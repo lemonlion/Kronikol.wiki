@@ -343,6 +343,8 @@ Without this, xUnit v3 tests won't execute because the out-of-process runner req
 ### 3. Async steps in BDDfy
 BDDfy supports async step methods that return `Task`. The fluent API accepts `Func<TScenario, Task>` lambdas. Your HTTP call steps can be async.
 
+Since 5.29.3 an async step stays open until its task ends, so its list holds the sub-steps and the assertions that ran after its first `await`, and an async failure reads Failed. With `Configurator.AsyncVoidSupportEnabled = false` BDDfy waits on nothing, so the step closes at its first `await`.
+
 Until [#122](https://github.com/lemonlion/Kronikol/issues/122) is fixed, BDDfy times an async step until its first
 `await`, so a scenario's recorded duration can be shorter than its own calls. Its first-call warm-up
 (`warmUpSeconds`, see [Why is my first scenario slow?](Why-Is-My-First-Scenario-Slow)) is capped at that duration, so the time

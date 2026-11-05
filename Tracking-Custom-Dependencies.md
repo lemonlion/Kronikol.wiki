@@ -701,7 +701,7 @@ new CosmosTrackingMessageHandlerOptions
 };
 ```
 
-> **Note:** `TestPhaseContext` is `AsyncLocal`-based — it only affects the current async context. Other tests running in parallel are unaffected.
+> **Note:** `TestPhaseContext` is `AsyncLocal`-based — it only affects the current async context. Other tests running in parallel are unaffected. A flow's own write stays its own until the next step that decides a phase in that flow.
 
 ---
 

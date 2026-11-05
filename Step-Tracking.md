@@ -220,6 +220,8 @@ Step attributes automatically set the ambient [[Phase-Aware Tracking]] context:
 
 This means your tracking extensions (SQL, HTTP, Redis, etc.) automatically adjust their verbosity based on which step is currently executing. Setup noise is reduced, while action-phase calls get full detail.
 
+The outermost step open in a flow that says a phase decides, and a keyword under it is a label. Since 5.30.3, a `[GivenStep]` inside a When step leaves the rest of the When reading Action, and its own calls too. A `[Step]` says nothing, so the keywords under it still decide. See [What moves a phase](Phase-Aware-Tracking#what-moves-a-phase).
+
 Phase transitions are enabled by default. To disable:
 
 ```csharp
@@ -278,7 +280,7 @@ public void Setup_database() { /* ... */ }
 public void Seed_test_data() { /* ... */ }
 ```
 
-The inner steps become sub-steps of the outer step in the report. A Reqnroll step definition's step methods nest under its Gherkin step the same way: see [Sub-Steps in Reqnroll Steps](#sub-steps-in-reqnroll-steps).
+The inner steps become sub-steps of the outer step in the report, and a keyword on one is a label: it leaves the outer step's phase alone ([Phase Transitions](#phase-transitions)). A Reqnroll step definition's step methods nest under its Gherkin step the same way: see [Sub-Steps in Reqnroll Steps](#sub-steps-in-reqnroll-steps).
 
 In the HTML report a step with sub-steps is drawn closed, and opens to show them. From 5.0.0, where its sub-steps come
 to 2 KB of HTML or more, the page holds them compressed and draws them the first time the step is opened, so a suite of
@@ -397,7 +399,7 @@ For a scenario of these two steps, `kronikol query steps` gives this, with [[Ass
 ### Rules
 
 - **`[Step]` goes on the methods a step definition calls, not on the step definition.** On a step definition it opens a step inside the Gherkin step that the adapter has already opened, so the step is drawn twice: `Given a registered customer`, and `A registered customer` under it.
-- **Use `[Step]` for a sub-step, not `[GivenStep]`, `[WhenStep]` or `[ThenStep]`.** A keyword attribute sets the phase ([Phase Transitions](#phase-transitions)), and a sub-step's change outlasts it: a `[GivenStep]` inside a When step has the rest of that When step's calls recorded as Setup (#224). Name a `[Step]` with `Description` where its method's name doesn't read well.
+- **A keyword on a sub-step is a label.** A `[GivenStep]` inside a When step leaves the When reading Action, as the outermost step that says a phase decides ([Phase Transitions](#phase-transitions)). So a sub-step cannot mark a part of a When as setup: a `TrackDuringSetup = false` client still records its calls. `TrackingDiagramOverride.StartSetup()` still does that, within its flow.
 - **A `[Step]` method can return what it likes.** A `void` or a value closes its step when it returns, and a `Task`, `Task<T>`, `ValueTask` or `ValueTask<T>` when the task ends. An iterator, an `async void` and any other type a caller can await run without a step, and the build says so ([Methods Left as Written](#methods-left-as-written)). Before 5.29.0 a value and a `ValueTask` threw `InvalidProgramException` when called (#226).
 - **A `[Step]` method in a `[BeforeScenario]` hook is a step of the scenario's own, not a sub-step.** It is listed where it ran, and nothing else moves but the addresses after it: see [Step Methods Outside a Framework Step](#step-methods-outside-a-framework-step).
 - **Sub-steps can run at once.** Each flow of execution knows its own step, so two sub-steps started together (`Task.WhenAll`) are listed side by side in the order they began, each with its own result, duration, assertions and attachments (since 5.29.4). A step still running when the report is drawn is listed with no result. `CompleteStep(testId, ...)` closes the step last opened by hand on that test, so steps opened by id on two branches at once pair last in, first out.
@@ -733,7 +735,7 @@ StepCollector.Options = new StepTrackingOptions
 {
     PrependKeyword = true,                       // Include keyword in step display text
     InlineParameters = true,                     // Show parameters inline with step text
-    WhenTriggersAction = true,                   // Given/But → Setup phase, When/Then → Action phase
+    WhenTriggersAction = true,                   // a step attribute's keyword moves the phase: Given/But → Setup, When/Then → Action
     ShowStepDelimiters = true,                   // Inject step delimiter bars into sequence diagrams
     IncludeTrackedAssertionsInStepList = true,   // Track.That() assertions appear as sub-steps (v2.33.56)
 };
@@ -747,7 +749,7 @@ StepCollector.Options = new StepTrackingOptions
 |--------|---------|-------------|
 | `PrependKeyword` | `true` | Include the keyword (Given/When/Then) in step display text |
 | `InlineParameters` | `true` | Show parameters inline with step text |
-| `WhenTriggersAction` | `true` | Step keywords trigger phase transitions (Given/But → Setup, When/Then → Action) |
+| `WhenTriggersAction` | `true` | A step attribute's keyword moves the phase (Given/But → Setup, When/Then → Action), for a step with no keyword above it that does so. Reqnroll's, LightBDD's and BDDfy's own steps move it whatever this says |
 | `ShowStepDelimiters` | `true` | Inject step delimiter hnote bars into sequence diagrams at each top-level step |
 | `IncludeTrackedAssertionsInStepList` | `true` | When `false`, `Track.That()` assertions still appear in diagrams but are not added as sub-steps in the step list |
 

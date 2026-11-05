@@ -122,7 +122,7 @@ TrackingDiagramOverride.StartAction();
 var response = await client.GetAsync("/api/cake");
 ```
 
-> **BDD frameworks:** `StartSetup()` is called automatically based on the step keyword (Given/And/But → Setup). You only need to call it explicitly in non-BDD tests.
+> **BDD frameworks:** the step keyword sets the phase automatically: Given → Setup, When and Then → Action, and And and But continue the step before. You only need `StartSetup()` explicitly in non-BDD tests.
 
 See [[Phase-Aware Tracking]] for the full guide on configuring per-phase verbosity and enable/disable behaviour.
 
