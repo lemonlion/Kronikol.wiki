@@ -417,6 +417,6 @@ TrackingDiagramOverride.StartAction();
 
 ### Setup Separation
 
-BDDfy supports **automatic setup separation**. When `SeparateSetup = true` is set on `ReportConfigurationOptions`, HTTP calls made during GIVEN steps are automatically wrapped in a visual "Setup" partition in the diagram. The boundary is detected implicitly when the test transitions from a GIVEN step to a WHEN or THEN step — no manual `StartAction()` call is needed.
+BDDfy supports **automatic setup separation**. When `SeparateSetup = true` is set on `ReportConfigurationOptions`, calls made during GIVEN steps are automatically wrapped in a visual "Setup" partition in the diagram. The boundary is drawn when the test goes from a GIVEN step to a WHEN or THEN step, whichever calls they make — no manual `StartAction()` call is needed.
 
 This works via a custom `IStepExecutor` that tracks the current BDD step type during execution. It is registered automatically when you call `BDDfyDiagramsConfigurator.Configure()`.

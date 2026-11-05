@@ -366,7 +366,7 @@ Pass these when calling `TrackDependenciesForDiagrams` and `CreateTestTrackingCl
 | `FixedNameForReceivingService` | Display name for the service receiving requests (your SUT) |
 | `PortsToServiceNames` | Dictionary mapping port numbers to friendly service names. A call no map names appears as its host and port (`payments.example.com:443`), or `localhost:{port}` when it goes to this machine. |
 
-> **Setup separation:** When `SeparateSetup = true`, ReqNRoll automatically detects the boundary between GIVEN steps and WHEN/THEN steps. No manual `StartAction()` call is needed.
+> **Setup separation:** When `SeparateSetup = true`, the boundary is drawn when a scenario goes from GIVEN steps to WHEN/THEN steps, whichever calls they make. No manual `StartAction()` call is needed.
 
 ---
 

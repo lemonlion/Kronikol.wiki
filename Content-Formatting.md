@@ -354,7 +354,7 @@ var options = new DiagramsFetcherOptions
 | `ResponseMidFormattingProcessor` | `Func<string, string>?` | `null` | Transform response content **after** JSON pretty-printing but **before** DiagramFocus styling and header wrapping. Receives the body as captured, without the header lines; what it returns is escaped. |
 | `ResponsePostFormattingProcessor` | `Func<string, string>?` | `null` | Transform the formatted response note **after** the library has formatted it. |
 | `ExcludedHeaders` | `IEnumerable<string>` | `[]` | HTTP headers to exclude from diagram notes. |
-| `SeparateSetup` | `bool` | `false` | When `true`, HTTP calls made before `StartAction()` are wrapped in a visual "Setup" partition in the diagram. See [[Diagram Customisation]]. |
+| `SeparateSetup` | `bool` | `false` | When `true`, calls made before the test's Setup/Action boundary, the first step that goes from Setup to Action or `StartAction()`, are wrapped in a visual "Setup" partition in the diagram. See [[Diagram Customisation]]. |
 | `HighlightSetup` | `bool` | `true` | When `true` (and `SeparateSetup` is enabled), the setup partition is rendered with a background colour. When `false`, the partition has no background colour. |
 | `FocusEmphasis` | `FocusEmphasis` | `Bold` | How focused fields are styled in diagram notes. Flags enum — combine with `\|`. See [[Content Formatting › DiagramFocus (Field Highlighting)|Content-Formatting#diagramfocus-field-highlighting]]. |
 | `FocusDeEmphasis` | `FocusDeEmphasis` | `LightGray` | How non-focused fields are styled in diagram notes. Flags enum — combine with `\|`. See [[Content Formatting › DiagramFocus (Field Highlighting)|Content-Formatting#diagramfocus-field-highlighting]]. |

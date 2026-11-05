@@ -222,6 +222,8 @@ This means your tracking extensions (SQL, HTTP, Redis, etc.) automatically adjus
 
 The outermost step open in a flow that says a phase decides, and a keyword under it is a label. Since 5.30.3, a `[GivenStep]` inside a When step leaves the rest of the When reading Action, and its own calls too. A `[Step]` says nothing, so the keywords under it still decide. See [What moves a phase](Phase-Aware-Tracking#what-moves-a-phase).
 
+Since 5.31.0 the first step that goes from Setup to Action also draws the test's Setup/Action boundary, so with `SeparateSetup = true` a `[GivenStep]` then a `[WhenStep]` draws a Setup partition, and a suite's per-phase verbosity applies to a service-side call before it. A `[ThenStep]` draws none, as the act can sit in the test's body between a Given and a Then. See [[Diagram Customisation › Setup Separation|Diagram-Customisation#setup-separation]].
+
 Phase transitions are enabled by default. To disable:
 
 ```csharp

@@ -318,7 +318,7 @@ TrackingDiagramOverride.StartSetup();
 TrackingDiagramOverride.StartAction();
 ```
 
-> **Setup separation:** When `SeparateSetup = true` is set on `ReportConfigurationOptions`, HTTP calls made before `StartAction()` are wrapped in a visual "Setup" partition in the diagram. Call `StartSetup()` to explicitly mark the beginning of the setup phase.
+> **Setup separation:** When `SeparateSetup = true` is set on `ReportConfigurationOptions`, calls made before `StartAction()`, or with [[Step Tracking]] before the first `[WhenStep]` after a `[GivenStep]`, are wrapped in a visual "Setup" partition in the diagram. Call `StartSetup()` to explicitly mark the beginning of the setup phase.
 
 ---
 

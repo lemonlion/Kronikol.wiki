@@ -86,12 +86,12 @@ were hard to read). A colour set with `SetupHighlightColor` is kept as it is. Se
 The boundary between setup and action is determined by:
 
 1. **Explicit** — Call `TrackingDiagramOverride.StartAction()` in your test code (see StartAction below)
-2. **Implicit (BDD frameworks)** — Automatically detected when the test transitions from a GIVEN step to a WHEN or THEN step (supported in BDDfy, LightBDD, and ReqNRoll): the test's HTTP client marks the boundary just before its first request in the later step, once a request was made during a GIVEN step. A GIVEN step whose calls did not go through that client marks none, and so draws no partition
+2. **From the steps** — Drawn once per test, the first time its steps go from a Setup step to an Action step: a GIVEN step then a WHEN or THEN step on BDDfy, LightBDD and ReqNRoll, and since 5.31.0 a `[GivenStep]` then a `[WhenStep]` on any suite (a `[ThenStep]` draws none, as a test's body can hold its act between a Given and a Then). It no longer needs an HTTP call on either side. A GIVEN step with no tracked call draws no partition, and a test whose first act comes before any Setup step draws none, as a partition over that act would have the Setup filter hide it. A framework that starts no steps, through a custom `CurrentStepTypeFetcher`, has its client mark the boundary just before its first request in a later step, once a request was made during a GIVEN step.
 3. **Ingested runs (4.1.0+)** — `kronikol ingest --separate-setup` places the boundary from each test's steps (the first When or Then step after a Given step), else from its calls' phases; a capture that carries its own boundary keeps it. See [[Ingesting External Captures › The Setup partition|Ingesting-External-Captures#the-setup-partition-410]]
 
 ### StartAction
 
-For non-BDD frameworks (or to override automatic detection), explicitly mark the boundary by calling `TrackingDiagramOverride.StartAction()`:
+For non-BDD frameworks (or to override automatic detection), explicitly mark the boundary by calling `TrackingDiagramOverride.StartAction()`. Only the first explicit call logs a marker, and it replaces a boundary the same step drew:
 
 ```csharp
 // Setup phase — these calls appear inside the partition
@@ -104,7 +104,7 @@ TrackingDiagramOverride.StartAction();
 var response = await client.GetAsync("/api/cake");
 ```
 
-> **BDD frameworks (BDDfy, LightBDD, ReqNRoll):** `StartAction()` is called automatically when the test transitions from a GIVEN step to a WHEN or THEN step. You only need to call it explicitly if you want to override the automatic detection.
+> **Steps:** the boundary is drawn automatically at the step that goes from Setup to Action. You only need `StartAction()` to override it, which works while that framework step is open in your flow, or at any time after a step attribute drew it. So to put what a When does before the boundary, call it inside that When. After that framework step has ended, `StartAction()` logs nothing, so a marking check in a Then does not swallow the When into the partition. To have no partition, leave `SeparateSetup` off.
 
 ### StartSetup
 
