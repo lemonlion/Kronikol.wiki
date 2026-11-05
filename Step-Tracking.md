@@ -401,27 +401,31 @@ For a scenario of these two steps, `kronikol query steps` gives this, with [[Ass
 
 ### Scenarios That Share Their First Steps
 
-Where a feature's scenarios share their first steps and part at a `Then`, `And` or `But`, the shared steps are drawn as [Background Steps](#background-steps). Until #222 is fixed, every scenario is then drawn with the first scenario's copy of them: its sub-steps and their parameters, its tables and its results. A Scenario Outline whose placeholders are only in a table or a doc string is such a feature.
+Scenarios that share their first steps each keep their own: their sub-steps and parameters, tables, doc strings and results. A Reqnroll run draws them as [Background Steps](#background-steps) only where the feature file wrote them in a `Background:` (5.28.6). What is left of the older reading is a guess for a producer with no source to read, under [How It Works](#how-it-works).
 
 ---
 
 ## Background Steps
 
-**Added in v2.33.46 | Restricted to ReqNRoll in v2.33.71**
+**Added in v2.33.46 | Read from the feature file since v5.28.6**
 
-When multiple ReqNRoll scenarios within the same feature (or the same [[Rule|Generated-Reports#report-features]]) share a common prefix of steps, those steps are extracted into `Scenario.BackgroundSteps`. This mirrors how Gherkin's `Background:` keyword works — and a Gherkin `Background:` block, or a `background: true` record from an external capture, lands in the same place without the heuristic running at all.
+A step is a Background step when its source says so, and it is always the step of the scenario that ran it. A Reqnroll run reads the Gherkin document, so the steps of a feature's `Background:`, then those of the scenario's [[Rule|Generated-Reports#report-features]], go into `Scenario.BackgroundSteps`. The Cucumber lane reads its messages the same way, and a `background: true` record from an external capture says so itself.
 
 **Since v3.0.48 they render inline**, first, in the scenario's one **Steps** list rather than behind their own collapsible section. Set `SeparateBackgroundSteps = true` on `ReportConfigurationOptions` for the old two-section layout.
 
-> **Note**: Background step detection only applies to ReqNRoll scenarios (v2.33.71+). Other frameworks (xUnit, TUnit, NUnit, LightBDD, BDDfy) do not use this feature.
+> **Note**: Other frameworks (xUnit, TUnit, NUnit, LightBDD, BDDfy) have no `Background:` and do not use this feature.
 
 ### How It Works
 
-The `BackgroundStepsDetector` runs after scenarios are mapped from each framework adapter (ReqNRoll, LightBDD, BDDfy, Step Tracking). It:
+Reqnroll embeds each feature's Gherkin document in the test assembly. While a scenario runs, the adapter reads there the steps that the feature's `Background:` and the scenario's rule's give it. When the report is written, the scenario's leading rows that read the same as those steps become `Scenario.BackgroundSteps`, and the rest are its `Steps`. So a failure that ends a Background early leaves the rest unmarked, a step that disagrees is never called a Background step, and a scenario is laid out the same whoever else ran or failed. If the document cannot be read, every step is the scenario's own and only the mark is lost.
+
+A step that another step runs through `ITestRunner` is a sub-step of that step, as the feature file reads, and the public lists (`ReqNRollScenarioCollector.GetAll()`, `ScenarioContext[StepsCollectionKey]`) still hold it.
+
+`BackgroundStepsDetector` is a guess, kept for a producer with no source to read: `kronikol ingest` of keyworded steps where nothing says `background: true`, and a `ReqNRollScenarioInfo` built by hand. It:
 
 1. Groups scenarios by their `Rule` property (scenarios outside any Rule form their own group).
 2. Within each group containing ≥ 2 scenarios, finds the longest common prefix of steps (matching by **keyword + text**).
-3. Extracts those steps into `Scenario.BackgroundSteps` and trims them from `Scenario.Steps`.
+3. Extracts those steps into `Scenario.BackgroundSteps` and trims them from `Scenario.Steps`, each scenario keeping its own.
 
 If a group has only one scenario, or the scenarios share no common prefix, no background is extracted.
 
@@ -438,26 +442,24 @@ Two options control it, both on `ReportConfigurationOptions` (see [[Report Confi
 | `SeparateBackgroundSteps` | `false` | `true` restores the collapsible **Background Steps** section above **Steps**. Numbering stays continuous across the two sections (the **Steps** list carries on from where the background ended, in both layouts); only keyword collapsing is computed per section, so the **Steps** list opens with its own `Given`. |
 | `CollapseRepeatedStepKeywords` | `true` | A step repeating the primary keyword in force displays as `And`, so a background `Given` followed by a scenario `Given` reads `Given / And` rather than `Given / Given`. |
 
-Both are rendering choices. The keyword every data output emits is the one the producer recorded — the `And` is a projection applied while writing HTML, never a change to the model. That matters mechanically: `BackgroundStepsDetector` assigns the *same array instance* to every scenario in a Rule group, and the HTML and the data writers run concurrently.
+Both are rendering choices. The keyword every data output emits is the one the producer recorded — the `And` is a projection applied while writing HTML, never a change to the model. That matters mechanically: the HTML and the data writers run concurrently.
 
 **Localisation is a known limit.** `CollapseRepeatedStepKeywords` recognises the English keywords (and the Cucumber keyword types `Context`/`Action`/`Outcome`/`Conjunction`). A localised keyword — `Angenommen`, `Étant donné` — passes through untouched and switches collapsing off until the next keyword the collapser understands, so a non-English feature file renders exactly as it did before. ReqNRoll supplies an English keyword enum, so this only affects the Cucumber-messages ingest path.
 
-**Step delimiter bars.** A diagram's `<<stepDelimiter>>` bars come from the tracked step stream, and explicit background steps never had one (`InteractionRecord.Background`); heuristically-detected ones do. Combining the two lists into one makes that difference slightly more visible, but nothing about which steps get a bar changed. What did change in 3.0.48 is that a bar's label is now truncated at 1,400 characters — past ~1,458 the JS PlantUML engine overflows its own stack and the scenario loses every diagram it had. (Since 4.14.5 the cap is 600: the Web Worker `BrowserJs` renders in has half the page's stack, and a bar written as one unbroken token failed there from 1,040 characters in a worker that had just started.) (Since 3.0.78, that cap applies only to the plain coloured bar: a bar carrying a table, doc string or multi-line text takes the tag-free `<<stepBody>>` form and truncates at the 16,000-character note ceiling instead.) See [[Large Response and Diagram Handling › Statement-Length Limits (3.0.48+)|Large-Response-and-Diagram-Handling#statement-length-limits-3048]].
+**Step delimiter bars.** A diagram's `<<stepDelimiter>>` bars come from the tracked step stream, and explicit background steps never had one (`InteractionRecord.Background`); a step the Reqnroll adapter tracked does, whatever it is marked. Combining the two lists into one makes that difference slightly more visible, but nothing about which steps get a bar changed. What did change in 3.0.48 is that a bar's label is now truncated at 1,400 characters — past ~1,458 the JS PlantUML engine overflows its own stack and the scenario loses every diagram it had. (Since 4.14.5 the cap is 600: the Web Worker `BrowserJs` renders in has half the page's stack, and a bar written as one unbroken token failed there from 1,040 characters in a worker that had just started.) (Since 3.0.78, that cap applies only to the plain coloured bar: a bar carrying a table, doc string or multi-line text takes the tag-free `<<stepBody>>` form and truncates at the 16,000-character note ceiling instead.) See [[Large Response and Diagram Handling › Statement-Length Limits (3.0.48+)|Large-Response-and-Diagram-Handling#statement-length-limits-3048]].
 
 Both HTML reports go through the same renderer, so Specifications and TestRunReport always agree.
 
 ### Rule-Scoped Backgrounds
 
-Different Rules within the same feature can have **different** background steps. For example:
+A feature's `Background:` runs before each of its scenarios, and a Rule's after it, before that Rule's scenarios alone. For example, in a feature whose `Background:` writes `Given the system is running`:
 
-- **Rule: Valid Orders** — scenarios share `Given the system is running` + `And the user is authenticated`
-- **Rule: Invalid Orders** — scenarios share `Given the system is running` only
-
-Each Rule's background is detected independently.
+- **Rule: Valid Orders** writes `Given the user is authenticated`, so its scenarios have both
+- **Rule: Invalid Orders** writes none, so its scenarios have `Given the system is running` only
 
 ### BDD Frameworks (ReqNRoll / Gherkin)
 
-If you use Gherkin `Background:` blocks in your `.feature` files, the background steps flow through to each scenario at the ReqNRoll level. The detector identifies them as a common prefix and extracts them into `Scenario.BackgroundSteps` automatically, no additional configuration needed. As with any background, the extracted steps render inline at the front of the **Steps** list by default (3.0.48+); a separate **Background Steps** section appears only with `SeparateBackgroundSteps = true`.
+If you use Gherkin `Background:` blocks in your `.feature` files, the adapter reads them from the document Reqnroll embeds, with no configuration needed. As with any background, those steps render inline at the front of the **Steps** list by default (3.0.48+); a separate **Background Steps** section appears only with `SeparateBackgroundSteps = true`, and it starts open where it holds a failed step unless `BackgroundStepsOpen` says otherwise.
 
 ### Explicit backgrounds from an external run
 
@@ -465,7 +467,7 @@ If you use Gherkin `Background:` blocks in your `.feature` files, the background
 
 An [[ingested run|Ingesting-External-Captures]] can say so directly: a `step` event with `"background": true` goes straight into `Scenario.BackgroundSteps` and draws **no** delimiter bar (a background is not part of the run's timeline). When any scenario in a feature supplies an explicit background, the heuristic detector is not run at all — a producer that knows its Gherkin is never second-guessed.
 
-The detector also stays out of the way when the steps carry **no keywords**: a common prefix of `Open the overview` across two Playwright-style scenarios is a coincidence, not a `Background:`, and extracting it would invent structure the run never had.
+The detector also stays out of the way when the steps carry **no keywords**: a common prefix of `Open the overview` across two Playwright-style scenarios is a coincidence, not a `Background:`, and extracting it would invent structure the run never had. Where the steps do carry keywords and nothing says `background: true`, it still guesses, so a shared `Given` and `When` read as a Background, each test keeping its own: a producer that knows should say.
 
 ---
 

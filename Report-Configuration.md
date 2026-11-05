@@ -349,7 +349,7 @@ report's panels into tabs, so the settings that showed a panel now choose the ta
 | `DiagramsSectionOpen` | `bool?` | `true` | Every scenario's diagrams disclosure. |
 | `DiagnosticsOpen` | `bool?` | `false` | Nothing from 5.0.0: the report diagnostics are the Diagnostics tab, always open in it. Before 5.0.0, the report-diagnostics disclosure (test run report only), inert unless `ShowReportDiagnosticsSection` rendered the section, which it did not by default from 3.21.0. The labs page's list is always open (4.6.0). |
 | `RulesOpen` | `bool?` | `true` | Gherkin `Rule:` sections. |
-| `BackgroundStepsOpen` | `bool?` | `false` | The separate **Background Steps** disclosure (only emitted with `SeparateBackgroundSteps`). |
+| `BackgroundStepsOpen` | `bool?` | `false` | The separate **Background Steps** disclosure (only emitted with `SeparateBackgroundSteps`). Left unset, one holding a failed step starts open; set to `false`, that one stays closed too (5.28.6). |
 | `RawPlantUmlOpen` | `bool?` | `false` | The Raw Plant UML disclosure under each diagram image (`Server`/`Local` rendering modes only). |
 | `ParameterTableView` | `ParameterTableView?` | `Flat` | Which example-table view a parameterized group starts on, where both exist. |
 | `InternalFlowTab` | `InternalFlowTab?` | `Activity` | Which tab the internal-flow Activity / Flame Chart toggles start on (the per-step popup and the whole-test-flow disclosure). The popup data is shared by both HTML files; a Specifications override that differs builds a second copy. |

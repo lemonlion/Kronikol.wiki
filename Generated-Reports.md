@@ -870,10 +870,10 @@ lists what a 4.x stylesheet, script, test or setting has to change.
   sums their durations.
 - **Step numbering**: configurable hierarchical step numbers (e.g. `1.`, `2.`, `2.1.`) via
   `SpecificationsShowStepNumbers` and `TestRunReportShowStepNumbers`.
-- **Rules grouping**: scenarios with a `Rule` property are grouped under a collapsible rule heading. Background step
-  detection is scoped per-rule when rules are present.
-- **Background steps**: a Gherkin `Background:` block, or the leading steps multiple scenarios in a feature (or Rule)
-  share, are rendered as the first entries of the scenario's one **Steps** list, marked with a muted left accent, and
+- **Rules grouping**: scenarios with a `Rule` property are grouped under a collapsible rule heading. A rule's
+  `Background:` belongs to that rule's scenarios alone.
+- **Background steps**: a Gherkin `Background:` block, or an ingested run's `background: true` steps, are rendered as
+  the first entries of the scenario's one **Steps** list, marked with a muted left accent, and
   numbered continuously with the rest. A repeated primary keyword collapses to `And`. Set
   `SeparateBackgroundSteps = true` to put them back in their own collapsible section. The features table's step
   counts include background steps too (3.0.48+). See
@@ -1217,7 +1217,7 @@ visible:
 - **Sequence diagrams** — The diagrams rendered for that specific test case (or a single diagram with an "All diagrams identical" badge when every test case produces the same diagram)
 - **Activity diagrams** and **flame charts** — Whole-test-flow visualisations, when internal flow tracking is enabled
 
-A detail panel also renders for a scenario whose steps were *all* extracted as background steps (3.0.48+; previously such a scenario produced no panel and its steps vanished from the group).
+A detail panel also renders for a scenario whose steps are *all* background steps (3.0.48+; previously such a scenario produced no panel and its steps vanished from the group).
 
 Additional features on parameterized groups:
 
