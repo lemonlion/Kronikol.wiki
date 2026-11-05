@@ -345,10 +345,7 @@ BDDfy supports async step methods that return `Task`. The fluent API accepts `Fu
 
 Since 5.29.3 an async step stays open until its task ends, so its list holds the sub-steps and the assertions that ran after its first `await`, and an async failure reads Failed. With `Configurator.AsyncVoidSupportEnabled = false` BDDfy waits on nothing, so the step closes at its first `await`.
 
-Until [#122](https://github.com/lemonlion/Kronikol/issues/122) is fixed, BDDfy times an async step until its first
-`await`, so a scenario's recorded duration can be shorter than its own calls. Its first-call warm-up
-(`warmUpSeconds`, see [Why is my first scenario slow?](Why-Is-My-First-Scenario-Slow)) is capped at that duration, so the time
-left is never negative, but it can read as zero.
+Since 5.31.1 an async step's time is its task's and a scenario's is its steps', where BDDfy's own stopwatch stops at a step's first `await`. A `ValueTask` step is not waited for: BDDfy's fluent API discards it before any executor sees it, and waits on a `Task` alone, so return a `Task`.
 
 Kronikol keeps an async step open until its task ends (5.29.3), so what it opens or asserts after its first `await` is under it, at any depth. An `async void` step, or any async step with `Configurator.AsyncVoidSupportEnabled` off, closes at its first `await`, as there is no task to wait on. An async step under an executor of your own that does not hand BDDfy its task (one that stops waiting at a time limit, say) closes when the next step starts, or when the report reads the scenario.
 
@@ -375,6 +372,9 @@ services.TrackDependenciesForDiagrams(new TestTrackingMessageHandlerOptions
 ```
 
 ---
+
+### 7. Several stories in one test
+A test can run more than one story, or an example table with more than one row. The report lists the first, and since 5.31.1 the scenario reads the result xUnit gave the test: a `BDDfy()` call throws at its end if a row failed, so the last call decides, and in it any row that failed. So a story that passes when run again reads Passed, with the first attempt's rows, one of which can read Failed. The calls of a later story read no step, on that scenario. A story inside `Assert.Throws` reads Failed where xUnit says Passed, as the adapter reads BDDfy's word for a story. A step that never ends under `[Fact(Timeout)]` has no scenario, as BDDfy never reports the story.
 
 ## Customization
 

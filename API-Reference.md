@@ -135,8 +135,8 @@ Each integration package provides the same set of framework-specific types:
 
 | Type | Purpose |
 |---|---|
-| `BDDfyDiagramsConfigurator` | `Configure()` registers BDDfy processors and the step-tracking executor for diagram capture and implicit setup detection. |
-| `BDDfyStepTrackingExecutor` | Custom `IStepExecutor` that tracks the current BDD step type (GIVEN/WHEN/THEN) via `AsyncLocal` for implicit setup separation. |
+| `BDDfyDiagramsConfigurator` | `Configure()` registers BDDfy processors and the step-tracking executor, for diagram capture and for the steps that set a test's phase and its Setup/Action boundary. |
+| `BDDfyStepTrackingExecutor` | Custom `IStepExecutor` that opens a step for each BDDfy step, whose kind (GIVEN/WHEN/THEN) sets the test's phase and its Setup/Action boundary. |
 | `BDDfyScenarioCollector` | Thread-safe collector for BDDfy scenario metadata. |
 | `BDDfyScenarioInfo` / `BDDfyStepInfo` | Records for BDD scenario and step metadata. |
 
