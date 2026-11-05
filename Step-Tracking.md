@@ -446,6 +446,7 @@ A Gherkin step that runs another through `ITestRunner` lists it as a sub-step, w
 - A Gherkin step that another scenario's step left to start later through `ITestRunner`, and that starts during a scenario that has already failed, reads as a row of that scenario, as Reqnroll reports it there.
 - A BDDfy test run more than once under one test id (an example table, a retry, a second `.BDDfy()`) lists its first run, and the calls of the later runs read no step.
 - A LightBDD retry written as a scenario decorator runs the steps again with no step decorators, so a step method in the second run reads as a row of its own.
+- A call a LightBDD scenario decorator makes after the scenario's steps can read as a background call, as a scenario ends at the later of LightBDD's end and its last step's. A call made inside a step stays in the scenario.
 - A hook that runs a Gherkin step through `ITestRunner` ahead of a written Background leaves that scenario's Background steps among its own, as a row that disagrees with the document ends the Background.
 - A Gherkin step that starts another through `ITestRunner` without awaiting it leaves the next step under it, as the inner step's hooks close first.
 - A `[Step]` method that skips a TUnit test reads failed, on a scenario that reads skipped, as all a step method hands on is the exception's message. Under xUnit v3 it reads skipped.
