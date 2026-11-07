@@ -160,7 +160,8 @@ behaviour, and each is visible in the card:
 - a Kronikol upgrade that records more or names a party anew (5.13.0 named a call to an unmapped host by its host,
   where it was `localhost:443`; 5.16.0 marks the calls a stub handler answered as a test double; 5.27.14 keeps a method as
   the run wrote it, where a merge read `Delete` as `DELETE` and a verb built by hand was written in capitals, which moves
-  a call's `op` once), which `run.report.kronikolVersion` tells;
+  a call's `op` once; 5.31.2 follows a call past a handler that hands it on, so a party reached through one can change
+  kind once), which `run.report.kronikolVersion` tells;
 - the platform: an SDK that makes a call on one OS and not another (the Cosmos DB SDK asks the gateway for a query plan
   on Linux only), which `run.environment` tells;
 - the titles Kronikol makes, when an upgrade writes a feature or scenario title differently (5.16.5 keeps the words a

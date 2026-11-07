@@ -98,12 +98,24 @@ draw a declared double by its name alone (5.16.2; from 5.14.0 to 5.16.1 its part
 From 5.16.0 the tracking handler also sees one kind of double for itself: when the handler at the end of its chain is
 no transport, a stub of your own, a fake or a mock library's handler (`MockHttpMessageHandler`), that handler answered
 in the service's place, and the call carries its type name as `testDouble`. A service every call to which is so
-answered is a `double`, `observed`, with nothing declared. What it cannot see:
+answered is a `double`, `observed`, with nothing declared.
+
+From 5.31.2 the handler follows a call past a handler that hands it on: one that holds another handler, an
+`HttpMessageInvoker` or an `HttpClient`, such as a forwarder over the rest of an `IHttpClientFactory` pipeline or a
+handler that sends a copy of each request through a client the test holds. It follows every way on, and marks a call
+only when every end answers the call itself, with the first end's name. A delegating handler with no inner handler is
+such an end. Before 5.31.2 every call through a handler that hands it on carried that handler's own name, so a real
+service behind it read as a double. What it cannot see:
 
 - an interceptor in the middle of the chain, which answers and passes the rest on (JustEat's
   `InterceptingHttpMessageHandler`), since the end of the chain is still a transport;
 - a stub on a socket (WireMock, a container), which a transport reaches like any service;
+- a handler that finds its way on only when the call comes: one that asks an `IHttpClientFactory` or an
+  `IServiceProvider`, uses a static, sends through a delegate, or keeps its ways on in a collection. It reads as the
+  double that answered;
 - anything from a port: none is ever read as a double's.
+
+A stub that holds a transport it never sends through reads as handing its calls to it, so they are not marked.
 
 A transport is `SocketsHttpHandler`, `HttpClientHandler` and any handler built on it, a platform's handler
 (`WinHttpHandler`, the Android, Apple and browser handlers), and TestServer's, which is the service under test
