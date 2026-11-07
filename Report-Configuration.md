@@ -304,6 +304,12 @@ shapes, colours, arrows and notes are drawn as before, and a diagram whose servi
 A party the test calls on its way to the service that the table holds as neither, such as an undeclared gateway, stands
 right of the service, and its calls to it point left: declare it `UnderTest` too to keep it in front.
 
+**A party under test is never drawn as the test** (5.34.1). When a test makes no tracked call of its own (a scenario
+a message starts, say), the first caller no service calls is the service itself, and it was drawn as the test's stick
+figure. It is now a `participant`, a box, as a service is (its category's shape where it has one). Where every caller
+is also called, the first caller the diagram meets is the stick figure, never a party under test. In every run,
+declaring or not, a diagram draws one stick figure at most.
+
 A run that declares nothing writes the same report as before, its diagrams in the order they always had;
 `kronikol query parties` still prints the table it infers (see [[Querying Reports|Querying-Reports]]).
 The [[Service Card|Service-Card]] (5.21.0) takes its parties from this table when the run declared something, else
