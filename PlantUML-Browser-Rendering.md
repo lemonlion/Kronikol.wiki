@@ -202,6 +202,12 @@ Since 5.2.5 a diagram drawn again to fit its box, a wide note of it folded, come
 
 Before 5.2.3 the page kept only whether a diagram was zoomed: a diagram zoomed partway came back at full size and at its left edge, and one that came back in parts came back at its fit.
 
+### Your place kept when a control draws diagrams again (5.34.2)
+
+A control that draws diagrams again keeps what you were reading where it was: the report's toggles and selects in its bar (Headers, Steps, Assertions, Databases, Events, Setup, the payload buttons, the line limit, the note format and width), a scenario's own in its settings, and the Components tab's. The drawn text nearest the middle of the window, below the bar, stands where it stood once the diagrams are drawn again, in every browser, however many diagrams above it grow, are zoomed or are cut by the window's edge. A zoomed diagram's new picture is drawn at its level from the start, so putting its zoom back moves nothing. Among notes that draw the same words again and again (each JSON field's name, each brace), the text you read is told apart by the words near it that the diagram draws once, so a filter that takes rows away keeps your row. If you scroll the window, follow a link or go Back while the diagrams are still being drawn, the page goes where you go; a wheel across a diagram or inside a box of its own, and a tap, keep your place. On a report whose CSS scrolls smoothly (`scroll-behavior: smooth` in its CustomCss), keeping your place is never animated, here or when you zoom a diagram.
+
+Before 5.34.2 the page left a redraw to the browser's scroll anchoring, which keeps what is at the top of the window, and on a report with zoomed diagrams a toggle could throw the diagram you were reading off the screen (#227): putting a zoomed diagram's zoom back scrolled the page by a place read on its picture at fit size, by all the height its zoom gives back for a diagram far above the window, and a redraw of the diagram at the top of the window moved everything below it by its change of height. Safari has no scroll anchoring at all. A note's own buttons keep their own rule: a note folded from its lower half brings its new bottom to where you clicked.
+
 ---
 
 ## Note Payload JSON ⇄ YAML Toggle (3.0.59+)
