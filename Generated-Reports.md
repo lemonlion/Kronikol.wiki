@@ -927,6 +927,14 @@ lists what a 4.x stylesheet, script, test or setting has to change.
   their first call. In a run that declares its parties (5.33.0, [[Report Configuration › Parties|Report-Configuration#parties]]),
   the test's parties come first, then the parties under test, then everyone else in that order, so the service under
   test stands next to the test even when the test set up its stores first.
+- **Why a call failed** (5.35.0): the note on a failed answer's return opens with its reason, the call's `error` (the
+  message chain of what it threw), in the theme's failure ink (`--dg-fail-ink`, the report's own failure red, see
+  [[Report Themes|Report-Themes]]): under the answer's headers, which the page starts hidden, and above its body if it had
+  one. A reason is not a body, so `LogResponseContent = false` leaves it drawn, and a body in the reason's own words
+  (the SQL family's and the OTLP tap's failures) is drawn once, as the reason. Collapsed, the note's one-line preview is
+  the reason's start.
+  The page's copies and `kronikol query` read it without its ink. A copied picture takes the light theme's ink, as
+  every copy does, and a diagram drawn away from the page (a server-drawn report) shows it in `firebrick`.
 - **Display settings** (browser-rendered reports): the same controls act on every sequence diagram in the report from
   the report bar, and on one scenario's from its settings (below). **Payloads** (5.0.0; the Details radio before) is
   Expanded, Collapsed or Truncated; its line count reads "N lines" under a "Payload length" heading and shows only

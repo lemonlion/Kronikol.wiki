@@ -44,6 +44,9 @@ a loop is a rounded box shaded `--dg-loop` with a thin `--dg-loop-edge` line, th
 box in a colour you name with `SetupHighlightColor` keeps that colour in both themes. A diagram drawn with your own
 `PlantUmlTheme` keeps the theme's loops.
 
+From 5.35.0 a failed answer's reason, drawn in the note on its return, is painted `--dg-fail-ink`, the report's own
+failure red (`--kron-fail`). The engine draws it `firebrick`, which a diagram drawn away from the page keeps.
+
 ## Restyling a report with its tokens
 
 Set the tokens again in a sheet of your own, given as `CustomCss` (see [[Report Configuration|Report-Configuration]]).
@@ -196,6 +199,7 @@ the page draws in a diagram.
 | `--dg-pass-edge` | `#8cbf9f` | `#33724d` |
 | `--dg-fail` | `#fbe8e6` | `#3b1d1b` |
 | `--dg-fail-edge` | `#dc9f97` | `#7c3b34` |
+| `--dg-fail-ink` | `#b3372e` | `#f28b81` |
 | `--dg-bar` | `#2f3b4f` | `#3d4d69` |
 | `--dg-step` | `#e9eef6` | `#222c3a` |
 | `--dg-step-edge` | `#c4cfdf` | `#3b4a60` |
