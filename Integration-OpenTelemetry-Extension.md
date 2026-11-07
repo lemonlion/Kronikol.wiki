@@ -17,7 +17,7 @@ The package asks for `OpenTelemetry` 1.15.3 or later, so a suite can pin whichev
 
 ## Zero-Config (Default)
 
-**No setup required.** The `TestTrackingMessageHandler` constructor auto-starts an `InternalFlowActivityListener` that subscribes to all well-known auto-instrumentation sources (ASP.NET Core, HttpClient, EF Core, Redis, Cosmos, etc.). `InternalFlowTracking` defaults to `true` on `ReportConfigurationOptions`.
+**No setup required.** The `TestTrackingMessageHandler` auto-starts an `InternalFlowActivityListener` on its first request, which hears every source but the runtime's connection-level ones (`Experimental.System.Net.*`): ASP.NET Core, HttpClient (under a span only, from 5.32.2), EF Core, Redis, Cosmos and the rest. `InternalFlowTracking` defaults to `true` on `ReportConfigurationOptions`.
 
 To also capture custom `ActivitySource`s, add their names to the handler options you're already configuring:
 
@@ -47,7 +47,7 @@ builder.ConfigureTestServices(services =>
 This is:
 - **Non-invasive** — uses a raw `System.Diagnostics.ActivityListener` (BCL), not the OTel SDK
 - **Zero interference** — does not touch the SUT's existing OpenTelemetry sampling, exporters, or telemetry assertions
-- **Automatic** — subscribes to all well-known auto-instrumentation sources
+- **Automatic** — hears every source but the runtime's connection-level ones
 - **No extra packages** — lives in the core `Kronikol` package
 
 > **Namespace:** `Kronikol.InternalFlow` — you may need to add a `using` directive.
@@ -60,7 +60,7 @@ This is:
 
 Registers an `InternalFlowActivityListener` — a `System.Diagnostics.ActivityListener` that:
 
-1. **Subscribes** to all well-known auto-instrumentation sources plus any additional sources you specify
+1. **Subscribes** to every source but the runtime's connection-level ones (`Experimental.System.Net.*`), and from 5.32.2 takes HttpClient's spans (`System.Net.Http`) only under a parent, so a call made outside a trace makes no span and sends no `traceparent`
 2. **Samples with `AllData`** (not `AllDataAndRecorded`) — the `Activity.Recorded` flag stays `false`, so existing OTel exporters that check `Recorded` will skip these activities
 3. **Captures completed spans** via `ActivityStopped` into `InternalFlowSpanStore` (a `ConcurrentQueue<Activity>` in the core package)
 
@@ -89,7 +89,7 @@ This requires the `Kronikol.Extensions.OpenTelemetry` package and gives you full
 
 | Scenario | Recommendation |
 |---|---|
-| **Standard case** | Do nothing — auto-start covers well-known sources |
+| **Standard case** | Do nothing — auto-start hears every source |
 | **Custom ActivitySources** | Add `InternalFlowActivitySources` to handler options |
 | **Need DI-registered listener** | Use `AddActivityListenerForInternalFlowTracking()` |
 | **Full OTel SDK control** | Use `AddTestTrackingExporter()` on a **separate** `AddOpenTelemetry()` call |
@@ -121,7 +121,7 @@ dotnet add package Kronikol.Extensions.OpenTelemetry
 
 ### Default: Zero-Config Auto-Start
 
-No setup required. The `TestTrackingMessageHandler` constructor auto-starts an `InternalFlowActivityListener` for well-known sources. To capture custom `ActivitySource`s, add them to your handler options:
+No setup required. The `TestTrackingMessageHandler` auto-starts an `InternalFlowActivityListener` on its first request, which hears every source but the runtime's connection-level ones. To capture custom `ActivitySource`s, add them to your handler options:
 
 ```csharp
 new XUnitTestTrackingMessageHandlerOptions
@@ -289,11 +289,11 @@ TestTrackingSpanStore.Clear();               // Backward-compatible facade (Exte
 
 #### `InternalFlowActivityListener`
 
-`IDisposable` class wrapping `System.Diagnostics.ActivityListener`. Auto-started by `TestTrackingMessageHandler` constructor (process-wide singleton). Can also be created manually or via `AddActivityListenerForInternalFlowTracking()`.
+`IDisposable` class wrapping `System.Diagnostics.ActivityListener`. Auto-started by `TestTrackingMessageHandler` on its first request (process-wide singleton). Can also be created manually or via `AddActivityListenerForInternalFlowTracking()`.
 
 | Member | Description |
 |---|---|
-| Constructor `(params string[] additionalActivitySources)` | Creates and registers an `ActivityListener` for well-known + custom sources. |
+| Constructor `(params string[] additionalActivitySources)` | Creates and registers an `ActivityListener` that hears every source but the runtime's connection-level ones; the names it is given are not read. |
 | `EnsureStarted(string[]?)` | Starts the process-wide singleton (first caller wins). Called automatically by `TestTrackingMessageHandler`. |
 | `Dispose()` | Unregisters the listener. Stops capturing new spans. |
 

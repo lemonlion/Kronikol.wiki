@@ -28,7 +28,7 @@ This lets you see not just *what* your API called, but *what happened inside* th
 
 Internal flow tracking is **enabled by default** — no extra configuration is needed for the standard case.
 
-**Span capture** is auto-started on first use: by `TestTrackingMessageHandler` on its first request, by `GrpcTrackingInterceptor` on its first tracked call, and from 4.17.0 by a Kafka tracker on its first call. All well-known auto-instrumentation sources (ASP.NET Core, HttpClient, EF Core, Redis, Cosmos, etc.) are captured automatically.
+**Span capture** is auto-started on first use: by `TestTrackingMessageHandler` on its first request, by `GrpcTrackingInterceptor` on its first tracked call, and from 4.17.0 by a Kafka tracker on its first call. All well-known auto-instrumentation sources (ASP.NET Core, HttpClient, EF Core, Redis, Cosmos, etc.) are captured automatically. From 5.32.2 HttpClient's spans keep their source and are drawn in a `System.Net.Http` lane, labelled with the HTTP method on .NET 9 and later. Before, the listener left that source out, so each traced HttpClient call, the request under each gRPC call over a socket among them, was drawn in an "Unknown" lane (#138). The listener takes HttpClient's span only under a span, so a call made outside a trace makes no span and sends no `traceparent`, and it leaves out the runtime's connection-level sources (`Experimental.System.Net.*`), whose spans are noise.
 
 To also capture your SUT's custom `ActivitySource`s, add their names to the handler options:
 
@@ -132,6 +132,22 @@ The `AutoInstrumentation` filter recognises these `ActivitySource` names:
 - `Grpc.Net.Client`
 - `Kronikol.Kafka` (4.17.0+: the span `KafkaTracker.TrackConsume` handles a message under; from 4.18.0 also the wrappers' spans under `TraceMessageProcessing`)
 
+From 5.32.2 a name also covers the sources in its namespace: the Cosmos DB SDK's source is `Azure.Cosmos.Operation`, and the Azure Storage clients' are named after the client (`Azure.Storage.Blobs.BlobClient`), so before, `Azure.Cosmos` and `Azure.Storage` matched none of them. Before 5.32.2 no captured HttpClient span carried `System.Net.Http` either (see [Spans without a source](#spans-without-a-source)), so a trace whose only well-known span was an HttpClient, Cosmos DB or Azure Storage call was dropped.
+
+### Spans without a source
+
+An activity made with `new Activity(name)`, rather than from an `ActivitySource`, belongs to .NET's unnamed default source. HttpClient makes its span that way whenever nothing hears `System.Net.Http`, the Azure SDK unless its client uses its source, and Application Insights for its own work. From 5.32.2 such a span is named from its operation, and its lane, the granularity filters and the diagnostics report's discovered sources all read that name:
+
+| Operation name | Name |
+|---|---|
+| `System.Net.Http.HttpRequestOut` | `System.Net.Http` |
+| `Microsoft.AspNetCore.Hosting.HttpRequestIn` | `Microsoft.AspNetCore` |
+| `Grpc.Net.Client.GrpcOut` | `Grpc.Net.Client` |
+| Any other name with a `.` | the name up to its last `.`: `Microsoft.ApplicationInsights.Init` is `Microsoft.ApplicationInsights` |
+| A name with no `.` | the name itself |
+
+Before, it was drawn in an "Unknown" lane and matched no filter. An Azure SDK span made this way lands in a lane named after its client (`BlobClient`), not after the source the same call comes from when the client uses one (`Azure.Storage.Blobs.BlobClient`): the activity does not carry the client's namespace. Spans ingested from another process (`kronikol ingest --spans`) keep their instrumentation scope, and "Unknown" remains only for a span that has none.
+
 ### Manual Source Filtering
 
 To show only specific activity sources, use `Manual` granularity with `InternalFlowActivitySources`:
@@ -210,7 +226,7 @@ Measured on a real suite (BreakfastProvider's xUnit lane, 203 scenarios, 1,296 s
 
 ```csharp
 // Span capture is automatic — the TestTrackingMessageHandler auto-starts
-// an ActivityListener for well-known instrumentation sources.
+// an ActivityListener that hears every source but the runtime's connection-level ones.
 // To capture custom ActivitySources, add them to handler options:
 new XUnitTestTrackingMessageHandlerOptions
 {
@@ -336,7 +352,7 @@ Test Execution                                    Report Generation
 
 - **PlantUML only** — Internal Flow Tracking requires `DiagramFormat.PlantUml`.
 - **Inline SVG required** — The feature relies on injecting `[[link]]` anchors into PlantUML arrows and intercepting them in the rendered SVG. This requires inline SVG rendering (automatically enabled).
-- **Zero-config by default** — The `TestTrackingMessageHandler` auto-starts an `InternalFlowActivityListener` for well-known sources, as a Kafka tracker does from 4.17.0. `InternalFlowTracking` defaults to `true`. No extra packages, no extension methods needed for the standard case. Use `InternalFlowActivitySources` on `TestTrackingMessageHandlerOptions` for custom sources, or `AddActivityListenerForInternalFlowTracking()` for DI-based registration. The `Kronikol.Extensions.OpenTelemetry` package is only needed for manual OTel SDK exporter control via `AddTestTrackingExporter()`. The store deduplicates by reference, so both paths can be active without duplicates.
+- **Zero-config by default** — The `TestTrackingMessageHandler` auto-starts an `InternalFlowActivityListener`, which hears every source but the runtime's connection-level ones (`Experimental.System.Net.*`), as a Kafka tracker does from 4.17.0. `InternalFlowTracking` defaults to `true`. No extra packages, no extension methods needed for the standard case. Use `InternalFlowActivitySources` on `TestTrackingMessageHandlerOptions` for custom sources, or `AddActivityListenerForInternalFlowTracking()` for DI-based registration. The `Kronikol.Extensions.OpenTelemetry` package is only needed for manual OTel SDK exporter control via `AddTestTrackingExporter()`. The store deduplicates by reference, so both paths can be active without duplicates.
 - **Span correlation by trace, tree and time** — A call takes the spans of the trace it recorded that started in its time, from 50 ms before its request to its response, less the spans of those 50 ms that step 3 gives to other calls (from 4.26.5); where calls of several scenarios record one trace, only the spans under its own span; where calls of one scenario record one trace under span ids of their own, not the spans under another of those calls (from 4.18.3); a call with no trace id takes what its scenario's traced calls could take ([How It Works](#how-it-works), step 3). Before 3.35.1 spans were matched by timestamp alone, which is what this line said until 4.4.0.
 
 ---

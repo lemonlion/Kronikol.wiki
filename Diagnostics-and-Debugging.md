@@ -35,7 +35,7 @@ The diagnostic report includes:
 | **Unpaired Requests** | Request logs without matching responses (same `TraceId` + `RequestResponseId`) |
 | **Orphaned Test IDs** | Test IDs in logs that don't match any `Feature`/`Scenario` |
 | **Scenarios with No Logs** | Scenarios that ran but produced zero logged interactions |
-| **Activity Source Discovery** | All detected `ActivitySource` names from captured OTel spans, with span counts and tracked/well-known status |
+| **Activity Source Discovery** | All detected `ActivitySource` names from captured OTel spans, with span counts and tracked/well-known status. From 5.32.2 a span made without a source is counted under the name taken from its operation ([[Internal Flow Tracking › Spans without a source|Internal-Flow-Tracking#spans-without-a-source]]), where before it was left out, and a source in the namespace of a well-known name (`Azure.Cosmos.Operation`) reads as well-known |
 
 The page is written into the run's reports directory, beside its other files. Its assertion value resolution
 section fills only when `Track.DiagnosticMode` is on as well; `DiagnosticMode` does not turn it on. A pass that finds no
@@ -194,7 +194,7 @@ var sources = ActivitySourceDiscovery.GetDiscoveredSources();
 This is useful for:
 
 - **Identifying which sources are producing spans** — Helps you decide which to include/exclude via `InternalFlowSpanGranularity` and `InternalFlowActivitySources`.
-- **Verifying custom sources are being captured** — If your custom `ActivitySource` doesn't appear, check that `InternalFlowActivitySources` includes its name.
+- **Verifying custom sources are being captured** — The listener hears every source but the runtime's connection-level ones, so a custom `ActivitySource` that doesn't appear stopped no span in the process: check that its spans are started while the listener runs (`StartActivity` returns null when nothing listens) and stopped.
 - **Understanding span volume** — High span counts from a single source may indicate noisy instrumentation that could be filtered.
 
 ---
