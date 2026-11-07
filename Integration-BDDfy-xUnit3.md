@@ -301,7 +301,18 @@ After a successful run, check the output directory (`bin/Debug/net10.0/`) for ge
 
 ### BDDfy Report Enhancement
 
-The library automatically enhances BDDfy's native HTML report by injecting sequence diagram images after each scenario's steps. This happens via a custom `IBatchProcessor` that runs after BDDfy generates its report. No additional configuration is needed — it works automatically when you call `BDDfyDiagramsConfigurator.Configure()`.
+The library enhances BDDfy's native HTML report by adding each scenario's sequence diagram after its steps, with the diagram's PlantUML source below it. This happens via a custom `IBatchProcessor` that runs after BDDfy generates its report. No additional configuration is needed: it works when you call `BDDfyDiagramsConfigurator.Configure()`.
+
+What each entry shows depends on what the renderer gives it (from 5.34.4, #241):
+
+| The renderer gives | The entry on `BDDfy.html` |
+|---|---|
+| No address: the default `BrowserJs` renderer, which draws in the Kronikol report's own page | a link, *View this sequence diagram in the Kronikol report*, that opens `Reports/TestRunReport.html` at the scenario with its diagram drawn |
+| Inline SVG markup | the diagram, drawn on the page |
+| A file the local renderer wrote | the picture, from the folder it was written to |
+| A PlantUML server address, or a data URI | the picture, as before |
+
+Before 5.34.4, under the default renderer each entry was a picture with no address, so the page showed no diagram.
 
 ---
 
@@ -313,7 +324,7 @@ The integration uses three coordinated components:
 
 2. **`DiagramCapturingProcessor`** — A BDDfy `IProcessor` that runs during each `this.BDDfy()` call. It captures the scenario title, steps (Given/When/Then), tags, result, and maps them to the xUnit test ID.
 
-3. **`DiagramEnhancingBatchProcessor`** — A BDDfy `IBatchProcessor` that runs after all tests complete. It reads BDDfy's native HTML report and injects sequence diagram images next to each scenario.
+3. **`DiagramEnhancingBatchProcessor`** — A BDDfy `IBatchProcessor` that runs after all tests complete. It reads BDDfy's native HTML report and adds each scenario's sequence diagram, or a link to it in the Kronikol report, next to its steps.
 
 4. **`BDDfyReportGenerator`** — Called in the assembly fixture's `DisposeAsync`, generates the three standard Kronikol reports with BDDfy step data and diagrams.
 
