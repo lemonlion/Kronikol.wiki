@@ -193,7 +193,7 @@ var sources = ActivitySourceDiscovery.GetDiscoveredSources();
 
 This is useful for:
 
-- **Identifying which sources are producing spans** — Helps you decide which to include/exclude via `InternalFlowSpanGranularity` and `InternalFlowActivitySources`.
+- **Identifying which sources are producing spans** — Helps you decide which to include/exclude via `InternalFlowSpanGranularity` and, under `Manual`, `ReportConfigurationOptions.InternalFlowActivitySources`.
 - **Verifying custom sources are being captured** — The listener hears every source but the runtime's connection-level ones, so a custom `ActivitySource` that doesn't appear stopped no span in the process: check that its spans are started while the listener runs (`StartActivity` returns null when nothing listens) and stopped.
 - **Understanding span volume** — High span counts from a single source may indicate noisy instrumentation that could be filtered.
 

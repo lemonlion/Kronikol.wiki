@@ -30,16 +30,7 @@ Internal flow tracking is **enabled by default** — no extra configuration is n
 
 **Span capture** is auto-started on first use: by `TestTrackingMessageHandler` on its first request, by `GrpcTrackingInterceptor` on its first tracked call, and from 4.17.0 by a Kafka tracker on its first call. All well-known auto-instrumentation sources (ASP.NET Core, HttpClient, EF Core, Redis, Cosmos, etc.) are captured automatically. From 5.32.2 HttpClient's spans keep their source and are drawn in a `System.Net.Http` lane, labelled with the HTTP method on .NET 9 and later. Before, the listener left that source out, so each traced HttpClient call, the request under each gRPC call over a socket among them, was drawn in an "Unknown" lane (#138). The listener takes HttpClient's span only under a span, so a call made outside a trace makes no span and sends no `traceparent`, and it leaves out the runtime's connection-level sources (`Experimental.System.Net.*`), whose spans are noise.
 
-To also capture your SUT's custom `ActivitySource`s, add their names to the handler options:
-
-```csharp
-new XUnitTestTrackingMessageHandlerOptions
-{
-    CallerName = "Tests",
-    PortsToServiceNames = { ... },
-    InternalFlowActivitySources = ["MyApi.Services", "MyApi.Database"]  // optional
-}
-```
+Your SUT's own `ActivitySource`s are captured as well, with no setup, as the listener hears every source. The handler options' `InternalFlowActivitySources`, which took their names, was never read and is obsolete from 5.34.0 (#138); to draw only some sources, see [Manual Source Filtering](#manual-source-filtering).
 
 Alternatively, you can explicitly start a listener via DI with `AddActivityListenerForInternalFlowTracking()`, or use the manual OTel SDK `AddTestTrackingExporter()` approach. See [[Integration OpenTelemetry Extension]] for details.
 
@@ -99,6 +90,14 @@ All internal flow content types support the right-click context menu:
 - **Call trees** (`data-diagram-type="calltree"`) — PNG copy/save only
 
 The context menu renders at `z-index: 20001` to appear above popup overlays. See [[Inline SVG Rendering › Context Menu|Inline-SVG-Rendering#context-menu]] for the full menu reference.
+
+### A gRPC call is one step (5.34.0)
+
+A gRPC call made through Kronikol's interceptor records three spans: Kronikol's span for the call, grpc-dotnet's `Grpc.Net.Client.GrpcOut` under it, and HttpClient's request under that. From 5.34.0 every view draws them as one step, named for the call's method (`/orders.Orders/Place`), where they were three steps in three lanes, the last one a `POST` in an "Unknown" lane before 5.32.2.
+
+- A step is named from its span's display name when something set one, else from its `grpc.method` tag, else from OpenTelemetry's `rpc.service` and `rpc.method`, else from its operation. A host in the test's process names its step for the method it served, as its request span carries `grpc.method` too.
+- A transport span that is the only one of its source under the span it carries folds into it, and its own children move up to that span. A call that sent two requests, a retry or a hedge, keeps both.
+- The popup's title still counts the spans captured.
 
 ---
 
@@ -226,13 +225,12 @@ Measured on a real suite (BreakfastProvider's xUnit lane, 203 scenarios, 1,296 s
 
 ```csharp
 // Span capture is automatic — the TestTrackingMessageHandler auto-starts
-// an ActivityListener that hears every source but the runtime's connection-level ones.
-// To capture custom ActivitySources, add them to handler options:
+// an ActivityListener that hears every source but the runtime's connection-level ones,
+// your own ActivitySources among them, so the handler options need nothing for it:
 new XUnitTestTrackingMessageHandlerOptions
 {
     CallerName = "Tests",
-    PortsToServiceNames = { [5001] = "MyApi" },
-    InternalFlowActivitySources = ["MyApi.Services", "Microsoft.EntityFrameworkCore"]
+    PortsToServiceNames = { [5001] = "MyApi" }
 };
 
 // In your report generation (InternalFlowTracking defaults to true)

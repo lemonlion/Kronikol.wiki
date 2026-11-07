@@ -19,16 +19,7 @@ The package asks for `OpenTelemetry` 1.15.3 or later, so a suite can pin whichev
 
 **No setup required.** The `TestTrackingMessageHandler` auto-starts an `InternalFlowActivityListener` on its first request, which hears every source but the runtime's connection-level ones (`Experimental.System.Net.*`): ASP.NET Core, HttpClient (under a span only, from 5.32.2), EF Core, Redis, Cosmos and the rest. `InternalFlowTracking` defaults to `true` on `ReportConfigurationOptions`.
 
-To also capture custom `ActivitySource`s, add their names to the handler options you're already configuring:
-
-```csharp
-new XUnitTestTrackingMessageHandlerOptions
-{
-    CallerName = "Tests",
-    PortsToServiceNames = { [5001] = "MyApi" },
-    InternalFlowActivitySources = ["MyApi.Services", "MyApi.Workers"]  // optional
-}
-```
+Your own `ActivitySource`s are heard too, with no setup. The handler options' `InternalFlowActivitySources`, which took their names, was never read and is obsolete from 5.34.0 (#138).
 
 ---
 
@@ -40,7 +31,7 @@ If you need the listener started before any handler is constructed, or want to r
 builder.ConfigureTestServices(services =>
 {
     // ... existing tracking setup ...
-    services.AddActivityListenerForInternalFlowTracking("MyApi.Services");
+    services.AddActivityListenerForInternalFlowTracking();
 });
 ```
 
@@ -90,7 +81,7 @@ This requires the `Kronikol.Extensions.OpenTelemetry` package and gives you full
 | Scenario | Recommendation |
 |---|---|
 | **Standard case** | Do nothing — auto-start hears every source |
-| **Custom ActivitySources** | Add `InternalFlowActivitySources` to handler options |
+| **Custom ActivitySources** | Nothing: they are heard too. To draw only some sources, use `Manual` granularity with `ReportConfigurationOptions.InternalFlowActivitySources` |
 | **Need DI-registered listener** | Use `AddActivityListenerForInternalFlowTracking()` |
 | **Full OTel SDK control** | Use `AddTestTrackingExporter()` on a **separate** `AddOpenTelemetry()` call |
 
@@ -127,8 +118,7 @@ No setup required. The `TestTrackingMessageHandler` auto-starts an `InternalFlow
 new XUnitTestTrackingMessageHandlerOptions
 {
     CallerName = "Tests",
-    PortsToServiceNames = { [5001] = "MyApi" },
-    InternalFlowActivitySources = ["MyApi.Services"]  // optional
+    PortsToServiceNames = { [5001] = "MyApi" }
 }
 ```
 
@@ -141,7 +131,7 @@ using Kronikol.InternalFlow;
 
 builder.ConfigureTestServices(services =>
 {
-    services.AddActivityListenerForInternalFlowTracking("MyApi.Services");
+    services.AddActivityListenerForInternalFlowTracking();
 });
 ```
 
@@ -202,7 +192,7 @@ builder.ConfigureTestServices(services =>
         .AddInMemoryExporter(exportedActivities));
 
     // ✅ Non-invasive — doesn't touch the TracerProvider at all
-    services.AddActivityListenerForInternalFlowTracking("MyApi.Services");
+    services.AddActivityListenerForInternalFlowTracking();
 });
 ```
 
@@ -285,7 +275,8 @@ TestTrackingSpanStore.Clear();               // Backward-compatible facade (Exte
 
 | Method | Description |
 |---|---|
-| `AddActivityListenerForInternalFlowTracking(this IServiceCollection, params string[])` | Registers a non-invasive `InternalFlowActivityListener` via DI for container-managed disposal. Optional — the `TestTrackingMessageHandler` auto-starts a listener automatically. Use this when you need custom sources via DI or want the listener started before any handler is constructed. |
+| `AddActivityListenerForInternalFlowTracking(this IServiceCollection)` | Registers a non-invasive `InternalFlowActivityListener` via DI for container-managed disposal. Optional — the `TestTrackingMessageHandler` auto-starts a listener automatically. Use this when you need custom sources via DI or want the listener started before any handler is constructed. |
+| `AddActivityListenerForInternalFlowTracking(this IServiceCollection, params string[])` | **Obsolete from 5.34.0**: the names were never read. Does what the overload with no names does. |
 
 #### `InternalFlowActivityListener`
 
@@ -293,8 +284,8 @@ TestTrackingSpanStore.Clear();               // Backward-compatible facade (Exte
 
 | Member | Description |
 |---|---|
-| Constructor `(params string[] additionalActivitySources)` | Creates and registers an `ActivityListener` that hears every source but the runtime's connection-level ones; the names it is given are not read. |
-| `EnsureStarted(string[]?)` | Starts the process-wide singleton (first caller wins). Called automatically by `TestTrackingMessageHandler`. |
+| Constructor `()` | Creates and registers an `ActivityListener` that hears every source but the runtime's connection-level ones. |
+| Constructor `(params string[] additionalActivitySources)` | **Obsolete from 5.34.0**: the names were never read. Does what the constructor with no arguments does. |
 | `Dispose()` | Unregisters the listener. Stops capturing new spans. |
 
 #### `InternalFlowSpanStore`
@@ -376,5 +367,5 @@ Both paths feed the same `InternalFlowSpanStore` in the core package. The store 
 | **What it captures** | HTTP request/response pairs between services | All `Activity` spans from registered sources |
 | **Where it appears** | Sequence diagram arrows | Internal flow popups (when clicking an arrow) |
 | **Granularity** | One entry per HTTP call | One entry per activity span (can be many per HTTP call) |
-| **Configuration** | `TestTrackingMessageHandlerOptions` | Auto-started (default) or `InternalFlowActivitySources` option |
+| **Configuration** | `TestTrackingMessageHandlerOptions` | Auto-started (default), or `AddActivityListenerForInternalFlowTracking()` |
 | **Required for diagrams** | Yes — core functionality | No — optional enhancement for internal flow |
