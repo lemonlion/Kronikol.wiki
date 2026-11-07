@@ -287,8 +287,25 @@ Anything else is `unknown`: Kronikol does not guess whether a party is real or a
 **Only a run that declares something writes the table.** Its report carries `serviceId` and `parties` (see
 [[TestRunReport.json's root fields|Generated-Reports#root-fields]]), and the checks below are written as diagnostics.
 The diagrams draw every party by its name alone: from 5.14.0 to 5.16.1 a declared double carried «test double» on its
-participant, and from 5.16.2 its kind is in the report data and the query only. A run that declares nothing writes the
-same report as before; `kronikol query parties` still prints the table it infers (see [[Querying Reports|Querying-Reports]]).
+participant, and from 5.16.2 its kind is in the report data and the query only.
+
+**The table lays out the sequence diagrams** (5.33.0). Each test's diagram declares the test's parties first (the
+caller no service calls, then any other party the table holds as the test), then the parties under test, then everyone
+else in the order of their first call, as before. A scenario that sets up its own stores before it runs the service
+draws the service second, where it drew the stores first:
+
+```
+before: actor "Caller", database "disk", database "git", participant "app"
+after:  actor "Caller", participant "app", database "disk", database "git"
+```
+
+Every kind in the table counts, declared, observed or inferred, so `ServiceId` alone is enough. Only the order moves:
+shapes, colours, arrows and notes are drawn as before, and a diagram whose service was already second keeps every byte.
+A party the test calls on its way to the service that the table holds as neither, such as an undeclared gateway, stands
+right of the service, and its calls to it point left: declare it `UnderTest` too to keep it in front.
+
+A run that declares nothing writes the same report as before, its diagrams in the order they always had;
+`kronikol query parties` still prints the table it infers (see [[Querying Reports|Querying-Reports]]).
 The [[Service Card|Service-Card]] (5.21.0) takes its parties from this table when the run declared something, else
 from the same inference, so what a run declares here is what its card says of each party.
 

@@ -923,6 +923,10 @@ lists what a 4.x stylesheet, script, test or setting has to change.
   string is one framed cell whose lines keep their indentation, as the step tables in a scenario's steps are drawn
   (they all sat at the bar's left, with no room in a cell). A bar holding two tables gives each its own ground and
   shaded header, and a table of a header alone has its header shaded.
+- **Participant order**: a sequence diagram declares the first caller no service calls, then everyone in the order of
+  their first call. In a run that declares its parties (5.33.0, [[Report Configuration › Parties|Report-Configuration#parties]]),
+  the test's parties come first, then the parties under test, then everyone else in that order, so the service under
+  test stands next to the test even when the test set up its stores first.
 - **Display settings** (browser-rendered reports): the same controls act on every sequence diagram in the report from
   the report bar, and on one scenario's from its settings (below). **Payloads** (5.0.0; the Details radio before) is
   Expanded, Collapsed or Truncated; its line count reads "N lines" under a "Payload length" heading and shows only
