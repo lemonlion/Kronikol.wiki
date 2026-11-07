@@ -117,10 +117,18 @@ service behind it read as a double. What it cannot see:
 
 A stub that holds a transport it never sends through reads as handing its calls to it, so they are not marked.
 
+From 5.32.0 the code that wires a handler can say what answers its calls, with `TestDouble` on
+`TestTrackingMessageHandlerOptions`. A name marks every call the handler tracks, on both halves and on a send that
+threw, so the client of a stub on a socket says `TestDouble = "WireMock"`. Empty or white space marks none, for a
+handler that finds its way on only when the call comes. Unset, the handler reads its chain as above. It says nothing
+about the `traceparent`, which the chain still decides. A party every call to which a declared mark covers is a
+`double`, `observed`, as with any mark.
+
 A transport is `SocketsHttpHandler`, `HttpClientHandler` and any handler built on it, a platform's handler
 (`WinHttpHandler`, the Android, Apple and browser handlers), and TestServer's, which is the service under test
-answering in process. A transport of your own at the end of the chain reads as a double; declare the party `Real` and
-the report says the declaration and the marks disagree (`PartyDeclarationConflict`).
+answering in process. A transport of your own at the end of the chain reads as a double unless the handler says
+otherwise (`TestDouble = ""`); declare the party `Real` and the report says the declaration and the marks disagree
+(`PartyDeclarationConflict`).
 
 ## Tracking Two Sides of the Traffic
 

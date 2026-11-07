@@ -565,7 +565,9 @@ Pantry DB                real       declared      0        1  Testcontainers
 Ask it before reading a call as the real service's answer: a `double` answered in its place.
 
 From 5.15.0 a capturer can mark each call a test double answered (`testDouble`,
-[[Ingesting External Captures|Ingesting-External-Captures#the-interaction-format]]). A party every call to which is
+[[Ingesting External Captures|Ingesting-External-Captures#the-interaction-format]]). The tracking handler marks the
+calls a stub at the end of its chain answered (5.16.0), or every call it tracks when its `TestDouble` option names a
+double (5.32.0). A party every call to which is
 marked is a `double`, `observed`. One only some of whose calls are marked keeps its kind, and `--json` counts the
 marked calls as `doubleCalls`. Marked calls to a party declared `real` are a `PartyDeclarationConflict`.
 
