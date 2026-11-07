@@ -143,3 +143,7 @@ MediatR tracking works alongside all other tracking mechanisms:
 - **Custom tracking** (`RequestResponseLogger.LogPair()`) — Tracks any other dependency
 
 Each tracking mechanism produces its own arrows in the sequence diagram, building a complete picture of the test's interactions.
+
+## A call that fails
+
+A request whose handler throws is answered with the exception's type behind a bang (`!InvalidOperationException`) and its message chain in `error`, where it was a `500` no service sent (5.34.3, #232), and the sender gets the exception the handler threw, with its stack. A stream (`CreateStream`) is answered when it ends, `N items` or the failure that ended it, where it was answered `200` as soon as it was returned. History's older rules still read the call as the release before recorded it, so a suite that upgrades reads no change there ([[Cross-Run History]]).

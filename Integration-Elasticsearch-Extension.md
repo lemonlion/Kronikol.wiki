@@ -179,3 +179,7 @@ The extension requires `DisableDirectStreaming()` to capture request and respons
 `ElasticsearchTrackingCallbackHandler` implements `ITrackingComponent` and auto-registers with `TrackingComponentRegistry` on construction. At report generation time, unused components are automatically detected and surfaced as console warnings and in the diagnostic report (when `DiagnosticMode=true`). This never throws or fails tests.
 
 See [[Diagnostics and Debugging]] for full details on the `TrackingComponentRegistry` API.
+
+## A call that fails
+
+A call that never reached the server, such as a refused connection, throws nothing at its caller: the client hands back a response with no status and the failure in `OriginalException`. From 5.34.3 the call is answered `!` and that failure's type, with its message chain in `error` (#232); before, it was answered with no status, no note and no reason. History's older rules still read the call as the release before recorded it, so a suite that upgrades reads no change there ([[Cross-Run History]]).

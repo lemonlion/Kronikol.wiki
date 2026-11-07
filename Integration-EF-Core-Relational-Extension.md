@@ -650,3 +650,7 @@ In `Summarised` mode, `Other` operations (DDL, metadata queries, `SET` commands)
 **6. Verify the interceptor is actually in the pipeline**
 
 Check the console output for "tracking component(s) were registered but never invoked" warnings, or enable `DiagnosticMode` and check the **Tracking Components** section in the diagnostic report. If the interceptor shows as unused, the `DbContextOptions` it was added to are not the ones your `DbContext` is actually using.
+
+## A call that fails
+
+A command that fails is answered `Error`, with the reason in `error` from 5.34.3 (#232). A command that is cancelled is answered with the `OperationCanceledException` its caller catches (`!OperationCanceledException`): EF Core reports a cancel through `CommandCanceled`, which was not handled, so the call stood with no answer. A reader that fails partway is answered `Error` with the reason, where it was answered `OK` with the rows read so far. History's older rules still read the call as the release before recorded it, so a suite that upgrades reads no change there ([[Cross-Run History]]).

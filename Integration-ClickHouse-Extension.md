@@ -142,7 +142,7 @@ data source's `GetClient()` returned: it is the data source's own, and every lat
 | `InsertBinaryAsync` (both overloads) | `INSERT INTO orders` | the rows sent, as a tracked reader shows rows | `2 rows affected`, the count it returned |
 | `ExecuteNonQueryAsync` | the statement, e.g. `DELETE FROM orders` | the SQL | status only: the client returns 0 for every write, so no count is shown |
 | `ExecuteScalarAsync` | the statement | the SQL | the value |
-| `ExecuteReaderAsync` | the statement | the SQL | status only: the rows the driver's reader returns cannot be captured |
+| `ExecuteReaderAsync` | the statement | the SQL | status only: the rows the driver's reader returns cannot be captured, and as the reader cannot be wrapped, the call is answered when the reader is returned, so a read that fails after that is not recorded |
 | `QueryAsync<T>` | the statement, when it is enumerated | the SQL | the rows read, as JSON of `T` |
 | `ExecuteRawResultAsync` | the statement | the SQL | status only: the body is yours to read |
 | `InsertRawStreamAsync`, `PostStreamAsync` | `INSERT INTO orders`, or the statement | the statement; the stream is never read | for an insert, the rows the server wrote (`written_rows`) |

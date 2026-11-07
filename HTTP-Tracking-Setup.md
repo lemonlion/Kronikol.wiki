@@ -120,6 +120,8 @@ calls table and `kronikol export` sends the call as an `ERROR` span with it as t
 request stood alone with no reason, which hid every first attempt a retry loop swallowed.
 `FailedSend.Status` and `FailedSend.Describe` are public for any other capturer.
 
+From 5.34.3 every Kronikol tracker answers a call that throws this way (#232): the AWS handlers, the Atlas Data API, Redis, the Google and Azure storage handlers when a response body breaks off as it is read, the brokers, the SQL family and EF Core (a cancelled command among them), Spanner, gRPC, MongoDB, Elasticsearch and `TrackingProxy`. A tracker whose service gives a status of its own keeps it, with the reason in `error`: the SQL family and Spanner answer `Error`, MassTransit draws a `Fault` call, and Kafka answers its error code (`!Local_MsgTimedOut`). Before, many of them left the request alone.
+
 ## Non-HttpClient Dependencies
 
 Not all dependencies use `IHttpClientFactory`. For dependencies with their own HTTP internals:

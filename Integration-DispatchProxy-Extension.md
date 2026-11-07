@@ -102,7 +102,7 @@ Best for: Standard `WebApplicationFactory` tests where the proxy runs on the tes
 
 ### Deferred
 
-Queues the log entry via `PendingRequestResponseLogs.Enqueue()` without needing test context. The `DeferredLogFlushHandler` flushes the queue after each HTTP response, injecting the test name and ID at flush time.
+Queues the log entry via `PendingRequestResponseLogs.Enqueue()` without needing test context. The `DeferredLogFlushHandler` flushes the queue after each HTTP response, injecting the test name and ID at flush time. From 5.34.3 it flushes after a send that throws too, so the calls a server made during that send are filed under its test, where they waited for the next send that succeeded and were filed under that send's test, or never (#232).
 
 Best for: Cross-thread scenarios where the proxied method runs on the SUT's thread (e.g. inside `builder.ConfigureTestServices`).
 
@@ -166,7 +166,8 @@ The `TrackingProxy<T>` uses `System.Reflection.DispatchProxy` under the hood:
 - **Sync methods** — Invoked directly; arguments serialised as request content, return value as response content
 - **`Task<TResult>` and `ValueTask<TResult>` methods** — Awaited; result serialised as response content
 - **`Task` and `ValueTask` (void) methods** — Awaited; no response content
-- **Exceptions** — Logged with `500 InternalServerError` status; original exception re-thrown (unwrapped from `TargetInvocationException`)
+- **Exceptions** — Logged with the exception's type behind a bang (`!InvalidOperationException`) and its message chain in `error`, where it was a `500` no service sent (5.34.3, #232); the original exception is rethrown with its stack (unwrapped from `TargetInvocationException`; before 5.34.3 a method that threw before it returned reached the caller with a stack that began at the proxy)
+- **`IAsyncEnumerable<T>` methods** (5.34.3): answered when the enumeration ends, `N items` or the failure that ended it, where the call was answered `200` as soon as the stream was returned
 
 A method that returns a `ValueTask` is awaited from 4.16.3. Before, it was recorded when it returned, so a call that
 failed later read as a success, and a `ValueTask<TResult>` was written by reading its result, which held the caller's

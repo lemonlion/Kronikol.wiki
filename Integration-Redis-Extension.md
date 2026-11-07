@@ -318,3 +318,7 @@ This is an alternative to `AddRedisTestTracking()` (Option A) for codebases that
 `RedisTracker` implements `ITrackingComponent` and auto-registers with `TrackingComponentRegistry` on construction. At report generation time, unused components are automatically detected and surfaced as console warnings and in the diagnostic report (when `DiagnosticMode=true`). This never throws or fails tests — if the tracker is unused, it usually means an untracked `IDatabase` instance is being used.
 
 See [[Diagnostics and Debugging]] for full details on the `TrackingComponentRegistry` API.
+
+## A call that fails
+
+A command that throws, on the synchronous and the asynchronous paths, is answered with the exception's type (`!RedisConnectionException`) and its message chain in `error` (5.34.3, #232), where it was left with no answer. The exception reaches the caller as the client threw it: before 5.34.3 a synchronous call threw it inside a `TargetInvocationException`, which a `catch (RedisConnectionException)` missed, and so did a command on a path the tracker does not record. History's older rules still read the call as the release before recorded it, so a suite that upgrades reads no change there ([[Cross-Run History]]).

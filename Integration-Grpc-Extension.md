@@ -479,6 +479,10 @@ The `"Kronikol.Grpc"` and `"Grpc.Net.Client"` activity sources are included in `
 
 No additional configuration is required — if your report includes Activity Diagrams or Flamecharts, gRPC calls will appear alongside HTTP calls automatically.
 
+## A call that fails
+
+A call that fails with an `RpcException` is answered with its status mapped to HTTP (`Unavailable` is `503`) and the note `{code}: {message}`, with the reason now in `error` too (5.34.3, #232). A call that fails with anything else but a cancellation, a shut-down channel among them, was answered `500`, which no service sent; it is now `!` and the exception's type, with its message chain in `error`. History's older rules still read the call as the release before recorded it, so a suite that upgrades reads no change there ([[Cross-Run History]]).
+
 ## See Also
 
 - [[HTTP Tracking Setup]] — core HTTP tracking (for non-gRPC dependencies)

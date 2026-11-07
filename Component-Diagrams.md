@@ -206,6 +206,8 @@ If a relationship has a non-zero error rate, it is also shown:
 P50: 45ms | P95: 120ms | P99: 250ms | 15% errors
 ```
 
+A failed call counts toward it whatever form its status takes: from 5.34.3 a call that threw (`!HttpRequestException`), a SQL `Error`, a MassTransit `Fault` and an answer that carries a reason in `error` count, where only a numeric code of 400 or more did (#232). The endpoint breakdown and the errors that occur together read failures the same way.
+
 A stats label puts its method list inside a `[[#iflow-rel-...]]` PlantUML link. A generated report never
 passes stats, so it never draws one; you get it by calling `ComponentDiagramGenerator.GeneratePlantUml` with the
 stats from `ComponentFlowSegmentBuilder.ComputeRelationshipStats` and handing the result to

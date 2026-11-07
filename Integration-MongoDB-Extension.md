@@ -293,6 +293,8 @@ What `--where` can compare in a note depends on how the application maps its dat
 
 A command the server refused is drawn as a failure (`500`), and its note is the server's reply without the bookkeeping: `{ "errmsg" : "unknown operator: $bogus", "code" : 2, "codeName" : "BadValue" }`. Since 4.19.6 so is a write error, which the server sends as `ok: 1` with `writeErrors` or a `writeConcernError`, and a client `bulkWrite` whose reply counts `nErrors`; before, a duplicate key was drawn `OK`. The call's error is the server's `errmsg` (for a write error, the first one), so `Failures.md` and `kronikol query` say why it failed. A failure that brought no reply, such as a timeout, keeps the driver's message. The server's message can quote what the command carried (a duplicate key names the key that collided), so `CaptureRedaction`'s content patterns run over the call's error as they run over its notes (since 4.20.5; from 4.19.6 to 4.20.2 the error kept what a pattern hid in the note). A write the server refused claims no document for the scenario (since 4.20.5; before, a duplicate-key insert claimed another scenario's document).
 
+A failure the client met with no reply from the server, such as a dropped connection or a timeout, is answered `!` and the exception's type, with its message chain in `error`, where it was a `500` no server sent (5.34.3, #232). History's older rules still read the call as the release before recorded it, so a suite that upgrades reads no change there ([[Cross-Run History]]).
+
 No exception from the subscriber reaches the driver (since 4.19.6). A command it cannot record is left out of the diagrams, and the report says so once, as a `CaptureDegraded` diagnostic.
 
 ### Tuning Response Output

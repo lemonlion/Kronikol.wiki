@@ -403,3 +403,7 @@ new SpannerTrackingOptions
 - [[Integration CosmosDB Extension]]
 - [[Phase-Aware Tracking]] — per-phase verbosity overrides
 - [Spanner.InMemoryEmulator](https://github.com/lemonlion/Spanner.InMemoryEmulator) — in-memory fake for testing
+
+## A call that fails
+
+A call that fails is answered `Error`, as before, with its reason now in `error` too (5.34.3, #232). A call that fails with anything but an `RpcException`, and a synchronous throw in the interceptor, are answered as well, where they had no answer, and a stream that faults with an exception that is not gRPC's is answered as failed, where it read as a success. History's older rules still read the call as the release before recorded it, so a suite that upgrades reads no change there ([[Cross-Run History]]).

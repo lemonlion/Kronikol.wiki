@@ -577,6 +577,12 @@ services.AddSingleton<IDistributedCache>(sp =>
 
 ---
 
+## How an answer is read as failed
+
+`Failures.md`, `kronikol query failures`, `query flow --errors-only` and the component diagram's `% errors` read an answer one way from 5.34.3 (#232): it failed when it carries a reason in `Error`, or when its status says so. A numeric status fails at 400 or more. A status that starts with `!` (`!HttpRequestException`) is a call that threw. Any other word is a failure unless it starts with `OK` or is one of the words Kronikol's own trackers write for a success: `Created`, `Accepted`, `NoContent`, `Sent`, `Ack`, `Responded`, `Hit`, `Miss` and `Committed`. So a custom tracker that writes `Published` or `Completed` for a success has those calls read as failures; write one of the words above, or no status, until a way to name your own success words exists (#140). The OTLP export marks an answer `ERROR` when it carries a reason, or when its status is a code of 400 or more, a `!` status, or one of `Error`, `Failed`, `Failure`, `Fault`, `Timeout` and `Exception`.
+
+To record a failure, give the answer a status and set `Error` to the reason, as `FailedSend.Status` and `FailedSend.Describe` do for an exception. A request with no answer reads `no answer` in `Failures.md`.
+
 ## Reference Implementation
 
 For a complete example of building a custom tracker, see the [`CosmosTrackingMessageHandler`](https://github.com/lemonlion/Kronikol/blob/main/Kronikol.Extensions.CosmosDB/CosmosTrackingMessageHandler.cs) source code. This demonstrates:

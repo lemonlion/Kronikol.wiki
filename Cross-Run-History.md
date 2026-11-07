@@ -493,7 +493,7 @@ the release before recorded for it, so rules 6 to 9 read it as it was. In 5.27.9
 read the container, the blob and the queue after Azurite's account, record at `Summarised` the calls they dropped,
 and answer a send that throws ([[Integration BlobStorage Extension]], [[Integration StorageQueues Extension]]), and
 the version went to 11: each such call carries what the release before recorded for it, so rules 6 to 10 read it as
-it was. Two fingerprints are
+it was. In 5.34.3 every tracker answers a call that throws, with the exception's type behind a bang, where many recorded no answer; a made-up `500` (`TrackingProxy`, gRPC with no gRPC status, MongoDB's client-side failures) and a broker's failure with no status read the type too; and TcpTap records a command whose connection closed before its reply (#232). The version went to 12: each such call carries what the release before recorded for it, so rules 6 to 11 read it as it was: an answer that is new is no answer under them, a status that moved reads as it was, and a call TcpTap did not record is no call. The plan's 45 probed failures each read the same under rule 11 as the published 5.31.1 recorded them. One move no mark bridges: the calls `TrackingProxy`'s deferred queue filed under the next test that sent, after a send that threw, are filed under their own test, and the scenario that had them reads changed once. Two fingerprints are
 recorded — one over the set of *distinct* calls (the primary signal; a retry cannot move it) and one
 ordered — plus the call count. A scenario that still passes but now makes five calls where it made three
 is `behaviour-changed` once its count had been constant over `HistoryMinRuns` runs and the new count has

@@ -207,6 +207,10 @@ var options = new EventHubsTrackingOptions
 
 See [[Background Thread Correlation › Solution 1b: Automatic Message Header Propagation (v2.34.0+)|Background-Thread-Correlation#solution-1b-automatic-message-header-propagation-v2340]] for the full architecture overview.
 
+## A call that fails
+
+A send or a read that throws is answered `!` and the exception's type, with its message chain in `error`, and keeps the message as its note (5.34.3, #232); before, it had no status, as a success has none. A read whose reader cannot be made, as the inner `ReadEventsAsync` throws when it is called, is answered too, where it had no answer. History's older rules still read the call as the release before recorded it, so a suite that upgrades reads no change there ([[Cross-Run History]]).
+
 ## See Also
 
 - [[Integration: ServiceBus Extension|Integration-ServiceBus-Extension]]

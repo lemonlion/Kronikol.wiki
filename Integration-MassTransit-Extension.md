@@ -235,3 +235,7 @@ var options = new MassTransitTrackingOptions
 ```
 
 See [[Background Thread Correlation › Solution 1b: Automatic Message Header Propagation (v2.34.0+)|Background-Thread-Correlation#solution-1b-automatic-message-header-propagation-v2340]] for the full architecture overview.
+
+## A call that fails
+
+A send, a publish or a consume that faults is drawn as a second call, `Send Fault {T}`, `Publish Fault {T}` or `Consume Fault {T}`, with the status `Fault` and the exception's message as its request. From 5.34.3 its answer carries the message chain in `error` as well, the reason every failed answer has (#232).

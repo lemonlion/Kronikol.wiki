@@ -384,6 +384,10 @@ tap-di-redis: 12 connection(s) could not be forwarded, because the tap could not
 
 ---
 
+## A call that fails
+
+A command whose connection closes before its reply is answered with the close: `!IOException`, and `The connection closed before the server replied.` in `error` (5.34.3, #232). Before, the tap dropped it and only counted it in diagnostics. History's older rules read no call there, as the release before recorded none ([[Cross-Run History]]).
+
 ## See also
 
 - [[Integration ProxyTap Extension]] — the same idea for HTTP hops.

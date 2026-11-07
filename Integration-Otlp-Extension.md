@@ -117,7 +117,7 @@ Nothing downstream changes: Grafana/Tempo see exactly what they saw before.
 | RPC (opt-in) | `{rpc.service}/{rpc.method}` | `{system}://{server}/{service}/{method}` | `gRPC` |
 
 - `Content` on the request is the statement/query, capped at `ContentCapBytes` — **null when the producer does not capture command text**, which is common (several vendor Mongo instrumentations expose no switch for it). That is the fidelity gap the wire tap fills.
-- `StatusCode` is the HTTP status when there is one, else `OK`, else `500` with the span's status message as the response body when `status.code = ERROR`.
+- `StatusCode` is the HTTP status when there is one, else `OK`, else `500` with the span's status message as the response body when `status.code = ERROR`. From 5.34.3 the answer of an `ERROR` span also carries the message as its `error`, the reason every failed answer has; a span with no message says so (#232).
 - The `(×N)` document count the MongoDB extension shows is **not** derivable from a span and is therefore never shown.
 - **Server spans are ignored by default** — in a tapped stack the inbound hop is already captured with bodies, and mapping it too would draw the arrow twice. Set `IncludeServerSpans = true` for a stack with no taps.
 
