@@ -297,8 +297,9 @@ This works for:
 - OR conditions: `x => x.Id == id1 || x.Id == id2`
 - Async method closures (variables captured across `await` boundaries; in a Release build from 5.27.4, #211)
 - **Instance fields in lambda predicates** *(v2.31.1)*: `l => l.EntityId == _orderId && l.Action == "Created"` — the weaver resolves `_orderId` to its runtime value for assertions that use `Expression<Func<T, bool>>` predicates (e.g., `.Contain()`, `.ContainSingle()`, `.OnlyContain()`).
+- **A primary constructor's parameter** *(5.32.1, #213)*: in `class Steps(Harness third)`, `Should.ThrowAsync<T>(() => third.Run(...))` and `items.Should().Contain(x => x == third)` read `third` off the instance, in an `async` method and in a lambda that also captures a local, in Debug and in Release. In an expression tree a member read through it draws its value too: `first.Name == "first"` reads `'first' == "first"`. Before 5.32.1 the weave read such a parameter off the async state machine or the closure, so the note held null or another object, or the test process ended with an access violation.
 
-The weaver detects compiler-generated display class fields (`<>c__DisplayClass`), expression tree field references (`ldtoken` + `Expression.Field()`), and lambda body field access for captured variable resolution.
+The weaver detects compiler-generated display class fields (`<>c__DisplayClass`), expression tree field references (`ldtoken` + `Expression.Field()`), and lambda body field access for captured variable resolution. A field is read off the object the code reads it from: in `x => x == other._id`, `_id` is `other`'s, never the test class's own (from 5.32.1; before, the values also held the test class's `_id`).
 
 ### Shouldly
 
@@ -353,7 +354,9 @@ its own outcome. A delegate's captured values, such as `request` above, are not 
   `await Assert.That(await client.GetNameAsync()).IsEqualTo("order")` are drawn from 5.26.1, in Debug and in
   Release. Before, they ran as written, untracked, and the build did not say so. Such a statement's note shows the
   values it reads, the same in every build; before 5.27.4 it showed only the method's parameters and what the
-  statement reads after its await.
+  statement reads after its await. From 5.32.1 that takes in a primary constructor's parameter the statement
+  names: `(await GetParameter()).ShouldBe(expected)` in `class Steps(Harness expected)` reads `... should be
+  'Harness(expected)'`, where it drew `expected` as written.
 - **A suite's own async `[ShouldlyMethods]` assertion**, `await client.ShouldBeKnownAsync(id)`, is drawn from
   5.26.1; before, only a synchronous one was.
 - **An assertion task a statement does not await**: returned by a helper that is not `async`
