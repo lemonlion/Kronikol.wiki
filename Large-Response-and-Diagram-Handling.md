@@ -171,3 +171,10 @@ around seventy nodes. Separate axes, neither closed by this work.
 **Backstop.** Every generated line passes through one guard in `DiagramBuilder`, which classifies it (message, block opener, coloured note bar, note, note body, comment, directive) and caps only what the engine caps — so a future emitter that forgets cannot reintroduce the failure. Notes, comments, preprocessor directives and participant declarations are left exactly as they were.
 
 **Diagnosis.** If a statement past the limit ever does reach the engine, the `BrowserJs` renderer's failure block now names the offending line, its kind and its length, instead of showing a bare `Syntax Error?` with the raw source. See [[PlantUML Browser Rendering › When the Engine Cannot Draw a Diagram|PlantUML-Browser-Rendering#when-the-engine-cannot-draw-a-diagram]] for the browser-side view of both failure modes.
+
+## Very Large Reports and `kronikol merge` (5.35.1+)
+
+A report file larger than one string can hold reads and writes: since 5.35.1 `kronikol merge` reads each shard one
+scenario at a time, and a run or a merge writes an uncompressed data file (`CompressTestRunReport = false`) as a stream,
+as the compressed one always was. What a merge needs in memory, and what it says when it runs out, is under
+[[Merging Parallel Reports › Memory|Merging-Parallel-Reports#memory]].

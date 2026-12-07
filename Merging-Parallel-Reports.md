@@ -159,6 +159,36 @@ Before 3.1.0 nothing on the merge path carried a suite at all, so a merged file'
 unscoped form and matched neither its own shards nor a baseline promoted from it. Setting
 [`SuiteName`](Report-Configuration) explicitly on the shards did not help.
 
+## Memory
+
+Since 5.35.1 `kronikol merge` reads each shard one scenario at a time, so how large a shard can be no longer depends on
+what one string can hold. Until then it read each shard's whole JSON into one string, then into a document, then into
+the report, so a shard holding more than 1,073,741,791 characters of JSON (a little over 1 GB, which a compressed
+`.krkl` of 12 MB can hold) stopped the merge with `Out of memory.` and exit code 134, and nothing was written (#244).
+
+What a merge holds is every shard's scenarios at once, and it builds the same HTML report from them that one run of the
+whole suite builds. So it needs about what that run needs, without the test host and the services under test. Measured
+on generated shards with no internal-flow data, it needs about 3.4 GiB of .NET heap for each GB of JSON in the shards.
+Two shards of 1.10 GB and 0.52 GB of JSON (4,576 scenarios) merged in a Linux container limited to 7,700 MiB, just under
+the 7.7 GiB of GitHub's `ubuntu-latest` runner, in 110 seconds, at a peak of 5.71 GiB. In a container .NET caps its heap
+at 75% of the container's limit, so that run had little room left. A suite heavy with
+[[internal flow|Internal-Flow-Tracking]] needs more for the same size.
+
+A merge that runs out of memory now says in which phase it ran out, and over which shard, and exits with 1:
+
+```
+Ran out of memory reading shard 2 of 2 (/home/runner/shards/2-of-2/TestRunReport.krkl, 466,701,985 bytes of JSON) after
+reading 1,102,690,554 bytes of JSON from shard 1. The merge holds every shard's scenarios in memory at once, ...
+```
+
+The phases are reading each shard, merging them, carrying their attachments, rendering the HTML report, writing the
+merged data file and writing the files beside it. What the merge cannot catch, it cannot name: when the machine itself
+runs out, Linux's OOM killer ends the process with exit code 137 and no message. A larger runner is the way out of
+either.
+
+With 5.35.0 or earlier, keep each shard under 1 GB of JSON: split the run into more shards. `kronikol query summary
+<shard>` prints how much JSON a `.krkl` holds.
+
 ---
 
 ## GitHub Actions example
