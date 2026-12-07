@@ -177,7 +177,8 @@ after the loading screen:
 Each frame is zstd at level 9 with a window of 2^23 bytes (8 MB), and carries its checksum and the length it decodes
 to. Inside the page frame every item is stored as it is: each `#puml-data` value is a token pointing into the diagram
 index, `#step-data` (a held step's sub-steps) holds HTML, the `#iflow-segments` element's `z` holds the segments' JSON
-as a string, and `data-flame-z` and `data-plantuml-z` hold their text attribute-escaped. Only the deep-search index,
+as a string (from 5.35.2 a map larger than a piece is one more piece of the diagram sources, and `z` holds
+its token), and `data-flame-z` and `data-plantuml-z` hold their text attribute-escaped. Only the deep-search index,
 `#kron-search-index`, stays gzip and base64, byte for byte what 5.5.4 writes.
 
 In the browser the loader paints a loading screen (*Opening the report…*), decodes the page frame and puts the report
@@ -1102,8 +1103,8 @@ lists what a 4.x stylesheet, script, test or setting has to change.
   HTML** writes a standalone `filtered-report.html`: the report's `<head>` (styles and every behaviour script), an
   `<h1>Filtered Report</h1>`, the visible `details.feature` elements, and the diagram sources those features need.
   From a compressed report (5.6.0) the export is a compressed page too: that page as a gzip frame made with the
-  browser's `CompressionStream`, and only the pieces of diagram sources the exported scenarios draw, copied as they
-  are, with the report's loader and decoder ([The compressed page](#the-compressed-page-560));
+  browser's `CompressionStream`, and only the pieces of diagram sources the exported scenarios draw (and
+  from 5.35.2 the internal-flow map's piece, when the map is one), copied as they are, with the report's loader and decoder ([The compressed page](#the-compressed-page-560));
   `kronikol decode filtered-report.html -o plain.html` writes its plain page. It is deliberately just the features (no run band, search, filter box, report bar or other tab), so the exported file
   cannot be re-filtered. A default report's features carry no [[cross-run history|Cross-Run-History#in-the-html-460]],
   so neither does its export. In a report drawn with `ShowScenarioHistory` the sparklines and verdict pills live in

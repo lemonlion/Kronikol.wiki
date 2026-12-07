@@ -172,7 +172,9 @@ on generated shards with no internal-flow data, it needs about 3.4 GiB of .NET h
 Two shards of 1.10 GB and 0.52 GB of JSON (4,576 scenarios) merged in a Linux container limited to 7,700 MiB, just under
 the 7.7 GiB of GitHub's `ubuntu-latest` runner, in 110 seconds, at a peak of 5.71 GiB. In a container .NET caps its heap
 at 75% of the container's limit, so that run had little room left. A suite heavy with
-[[internal flow|Internal-Flow-Tracking]] needs more for the same size.
+[[internal flow|Internal-Flow-Tracking]] needs more for the same size. Before 5.35.2 such a suite also stopped at about
+930 MB of merged JSON at BreakfastProvider's share of internal flow, with `Could not write …merged.html`: the page's
+internal-flow map had grown past the longest string System.Text.Json writes.
 
 A merge that runs out of memory now says in which phase it ran out, and over which shard, and exits with 1:
 
